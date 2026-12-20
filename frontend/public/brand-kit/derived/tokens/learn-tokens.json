@@ -1,0 +1,213 @@
+{
+  "source": "brand-kit/theme-colors.json (origin/main d328f34) — core values preserved verbatim",
+  "core": {
+    "light": {
+      "ground": "#f3f2eb",
+      "surface": "#fbfbf7",
+      "raised": "#e7e6de",
+      "ink": "#161713",
+      "ink-body": "#3a3d34",
+      "ink-muted": "#4e5248",
+      "line": "#ddd9cc",
+      "edge": "#cfcab8",
+      "accent": "#7a4e0d",
+      "accent-ink": "#fffaf3",
+      "danger": "#8f1d1d",
+      "ok": "#145c45"
+    },
+    "dark": {
+      "ground": "#0e0f0c",
+      "surface": "#171814",
+      "raised": "#21231d",
+      "ink": "#f2f3ee",
+      "ink-body": "#c6c8bf",
+      "ink-muted": "#9aa094",
+      "line": "#2c2e28",
+      "edge": "#3d4038",
+      "accent": "#e4b15a",
+      "accent-ink": "#1a140c",
+      "danger": "#ffb4a8",
+      "ok": "#b7e0c8"
+    },
+    "shared": {
+      "org-highlight": "#f8d65d"
+    }
+  },
+  "derived_learning_platform_extensions": {
+    "note": "PROPOSAL: semantic aliases for learn.mostafaelsheikh.com player chrome, badges, and captions. All resolve strictly to core brand-kit tokens.",
+    "light": {
+      "badge-supervised-bg": "#7a4e0d",
+      "badge-supervised-fg": "#fffaf3",
+      "badge-ai-bg": "#e7e6de",
+      "badge-ai-fg": "#161713",
+      "badge-ai-border": "#7a4e0d",
+      "caption-bg": "rgba(22, 23, 19, 0.90)",
+      "caption-fg": "#f2f3ee",
+      "drone-shell": "#fbfbf7",
+      "drone-trim": "#161713",
+      "drone-accent": "#7a4e0d"
+    },
+    "dark": {
+      "badge-supervised-bg": "#e4b15a",
+      "badge-supervised-fg": "#1a140c",
+      "badge-ai-bg": "#21231d",
+      "badge-ai-fg": "#f2f3ee",
+      "badge-ai-border": "#e4b15a",
+      "caption-bg": "rgba(14, 15, 12, 0.92)",
+      "caption-fg": "#f2f3ee",
+      "drone-shell": "#21231d",
+      "drone-trim": "#f2f3ee",
+      "drone-accent": "#e4b15a"
+    }
+  },
+  "wcag_contrast_audit": {
+    "light": {
+      "ink on ground": {
+        "fg": "#161713",
+        "bg": "#f3f2eb",
+        "ratio": 16.05,
+        "grade": "AAA"
+      },
+      "ink on surface": {
+        "fg": "#161713",
+        "bg": "#fbfbf7",
+        "ratio": 17.36,
+        "grade": "AAA"
+      },
+      "ink on raised": {
+        "fg": "#161713",
+        "bg": "#e7e6de",
+        "ratio": 14.38,
+        "grade": "AAA"
+      },
+      "ink-body on ground": {
+        "fg": "#3a3d34",
+        "bg": "#f3f2eb",
+        "ratio": 9.86,
+        "grade": "AAA"
+      },
+      "ink-body on surface": {
+        "fg": "#3a3d34",
+        "bg": "#fbfbf7",
+        "ratio": 10.67,
+        "grade": "AAA"
+      },
+      "ink-muted on ground": {
+        "fg": "#4e5248",
+        "bg": "#f3f2eb",
+        "ratio": 7.13,
+        "grade": "AAA"
+      },
+      "ink-muted on surface": {
+        "fg": "#4e5248",
+        "bg": "#fbfbf7",
+        "ratio": 7.71,
+        "grade": "AAA"
+      },
+      "accent on ground": {
+        "fg": "#7a4e0d",
+        "bg": "#f3f2eb",
+        "ratio": 6.4,
+        "grade": "AA"
+      },
+      "accent on surface": {
+        "fg": "#7a4e0d",
+        "bg": "#fbfbf7",
+        "ratio": 6.93,
+        "grade": "AA"
+      },
+      "accent-ink on accent": {
+        "fg": "#fffaf3",
+        "bg": "#7a4e0d",
+        "ratio": 6.92,
+        "grade": "AA"
+      },
+      "danger on surface": {
+        "fg": "#8f1d1d",
+        "bg": "#fbfbf7",
+        "ratio": 8.57,
+        "grade": "AAA"
+      },
+      "ok on surface": {
+        "fg": "#145c45",
+        "bg": "#fbfbf7",
+        "ratio": 7.65,
+        "grade": "AAA"
+      }
+    },
+    "dark": {
+      "ink on ground": {
+        "fg": "#f2f3ee",
+        "bg": "#0e0f0c",
+        "ratio": 17.24,
+        "grade": "AAA"
+      },
+      "ink on surface": {
+        "fg": "#f2f3ee",
+        "bg": "#171814",
+        "ratio": 16.0,
+        "grade": "AAA"
+      },
+      "ink on raised": {
+        "fg": "#f2f3ee",
+        "bg": "#21231d",
+        "ratio": 14.23,
+        "grade": "AAA"
+      },
+      "ink-body on ground": {
+        "fg": "#c6c8bf",
+        "bg": "#0e0f0c",
+        "ratio": 11.37,
+        "grade": "AAA"
+      },
+      "ink-body on surface": {
+        "fg": "#c6c8bf",
+        "bg": "#171814",
+        "ratio": 10.55,
+        "grade": "AAA"
+      },
+      "ink-muted on ground": {
+        "fg": "#9aa094",
+        "bg": "#0e0f0c",
+        "ratio": 7.17,
+        "grade": "AAA"
+      },
+      "ink-muted on surface": {
+        "fg": "#9aa094",
+        "bg": "#171814",
+        "ratio": 6.65,
+        "grade": "AA"
+      },
+      "accent on ground": {
+        "fg": "#e4b15a",
+        "bg": "#0e0f0c",
+        "ratio": 9.83,
+        "grade": "AAA"
+      },
+      "accent on surface": {
+        "fg": "#e4b15a",
+        "bg": "#171814",
+        "ratio": 9.12,
+        "grade": "AAA"
+      },
+      "accent-ink on accent": {
+        "fg": "#1a140c",
+        "bg": "#e4b15a",
+        "ratio": 9.34,
+        "grade": "AAA"
+      },
+      "danger on surface": {
+        "fg": "#ffb4a8",
+        "bg": "#171814",
+        "ratio": 10.49,
+        "grade": "AAA"
+      },
+      "ok on surface": {
+        "fg": "#b7e0c8",
+        "bg": "#171814",
+        "ratio": 12.33,
+        "grade": "AAA"
+      }
+    }
+  }
+}

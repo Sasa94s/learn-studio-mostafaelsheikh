@@ -1,0 +1,113 @@
+/* mostafaelsheikh.com theme colors. Source: app/globals.css (origin/main d328f34). */
+/* Light is the default; dark follows the system unless data-theme="light" is set, or is forced with data-theme="dark". */
+
+:root {
+  color-scheme: light;
+  --ground: #f3f2eb;
+  --surface: #fbfbf7;
+  --raised: #e7e6de;
+  --ink: #161713;
+  --ink-body: #3a3d34;
+  --ink-muted: #4e5248;
+  --line: #ddd9cc;
+  --edge: #cfcab8;
+  --accent: #7a4e0d;
+  --accent-ink: #fffaf3;
+  --danger: #8f1d1d;
+  --ok: #145c45;
+  --shadow: 0 24px 60px rgb(28 26 18 / 0.1);
+  --tip-shadow: 0 6px 18px rgb(28 26 18 / 0.12);
+  --header: color-mix(in srgb, var(--ground) 88%, transparent);
+  --org-highlight: #f8d65d;
+  --org-highlight-text: light-dark(#775500, var(--org-highlight));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #0e0f0c;
+    --surface: #171814;
+    --raised: #21231d;
+    --ink: #f2f3ee;
+    --ink-body: #c6c8bf;
+    --ink-muted: #9aa094;
+    --line: #2c2e28;
+    --edge: #3d4038;
+    --accent: #e4b15a;
+    --accent-ink: #1a140c;
+    --danger: #ffb4a8;
+    --ok: #b7e0c8;
+    --shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+    --tip-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
+    --header: color-mix(in srgb, var(--ground) 84%, transparent);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0e0f0c;
+  --surface: #171814;
+  --raised: #21231d;
+  --ink: #f2f3ee;
+  --ink-body: #c6c8bf;
+  --ink-muted: #9aa094;
+  --line: #2c2e28;
+  --edge: #3d4038;
+  --accent: #e4b15a;
+  --accent-ink: #1a140c;
+  --danger: #ffb4a8;
+  --ok: #b7e0c8;
+  --shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+  --tip-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
+  --header: color-mix(in srgb, var(--ground) 84%, transparent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ground: #f3f2eb;
+  --surface: #fbfbf7;
+  --raised: #e7e6de;
+  --ink: #161713;
+  --ink-body: #3a3d34;
+  --ink-muted: #4e5248;
+  --line: #ddd9cc;
+  --edge: #cfcab8;
+  --accent: #7a4e0d;
+  --accent-ink: #fffaf3;
+  --danger: #8f1d1d;
+  --ok: #145c45;
+  --shadow: 0 24px 60px rgb(28 26 18 / 0.1);
+  --tip-shadow: 0 6px 18px rgb(28 26 18 / 0.12);
+  --header: color-mix(in srgb, var(--ground) 88%, transparent);
+}
+
+/* ==========================================================================
+   PROPOSAL: learn.mostafaelsheikh.com semantic learning-platform extensions
+   All values derive strictly from the original brand-kit tokens above.
+   ========================================================================== */
+:root,
+:root[data-theme="light"] {
+  --learn-badge-supervised-bg: var(--accent);
+  --learn-badge-supervised-fg: var(--accent-ink);
+  --learn-badge-ai-bg: var(--raised);
+  --learn-badge-ai-fg: var(--ink);
+  --learn-badge-ai-border: var(--accent);
+  --learn-caption-bg: rgb(22 23 19 / 0.90);
+  --learn-caption-fg: #f2f3ee;
+  --learn-drone-shell: var(--surface);
+  --learn-drone-trim: var(--ink);
+  --learn-drone-accent: var(--accent);
+}
+
+:root[data-theme="dark"] {
+  --learn-badge-supervised-bg: var(--accent);
+  --learn-badge-supervised-fg: var(--accent-ink);
+  --learn-badge-ai-bg: var(--raised);
+  --learn-badge-ai-fg: var(--ink);
+  --learn-badge-ai-border: var(--accent);
+  --learn-caption-bg: rgb(14 15 12 / 0.92);
+  --learn-caption-fg: var(--ink);
+  --learn-drone-shell: var(--raised);
+  --learn-drone-trim: var(--ink);
+  --learn-drone-accent: var(--accent);
+}

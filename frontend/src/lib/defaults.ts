@@ -137,7 +137,7 @@ export const DEFAULT_PRESETS: BlueprintPreset[] = [
       saDrawingTraceSec: 4.8,
       switchTransitionMs: 330,
       switchTransitionEasing: "cubic-bezier(0.22, 1, 0.36, 1)",
-      switchTransitionOrigin: "proposal-from-brand-kit-readme",
+      switchTransitionOrigin: "synced-roleLens.motion.ts@d328f34",
       reducedMotionStaticLens: true,
       exportStillFrameAlternative: true,
     },
@@ -277,7 +277,7 @@ export const DEFAULT_PRESETS: BlueprintPreset[] = [
       saDrawingTraceSec: 4.8,
       switchTransitionMs: 330,
       switchTransitionEasing: "cubic-bezier(0.22, 1, 0.36, 1)",
-      switchTransitionOrigin: "proposal-from-brand-kit-readme",
+      switchTransitionOrigin: "synced-roleLens.motion.ts@d328f34",
       reducedMotionStaticLens: true,
       exportStillFrameAlternative: true,
     },
@@ -420,10 +420,7 @@ export const DEFAULT_COURSES: Course[] = [
             codeProblem: {
               language: "javascript",
               instructions:
-                "أكمل الدالة `processPayment(store, key, amount)`:
-1. لو `key` فاضي، ارمي Error.
-2. لو `store.has(key)`، رجّع النتيجة المحفوظة مع `replayed: true` وبدون زيادة عداد الخصم.
-3. غير كده احفظ `{ key, amount, status: 'CHARGED', replayed: false }` في `store` ورجّعه.",
+                "أكمل الدالة `processPayment(store, key, amount)`:\n1. لو `key` فاضي، ارمي Error.\n2. لو `store.has(key)`، رجّع النتيجة المحفوظة مع `replayed: true` وبدون زيادة عداد الخصم.\n3. غير كده احفظ `{ key, amount, status: 'CHARGED', replayed: false }` في `store` ورجّعه.",
               starterCode: `function processPayment(store, key, amount) {
   if (!key) {
     throw new Error("Idempotency-Key is required");

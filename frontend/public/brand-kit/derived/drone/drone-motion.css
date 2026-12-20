@@ -1,0 +1,70 @@
+/* ==========================================================================
+   Companion Drone & Role Lens Motion Specification
+   Part 1: ORIGINAL brand-kit idle animations (from brand-kit/logo-motion.css)
+   Part 2: PROPOSAL for drone hover, orientation, concept pulse, and 330ms lens switch
+           (roleLens.motion.ts was referenced in README.md but not included in brand-kit.zip)
+   ========================================================================== */
+
+/* --- PART 2: PROPOSAL — Drone Physical States --- */
+.drone-container {
+  --drone-tilt-deg: -4deg; /* subtle orientation toward presenter on left */
+  transform: rotate(var(--drone-tilt-deg));
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drone-body-idle {
+  animation: droneCalmHover 5.2s ease-in-out infinite;
+}
+
+@keyframes droneCalmHover {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-5px); }
+}
+
+/* Restrained single concept-intro emphasis (triggered once on concept beat, returns to idle) */
+.drone-concept-cue {
+  animation: droneConceptCue 900ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes droneConceptCue {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+/* PROPOSAL: 330ms Lens Switch (spec from brand-kit/README.md & logo-motion.css comment:
+   330ms, cubic-bezier(0.22, 1, 0.36, 1); 0-38% old cap retracts, 38-90% new cap draws, 90-100% accent fades) */
+.lens-cap-exiting {
+  animation: proposedCapRetract 125ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.lens-cap-entering {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: proposedCapDraw 205ms 125ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes proposedCapRetract {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.96); }
+}
+@keyframes proposedCapDraw {
+  from { opacity: 0; stroke-dashoffset: 100; }
+  to   { opacity: 1; stroke-dashoffset: 0; }
+}
+
+/* Reduced-motion & Video Still-Frame Static Fallback */
+@media (prefers-reduced-motion: reduce) {
+  .drone-body-idle,
+  .drone-concept-cue,
+  .lens-cap-exiting,
+  .lens-cap-entering,
+  .drone-container * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.drone-static,
+.drone-static * {
+  animation: none !important;
+  transition: none !important;
+}

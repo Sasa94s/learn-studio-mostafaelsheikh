@@ -1,4 +1,15 @@
 export type RoleLensId = "all" | "technical-lead" | "solution-architect";
+
+/** Lens ids used by mostafaelsheikh.com components/role-lens (roleLens.types.ts). */
+export type SiteRoleLensId = "all" | "leader" | "architect";
+
+/**
+ * Where the lens-switch timing comes from. "proposal-from-brand-kit-readme" is kept so
+ * older presets still load; new presets use the synced value.
+ */
+export type RoleLensTransitionOrigin =
+  | "proposal-from-brand-kit-readme"
+  | "synced-roleLens.motion.ts@d328f34";
 export type ThemeMode = "light" | "dark" | "dual-export";
 export type ContentSourceType = "human-supervised" | "ai-generated";
 export type AudioPathType = "path-a-human-recording" | "path-b-synthesized-script";
@@ -130,9 +141,9 @@ export interface DroneDesignConfig {
   tlStructuralPulseSec: number; // 4.5
   tlBreatheScaleMax: number; // 1.018
   saDrawingTraceSec: number; // 4.8
-  switchTransitionMs: number; // 330 (Proposal)
+  switchTransitionMs: number; // 330, synced with mostafaelsheikh.com roleLens.motion.ts @ d328f34
   switchTransitionEasing: string; // cubic-bezier(0.22, 1, 0.36, 1)
-  switchTransitionOrigin: "proposal-from-brand-kit-readme";
+  switchTransitionOrigin: RoleLensTransitionOrigin;
   reducedMotionStaticLens: boolean;
   exportStillFrameAlternative: boolean;
 }

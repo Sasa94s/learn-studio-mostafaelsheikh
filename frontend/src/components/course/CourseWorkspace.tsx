@@ -139,8 +139,7 @@ export function CourseWorkspace({
               acceptedFileExtensions: [".zip", ".pdf", ".md"],
               maxUploadMb: 25,
               rubricNotes: "Evaluated for clarity, correctness, and failure handling.",
-              starterWorkspaceCode: "// Start your project solution here
-",
+              starterWorkspaceCode: "// Start your project solution here\n",
             }
           : undefined,
       concepts: [
@@ -149,8 +148,7 @@ export function CourseWorkspace({
           title: kind === "project" ? "ملخص المشروع" : "مفهوم جديد",
           type: kind === "project" ? "project-overview" : "reading",
           estimatedMinutes: 5,
-          readingMarkdown: "### اكتب الشرح هنا
-ابدأ بمشكلة عملية، اشرح سبب أهميتها، ثم قدّم مثالاً صغيراً.",
+          readingMarkdown: "### اكتب الشرح هنا\nابدأ بمشكلة عملية، اشرح سبب أهميتها، ثم قدّم مثالاً صغيراً.",
         },
       ],
     };
@@ -168,8 +166,7 @@ export function CourseWorkspace({
       title: `New ${CONCEPT_LABELS[type]}`,
       type,
       estimatedMinutes: 4,
-      readingMarkdown: "### Concept Explanation
-Write concise Arabic/English technical guidance here.",
+      readingMarkdown: "### Concept Explanation\nWrite concise Arabic/English technical guidance here.",
     };
     if (type === "video-reading" || type === "project-overview") {
       base.videoMeta = {
@@ -213,12 +210,8 @@ Write concise Arabic/English technical guidance here.",
       base.codeProblem = {
         language: "javascript",
         instructions: "Write function `solve(x)` that returns `x * 2`.",
-        starterCode: "function solve(x) {
-  return x;
-}",
-        solutionCode: "function solve(x) {
-  return x * 2;
-}",
+        starterCode: "function solve(x) {\n  return x;\n}",
+        solutionCode: "function solve(x) {\n  return x * 2;\n}",
         criteria: [
           {
             id: `c_${Date.now()}`,

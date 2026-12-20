@@ -1,0 +1,129 @@
+{
+  "lesson_id": "pilot-001-payment-idempotency",
+  "schema": "ARKit-52 / Preston-Blair viseme groups (audio-track independent; re-time automatically via forced alignment when Path A or Path B audio is attached)",
+  "fps": 30,
+  "cues": [
+    {
+      "t_start": 0.0,
+      "t_end": 4.0,
+      "expression": "neutral_warm_idle",
+      "gaze": "camera",
+      "head_nod": "none",
+      "hand_pose": "rest_neutral",
+      "viseme_profile": "SIL"
+    },
+    {
+      "t_start": 4.0,
+      "t_end": 12.5,
+      "expression": "engaged_question",
+      "gaze": "camera",
+      "head_nod": "slight_tilt_at_10.5s",
+      "hand_pose": "open_palms_explain",
+      "viseme_profile": "SPEECH_ACTIVE_EG_AR",
+      "key_anchors": [
+        {
+          "t": 4.2,
+          "word": "خلّينا",
+          "viseme": "AA/L"
+        },
+        {
+          "t": 8.4,
+          "word": "مرتين",
+          "viseme": "MBP/EE"
+        },
+        {
+          "t": 11.2,
+          "word": "يتخصمش",
+          "viseme": "AA/SH"
+        }
+      ]
+    },
+    {
+      "t_start": 12.5,
+      "t_end": 24.0,
+      "expression": "analytical_concern",
+      "gaze": "camera_to_diagram_at_15.0s",
+      "head_nod": "emphasis_at_22.5s",
+      "hand_pose": "point_diagram_open",
+      "viseme_profile": "SPEECH_ACTIVE_EG_AR",
+      "key_anchors": [
+        {
+          "t": 16.8,
+          "word": "response",
+          "viseme": "R/O/S"
+        },
+        {
+          "t": 19.2,
+          "word": "retry",
+          "viseme": "R/AI"
+        },
+        {
+          "t": 22.8,
+          "word": "مرتين",
+          "viseme": "MBP/EE"
+        }
+      ]
+    },
+    {
+      "t_start": 24.0,
+      "t_end": 38.5,
+      "expression": "confident_resolve",
+      "gaze": "camera",
+      "head_nod": "steady_beat_at_25.0s",
+      "hand_pose": "precision_pinch_to_open",
+      "viseme_profile": "SPEECH_ACTIVE_EG_AR",
+      "key_anchors": [
+        {
+          "t": 25.2,
+          "word": "Idempotency Key",
+          "viseme": "AI/D/MBP/K"
+        },
+        {
+          "t": 34.5,
+          "word": "200 OK",
+          "viseme": "O/K"
+        },
+        {
+          "t": 37.0,
+          "word": "مرة واحدة",
+          "viseme": "MBP/W"
+        }
+      ]
+    },
+    {
+      "t_start": 38.5,
+      "t_end": 49.0,
+      "expression": "warm_informative",
+      "gaze": "glance_drone_at_40.0s_and_44.5s",
+      "head_nod": "gentle_nod",
+      "hand_pose": "gesture_toward_drone_then_center",
+      "viseme_profile": "SPEECH_ACTIVE_EG_AR",
+      "key_anchors": [
+        {
+          "t": 39.8,
+          "word": "Technical Lead",
+          "viseme": "T/K/L"
+        },
+        {
+          "t": 42.0,
+          "word": "Solution Architect",
+          "viseme": "S/L/AA/K"
+        },
+        {
+          "t": 46.8,
+          "word": "All",
+          "viseme": "AO/L"
+        }
+      ]
+    },
+    {
+      "t_start": 49.0,
+      "t_end": 55.0,
+      "expression": "warm_closing_smile",
+      "gaze": "camera",
+      "head_nod": "closing_nod_at_53.0s",
+      "hand_pose": "relaxed_settle",
+      "viseme_profile": "SPEECH_TO_SIL_AT_53.8s"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "lesson_id": "pilot-001-payment-idempotency",
+  "platform": "https://learn.mostafaelsheikh.com",
+  "parent_brand": "https://mostafaelsheikh.com",
+  "title": {
+    "ar": "إزاي نمنع تكرار عملية الدفع؟",
+    "en": "How Do We Prevent Duplicate Payment Charges?"
+  },
+  "domain": "Software Engineering / Backend APIs",
+  "active_role_lens": "technical-lead",
+  "duration_seconds": 55,
+  "content_source_variants": {
+    "human_supervised": {
+      "presenter_style": "primary_human_stylized_3d",
+      "badge_ar": "بإشراف مصطفى",
+      "badge_en": "Human-supervised",
+      "explanation_ar": "هذا الدرس كُتب أو رُوجع تقنيًا بإشراف مصطفى الشيخ. قد يكون الصوت مسجّلًا بشريًا أو مولّدًا بالذكاء الاصطناعي حسب مسار الصوت الموضح في تفاصيل الدرس.",
+      "explanation_en": "This lesson was written, reviewed, or technically supervised by Mostafa ElSheikh. Audio may be human-recorded or AI-synthesized as explicitly disclosed in the audio track metadata.",
+      "voice_disclosure_rule": "Never imply human voice recording if Path B (AI narration) is active."
+    },
+    "ai_generated": {
+      "presenter_style": "secondary_stylized_ai_avatar",
+      "badge_ar": "مولّد بالذكاء الاصطناعي",
+      "badge_en": "AI-generated",
+      "explanation_ar": "هذا الدرس مولّد بالكامل بالذكاء الاصطناعي دون مراجعة بشرية مسبقة من مصطفى الشيخ، ويُقدّم بنفس المعايير البصرية والمنهجية للمنصة.",
+      "explanation_en": "This lesson is fully AI-generated without prior human review by Mostafa ElSheikh, presented with the same visual system and pedagogical structure."
+    }
+  }
+}

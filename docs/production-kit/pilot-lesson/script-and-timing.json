@@ -1,0 +1,96 @@
+{
+  "lesson_id": "pilot-001-payment-idempotency",
+  "title_ar": "إزاي نمنع تكرار عملية الدفع؟",
+  "title_en": "How Do We Prevent Duplicate Payment Charges?",
+  "topic": "Idempotency in payment APIs",
+  "total_duration_seconds": 55.0,
+  "active_lens": "technical-lead",
+  "lens_preview_included": [
+    "solution-architect",
+    "complete-experience"
+  ],
+  "audio_paths_supported": {
+    "path_a": "Human recording provided by Mostafa ElSheikh (drop-in WAV/MP3; never cloned)",
+    "path_b": "AI-generated Egyptian Arabic narration from approved script (must be accurately labeled; never claimed as Mostafa's voice)"
+  },
+  "beats": [
+    {
+      "beat_id": "B01_INTRO",
+      "start": "00:00.0",
+      "end": "00:04.0",
+      "duration_s": 4.0,
+      "section": "Intro Frame",
+      "lens": "technical-lead",
+      "drone_state": "lens_intro_pulse (plays original TL structural pulse once, settles to calm hover)",
+      "camera_framing": "Title slate transitioning cleanly into Medium Close-Up (MCU) presenter left-center",
+      "diagram_state": "Lesson title card: إزاي نمنع تكرار عملية الدفع؟ + Technical Lead lens badge",
+      "script_ar": "",
+      "direction": "Clean intro lockup (Mostafa ElSheikh · Learn) + lesson title. Source badge visible from frame 1."
+    },
+    {
+      "beat_id": "B02_HOOK",
+      "start": "00:04.0",
+      "end": "00:12.5",
+      "duration_s": 8.5,
+      "section": "Concrete Problem",
+      "lens": "technical-lead",
+      "drone_state": "calm_idle (gentle 5.2s hover, oriented toward presenter)",
+      "camera_framing": "MCU, presenter left-center, open-hand welcoming gesture, eye contact with camera",
+      "diagram_state": "Card appears right: Client -> POST /pay (500 EGP) -> Payment Service",
+      "script_ar": "خلّينا نفترض إن عندنا خدمة بتعالج المدفوعات. لو نفس الطلب اتبعت مرتين، إزاي نضمن إن المبلغ ما يتخصمش مرتين؟",
+      "direction": "Direct, warm, colleague-to-colleague tone. Slight eyebrow lift on the question."
+    },
+    {
+      "beat_id": "B03_RETRY_BUG",
+      "start": "00:12.5",
+      "end": "00:24.0",
+      "duration_s": 11.5,
+      "section": "Why It Matters (Retry Example)",
+      "lens": "technical-lead",
+      "drone_state": "calm_idle",
+      "camera_framing": "MCU, presenter gestures slightly toward diagram on right",
+      "diagram_state": "Request 1 succeeds on server, network timeout hits client -> Client retries POST /pay -> Danger badge (#8F1D1D / #FFB4A8): Charged 2x!",
+      "script_ar": "المشكلة دي بتحصل كتير بسبب الشبكة. العميل يبعت طلب الدفع، السيرفر ينفّذ الخصم، بس الـ response يضيع في السكة. فالـ client يعمل retry ويبعت نفس الـ POST request تاني—ولو السيرفر مش عامل حسابه، هيخصم من العميل مرتين.",
+      "direction": "Measured pace; crisp pronunciation of English terms: response, client, retry, POST request."
+    },
+    {
+      "beat_id": "B04_IDEMPOTENCY_KEY",
+      "start": "00:24.0",
+      "end": "00:38.5",
+      "duration_s": 14.5,
+      "section": "Solution (Idempotency Key)",
+      "lens": "technical-lead",
+      "drone_state": "concept_cue (single restrained structural pulse at 00:24.5, returns to calm idle)",
+      "camera_framing": "MCU, steady grounded hand beat emphasizing the key",
+      "diagram_state": "Header highlighted in accent: Idempotency-Key: pay_8f3a -> Server checks key store -> Retry hits cache -> OK badge (#145C45 / #B7E0C8): 200 OK (Charged Once)",
+      "script_ar": "الحل العملي هو الـ Idempotency Key: معرّف فريد الـ client بيبعته في الـ header مع كل عملية دفع. السيرفر بيخزّن المفتاح ده مع النتيجة. لو نفس الـ request وصل تاني بنفس المفتاح، السيرفر ما بينفّذش الخصم—بيرجّع نفس الـ 200 OK المخزّنة، والعميل بيتخصم منه مرة واحدة بس.",
+      "direction": "Clear emphasis on 'Idempotency Key' and 'مرة واحدة بس'."
+    },
+    {
+      "beat_id": "B05_LENS_PREVIEW",
+      "start": "00:38.5",
+      "end": "00:49.0",
+      "duration_s": 10.5,
+      "section": "Lens-Switch Preview (ALL & Solution Architect)",
+      "lens": "switch: technical-lead -> solution-architect (00:40.0) -> complete-experience (00:44.5) -> technical-lead (00:48.5)",
+      "drone_state": "lens_switch_preview (PROPOSED 330ms cap transition + original SA 4.8s trace / ALL 4.5s orbital sweep)",
+      "camera_framing": "MCU, slight nod toward drone as lens switches",
+      "diagram_state": "Compact lens callout pill: Solution Architect (TTL, Redis/DB atomic lock) -> All (End-to-end UX & monitoring)",
+      "script_ar": "هنا شرحناها بعدسة Technical Lead للتنفيذ اليومي. بعدسة Solution Architect هنناقش فين نخزّن المفتاح وإزاي نمنع الـ race conditions، وبعدسة All بنربطها بتجربة الدفع كلها.",
+      "direction": "Smooth, unhurried transition showing that the drone lens represents perspective, not content source."
+    },
+    {
+      "beat_id": "B06_CLOSING",
+      "start": "00:49.0",
+      "end": "00:55.0",
+      "duration_s": 6.0,
+      "section": "Closing Frame",
+      "lens": "technical-lead",
+      "drone_state": "calm_idle -> static settle at 00:53.5",
+      "camera_framing": "MCU warm closing smile -> clean end-card overlay",
+      "diagram_state": "End card: Mostafa ElSheikh · Learn | learn.mostafaelsheikh.com | Summary bullet: 1 Key = 1 Charge",
+      "script_ar": "مفتاح واحد، خصم واحد، ونتيجة ثابتة مهما الـ retry اتكرر. أشوفكم في الدرس الجاي على learn.mostafaelsheikh.com.",
+      "direction": "Warm, confident sign-off; no hype or sales language."
+    }
+  ]
+}

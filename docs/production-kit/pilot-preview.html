@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mostafa ElSheikh · Learn — Pilot Lesson Interactive Preview</title>
+<style>
+/* mostafaelsheikh.com theme colors. Source: app/globals.css (origin/main d328f34). */
+/* Light is the default; dark follows the system unless data-theme="light" is set, or is forced with data-theme="dark". */
+
+:root {
+  color-scheme: light;
+  --ground: #f3f2eb;
+  --surface: #fbfbf7;
+  --raised: #e7e6de;
+  --ink: #161713;
+  --ink-body: #3a3d34;
+  --ink-muted: #4e5248;
+  --line: #ddd9cc;
+  --edge: #cfcab8;
+  --accent: #7a4e0d;
+  --accent-ink: #fffaf3;
+  --danger: #8f1d1d;
+  --ok: #145c45;
+  --shadow: 0 24px 60px rgb(28 26 18 / 0.1);
+  --tip-shadow: 0 6px 18px rgb(28 26 18 / 0.12);
+  --header: color-mix(in srgb, var(--ground) 88%, transparent);
+  --org-highlight: #f8d65d;
+  --org-highlight-text: light-dark(#775500, var(--org-highlight));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #0e0f0c;
+    --surface: #171814;
+    --raised: #21231d;
+    --ink: #f2f3ee;
+    --ink-body: #c6c8bf;
+    --ink-muted: #9aa094;
+    --line: #2c2e28;
+    --edge: #3d4038;
+    --accent: #e4b15a;
+    --accent-ink: #1a140c;
+    --danger: #ffb4a8;
+    --ok: #b7e0c8;
+    --shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+    --tip-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
+    --header: color-mix(in srgb, var(--ground) 84%, transparent);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0e0f0c;
+  --surface: #171814;
+  --raised: #21231d;
+  --ink: #f2f3ee;
+  --ink-body: #c6c8bf;
+  --ink-muted: #9aa094;
+  --line: #2c2e28;
+  --edge: #3d4038;
+  --accent: #e4b15a;
+  --accent-ink: #1a140c;
+  --danger: #ffb4a8;
+  --ok: #b7e0c8;
+  --shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+  --tip-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
+  --header: color-mix(in srgb, var(--ground) 84%, transparent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ground: #f3f2eb;
+  --surface: #fbfbf7;
+  --raised: #e7e6de;
+  --ink: #161713;
+  --ink-body: #3a3d34;
+  --ink-muted: #4e5248;
+  --line: #ddd9cc;
+  --edge: #cfcab8;
+  --accent: #7a4e0d;
+  --accent-ink: #fffaf3;
+  --danger: #8f1d1d;
+  --ok: #145c45;
+  --shadow: 0 24px 60px rgb(28 26 18 / 0.1);
+  --tip-shadow: 0 6px 18px rgb(28 26 18 / 0.12);
+  --header: color-mix(in srgb, var(--ground) 88%, transparent);
+}
+
+/* ==========================================================================
+   PROPOSAL: learn.mostafaelsheikh.com semantic learning-platform extensions
+   All values derive strictly from the original brand-kit tokens above.
+   ========================================================================== */
+:root,
+:root[data-theme="light"] {
+  --learn-badge-supervised-bg: var(--accent);
+  --learn-badge-supervised-fg: var(--accent-ink);
+  --learn-badge-ai-bg: var(--raised);
+  --learn-badge-ai-fg: var(--ink);
+  --learn-badge-ai-border: var(--accent);
+  --learn-caption-bg: rgb(22 23 19 / 0.90);
+  --learn-caption-fg: #f2f3ee;
+  --learn-drone-shell: var(--surface);
+  --learn-drone-trim: var(--ink);
+  --learn-drone-accent: var(--accent);
+}
+
+:root[data-theme="dark"] {
+  --learn-badge-supervised-bg: var(--accent);
+  --learn-badge-supervised-fg: var(--accent-ink);
+  --learn-badge-ai-bg: var(--raised);
+  --learn-badge-ai-fg: var(--ink);
+  --learn-badge-ai-border: var(--accent);
+  --learn-caption-bg: rgb(14 15 12 / 0.92);
+  --learn-caption-fg: var(--ink);
+  --learn-drone-shell: var(--raised);
+  --learn-drone-trim: var(--ink);
+  --learn-drone-accent: var(--accent);
+}
+
+/* Logo motion for mostafaelsheikh.com. Copied unchanged from origin/main d328f34. */
+/* Part 1: components/role-lens/roleLens.css: idle personalities, hover/focus states, reduced motion. */
+
+.header-dynamic-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--edge));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+  transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+.role-lens-trigger {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-body);
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+.role-lens-trigger:is(:hover, :focus-visible),
+.role-lens-control[data-open] .role-lens-trigger {
+  color: var(--ink);
+}
+.role-lens-mark {
+  display: block;
+  flex: none;
+  color: currentColor;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.role-lens-option:is(:hover, :focus-visible),
+.role-lens-option[data-previewed] {
+  background: color-mix(in srgb, var(--raised) 82%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  color: var(--ink);
+}
+/* ---------- Individual Idle Personalities ---------- */
+
+/* ALL: Orbital Sweep (~4.5s) */
+.role-lens-sweep-trail {
+  stroke-dasharray: 22 78;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensOrbitalSweep 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.role-lens-sweep-tip {
+  stroke-dasharray: 2 98;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensOrbitalSweep 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes roleLensOrbitalSweep {
+  0%, 10% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  52% {
+    stroke-dashoffset: -100;
+    opacity: 0.85;
+  }
+  62%, 100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+/* TL: Structural Pulse (~4.5s) */
+.role-lens-pulse-stroke {
+  stroke-dasharray: 24 76;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensStructuralPulse 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.role-lens-leader-breathe {
+  transform-origin: 250px 150px;
+  animation: roleLensLeaderBreathe 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes roleLensStructuralPulse {
+  0%, 14% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  26% {
+    opacity: 0.72;
+  }
+  56% {
+    stroke-dashoffset: -100;
+    opacity: 0.72;
+  }
+  68%, 100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+@keyframes roleLensLeaderBreathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.018);
+  }
+}
+
+/* SA: Architectural Drawing Trace (~4.8s) */
+.role-lens-trace-trail {
+  stroke-dasharray: 20 80;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensArchitectTrace 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.role-lens-trace-tip {
+  stroke-dasharray: 2 98;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensArchitectTrace 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes roleLensArchitectTrace {
+  0%, 12% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.85;
+  }
+  58% {
+    stroke-dashoffset: -100;
+    opacity: 0.85;
+  }
+  68%, 100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+/* Pause idle animations during hover, focus, open selector, or active transition */
+.role-lens-mark[data-paused] * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-lens-mark,
+  .role-lens-chevron,
+  .role-lens-option,
+  .header-dynamic-group,
+  .role-lens-mark * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Part 2: app/globals.css: navbar logo dock (ripple when the thrown logo comes near home, portrait pop-in). */
+
+.brand-dock-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  line-height: 1;
+  touch-action: pan-y;
+  -webkit-user-drag: none;
+}
+
+.brand-ball-dock {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.brand-ball-dock:active { cursor: grabbing; }
+.brand-ball-dock svg,
+.physics-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+}
+.brand-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgb(246 226 178 / 0.3);
+  animation: brand-portrait-in 180ms ease-out;
+  transition: scale 160ms ease, box-shadow 160ms ease;
+}
+@keyframes brand-portrait-in {
+  from { opacity: 0; scale: 0.9; }
+  to { opacity: 1; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-portrait { animation: none; transition: none; }
+  .brand-bubble-layer { display: none; }
+  .brand-ball-dock.is-near .brand-moon-ripple { animation: none; }
+  .brand-ball-dock.is-near .brand-portrait { scale: 1; }
+}
+.brand-moon-ripple {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.brand-ball-dock.is-near .brand-moon-ripple {
+  animation: brand-moon-ripple 900ms ease-out infinite;
+}
+.brand-ball-dock.is-releasing .brand-moon-ripple {
+  animation: brand-moon-release 480ms ease-out 1;
+}
+.brand-ball-dock.is-near .brand-portrait {
+  scale: 1.08;
+  box-shadow: 0 0 18px rgb(246 226 178 / 0.52);
+}
+@keyframes brand-moon-ripple {
+  0% { opacity: 0.55; scale: 0.9; }
+  100% { opacity: 0; scale: 1.9; }
+}
+@keyframes brand-moon-release {
+  0% { opacity: 0.7; scale: 1.02; }
+  100% { opacity: 0; scale: 2.3; }
+}
+.brand-bubble-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 90ms linear;
+}
+.brand-bubble-layer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.brand-bubble-layer circle {
+  fill: var(--ink);
+
+/* Lens switch (JS, roleLens.motion.ts): 330 ms, cubic-bezier(0.22, 1, 0.36, 1).
+   0–38% old cap retracts, 38–90% new cap draws along one line led by an accent pen dot, 90–100% accent fades. */
+
+} /* closes unclosed brace in original brand-kit/logo-motion.css */
+/* ==========================================================================
+   Companion Drone & Role Lens Motion Specification
+   Part 1: ORIGINAL brand-kit idle animations (from brand-kit/logo-motion.css)
+   Part 2: PROPOSAL for drone hover, orientation, concept pulse, and 330ms lens switch
+           (roleLens.motion.ts was referenced in README.md but not included in brand-kit.zip)
+   ========================================================================== */
+
+/* --- PART 2: PROPOSAL — Drone Physical States --- */
+.drone-container {
+  --drone-tilt-deg: -4deg; /* subtle orientation toward presenter on left */
+  transform: rotate(var(--drone-tilt-deg));
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drone-body-idle {
+  animation: droneCalmHover 5.2s ease-in-out infinite;
+}
+
+@keyframes droneCalmHover {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-5px); }
+}
+
+/* Restrained single concept-intro emphasis (triggered once on concept beat, returns to idle) */
+.drone-concept-cue {
+  animation: droneConceptCue 900ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes droneConceptCue {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+/* PROPOSAL: 330ms Lens Switch (spec from brand-kit/README.md & logo-motion.css comment:
+   330ms, cubic-bezier(0.22, 1, 0.36, 1); 0-38% old cap retracts, 38-90% new cap draws, 90-100% accent fades) */
+.lens-cap-exiting {
+  animation: proposedCapRetract 125ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.lens-cap-entering {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: proposedCapDraw 205ms 125ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes proposedCapRetract {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.96); }
+}
+@keyframes proposedCapDraw {
+  from { opacity: 0; stroke-dashoffset: 100; }
+  to   { opacity: 1; stroke-dashoffset: 0; }
+}
+
+/* Reduced-motion & Video Still-Frame Static Fallback */
+@media (prefers-reduced-motion: reduce) {
+  .drone-body-idle,
+  .drone-concept-cue,
+  .lens-cap-exiting,
+  .lens-cap-entering,
+  .drone-container * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.drone-static,
+.drone-static * {
+  animation: none !important;
+  transition: none !important;
+}
+
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: "Cairo", "IBM Plex Sans Arabic", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.5;
+  padding: 1.5rem;
+}
+.wrap { max-width: 1120px; margin: 0 auto; }
+.topbar {
+  display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between;
+  padding: 0.85rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  margin-bottom: 1.25rem;
+}
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+button {
+  font: inherit; font-size: 13px; padding: 0.45rem 0.85rem; border-radius: 6px;
+  border: 1px solid var(--edge); background: var(--raised); color: var(--ink); cursor: pointer;
+}
+button[aria-pressed="true"] {
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600;
+}
+.stage {
+  position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--edge); background: var(--surface); box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 1.1fr 0.9fr; padding: 3.5rem 2.2rem 4.2rem; gap: 1.5rem;
+}
+.chrome-top {
+  position: absolute; top: 1rem; left: 1.25rem; right: 1.25rem;
+  display: flex; justify-content: space-between; align-items: center; z-index: 5; direction: ltr;
+}
+.wordmark { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 600; font-size: 15px; }
+.wordmark-tag {
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700;
+}
+.source-badge {
+  direction: rtl; padding: 0.35rem 0.9rem; border-radius: 999px; font-size: 13px; font-weight: 700;
+  border: 1.5px solid var(--accent);
+}
+.source-badge[data-source="supervised"] { background: var(--learn-badge-supervised-bg); color: var(--learn-badge-supervised-fg); }
+.source-badge[data-source="ai"] { background: var(--learn-badge-ai-bg); color: var(--learn-badge-ai-fg); }
+.presenter-box {
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  border-radius: 12px; background: var(--raised); border: 1px solid var(--line); padding: 1.25rem; text-align: center;
+}
+.presenter-avatar {
+  width: 140px; height: 140px; border-radius: 50%; border: 2px solid var(--accent);
+  display: grid; place-items: center; font-size: 14px; font-weight: 600; background: var(--surface);
+  margin-bottom: 0.85rem; color: var(--ink);
+}
+.right-col { display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 1rem; }
+.drone-wrap { width: 170px; }
+.diagram-card {
+  width: 100%; background: var(--ground); border: 1px solid var(--edge); border-radius: 10px;
+  padding: 1rem; direction: ltr; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+}
+.pill-ok { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 4px; background: var(--ok); color: var(--surface); font-weight: 700; font-size: 12px; }
+.pill-danger { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 4px; background: var(--danger); color: var(--surface); font-weight: 700; font-size: 12px; }
+.caption-bar {
+  position: absolute; bottom: 0.9rem; left: 50%; transform: translateX(-50%);
+  max-width: 86%; padding: 0.55rem 1.15rem; border-radius: 8px;
+  background: var(--learn-caption-bg); color: var(--learn-caption-fg);
+  font-size: 15px; text-align: center; z-index: 6;
+}
+.timeline {
+  margin-top: 1rem; padding: 1rem 1.2rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+}
+.timeline-bar { display: flex; gap: 0.4rem; margin-top: 0.65rem; flex-wrap: wrap; }
+.meta-note { margin-top: 0.85rem; font-size: 13px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <strong>Pilot Preview:</strong> إزاي نمنع تكرار عملية الدفع؟ (Idempotency)
+    </div>
+    <div class="controls">
+      <button id="btn-light" aria-pressed="true">Light</button>
+      <button id="btn-dark" aria-pressed="false">Dark</button>
+      <span>|</span>
+      <button id="btn-sup" aria-pressed="true">بإشراف مصطفى (Primary)</button>
+      <button id="btn-ai" aria-pressed="false">مولّد بالذكاء الاصطناعي (AI)</button>
+      <span>|</span>
+      <button id="btn-tl" aria-pressed="true">Lens: TL</button>
+      <button id="btn-sa" aria-pressed="false">Lens: SA</button>
+      <button id="btn-all" aria-pressed="false">Lens: ALL</button>
+      <span>|</span>
+      <button id="btn-motion" aria-pressed="false">Static / Reduced Motion</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="chrome-top">
+      <div class="wordmark">
+        <svg width="30" height="30" viewBox="0 0 500 500" fill="none" style="color:var(--ink)"><g data-layer="outer-ring" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><circle cx="250" cy="250" r="196"></circle><g stroke-width="10" opacity="0.55"><path d="M 250 38 L 250 68"></path><path d="M 250 432 L 250 462"></path><path d="M 38 250 L 68 250"></path><path d="M 432 250 L 462 250"></path></g></g><g data-layer="core-eye" stroke="currentColor" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M 102 272 Q 250 194 398 272"></path><path d="M 102 272 Q 250 350 398 272"></path><circle cx="250" cy="272" r="38" stroke-width="14"></circle><circle cx="250" cy="272" r="12" fill="currentColor" stroke="none"></circle></g><g data-layer="base-geometry" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"><path d="M 114 268 L 114 378"></path><path d="M 386 268 L 386 378"></path><path d="M 114 378 L 386 378"></path><path d="M 114 272 L 250 378 L 386 272"></path></g><g data-layer="cap-all" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="cap-leader" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="role-lens-leader-breathe" style="opacity:1"><path d="M 116 206 C 120 116 178 86 250 86 C 322 86 380 116 384 206" stroke-width="18" opacity="1"></path><path d="M 88 220 Q 250 176 412 220" stroke-width="18" opacity="1"></path><path d="M 230 88 L 234 150 L 266 150 L 270 88" stroke-width="18" opacity="1"></path><path d="M 122 202 Q 250 166 378 202" stroke-width="11" opacity="0.72"></path><path d="M 164 130 L 192 174" stroke-width="11" opacity="0.72"></path><path d="M 336 130 L 308 174" stroke-width="11" opacity="0.72"></path></g><g data-layer="cap-architect" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="drawing-accent" stroke-linecap="round" stroke-linejoin="round"><g class="role-lens-idle-pulse"><path d="M 116 206 C 120 116 178 86 250 86 C 322 86 380 116 384 206" pathLength="100" stroke="var(--accent)" stroke-width="20" class="role-lens-pulse-stroke"></path></g></g></svg>
+        <span>Mostafa ElSheikh</span>
+        <span class="wordmark-tag">Learn</span>
+      </div>
+      <div class="source-badge" id="source-badge" data-source="supervised">بإشراف مصطفى</div>
+    </div>
+
+    <div class="presenter-box">
+      <div class="presenter-avatar" id="presenter-label">Primary Presenter<br/>Human Stylized 3D</div>
+      <div id="presenter-note" style="font-size:13px;color:var(--ink-body)">Semi-realistic 3D likeness (no glasses, dark slate crew-neck). Same framing &amp; tone across all 4 treatments.</div>
+    </div>
+
+    <div class="right-col">
+      <div class="drone-wrap drone-container" id="drone-wrap">
+        <svg id="drone-svg" viewBox="0 0 420 300" width="100%" fill="none" style="color:var(--ink)">
+          <g class="drone-body-idle">
+            <rect x="34" y="138" width="66" height="16" rx="8" fill="var(--raised)" stroke="var(--edge)" stroke-width="2"/>
+            <ellipse cx="48" cy="134" rx="34" ry="11" fill="var(--surface)" stroke="var(--accent)" stroke-width="3"/>
+            <rect x="320" y="138" width="66" height="16" rx="8" fill="var(--raised)" stroke="var(--edge)" stroke-width="2"/>
+            <ellipse cx="372" cy="134" rx="34" ry="11" fill="var(--surface)" stroke="var(--accent)" stroke-width="3"/>
+            <circle cx="210" cy="152" r="112" fill="var(--surface)" stroke="var(--edge)" stroke-width="4"/>
+            <circle cx="210" cy="152" r="96" fill="var(--raised)" stroke="currentColor" stroke-width="3"/>
+            <circle cx="210" cy="152" r="88" fill="var(--surface)"/>
+            <g id="drone-lens-mount" transform="translate(124, 66) scale(0.344)"><g data-layer="outer-ring" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><circle cx="250" cy="250" r="196"></circle><g stroke-width="10" opacity="0.55"><path d="M 250 38 L 250 68"></path><path d="M 250 432 L 250 462"></path><path d="M 38 250 L 68 250"></path><path d="M 432 250 L 462 250"></path></g></g><g data-layer="core-eye" stroke="currentColor" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M 102 272 Q 250 194 398 272"></path><path d="M 102 272 Q 250 350 398 272"></path><circle cx="250" cy="272" r="38" stroke-width="14"></circle><circle cx="250" cy="272" r="12" fill="currentColor" stroke="none"></circle></g><g data-layer="base-geometry" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"><path d="M 114 268 L 114 378"></path><path d="M 386 268 L 386 378"></path><path d="M 114 378 L 386 378"></path><path d="M 114 272 L 250 378 L 386 272"></path></g><g data-layer="cap-all" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="cap-leader" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="role-lens-leader-breathe" style="opacity:1"><path d="M 116 206 C 120 116 178 86 250 86 C 322 86 380 116 384 206" stroke-width="18" opacity="1"></path><path d="M 88 220 Q 250 176 412 220" stroke-width="18" opacity="1"></path><path d="M 230 88 L 234 150 L 266 150 L 270 88" stroke-width="18" opacity="1"></path><path d="M 122 202 Q 250 166 378 202" stroke-width="11" opacity="0.72"></path><path d="M 164 130 L 192 174" stroke-width="11" opacity="0.72"></path><path d="M 336 130 L 308 174" stroke-width="11" opacity="0.72"></path></g><g data-layer="cap-architect" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="drawing-accent" stroke-linecap="round" stroke-linejoin="round"><g class="role-lens-idle-pulse"><path d="M 116 206 C 120 116 178 86 250 86 C 322 86 380 116 384 206" pathLength="100" stroke="var(--accent)" stroke-width="20" class="role-lens-pulse-stroke"></path></g></g></g>
+          </g>
+        </svg>
+      </div>
+      <div class="diagram-card" id="diagram-card">
+        <div><strong>POST /pay</strong></div>
+        <div style="color:var(--accent);margin:0.35rem 0">Idempotency-Key: pay_8f3a</div>
+        <div><span class="pill-ok">200 OK · Charged Once</span></div>
+      </div>
+    </div>
+
+    <div class="caption-bar" id="caption-bar">خلّينا نفترض إن عندنا خدمة بتعالج المدفوعات. لو نفس الطلب اتبعت مرتين، إزاي نضمن إن المبلغ ما يتخصمش مرتين؟</div>
+  </div>
+
+  <div class="timeline">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem">
+      <strong>55s Pilot Storyboard Timeline</strong>
+      <button id="btn-play">▶ Play Preview</button>
+    </div>
+    <div class="timeline-bar" id="beat-buttons"></div>
+    <div class="meta-note" id="meta-explain"></div>
+  </div>
+</div>
+
+<script>
+const LENSES = {
+  tl: `<g data-layer="outer-ring" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><circle cx="250" cy="250" r="196"></circle><g stroke-width="10" opacity="0.55"><path d="M 250 38 L 250 68"></path><path d="M 250 432 L 250 462"></path><path d="M 38 250 L 68 250"></path><path d="M 432 250 L 462 250"></path></g></g><g data-layer="core-eye" stroke="currentColor" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M 102 272 Q 250 194 398 272"></path><path d="M 102 272 Q 250 350 398 272"></path><circle cx="250" cy="272" r="38" stroke-width="14"></circle><circle cx="250" cy="272" r="12" fill="currentColor" stroke="none"></circle></g><g data-layer="base-geometry" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"><path d="M 114 268 L 114 378"></path><path d="M 386 268 L 386 378"></path><path d="M 114 378 L 386 378"></path><path d="M 114 272 L 250 378 L 386 272"></path></g><g data-layer="cap-all" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="cap-leader" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="role-lens-leader-breathe" style="opacity:1"><path d="M 116 206 C 120 116 178 86 250 86 C 322 86 380 116 384 206" stroke-width="18" opacity="1"></path><path d="M 88 220 Q 250 176 412 220" stroke-width="18" opacity="1"></path><path d="M 230 88 L 234 150 L 266 150 L 270 88" stroke-width="18" opacity="1"></path><path d="M 122 202 Q 250 166 378 202" stroke-width="11" opacity="0.72"></path><path d="M 164 130 L 192 174" stroke-width="11" opacity="0.72"></path><path d="M 336 130 L 308 174" stroke-width="11" opacity="0.72"></path></g><g data-layer="cap-architect" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="drawing-accent" stroke-linecap="round" stroke-linejoin="round"><g class="role-lens-idle-pulse"><path d="M 116 206 C 120 116 178 86 250 86 C 322 86 380 116 384 206" pathLength="100" stroke="var(--accent)" stroke-width="20" class="role-lens-pulse-stroke"></path></g></g>`,
+  sa: `<g data-layer="outer-ring" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><circle cx="250" cy="250" r="196"></circle><g stroke-width="10" opacity="0.55"><path d="M 250 38 L 250 68"></path><path d="M 250 432 L 250 462"></path><path d="M 38 250 L 68 250"></path><path d="M 432 250 L 462 250"></path></g></g><g data-layer="core-eye" stroke="currentColor" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M 102 272 Q 250 194 398 272"></path><path d="M 102 272 Q 250 350 398 272"></path><circle cx="250" cy="272" r="38" stroke-width="14"></circle><circle cx="250" cy="272" r="12" fill="currentColor" stroke="none"></circle></g><g data-layer="base-geometry" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"><path d="M 114 268 L 114 378"></path><path d="M 386 268 L 386 378"></path><path d="M 114 378 L 386 378"></path><path d="M 114 272 L 250 378 L 386 272"></path></g><g data-layer="cap-all" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="cap-leader" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="cap-architect" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:1"><path d="M 92 220 L 250 86 L 378 182" stroke-width="18" opacity="1"></path><path d="M 92 220 L 250 172 L 386 206" stroke-width="18" opacity="1"></path><path d="M 92 220 L 154 146 L 210 156" stroke-width="18" opacity="1"></path><path d="M 250 172 L 386 152" stroke-width="18" opacity="1"></path><path d="M 386 152 A 13 27 0 1 1 386 206 A 13 27 0 1 1 386 152" stroke-width="18" opacity="1"></path><path d="M 250 86 L 250 172" stroke-width="11" opacity="0.72"></path><path d="M 154 146 L 250 172" stroke-width="11" opacity="0.72"></path></g><g data-layer="drawing-accent" stroke-linecap="round" stroke-linejoin="round"><g class="role-lens-idle-trace"><path d="M 92 220 L 250 86 L 378 182" pathLength="100" stroke="var(--accent)" stroke-width="16" class="role-lens-trace-trail"></path><path d="M 92 220 L 250 86 L 378 182" pathLength="100" stroke="var(--accent)" stroke-width="26" class="role-lens-trace-tip"></path></g></g>`,
+  all: `<g data-layer="outer-ring" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><circle cx="250" cy="250" r="196"></circle><g stroke-width="10" opacity="0.55"><path d="M 250 38 L 250 68"></path><path d="M 250 432 L 250 462"></path><path d="M 38 250 L 68 250"></path><path d="M 432 250 L 462 250"></path></g></g><g data-layer="core-eye" stroke="currentColor" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M 102 272 Q 250 194 398 272"></path><path d="M 102 272 Q 250 350 398 272"></path><circle cx="250" cy="272" r="38" stroke-width="14"></circle><circle cx="250" cy="272" r="12" fill="currentColor" stroke="none"></circle></g><g data-layer="base-geometry" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"><path d="M 114 268 L 114 378"></path><path d="M 386 268 L 386 378"></path><path d="M 114 378 L 386 378"></path><path d="M 114 272 L 250 378 L 386 272"></path></g><g data-layer="cap-all" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:1"><path d="M 114 268 L 114 152 L 208 214" stroke-width="18" opacity="1"></path><path d="M 386 268 L 386 152 L 292 214" stroke-width="18" opacity="1"></path><path d="M 184 166 A 84 84 0 0 1 316 166" stroke-width="11" opacity="0.72"></path></g><g data-layer="cap-leader" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="cap-architect" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"></g><g data-layer="drawing-accent" stroke-linecap="round" stroke-linejoin="round"><g class="role-lens-idle-orbital"><path d="M 104 114 A 218 218 0 0 1 396 114" pathLength="100" stroke="var(--accent)" stroke-width="12" class="role-lens-sweep-trail"></path><path d="M 104 114 A 218 218 0 0 1 396 114" pathLength="100" stroke="var(--accent)" stroke-width="24" class="role-lens-sweep-tip"></path></g></g>`
+};
+const BEATS = [{"beat_id": "B01_INTRO", "start": "00:00.0", "end": "00:04.0", "duration_s": 4.0, "section": "Intro Frame", "lens": "technical-lead", "drone_state": "lens_intro_pulse (plays original TL structural pulse once, settles to calm hover)", "camera_framing": "Title slate transitioning cleanly into Medium Close-Up (MCU) presenter left-center", "diagram_state": "Lesson title card: إزاي نمنع تكرار عملية الدفع؟ + Technical Lead lens badge", "script_ar": "", "direction": "Clean intro lockup (Mostafa ElSheikh · Learn) + lesson title. Source badge visible from frame 1."}, {"beat_id": "B02_HOOK", "start": "00:04.0", "end": "00:12.5", "duration_s": 8.5, "section": "Concrete Problem", "lens": "technical-lead", "drone_state": "calm_idle (gentle 5.2s hover, oriented toward presenter)", "camera_framing": "MCU, presenter left-center, open-hand welcoming gesture, eye contact with camera", "diagram_state": "Card appears right: Client -> POST /pay (500 EGP) -> Payment Service", "script_ar": "خلّينا نفترض إن عندنا خدمة بتعالج المدفوعات. لو نفس الطلب اتبعت مرتين، إزاي نضمن إن المبلغ ما يتخصمش مرتين؟", "direction": "Direct, warm, colleague-to-colleague tone. Slight eyebrow lift on the question."}, {"beat_id": "B03_RETRY_BUG", "start": "00:12.5", "end": "00:24.0", "duration_s": 11.5, "section": "Why It Matters (Retry Example)", "lens": "technical-lead", "drone_state": "calm_idle", "camera_framing": "MCU, presenter gestures slightly toward diagram on right", "diagram_state": "Request 1 succeeds on server, network timeout hits client -> Client retries POST /pay -> Danger badge (#8F1D1D / #FFB4A8): Charged 2x!", "script_ar": "المشكلة دي بتحصل كتير بسبب الشبكة. العميل يبعت طلب الدفع، السيرفر ينفّذ الخصم، بس الـ response يضيع في السكة. فالـ client يعمل retry ويبعت نفس الـ POST request تاني—ولو السيرفر مش عامل حسابه، هيخصم من العميل مرتين.", "direction": "Measured pace; crisp pronunciation of English terms: response, client, retry, POST request."}, {"beat_id": "B04_IDEMPOTENCY_KEY", "start": "00:24.0", "end": "00:38.5", "duration_s": 14.5, "section": "Solution (Idempotency Key)", "lens": "technical-lead", "drone_state": "concept_cue (single restrained structural pulse at 00:24.5, returns to calm idle)", "camera_framing": "MCU, steady grounded hand beat emphasizing the key", "diagram_state": "Header highlighted in accent: Idempotency-Key: pay_8f3a -> Server checks key store -> Retry hits cache -> OK badge (#145C45 / #B7E0C8): 200 OK (Charged Once)", "script_ar": "الحل العملي هو الـ Idempotency Key: معرّف فريد الـ client بيبعته في الـ header مع كل عملية دفع. السيرفر بيخزّن المفتاح ده مع النتيجة. لو نفس الـ request وصل تاني بنفس المفتاح، السيرفر ما بينفّذش الخصم—بيرجّع نفس الـ 200 OK المخزّنة، والعميل بيتخصم منه مرة واحدة بس.", "direction": "Clear emphasis on 'Idempotency Key' and 'مرة واحدة بس'."}, {"beat_id": "B05_LENS_PREVIEW", "start": "00:38.5", "end": "00:49.0", "duration_s": 10.5, "section": "Lens-Switch Preview (ALL & Solution Architect)", "lens": "switch: technical-lead -> solution-architect (00:40.0) -> complete-experience (00:44.5) -> technical-lead (00:48.5)", "drone_state": "lens_switch_preview (PROPOSED 330ms cap transition + original SA 4.8s trace / ALL 4.5s orbital sweep)", "camera_framing": "MCU, slight nod toward drone as lens switches", "diagram_state": "Compact lens callout pill: Solution Architect (TTL, Redis/DB atomic lock) -> All (End-to-end UX & monitoring)", "script_ar": "هنا شرحناها بعدسة Technical Lead للتنفيذ اليومي. بعدسة Solution Architect هنناقش فين نخزّن المفتاح وإزاي نمنع الـ race conditions، وبعدسة All بنربطها بتجربة الدفع كلها.", "direction": "Smooth, unhurried transition showing that the drone lens represents perspective, not content source."}, {"beat_id": "B06_CLOSING", "start": "00:49.0", "end": "00:55.0", "duration_s": 6.0, "section": "Closing Frame", "lens": "technical-lead", "drone_state": "calm_idle -> static settle at 00:53.5", "camera_framing": "MCU warm closing smile -> clean end-card overlay", "diagram_state": "End card: Mostafa ElSheikh · Learn | learn.mostafaelsheikh.com | Summary bullet: 1 Key = 1 Charge", "script_ar": "مفتاح واحد، خصم واحد، ونتيجة ثابتة مهما الـ retry اتكرر. أشوفكم في الدرس الجاي على learn.mostafaelsheikh.com.", "direction": "Warm, confident sign-off; no hype or sales language."}];
+const EXPLAIN = {
+  supervised: "بإشراف مصطفى (Human-supervised): هذا الدرس كُتب أو رُوجع تقنيًا بإشراف مصطفى الشيخ. الصوت يُوضح مساره بشكل مستقل (تسجيل بشري أو سرد مولّد).",
+  ai: "مولّد بالذكاء الاصطناعي (AI-generated): هذا الدرس مولّد بالكامل بالذكاء الاصطناعي دون مراجعة بشرية مسبقة، بنفس المعايير البصرية والمنهجية."
+};
+
+let currentBeat = 1, timer = null;
+const root = document.documentElement;
+
+function setTheme(th) {
+  root.dataset.theme = th;
+  document.getElementById('btn-light').setAttribute('aria-pressed', th === 'light');
+  document.getElementById('btn-dark').setAttribute('aria-pressed', th === 'dark');
+}
+function setSource(src) {
+  const badge = document.getElementById('source-badge');
+  badge.dataset.source = src;
+  badge.textContent = src === 'supervised' ? 'بإشراف مصطفى' : 'مولّد بالذكاء الاصطناعي';
+  document.getElementById('presenter-label').innerHTML = src === 'supervised' ? 'Primary Presenter<br/>Human Stylized 3D' : 'Secondary Presenter<br/>Stylized AI Avatar';
+  document.getElementById('presenter-note').textContent = src === 'supervised'
+    ? 'Semi-realistic 3D likeness (no glasses, dark slate crew-neck). Same framing & tone across all 4 treatments.'
+    : 'Polished adult 3D cartoon avatar (no glasses, dark charcoal zip hoodie). Same framing & tone across all 4 treatments.';
+  document.getElementById('meta-explain').textContent = EXPLAIN[src];
+  document.getElementById('btn-sup').setAttribute('aria-pressed', src === 'supervised');
+  document.getElementById('btn-ai').setAttribute('aria-pressed', src === 'ai');
+}
+function setLens(key) {
+  document.getElementById('drone-lens-mount').innerHTML = LENSES[key];
+  ['tl','sa','all'].forEach(k => document.getElementById('btn-'+k).setAttribute('aria-pressed', k === key));
+}
+function renderBeat(i) {
+  currentBeat = i;
+  const b = BEATS[i];
+  document.getElementById('caption-bar').textContent = b.script_ar || 'إزاي نمنع تكرار عملية الدفع؟ — Technical Lead';
+  const diag = document.getElementById('diagram-card');
+  if (b.beat_id === 'B03_RETRY_BUG') {
+    diag.innerHTML = '<div><strong>POST /pay</strong> (Retry #2)</div><div style="color:var(--ink-muted);margin:0.35rem 0">No Idempotency-Key</div><div><span class="pill-danger">Charged 2x!</span></div>';
+  } else if (b.beat_id === 'B05_LENS_PREVIEW') {
+    diag.innerHTML = '<div><strong>Role Lens Preview</strong></div><div style="color:var(--accent);margin:0.35rem 0">TL → Solution Architect → All</div><div style="color:var(--ink-muted)">Drone lens = perspective, not content source</div>';
+    setLens('sa');
+    setTimeout(() => setLens('all'), 1600);
+  } else {
+    diag.innerHTML = '<div><strong>POST /pay</strong></div><div style="color:var(--accent);margin:0.35rem 0">Idempotency-Key: pay_8f3a</div><div><span class="pill-ok">200 OK · Charged Once</span></div>';
+    setLens('tl');
+  }
+  document.querySelectorAll('#beat-buttons button').forEach((btn, idx) => btn.setAttribute('aria-pressed', idx === i));
+}
+
+document.getElementById('btn-light').onclick = () => setTheme('light');
+document.getElementById('btn-dark').onclick = () => setTheme('dark');
+document.getElementById('btn-sup').onclick = () => setSource('supervised');
+document.getElementById('btn-ai').onclick = () => setSource('ai');
+document.getElementById('btn-tl').onclick = () => setLens('tl');
+document.getElementById('btn-sa').onclick = () => setLens('sa');
+document.getElementById('btn-all').onclick = () => setLens('all');
+document.getElementById('btn-motion').onclick = (e) => {
+  const pressed = e.target.getAttribute('aria-pressed') === 'true';
+  e.target.setAttribute('aria-pressed', !pressed);
+  document.getElementById('drone-wrap').classList.toggle('drone-static', !pressed);
+};
+document.getElementById('btn-play').onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; document.getElementById('btn-play').textContent = '▶ Play Preview'; return; }
+  let idx = 0; renderBeat(idx);
+  document.getElementById('btn-play').textContent = '⏹ Stop';
+  timer = setInterval(() => {
+    idx = (idx + 1) % BEATS.length;
+    renderBeat(idx);
+  }, 3500);
+};
+
+const bar = document.getElementById('beat-buttons');
+BEATS.forEach((b, i) => {
+  const btn = document.createElement('button');
+  btn.textContent = `${b.start} · ${b.section}`;
+  btn.onclick = () => renderBeat(i);
+  bar.appendChild(btn);
+});
+setSource('supervised');
+renderBeat(1);
+</script>
+</body>
+</html>

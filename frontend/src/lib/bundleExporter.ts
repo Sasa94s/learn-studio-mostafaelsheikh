@@ -21,9 +21,7 @@ ${s.spokenText}`
   );
   return `WEBVTT
 
-${blocks.join("
-
-")}
+${blocks.join("\n\n")}
 `;
 }
 
@@ -36,10 +34,7 @@ export function buildSrtFromSegments(segments: ScriptSegment[]): string {
 ${formatSrtTime(s.startSec)} --> ${formatSrtTime(s.endSec)}
 ${s.spokenText}`
       )
-      .join("
-
-") + "
-"
+      .join("\n\n") + "\n"
   );
 }
 
@@ -74,40 +69,35 @@ function compilePrompts(preset: BlueprintPreset) {
     `Render target: ${p.renderTarget}, realism=${p.realismLevel}, roughness=${p.materialRoughness}, rim=${p.rimLightIntensity} (${p.rimLightColorToken}).`,
     `Rig: ${p.rigStandard}, expression=${p.defaultExpression}, gesture=${p.gestureIntensity}.`,
     `Governance badge: "${p.badgeTextAr}" / "${p.badgeTextEn}".`,
-  ].join("
-");
+  ].join("\n");
 
   const secondaryPrompt = [
     `Adult educational cartoon-styled 3D avatar derived from ${p.portraitReferenceFile} (proportions inherited: ${s.inheritProportionsFromPrimary}).`,
     `Stylization=${s.stylizationLevel}, eyeScale=${s.eyeScaleMultiplier}x, silhouetteSimplification=${s.silhouetteSimplification}, shader=${s.shaderModel}, exaggerationCap<=${s.exaggerationCap} (NEVER children's mascot).`,
     `${s.noGlassesEnforced ? "STRICT: NO glasses." : ""} Wardrobe synced: ${s.syncWardrobeWithPrimary} (${s.garmentColorHex}).`,
     `Governance badge: "${s.badgeTextAr}" / "${s.badgeTextEn}".`,
-  ].join("
-");
+  ].join("\n");
 
   const bgLight = [
     `Light Theme studio (${b.studioPreset}) locked strictly to mostafaelsheikh.com palette: ground #F3F2EB, surface #FBFBF7, raised #E7E6DE, ink #161713, accent #7A4E0D, ok #145C45, danger #8F1D1D.`,
     `Key light ${b.keyLightKelvinLightTheme}K at ${b.keyLightAngleDeg}deg, fill=${b.fillLightRatio}, f/${b.apertureFStop}, blur=${b.backgroundBlurPx}px.`,
     `Safe zones: diagram left X=${b.diagramZoneXPercent}% W=${b.diagramZoneWidthPercent}%, bottom caption safe=${b.captionSafeBottomPercent}%.`,
     b.forbidBluePurpleNeon ? "STRICT: ZERO blue or purple neon lighting." : "",
-  ].join("
-");
+  ].join("\n");
 
   const bgDark = [
     `Dark Theme studio (${b.studioPreset}) locked strictly to mostafaelsheikh.com palette: ground #0E0F0C, surface #171814, raised #21231D, ink #F2F3EE, accent #E4B15A, ok #B7E0C8, danger #FFB4A8.`,
     `Warm tungsten key light ${b.keyLightKelvinDarkTheme}K at ${b.keyLightAngleDeg}deg, fill=${b.fillLightRatio}, f/${b.apertureFStop}, blur=${b.backgroundBlurPx}px.`,
     `Safe zones: diagram left X=${b.diagramZoneXPercent}% W=${b.diagramZoneWidthPercent}%, bottom caption safe=${b.captionSafeBottomPercent}%.`,
     b.forbidBluePurpleNeon ? "STRICT: ZERO blue or purple neon lighting." : "",
-  ].join("
-");
+  ].join("\n");
 
   const dronePrompt = [
     `Companion drone (${d.bodyFormFactor}, ${d.scalePercentOfFrame}% frame width, ${d.shellFinish}) positioned at X=${d.anchorXPercent}%, Y=${d.anchorYPercent}% with >=${d.minHeadClearancePercent}% head clearance.`,
     `Front flat glass lens MUST display exact unmodified Role Lens SVG (${d.activeLens}) from ${d.brandKitCommitRef}.`,
     `Motion: calm hover +/-${d.idleHoverAmplitudePx}px over ${d.idleHoverPeriodSec}s, yaw tracking +/-${d.presenterYawTrackingDeg}deg, return to calm idle during speech: ${d.returnToCalmIdleDuringSpeech}.`,
     `Reduced-motion static fallback: ${d.reducedMotionStaticLens}; Still-frame video export: ${d.exportStillFrameAlternative}.`,
-  ].join("
-");
+  ].join("\n");
 
   return { primaryPrompt, secondaryPrompt, bgLight, bgDark, dronePrompt };
 }
@@ -224,8 +214,7 @@ export async function exportVideoGeneratorBundle(
 *Visual:* ${s.visualNote}
 `
         )
-        .join("
-");
+        .join("\n");
 
     files["lesson/captions.ar.vtt"] = buildVttFromSegments(allSegments);
     files["lesson/captions.ar.srt"] = buildSrtFromSegments(allSegments);
