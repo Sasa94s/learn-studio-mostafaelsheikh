@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Download, Save, Copy, RotateCcw, Sparkles, Sliders } from "lucide-react";
+import { Download, Save, Copy, Sliders } from "lucide-react";
 import {
   BlueprintPreset,
   ContentSourceType,
