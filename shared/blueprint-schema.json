@@ -1,0 +1,1206 @@
+{
+  "$comment": "Single source of truth for the 5 blueprint domains. Read by the frontend editor, preview and exporter, and by backend/app/services/bundle_builder.py. Edit here, then run both test suites.",
+  "schemaVersion": "1.0.0",
+  "domains": [
+    {
+      "key": "primaryChar",
+      "tab": "primary",
+      "title": "1. Primary Char 3D",
+      "groups": [
+        {
+          "title": "Likeness & face",
+          "fields": [
+            {
+              "key": "portraitReferenceFile",
+              "label": "Portrait reference file",
+              "kind": "text"
+            },
+            {
+              "key": "likenessLockStrength",
+              "label": "Likeness lock strength",
+              "kind": "range",
+              "min": 0.7,
+              "max": 1,
+              "step": 0.01,
+              "unit": ""
+            },
+            {
+              "key": "noGlassesEnforced",
+              "label": "No glasses (portrait lock)",
+              "kind": "toggle",
+              "guardrail": {
+                "equals": true,
+                "reason": "Presenter likeness is portrait-locked with no glasses."
+              }
+            },
+            {
+              "key": "hairStyle",
+              "label": "Hair style",
+              "kind": "select",
+              "options": [
+                "short-cropped-dark",
+                "short-tapered-dark"
+              ]
+            },
+            {
+              "key": "eyebrowThickness",
+              "label": "Eyebrow thickness",
+              "kind": "select",
+              "options": [
+                "natural-thick",
+                "medium"
+              ]
+            },
+            {
+              "key": "eyeColor",
+              "label": "Eye color",
+              "kind": "select",
+              "options": [
+                "warm-brown"
+              ]
+            },
+            {
+              "key": "beardLengthMm",
+              "label": "Beard length",
+              "kind": "range",
+              "min": 1.5,
+              "max": 6,
+              "step": 0.5,
+              "unit": "mm"
+            },
+            {
+              "key": "mustacheTrim",
+              "label": "Mustache trim",
+              "kind": "select",
+              "options": [
+                "neat-short",
+                "natural-short"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Skin & render",
+          "fields": [
+            {
+              "key": "skinSubsurfaceScattering",
+              "label": "Skin subsurface scattering",
+              "kind": "range",
+              "min": 0.1,
+              "max": 1,
+              "step": 0.05,
+              "unit": ""
+            },
+            {
+              "key": "skinWarmthKelvinShift",
+              "label": "Skin warmth shift",
+              "kind": "range",
+              "min": -200,
+              "max": 200,
+              "step": 10,
+              "unit": "K"
+            },
+            {
+              "key": "renderTarget",
+              "label": "Render target",
+              "kind": "select",
+              "options": [
+                "blender-cycles",
+                "unreal-metahuman",
+                "ai-video-keyframe"
+              ]
+            },
+            {
+              "key": "realismLevel",
+              "label": "Realism level",
+              "kind": "range",
+              "min": 0.65,
+              "max": 0.95,
+              "step": 0.01,
+              "unit": ""
+            },
+            {
+              "key": "materialRoughness",
+              "label": "Material roughness",
+              "kind": "range",
+              "min": 0.25,
+              "max": 0.85,
+              "step": 0.01,
+              "unit": ""
+            },
+            {
+              "key": "rimLightIntensity",
+              "label": "Rim light intensity",
+              "kind": "range",
+              "min": 0,
+              "max": 1,
+              "step": 0.02,
+              "unit": ""
+            },
+            {
+              "key": "rimLightColorToken",
+              "label": "Rim light color token",
+              "kind": "select",
+              "options": [
+                "--accent",
+                "--edge"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Wardrobe",
+          "fields": [
+            {
+              "key": "garmentType",
+              "label": "Garment",
+              "kind": "select",
+              "options": [
+                "dark-charcoal-crewneck",
+                "matte-dark-knit-polo",
+                "minimal-overshirt"
+              ]
+            },
+            {
+              "key": "garmentColorHex",
+              "label": "Garment color",
+              "kind": "color",
+              "contrastAgainst": {
+                "light": "#f3f2eb",
+                "dark": "#0e0f0c"
+              },
+              "minContrast": 3
+            },
+            {
+              "key": "chestLogoEnabled",
+              "label": "Subtle chest logo",
+              "kind": "toggle"
+            }
+          ]
+        },
+        {
+          "title": "Camera & framing",
+          "fields": [
+            {
+              "key": "aspectRatio",
+              "label": "Aspect ratio",
+              "kind": "select",
+              "options": [
+                "16:9",
+                "9:16",
+                "1:1"
+              ]
+            },
+            {
+              "key": "shotType",
+              "label": "Shot type",
+              "kind": "select",
+              "options": [
+                "waist-up-medium",
+                "chest-up-closeup"
+              ]
+            },
+            {
+              "key": "focalLengthMm",
+              "label": "Focal length",
+              "kind": "range",
+              "min": 35,
+              "max": 85,
+              "step": 5,
+              "unit": "mm"
+            },
+            {
+              "key": "subjectCenterXPercent",
+              "label": "Subject center X",
+              "kind": "range",
+              "min": 50,
+              "max": 72,
+              "step": 1,
+              "unit": "%"
+            },
+            {
+              "key": "eyeLineYPercent",
+              "label": "Eye line Y",
+              "kind": "range",
+              "min": 26,
+              "max": 38,
+              "step": 1,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "Rig & performance",
+          "fields": [
+            {
+              "key": "rigStandard",
+              "label": "Facial rig",
+              "kind": "select",
+              "options": [
+                "arkit-52",
+                "oculus-15-visemes"
+              ]
+            },
+            {
+              "key": "defaultExpression",
+              "label": "Default expression",
+              "kind": "select",
+              "options": [
+                "approachable-confident",
+                "warm-explaining",
+                "focused-emphasis"
+              ]
+            },
+            {
+              "key": "gestureIntensity",
+              "label": "Gesture intensity",
+              "kind": "range",
+              "min": 0.1,
+              "max": 0.9,
+              "step": 0.05,
+              "unit": ""
+            },
+            {
+              "key": "blinkRatePerMin",
+              "label": "Blink rate",
+              "kind": "range",
+              "min": 10,
+              "max": 22,
+              "step": 1,
+              "unit": "/min"
+            },
+            {
+              "key": "headNodAmplitudeDeg",
+              "label": "Head nod amplitude",
+              "kind": "range",
+              "min": 1,
+              "max": 8,
+              "step": 0.5,
+              "unit": "°"
+            }
+          ]
+        },
+        {
+          "title": "Governance",
+          "fields": [
+            {
+              "key": "badgeTextAr",
+              "label": "Badge (Arabic)",
+              "kind": "text",
+              "guardrail": {
+                "equals": "بإشراف مصطفى",
+                "reason": "Primary presenter always carries the human-supervised badge."
+              }
+            },
+            {
+              "key": "badgeTextEn",
+              "label": "Badge (English)",
+              "kind": "text",
+              "guardrail": {
+                "equals": "Human-supervised",
+                "reason": "Primary presenter always carries the human-supervised badge."
+              }
+            },
+            {
+              "key": "discloseSynthesizedAudioIfUsed",
+              "label": "Disclose synthesized audio if used",
+              "kind": "toggle",
+              "guardrail": {
+                "equals": true,
+                "reason": "Path B narration must always be disclosed."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "secondaryChar",
+      "tab": "secondary",
+      "title": "2. Secondary Cartoon AI",
+      "groups": [
+        {
+          "title": "Likeness inheritance",
+          "fields": [
+            {
+              "key": "inheritProportionsFromPrimary",
+              "label": "Inherit facial proportions from primary",
+              "kind": "toggle"
+            },
+            {
+              "key": "noGlassesEnforced",
+              "label": "No glasses",
+              "kind": "toggle",
+              "guardrail": {
+                "equals": true,
+                "reason": "Both presenters share the no-glasses portrait lock."
+              }
+            }
+          ]
+        },
+        {
+          "title": "Stylization",
+          "fields": [
+            {
+              "key": "stylizationLevel",
+              "label": "Stylization level",
+              "kind": "range",
+              "min": 0.4,
+              "max": 0.85,
+              "step": 0.01,
+              "unit": ""
+            },
+            {
+              "key": "eyeScaleMultiplier",
+              "label": "Eye scale",
+              "kind": "range",
+              "min": 1.05,
+              "max": 1.28,
+              "step": 0.01,
+              "unit": "x"
+            },
+            {
+              "key": "jawSoftness",
+              "label": "Jaw softness",
+              "kind": "range",
+              "min": 0.1,
+              "max": 0.5,
+              "step": 0.02,
+              "unit": ""
+            },
+            {
+              "key": "silhouetteSimplification",
+              "label": "Silhouette simplification",
+              "kind": "range",
+              "min": 0.3,
+              "max": 0.8,
+              "step": 0.02,
+              "unit": ""
+            },
+            {
+              "key": "exaggerationCap",
+              "label": "Exaggeration cap (adult educator)",
+              "kind": "range",
+              "min": 0.05,
+              "max": 0.25,
+              "step": 0.01,
+              "unit": "",
+              "guardrail": {
+                "max": 0.25,
+                "reason": "Above 0.25 reads as a children's mascot."
+              }
+            }
+          ]
+        },
+        {
+          "title": "Shading & sculpt",
+          "fields": [
+            {
+              "key": "shaderModel",
+              "label": "Shader model",
+              "kind": "select",
+              "options": [
+                "matte-satin-adult",
+                "editorial-stylized-3d",
+                "soft-toon-3d"
+              ]
+            },
+            {
+              "key": "specularSoftness",
+              "label": "Specular softness",
+              "kind": "range",
+              "min": 0.2,
+              "max": 0.9,
+              "step": 0.02,
+              "unit": ""
+            },
+            {
+              "key": "hairSculptClumping",
+              "label": "Hair sculpt clumping",
+              "kind": "range",
+              "min": 0.2,
+              "max": 0.8,
+              "step": 0.02,
+              "unit": ""
+            },
+            {
+              "key": "beardSculptStyle",
+              "label": "Beard sculpt style",
+              "kind": "select",
+              "options": [
+                "clean-sculpted-trim",
+                "soft-painted-stubble"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Sync with primary",
+          "fields": [
+            {
+              "key": "syncWardrobeWithPrimary",
+              "label": "Sync wardrobe",
+              "kind": "toggle"
+            },
+            {
+              "key": "garmentColorHex",
+              "label": "Garment color",
+              "kind": "color",
+              "contrastAgainst": {
+                "light": "#f3f2eb",
+                "dark": "#0e0f0c"
+              },
+              "minContrast": 3,
+              "disabledWhen": "syncWardrobeWithPrimary"
+            },
+            {
+              "key": "syncCameraWithPrimary",
+              "label": "Sync camera framing",
+              "kind": "toggle"
+            },
+            {
+              "key": "syncRigWithPrimary",
+              "label": "Sync facial rig",
+              "kind": "toggle"
+            }
+          ]
+        },
+        {
+          "title": "Governance",
+          "fields": [
+            {
+              "key": "badgeTextAr",
+              "label": "Badge (Arabic)",
+              "kind": "text",
+              "guardrail": {
+                "equals": "مولّد بالذكاء الاصطناعي",
+                "reason": "The AI avatar always carries the AI-generated badge."
+              }
+            },
+            {
+              "key": "badgeTextEn",
+              "label": "Badge (English)",
+              "kind": "text",
+              "guardrail": {
+                "equals": "AI-generated",
+                "reason": "The AI avatar always carries the AI-generated badge."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "background",
+      "tab": "background",
+      "title": "3. Background",
+      "groups": [
+        {
+          "title": "Theme & palette",
+          "fields": [
+            {
+              "key": "themeExportMode",
+              "label": "Theme export",
+              "kind": "select",
+              "options": [
+                "light",
+                "dark",
+                "dual-export"
+              ]
+            },
+            {
+              "key": "enforceBrandTokensOnly",
+              "label": "Lock to brand-kit tokens",
+              "kind": "toggle",
+              "guardrail": {
+                "equals": true,
+                "reason": "Backgrounds use the 12 brand-kit tokens only."
+              }
+            },
+            {
+              "key": "forbidBluePurpleNeon",
+              "label": "Forbid blue/purple neon",
+              "kind": "toggle",
+              "guardrail": {
+                "equals": true,
+                "reason": "Blue or purple neon is off-brand."
+              }
+            }
+          ]
+        },
+        {
+          "title": "Set dressing",
+          "fields": [
+            {
+              "key": "studioPreset",
+              "label": "Studio preset",
+              "kind": "select",
+              "options": [
+                "warm-stone-minimalist",
+                "dark-architectural-study",
+                "clean-editorial-backdrop"
+              ]
+            },
+            {
+              "key": "wallTextureIntensity",
+              "label": "Wall texture",
+              "kind": "range",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": ""
+            },
+            {
+              "key": "shelvingVisible",
+              "label": "Shelving visible",
+              "kind": "toggle"
+            },
+            {
+              "key": "deskPropsDensity",
+              "label": "Desk props",
+              "kind": "select",
+              "options": [
+                "none",
+                "minimal",
+                "moderate"
+              ]
+            },
+            {
+              "key": "plantAccents",
+              "label": "Plant accents",
+              "kind": "toggle"
+            }
+          ]
+        },
+        {
+          "title": "Lighting",
+          "fields": [
+            {
+              "key": "keyLightKelvinLightTheme",
+              "label": "Key light (light theme)",
+              "kind": "range",
+              "min": 4800,
+              "max": 5800,
+              "step": 100,
+              "unit": "K"
+            },
+            {
+              "key": "keyLightKelvinDarkTheme",
+              "label": "Key light (dark theme)",
+              "kind": "range",
+              "min": 2800,
+              "max": 3800,
+              "step": 100,
+              "unit": "K"
+            },
+            {
+              "key": "keyLightAngleDeg",
+              "label": "Key light angle",
+              "kind": "range",
+              "min": 15,
+              "max": 65,
+              "step": 1,
+              "unit": "°"
+            },
+            {
+              "key": "fillLightRatio",
+              "label": "Fill ratio",
+              "kind": "range",
+              "min": 0.2,
+              "max": 0.8,
+              "step": 0.05,
+              "unit": ""
+            },
+            {
+              "key": "ambientOcclusionStrength",
+              "label": "Ambient occlusion",
+              "kind": "range",
+              "min": 0.1,
+              "max": 0.9,
+              "step": 0.05,
+              "unit": ""
+            }
+          ]
+        },
+        {
+          "title": "Lens",
+          "fields": [
+            {
+              "key": "apertureFStop",
+              "label": "Aperture",
+              "kind": "range",
+              "min": 1.8,
+              "max": 5.6,
+              "step": 0.2,
+              "unit": "f/"
+            },
+            {
+              "key": "backgroundBlurPx",
+              "label": "Background blur",
+              "kind": "range",
+              "min": 0,
+              "max": 18,
+              "step": 1,
+              "unit": "px"
+            },
+            {
+              "key": "vignetteOpacity",
+              "label": "Vignette",
+              "kind": "range",
+              "min": 0,
+              "max": 0.35,
+              "step": 0.01,
+              "unit": ""
+            }
+          ]
+        },
+        {
+          "title": "Safe zones",
+          "fields": [
+            {
+              "key": "diagramZoneXPercent",
+              "label": "Diagram zone X",
+              "kind": "range",
+              "min": 4,
+              "max": 12,
+              "step": 1,
+              "unit": "%"
+            },
+            {
+              "key": "diagramZoneWidthPercent",
+              "label": "Diagram zone width",
+              "kind": "range",
+              "min": 30,
+              "max": 44,
+              "step": 1,
+              "unit": "%"
+            },
+            {
+              "key": "captionSafeBottomPercent",
+              "label": "Caption safe bottom",
+              "kind": "range",
+              "min": 12,
+              "max": 20,
+              "step": 1,
+              "unit": "%"
+            },
+            {
+              "key": "topChromeSafePercent",
+              "label": "Top chrome safe",
+              "kind": "range",
+              "min": 8,
+              "max": 14,
+              "step": 1,
+              "unit": "%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "dialogueTheme",
+      "tab": "dialogue",
+      "title": "4. Dialogue Theme",
+      "groups": [
+        {
+          "title": "Voice & register",
+          "fields": [
+            {
+              "key": "dialectStyle",
+              "label": "Dialect & register",
+              "kind": "select",
+              "options": [
+                "egyptian-arabic-tech-english",
+                "modern-standard-arabic-tech-english",
+                "english-concise"
+              ]
+            },
+            {
+              "key": "teachingPersona",
+              "label": "Teaching persona",
+              "kind": "select",
+              "options": [
+                "experienced-colleague-engineer",
+                "staff-architect-mentor"
+              ]
+            },
+            {
+              "key": "pacingWpm",
+              "label": "Pacing",
+              "kind": "range",
+              "min": 115,
+              "max": 165,
+              "step": 1,
+              "unit": "wpm"
+            },
+            {
+              "key": "pedagogicalStructure",
+              "label": "Lesson structure",
+              "kind": "select",
+              "options": [
+                "problem-why-example-result",
+                "concept-demo-pitfalls"
+              ]
+            },
+            {
+              "key": "forbidSalesFiller",
+              "label": "Forbid sales filler",
+              "kind": "toggle"
+            }
+          ]
+        },
+        {
+          "title": "Typography",
+          "fields": [
+            {
+              "key": "arabicFont",
+              "label": "Arabic typeface",
+              "kind": "select",
+              "options": [
+                "IBM Plex Sans Arabic",
+                "Cairo",
+                "Readex Pro"
+              ]
+            },
+            {
+              "key": "latinFont",
+              "label": "Latin typeface",
+              "kind": "select",
+              "options": [
+                "Plus Jakarta Sans",
+                "Avenir Next",
+                "Inter"
+              ]
+            },
+            {
+              "key": "monoFont",
+              "label": "Mono typeface",
+              "kind": "select",
+              "options": [
+                "JetBrains Mono",
+                "IBM Plex Mono"
+              ]
+            },
+            {
+              "key": "defaultDirection",
+              "label": "Default direction",
+              "kind": "select",
+              "options": [
+                "rtl",
+                "ltr",
+                "auto"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Captions",
+          "fields": [
+            {
+              "key": "captionPosition",
+              "label": "Caption position",
+              "kind": "select",
+              "options": [
+                "bottom-center",
+                "bottom-left"
+              ]
+            },
+            {
+              "key": "captionBgOpacity",
+              "label": "Caption backdrop opacity",
+              "kind": "range",
+              "min": 0.7,
+              "max": 0.95,
+              "step": 0.01,
+              "unit": ""
+            },
+            {
+              "key": "captionFontSizePx",
+              "label": "Caption font size",
+              "kind": "range",
+              "min": 16,
+              "max": 28,
+              "step": 1,
+              "unit": "px"
+            },
+            {
+              "key": "maxCharsPerCaptionLine",
+              "label": "Max characters per line",
+              "kind": "range",
+              "min": 34,
+              "max": 56,
+              "step": 1,
+              "unit": ""
+            },
+            {
+              "key": "highlightTechTermsWithAccent",
+              "label": "Highlight tech terms with accent",
+              "kind": "toggle"
+            },
+            {
+              "key": "exportSubtitleFormats",
+              "label": "Subtitle formats",
+              "kind": "multiselect",
+              "options": [
+                "vtt",
+                "srt"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Diagrams & badge",
+          "fields": [
+            {
+              "key": "diagramCardRadiusPx",
+              "label": "Diagram card radius",
+              "kind": "range",
+              "min": 6,
+              "max": 18,
+              "step": 1,
+              "unit": "px"
+            },
+            {
+              "key": "badgePlacement",
+              "label": "Badge placement",
+              "kind": "select",
+              "options": [
+                "top-right",
+                "top-left"
+              ]
+            },
+            {
+              "key": "showBadgeMetadataTooltip",
+              "label": "Badge metadata tooltip",
+              "kind": "toggle"
+            }
+          ]
+        },
+        {
+          "title": "Audio & lip-sync",
+          "fields": [
+            {
+              "key": "audioPath",
+              "label": "Audio path",
+              "kind": "select",
+              "options": [
+                "path-a-human-recording",
+                "path-b-synthesized-script"
+              ]
+            },
+            {
+              "key": "forbidUnauthorizedVoiceClone",
+              "label": "Forbid unauthorized voice cloning",
+              "kind": "toggle",
+              "guardrail": {
+                "equals": true,
+                "reason": "Voice cloning without consent is never allowed."
+              }
+            },
+            {
+              "key": "visemeStandard",
+              "label": "Viseme standard",
+              "kind": "select",
+              "options": [
+                "Oculus_15_ARKit_Mapped",
+                "ARKit_52_Raw"
+              ]
+            },
+            {
+              "key": "forcedAlignmentTool",
+              "label": "Forced alignment tool",
+              "kind": "select",
+              "options": [
+                "whisperx",
+                "mfa",
+                "rhubarb",
+                "manual-json"
+              ]
+            },
+            {
+              "key": "separateAudioCaptionsLipsync",
+              "label": "Keep script, audio, captions, lip-sync decoupled",
+              "kind": "toggle",
+              "guardrail": {
+                "equals": true,
+                "reason": "Tracks stay decoupled so audio can be swapped without re-timing."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "droneDesign",
+      "tab": "drone",
+      "title": "5. Drone Design",
+      "groups": [
+        {
+          "title": "Role Lens",
+          "fields": [
+            {
+              "key": "activeLens",
+              "label": "Active Role Lens",
+              "kind": "select",
+              "options": [
+                "all",
+                "technical-lead",
+                "solution-architect"
+              ]
+            },
+            {
+              "key": "useExactBrandKitSvgPaths",
+              "label": "Exact brand-kit SVG paths",
+              "kind": "toggle",
+              "guardrail": {
+                "equals": true,
+                "reason": "Role Lens geometry is Tier-1 brand authority."
+              }
+            },
+            {
+              "key": "brandKitCommitRef",
+              "label": "Brand-kit commit",
+              "kind": "text",
+              "readOnly": true
+            }
+          ]
+        },
+        {
+          "title": "Body",
+          "fields": [
+            {
+              "key": "bodyFormFactor",
+              "label": "Form factor",
+              "kind": "select",
+              "options": [
+                "spherical-disc"
+              ],
+              "readOnly": true
+            },
+            {
+              "key": "scalePercentOfFrame",
+              "label": "Scale",
+              "kind": "range",
+              "min": 8,
+              "max": 14,
+              "step": 0.5,
+              "unit": "% frame"
+            },
+            {
+              "key": "shellFinish",
+              "label": "Shell finish",
+              "kind": "select",
+              "options": [
+                "matte-warm-ceramic",
+                "anodized-warm-stone"
+              ]
+            },
+            {
+              "key": "shellHexLight",
+              "label": "Shell color (light theme)",
+              "kind": "color",
+              "contrastAgainst": {
+                "light": "#f3f2eb"
+              },
+              "minContrast": 1.1,
+              "contrastNote": "Shell sits on the ground; it should read as a separate object."
+            },
+            {
+              "key": "shellHexDark",
+              "label": "Shell color (dark theme)",
+              "kind": "color",
+              "contrastAgainst": {
+                "dark": "#0e0f0c"
+              },
+              "minContrast": 3
+            },
+            {
+              "key": "bezelHex",
+              "label": "Lens bezel color",
+              "kind": "color",
+              "contrastAgainst": {
+                "lens ink": "#f2f3ee"
+              },
+              "minContrast": 4.5,
+              "contrastNote": "The Role Lens strokes are drawn in #f2f3ee on the bezel."
+            },
+            {
+              "key": "thrusterStyle",
+              "label": "Thrusters",
+              "kind": "select",
+              "options": [
+                "slim-brushed-bronze-pods",
+                "flush-ring-vents"
+              ]
+            },
+            {
+              "key": "equatorialRingAccent",
+              "label": "Bronze equatorial ring",
+              "kind": "toggle"
+            }
+          ]
+        },
+        {
+          "title": "Placement",
+          "fields": [
+            {
+              "key": "anchorXPercent",
+              "label": "Anchor X",
+              "kind": "range",
+              "min": 78,
+              "max": 90,
+              "step": 1,
+              "unit": "%"
+            },
+            {
+              "key": "anchorYPercent",
+              "label": "Anchor Y",
+              "kind": "range",
+              "min": 24,
+              "max": 44,
+              "step": 1,
+              "unit": "%"
+            },
+            {
+              "key": "minHeadClearancePercent",
+              "label": "Min head clearance",
+              "kind": "range",
+              "min": 5,
+              "max": 12,
+              "step": 1,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "title": "Motion",
+          "fields": [
+            {
+              "key": "idleHoverAmplitudePx",
+              "label": "Hover amplitude",
+              "kind": "range",
+              "min": 0,
+              "max": 8,
+              "step": 0.5,
+              "unit": "px"
+            },
+            {
+              "key": "idleHoverPeriodSec",
+              "label": "Hover period",
+              "kind": "range",
+              "min": 4,
+              "max": 9,
+              "step": 0.5,
+              "unit": "s"
+            },
+            {
+              "key": "presenterYawTrackingDeg",
+              "label": "Yaw tracking",
+              "kind": "range",
+              "min": 0,
+              "max": 6,
+              "step": 0.5,
+              "unit": "°"
+            },
+            {
+              "key": "conceptCueNodDeg",
+              "label": "Concept cue nod",
+              "kind": "range",
+              "min": 0,
+              "max": 4,
+              "step": 0.5,
+              "unit": "°"
+            },
+            {
+              "key": "returnToCalmIdleDuringSpeech",
+              "label": "Return to calm idle during speech",
+              "kind": "toggle"
+            }
+          ]
+        },
+        {
+          "title": "Brand-kit motion (synced, read-only)",
+          "fields": [
+            {
+              "key": "allOrbitalSweepSec",
+              "label": "All: orbital sweep",
+              "kind": "range",
+              "min": 4.5,
+              "max": 4.5,
+              "step": 0.1,
+              "unit": "s",
+              "readOnly": true
+            },
+            {
+              "key": "tlStructuralPulseSec",
+              "label": "Technical Lead: pulse",
+              "kind": "range",
+              "min": 4.5,
+              "max": 4.5,
+              "step": 0.1,
+              "unit": "s",
+              "readOnly": true
+            },
+            {
+              "key": "tlBreatheScaleMax",
+              "label": "Technical Lead: breathe scale",
+              "kind": "range",
+              "min": 1.018,
+              "max": 1.018,
+              "step": 0.001,
+              "unit": "x",
+              "readOnly": true
+            },
+            {
+              "key": "saDrawingTraceSec",
+              "label": "Solution Architect: trace",
+              "kind": "range",
+              "min": 4.8,
+              "max": 4.8,
+              "step": 0.1,
+              "unit": "s",
+              "readOnly": true
+            },
+            {
+              "key": "switchTransitionMs",
+              "label": "Lens switch",
+              "kind": "range",
+              "min": 330,
+              "max": 330,
+              "step": 10,
+              "unit": "ms",
+              "readOnly": true
+            },
+            {
+              "key": "switchTransitionEasing",
+              "label": "Lens switch easing",
+              "kind": "text",
+              "readOnly": true
+            },
+            {
+              "key": "switchTransitionOrigin",
+              "label": "Timing source",
+              "kind": "text",
+              "readOnly": true
+            }
+          ]
+        },
+        {
+          "title": "Accessibility",
+          "fields": [
+            {
+              "key": "reducedMotionStaticLens",
+              "label": "Reduced-motion static lens",
+              "kind": "toggle"
+            },
+            {
+              "key": "exportStillFrameAlternative",
+              "label": "Still-frame video fallback",
+              "kind": "toggle"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

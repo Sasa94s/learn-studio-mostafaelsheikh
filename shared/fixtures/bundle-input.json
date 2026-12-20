@@ -1,0 +1,293 @@
+{
+  "preset": {
+    "id": "preset_mostafa_tl_master",
+    "name": "Mostafa Master — Technical Lead (Dual Theme)",
+    "slug": "mostafa-master-tl",
+    "version": "1.0.0",
+    "description": "Canonical learn.mostafaelsheikh.com production preset anchored to brand-kit d328f34. Zero glasses, warm stone/charcoal palette, Technical Lead drone.",
+    "tags": [
+      "canonical",
+      "technical-lead",
+      "human-supervised",
+      "dual-theme"
+    ],
+    "updatedAt": "2026-12-21T00:00:00Z",
+    "createdBy": "Mostafa ElSheikh",
+    "primaryChar": {
+      "portraitReferenceFile": "88433858-F163-4683-85C2-78B6DB00058B.png",
+      "likenessLockStrength": 0.92,
+      "noGlassesEnforced": true,
+      "hairStyle": "short-cropped-dark",
+      "eyebrowThickness": "natural-thick",
+      "eyeColor": "warm-brown",
+      "beardLengthMm": 3,
+      "mustacheTrim": "neat-short",
+      "skinSubsurfaceScattering": 0.55,
+      "skinWarmthKelvinShift": 60,
+      "renderTarget": "blender-cycles",
+      "realismLevel": 0.85,
+      "materialRoughness": 0.48,
+      "rimLightIntensity": 0.32,
+      "rimLightColorToken": "--accent",
+      "garmentType": "dark-charcoal-crewneck",
+      "garmentColorHex": "#2F3336",
+      "chestLogoEnabled": false,
+      "aspectRatio": "16:9",
+      "shotType": "waist-up-medium",
+      "focalLengthMm": 50,
+      "subjectCenterXPercent": 64,
+      "eyeLineYPercent": 33,
+      "rigStandard": "arkit-52",
+      "defaultExpression": "approachable-confident",
+      "gestureIntensity": 0.45,
+      "blinkRatePerMin": 15,
+      "headNodAmplitudeDeg": 3,
+      "badgeTextAr": "بإشراف مصطفى",
+      "badgeTextEn": "Human-supervised",
+      "discloseSynthesizedAudioIfUsed": true
+    },
+    "secondaryChar": {
+      "inheritProportionsFromPrimary": true,
+      "noGlassesEnforced": true,
+      "stylizationLevel": 0.65,
+      "eyeScaleMultiplier": 1.14,
+      "jawSoftness": 0.25,
+      "silhouetteSimplification": 0.55,
+      "shaderModel": "matte-satin-adult",
+      "specularSoftness": 0.58,
+      "hairSculptClumping": 0.5,
+      "beardSculptStyle": "clean-sculpted-trim",
+      "exaggerationCap": 0.2,
+      "syncWardrobeWithPrimary": true,
+      "garmentColorHex": "#2F3336",
+      "syncCameraWithPrimary": true,
+      "syncRigWithPrimary": true,
+      "badgeTextAr": "مولّد بالذكاء الاصطناعي",
+      "badgeTextEn": "AI-generated"
+    },
+    "background": {
+      "themeExportMode": "dual-export",
+      "enforceBrandTokensOnly": true,
+      "forbidBluePurpleNeon": true,
+      "studioPreset": "warm-stone-minimalist",
+      "wallTextureIntensity": 0.35,
+      "shelvingVisible": true,
+      "deskPropsDensity": "minimal",
+      "plantAccents": true,
+      "keyLightKelvinLightTheme": 5200,
+      "keyLightKelvinDarkTheme": 3200,
+      "keyLightAngleDeg": 38,
+      "fillLightRatio": 0.45,
+      "ambientOcclusionStrength": 0.42,
+      "apertureFStop": 2.8,
+      "backgroundBlurPx": 6,
+      "vignetteOpacity": 0.12,
+      "diagramZoneXPercent": 5,
+      "diagramZoneWidthPercent": 38,
+      "captionSafeBottomPercent": 16,
+      "topChromeSafePercent": 11
+    },
+    "dialogueTheme": {
+      "arabicFont": "IBM Plex Sans Arabic",
+      "latinFont": "Plus Jakarta Sans",
+      "monoFont": "JetBrains Mono",
+      "defaultDirection": "rtl",
+      "dialectStyle": "egyptian-arabic-tech-english",
+      "teachingPersona": "experienced-colleague-engineer",
+      "pacingWpm": 138,
+      "pedagogicalStructure": "problem-why-example-result",
+      "forbidSalesFiller": true,
+      "captionPosition": "bottom-center",
+      "captionBgOpacity": 0.88,
+      "captionFontSizePx": 20,
+      "maxCharsPerCaptionLine": 44,
+      "highlightTechTermsWithAccent": true,
+      "exportSubtitleFormats": [
+        "vtt",
+        "srt"
+      ],
+      "diagramCardRadiusPx": 12,
+      "badgePlacement": "top-right",
+      "showBadgeMetadataTooltip": true,
+      "audioPath": "path-a-human-recording",
+      "forbidUnauthorizedVoiceClone": true,
+      "visemeStandard": "Oculus_15_ARKit_Mapped",
+      "forcedAlignmentTool": "whisperx",
+      "separateAudioCaptionsLipsync": true
+    },
+    "droneDesign": {
+      "activeLens": "technical-lead",
+      "useExactBrandKitSvgPaths": true,
+      "brandKitCommitRef": "origin/main d328f34",
+      "bodyFormFactor": "spherical-disc",
+      "scalePercentOfFrame": 11,
+      "shellFinish": "matte-warm-ceramic",
+      "shellHexLight": "#FBFBF7",
+      "shellHexDark": "#E7E6DE",
+      "bezelHex": "#171814",
+      "thrusterStyle": "slim-brushed-bronze-pods",
+      "equatorialRingAccent": true,
+      "anchorXPercent": 84,
+      "anchorYPercent": 34,
+      "minHeadClearancePercent": 7,
+      "idleHoverAmplitudePx": 3.5,
+      "idleHoverPeriodSec": 6,
+      "presenterYawTrackingDeg": 3,
+      "conceptCueNodDeg": 1.5,
+      "returnToCalmIdleDuringSpeech": true,
+      "allOrbitalSweepSec": 4.5,
+      "tlStructuralPulseSec": 4.5,
+      "tlBreatheScaleMax": 1.018,
+      "saDrawingTraceSec": 4.8,
+      "switchTransitionMs": 330,
+      "switchTransitionEasing": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "switchTransitionOrigin": "synced-roleLens.motion.ts@d328f34",
+      "reducedMotionStaticLens": true,
+      "exportStillFrameAlternative": true
+    }
+  },
+  "lesson": {
+    "id": "lesson_idempotency_pilot",
+    "slug": "prevent-duplicate-payments-idempotency",
+    "titleAr": "إزاي نمنع تكرار عملية الدفع؟",
+    "titleEn": "How Do We Prevent Duplicate Payments? (Idempotency)",
+    "kind": "standard",
+    "activeLens": "technical-lead",
+    "contentSource": "human-supervised",
+    "presetId": "preset_mostafa_tl_master",
+    "summary": "45–60s pilot lesson explaining network retries, duplicate charges, and implementing an Idempotency-Key store safely.",
+    "reviewerSignoff": {
+      "approvedBy": "Mostafa ElSheikh",
+      "approvedAt": "2026-12-21T00:00:00Z"
+    },
+    "concepts": [
+      {
+        "id": "concept_idemp_video",
+        "title": "شرح الفكرة: ليه الـ Retry ممكن يخصم مرتين؟",
+        "type": "video-reading",
+        "estimatedMinutes": 3,
+        "readingMarkdown": "### المشكلة العملية\nفي أي نظام مدفوعات عبر الإنترنت، الـ **Network Timeout** أمر طبيعي ومتكرر. العميل يضغط **ادفع**، الطلب `POST /pay` يوصل للسيرفر والخصم ينجح فعلاً، لكن الـ response يقع في الطريق.\n\n### الحل: `Idempotency-Key`\nالـ Client يبعت مفتاح فريد مع كل محاولة دفع (مثلاً `Idempotency-Key: pay_9481`). السيرفر بيخزن المفتاح مع نتيجة أول عملية:\n- **أول مرة:** ينفّذ الخصم ويحفظ النتيجة.\n- **أي إعادة إرسال بنفس المفتاح:** يرجّع نفس الـ `200 OK` المحفوظ بدون خصم جديد.",
+        "videoMeta": {
+          "durationSec": 54,
+          "audioPath": "path-a-human-recording",
+          "diagramSnippet": "POST /pay + Idempotency-Key: pay_9481 -> 1x Charge (200 OK)",
+          "scriptSegments": [
+            {
+              "id": "seg_1",
+              "shotCode": "S02",
+              "startSec": 3.5,
+              "endSec": 12.5,
+              "spokenText": "خلّينا نفترض إن عندنا خدمة بتعالج المدفوعات. لو نفس الطلب اتبعت مرتين، إزاي نضمن إن المبلغ ما يتخصمش مرتين؟",
+              "visualNote": "Waist-up presenter + clean POST /pay flow on left card",
+              "droneCue": "calm_idle",
+              "expression": "warm_explaining"
+            },
+            {
+              "id": "seg_2",
+              "shotCode": "S03",
+              "startSec": 12.5,
+              "endSec": 24,
+              "spokenText": "المشكلة بتحصل كتير في الشبكات: المستخدم يضغط دفع، السيرفر ينفّذ الخصم، بس الـ response يقع قبل ما يرجع. الـ client يعمل retry، فيبعت نفس الـ POST request تاني… وهنا ممكن العميل يتخصم منه مرتين.",
+              "visualNote": "Split retry timeline showing timeout + 2x charge risk in --danger",
+              "droneCue": "subtle_nod",
+              "expression": "focused_problem"
+            },
+            {
+              "id": "seg_3",
+              "shotCode": "S04",
+              "startSec": 24,
+              "endSec": 37.5,
+              "spokenText": "الحل العملي هو الـ Idempotency Key. الـ client بيبعت مع كل محاولة دفع مفتاح فريد في الـ header، زي pay_9481. السيرفر يحفظ المفتاح ده مع نتيجة أول عملية ناجحة.",
+              "visualNote": "Highlight Idempotency-Key header in --accent + key store check",
+              "droneCue": "concept_cue",
+              "expression": "confident_solution"
+            },
+            {
+              "id": "seg_4",
+              "shotCode": "S05",
+              "startSec": 37.5,
+              "endSec": 46,
+              "spokenText": "لو نفس الطلب وصل تاني بنفس الـ key، السيرفر مش بيعيد الخصم؛ بيرجّع نفس النتيجة المحفوظة. كده الـ retry يبقى آمن تماماً، والخصم يحصل مرة واحدة بس.",
+              "visualNote": "Retry hits cached receipt -> green --ok 1x Charge badge",
+              "droneCue": "calm_idle",
+              "expression": "warm_explaining"
+            }
+          ]
+        }
+      },
+      {
+        "id": "concept_idemp_quiz",
+        "title": "اختبار سريع: سلوك الـ Idempotency Key",
+        "type": "quiz",
+        "estimatedMinutes": 2,
+        "readingMarkdown": "تأكد من فهمك للحالات الحدية قبل كتابة الكود.",
+        "quizQuestions": [
+          {
+            "id": "q_1",
+            "prompt": "وصل نفس الـ Idempotency-Key مرتين لنفس عملية الدفع بعد نجاح المرة الأولى. إيه السلوك الصحيح للسيرفر؟",
+            "multiSelect": false,
+            "correctOptionIds": [
+              "opt_b"
+            ],
+            "options": [
+              {
+                "id": "opt_a",
+                "text": "ينفّذ خصم جديد ويرجع رقم عملية جديد",
+                "explanation": "خطأ — ده هيسبب Double Charge للعميل."
+              },
+              {
+                "id": "opt_b",
+                "text": "يرجّع نفس النتيجة المحفوظة من أول محاولة بدون إعادة الخصم",
+                "explanation": "صحيح — كده الـ client retry يكون آمن 100%."
+              },
+              {
+                "id": "opt_c",
+                "text": "يرجع HTTP 500 ويوقف الخدمة",
+                "explanation": "خطأ — خطأ 500 هيخلي الـ client يعمل retries أكتر بلا داعي."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "concept_idemp_code",
+        "title": "تحدي برمجي: بناء Middleware للـ Idempotency",
+        "type": "code-problem",
+        "estimatedMinutes": 8,
+        "readingMarkdown": "اكتب دالة `processPayment(store, key, amount)` بحيث تخصم المبلغ مرة واحدة فقط لكل `key` وترجّع نفس الـ receipt عند التكرار.",
+        "codeProblem": {
+          "language": "javascript",
+          "instructions": "أكمل الدالة `processPayment(store, key, amount)`:\n1. لو `key` فاضي، ارمي Error.\n2. لو `store.has(key)`، رجّع النتيجة المحفوظة مع `replayed: true` وبدون زيادة عداد الخصم.\n3. غير كده احفظ `{ key, amount, status: 'CHARGED', replayed: false }` في `store` ورجّعه.",
+          "starterCode": "function processPayment(store, key, amount) {\n  if (!key) {\n    throw new Error(\"Idempotency-Key is required\");\n  }\n  // TODO: check store for existing key and return cached receipt with replayed: true\n  const receipt = { key, amount, status: \"CHARGED\", replayed: false };\n  store.set(key, receipt);\n  return receipt;\n}",
+          "solutionCode": "function processPayment(store, key, amount) {\n  if (!key) {\n    throw new Error(\"Idempotency-Key is required\");\n  }\n  if (store.has(key)) {\n    const existing = store.get(key);\n    return { ...existing, replayed: true };\n  }\n  const receipt = { key, amount, status: \"CHARGED\", replayed: false };\n  store.set(key, receipt);\n  return receipt;\n}",
+          "criteria": [
+            {
+              "id": "crit_1",
+              "label": "First call charges once and returns status CHARGED",
+              "kind": "js-assertion",
+              "expression": "const s = new Map(); const r1 = processPayment(s, 'pay_9481', 250); return r1.status === 'CHARGED' && r1.amount === 250 && r1.replayed === false && s.size === 1;",
+              "weight": 35
+            },
+            {
+              "id": "crit_2",
+              "label": "Duplicate key returns cached receipt without creating a second charge",
+              "kind": "js-assertion",
+              "expression": "const s = new Map(); processPayment(s, 'pay_9481', 250); const r2 = processPayment(s, 'pay_9481', 250); return r2.replayed === true && r2.amount === 250 && s.size === 1;",
+              "weight": 45
+            },
+            {
+              "id": "crit_3",
+              "label": "Missing key throws validation error",
+              "kind": "js-assertion",
+              "expression": "const s = new Map(); try { processPayment(s, '', 100); return false; } catch (e) { return true; }",
+              "weight": 20
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "options": {
+    "treatments": true
+  }
+}

@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:golden": "UPDATE_GOLDEN=1 vitest run src/lib/bundle"
   },
   "dependencies": {
     "jszip": "^3.10.1",
@@ -26,6 +28,8 @@
     "eslint-config-next": "^15.5.31",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^3.2.7"
   }
 }

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.1.0",
+  "platform": "learn.mostafaelsheikh.com",
+  "presetId": "preset_mostafa_tl_master",
+  "presetVersion": "1.0.0",
+  "presetUpdatedAt": "2026-12-21T00:00:00Z",
+  "lessonSlug": "prevent-duplicate-payments-idempotency",
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "governance": {
+    "contentSource": "human-supervised",
+    "recommendedPresenter": "primary-human-stylized-3d",
+    "badgeAr": "بإشراف مصطفى",
+    "badgeEn": "Human-supervised",
+    "audioPath": "path-a-human-recording",
+    "forbidUnauthorizedVoiceClone": true,
+    "separateAudioCaptionsLipsync": true,
+    "enforceBrandTokensOnly": true,
+    "forbidBluePurpleNeon": true,
+    "useExactBrandKitSvgPaths": true,
+    "brandKitCommitRef": "origin/main d328f34"
+  },
+  "checksums": {
+    "blueprint/preset.json": "c5d05f544e56fe29135517c730a7ea8b6621ed89ab3dc2a572c473aa8106dbaa",
+    "blueprint/tokens.css": "5de66c502785a67b041203e053ea9946f392f31b508213892aed3431ba4afd62",
+    "blueprint/tokens.json": "d6d60d7aa984c6cdb8289536a5a060bb484acee45c9ca9b7eed5b4b1676b9c13",
+    "prompts/primary-presenter.prompt.txt": "c98e444188bcb3450616a67b431909d2512907fcc2ee5c156894d998fe29d638",
+    "prompts/secondary-avatar.prompt.txt": "7fc5d526df0d91585d1a042fc349549bf741fa0308c83e5b179e4a7a20fe58c8",
+    "prompts/background-light.prompt.txt": "7875a9093e1f924987a62d5edefcaf6c822905b02b7a4174d8ad86612db9f51a",
+    "prompts/background-dark.prompt.txt": "0e6b0c9f3fa47bd426aa5f8cb364dcc7faf811ea32023e474eb4e22829ef038e",
+    "prompts/dialogue-style.prompt.txt": "08aba3cc20b4b9b58f1171628e51282ef90edb8fb2b85af03cbd57cbfa90ab45",
+    "prompts/drone-overlay.prompt.txt": "50026d2b40655556f7d9f1f3515a451e3af91b15c9b1a4dbe0442e6f95a76f63",
+    "lesson/lesson-metadata.json": "a59530246c1258a75bc3798ed3c389f81a03a6007f9d054b416caa3556163134",
+    "lesson/script.ar.md": "a1cf71788503440fda8d3e337a96395597643d7f2facde1b8247017b7344428d",
+    "lesson/captions.ar.vtt": "dc16afeb2f5a5592a2859eeddd076ed9a87f1c2bceb221ee6800bf6ea28526fb",
+    "lesson/captions.ar.srt": "46ed7b724b8d2968e50f81ef807704acb7ec5d396ee46bdbb0964d4a247c766f",
+    "lesson/lipsync-cues.json": "57b072bf29fc97cf2d9a78dd06dcc73e4ef06655392db6fb005b5da4cc1cf3bb",
+    "treatments/primary-light.json": "620ef2c1977a4bbc47ff9d2623e58ec267adf8b5498d906aaa6edfccc480b43e",
+    "treatments/primary-dark.json": "a6d7465c985166787395a4da1299da2002a3bf0b6a9c6c1fe9963831d3bb9b87",
+    "treatments/secondary-light.json": "caa2d4e4f4ab113b88b84eb79893865e8109f103cc17137b48a230f0c6d92252",
+    "treatments/secondary-dark.json": "84eb226611f67c02e69bad5927b7a971adc3be0029f231a0d1c2ec24d3a006d7",
+    "brand-assets/original-role-lens.svg": "5e69aedba9d86ee0f03bd89ba9a81df5bb414657fb6bb7e1f50244db55984503",
+    "brand-assets/drone-technical-lead.svg": "f450f15e7276b5e99970cd35d449310aada43d0f73b3f344677fb51f06afa309",
+    "brand-assets/wordmark-compact-light.svg": "7b07b084e00716e2d6dbdd190af40d3963ae4162059c5ad4ae3f94c3ea419393",
+    "brand-assets/wordmark-compact-dark.svg": "2be3e744ea14fe1da8083d963f5b951df6354d28a575ac8117403ca010ddf9a4"
+  }
+}
