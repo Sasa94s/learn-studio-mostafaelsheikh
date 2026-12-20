@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   mostafaelsheikh.com exact theme colors (origin/main d328f34)
+   ============================================================================ */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ground: #f3f2eb;
+  --surface: #fbfbf7;
+  --raised: #e7e6de;
+  --ink: #161713;
+  --ink-body: #3a3d34;
+  --ink-muted: #4e5248;
+  --line: #ddd9cc;
+  --edge: #cfcab8;
+  --accent: #7a4e0d;
+  --accent-ink: #fffaf3;
+  --danger: #8f1d1d;
+  --ok: #145c45;
+  --shadow: 0 24px 60px rgb(28 26 18 / 0.1);
+  --tip-shadow: 0 6px 18px rgb(28 26 18 / 0.12);
+  --header: color-mix(in srgb, var(--ground) 88%, transparent);
+  --org-highlight: #f8d65d;
+  --font-latin: "Plus Jakarta Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "Cairo", "Segoe UI", Tahoma, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #0e0f0c;
+    --surface: #171814;
+    --raised: #21231d;
+    --ink: #f2f3ee;
+    --ink-body: #c6c8bf;
+    --ink-muted: #9aa094;
+    --line: #2c2e28;
+    --edge: #3d4038;
+    --accent: #e4b15a;
+    --accent-ink: #1a140c;
+    --danger: #ffb4a8;
+    --ok: #b7e0c8;
+    --shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+    --tip-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
+    --header: color-mix(in srgb, var(--ground) 84%, transparent);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0e0f0c;
+  --surface: #171814;
+  --raised: #21231d;
+  --ink: #f2f3ee;
+  --ink-body: #c6c8bf;
+  --ink-muted: #9aa094;
+  --line: #2c2e28;
+  --edge: #3d4038;
+  --accent: #e4b15a;
+  --accent-ink: #1a140c;
+  --danger: #ffb4a8;
+  --ok: #b7e0c8;
+  --shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+  --tip-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
+  --header: color-mix(in srgb, var(--ground) 84%, transparent);
+}
+
+html,
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-latin), var(--font-arabic), sans-serif;
+  min-height: 100%;
+}
+
+/* ============================================================================
+   Role Lens Idle Personalities (Preserved verbatim from brand-kit/logo-motion.css)
+   ============================================================================ */
+.role-lens-sweep-trail {
+  stroke-dasharray: 22 78;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensOrbitalSweep 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.role-lens-sweep-tip {
+  stroke-dasharray: 2 98;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensOrbitalSweep 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes roleLensOrbitalSweep {
+  0%, 10% { stroke-dashoffset: 100; opacity: 0; }
+  20% { opacity: 0.85; }
+  52% { stroke-dashoffset: -100; opacity: 0.85; }
+  62%, 100% { stroke-dashoffset: -100; opacity: 0; }
+}
+
+.role-lens-pulse-stroke {
+  stroke-dasharray: 24 76;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensStructuralPulse 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.role-lens-leader-breathe {
+  transform-origin: 250px 150px;
+  animation: roleLensLeaderBreathe 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes roleLensStructuralPulse {
+  0%, 14% { stroke-dashoffset: 100; opacity: 0; }
+  26% { opacity: 0.72; }
+  56% { stroke-dashoffset: -100; opacity: 0.72; }
+  68%, 100% { stroke-dashoffset: -100; opacity: 0; }
+}
+@keyframes roleLensLeaderBreathe {
+  0%, 100% { transform: scale(1); }
+  42% { transform: scale(1.018); }
+}
+
+.role-lens-trace-trail {
+  stroke-dasharray: 20 80;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensArchitectTrace 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.role-lens-trace-tip {
+  stroke-dasharray: 2 98;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: roleLensArchitectTrace 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes roleLensArchitectTrace {
+  0%, 12% { stroke-dashoffset: 100; opacity: 0; }
+  22% { opacity: 0.85; }
+  58% { stroke-dashoffset: -100; opacity: 0.85; }
+  68%, 100% { stroke-dashoffset: -100; opacity: 0; }
+}
+
+.drone-hover-motion {
+  animation: droneCalmHover var(--drone-hover-period, 6s) ease-in-out infinite;
+}
+@keyframes droneCalmHover {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(calc(var(--drone-hover-amp, 4px) * -1)); }
+}
+
+.role-lens-mark[data-paused="true"] *,
+.drone-hover-motion[data-paused="true"] {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-lens-mark *,
+  .drone-hover-motion {
+    animation: none !important;
+    transition: none !important;
+  }
+}

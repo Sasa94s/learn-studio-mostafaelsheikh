@@ -1,0 +1,28 @@
+from typing import Any
+from fastapi import APIRouter, Depends
+from fastapi.responses import Response
+from pydantic import BaseModel
+from app.core.auth import Principal, require_permission
+from app.services.bundle_builder import build_video_kit_zip
+
+router = APIRouter(prefix="/api/bundles", tags=["bundles"])
+
+
+class BundleCompileRequest(BaseModel):
+    preset: dict[str, Any]
+    lesson: dict[str, Any] | None = None
+
+
+@router.post("/compile")
+def compile_bundle(
+    payload: BundleCompileRequest,
+    _: Principal = Depends(require_permission("bundle:export")),
+):
+    raw_zip = build_video_kit_zip(payload.preset, payload.lesson)
+    slug = payload.preset.get("slug", "preset")
+    version = payload.preset.get("version", "1.0.0")
+    return Response(
+        content=raw_zip,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{slug}_v{version}.zip"'},
+    )

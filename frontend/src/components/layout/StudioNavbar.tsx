@@ -1,0 +1,101 @@
+"use client";
+
+import React from "react";
+import { Moon, Sun, ShieldCheck } from "lucide-react";
+import { RoleLensId } from "@/types/blueprint";
+import { StudioUser, UserRole } from "@/types/auth";
+import { DEMO_USERS, getRoleLabel } from "@/lib/auth";
+import { RoleLensMark } from "@/components/brand/RoleLensMark";
+
+interface Props {
+  activeTab: "blueprint" | "courses" | "presets" | "governance";
+  onTabChange: (tab: "blueprint" | "courses" | "presets" | "governance") => void;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
+  user: StudioUser;
+  onSwitchRole: (role: UserRole) => void;
+  activeLens: RoleLensId;
+}
+
+export function StudioNavbar({
+  activeTab,
+  onTabChange,
+  theme,
+  onToggleTheme,
+  user,
+  onSwitchRole,
+  activeLens,
+}: Props) {
+  const domain = process.env.NEXT_PUBLIC_APP_DOMAIN || "studio.learn.mostafaelsheikh.com";
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-ground/90 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-edge bg-surface text-ink">
+            <RoleLensMark lens={activeLens} size={30} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 text-base font-bold tracking-tight text-ink">
+              <span>Mostafa ElSheikh</span>
+              <span className="text-accent">|</span>
+              <span className="text-accent">Learn Studio</span>
+            </div>
+            <div className="font-mono text-[11px] text-ink-muted">{domain}</div>
+          </div>
+        </div>
+
+        <nav className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1 text-xs font-medium">
+          {(
+            [
+              ["blueprint", "5-Domain Blueprint"],
+              ["courses", "Course & Concepts"],
+              ["presets", "Preset Vault & Kits"],
+              ["governance", "Auth & RBAC"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onTabChange(id)}
+              className={`rounded-md px-3 py-1.5 transition ${
+                activeTab === id
+                  ? "bg-accent text-accent-ink"
+                  : "text-ink-body hover:bg-raised hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 py-1.5 text-xs">
+            <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+            <select
+              aria-label="Switch active role"
+              value={user.role}
+              onChange={(e) => onSwitchRole(e.target.value as UserRole)}
+              className="bg-transparent font-medium text-ink focus:outline-none"
+            >
+              {(Object.keys(DEMO_USERS) as UserRole[]).map((r) => (
+                <option key={r} value={r} className="bg-surface text-ink">
+                  {getRoleLabel(r).title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-edge bg-surface text-ink hover:border-accent"
+            title="Toggle Light / Dark theme"
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4 text-accent" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

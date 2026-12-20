@@ -1,0 +1,142 @@
+import { BlueprintPreset } from "@/types/blueprint";
+import { Course, ProjectSubmissionRecord } from "@/types/course";
+import { DEFAULT_COURSES, DEFAULT_PRESETS } from "./defaults";
+
+const PRESETS_KEY = "me_learn_studio_presets_v1";
+const COURSES_KEY = "me_learn_studio_courses_v1";
+const SUBMISSIONS_KEY = "me_learn_studio_submissions_v1";
+
+export interface StudioRepository {
+  listPresets(): Promise<BlueprintPreset[]>;
+  savePreset(preset: BlueprintPreset): Promise<BlueprintPreset[]>;
+  deletePreset(id: string): Promise<BlueprintPreset[]>;
+  listCourses(): Promise<Course[]>;
+  saveCourse(course: Course): Promise<Course[]>;
+  listSubmissions(): Promise<ProjectSubmissionRecord[]>;
+  saveSubmission(record: ProjectSubmissionRecord): Promise<ProjectSubmissionRecord[]>;
+  resetDemoData(): Promise<void>;
+}
+
+class LocalStorageRepository implements StudioRepository {
+  private read<T>(key: string, fallback: T): T {
+    if (typeof window === "undefined") return fallback;
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) {
+        window.localStorage.setItem(key, JSON.stringify(fallback));
+        return fallback;
+      }
+      return JSON.parse(raw) as T;
+    } catch {
+      return fallback;
+    }
+  }
+
+  private write<T>(key: string, value: T): void {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  async listPresets(): Promise<BlueprintPreset[]> {
+    return this.read(PRESETS_KEY, DEFAULT_PRESETS);
+  }
+
+  async savePreset(preset: BlueprintPreset): Promise<BlueprintPreset[]> {
+    const all = await this.listPresets();
+    const idx = all.findIndex((p) => p.id === preset.id);
+    const updated =
+      idx >= 0
+        ? all.map((p, i) => (i === idx ? { ...preset, updatedAt: new Date().toISOString() } : p))
+        : [{ ...preset, updatedAt: new Date().toISOString() }, ...all];
+    this.write(PRESETS_KEY, updated);
+    return updated;
+  }
+
+  async deletePreset(id: string): Promise<BlueprintPreset[]> {
+    const all = await this.listPresets();
+    const next = all.filter((p) => p.id !== id);
+    this.write(PRESETS_KEY, next);
+    return next;
+  }
+
+  async listCourses(): Promise<Course[]> {
+    return this.read(COURSES_KEY, DEFAULT_COURSES);
+  }
+
+  async saveCourse(course: Course): Promise<Course[]> {
+    const all = await this.listCourses();
+    const idx = all.findIndex((c) => c.id === course.id);
+    const next =
+      idx >= 0
+        ? all.map((c, i) => (i === idx ? { ...course, updatedAt: new Date().toISOString() } : c))
+        : [{ ...course, updatedAt: new Date().toISOString() }, ...all];
+    this.write(COURSES_KEY, next);
+    return next;
+  }
+
+  async listSubmissions(): Promise<ProjectSubmissionRecord[]> {
+    return this.read(SUBMISSIONS_KEY, []);
+  }
+
+  async saveSubmission(record: ProjectSubmissionRecord): Promise<ProjectSubmissionRecord[]> {
+    const all = await this.listSubmissions();
+    const next = [record, ...all];
+    this.write(SUBMISSIONS_KEY, next);
+    return next;
+  }
+
+  async resetDemoData(): Promise<void> {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(PRESETS_KEY, JSON.stringify(DEFAULT_PRESETS));
+    window.localStorage.setItem(COURSES_KEY, JSON.stringify(DEFAULT_COURSES));
+    window.localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify([]));
+  }
+}
+
+class FastApiRepository implements StudioRepository {
+  private base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+
+  private async req<T>(path: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(`${this.base}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+    });
+    if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
+    return res.json() as Promise<T>;
+  }
+
+  listPresets() {
+    return this.req<BlueprintPreset[]>("/api/presets");
+  }
+  savePreset(preset: BlueprintPreset) {
+    return this.req<BlueprintPreset[]>("/api/presets", { method: "POST", body: JSON.stringify(preset) });
+  }
+  deletePreset(id: string) {
+    return this.req<BlueprintPreset[]>(`/api/presets/${id}`, { method: "DELETE" });
+  }
+  listCourses() {
+    return this.req<Course[]>("/api/courses");
+  }
+  saveCourse(course: Course) {
+    return this.req<Course[]>("/api/courses", { method: "POST", body: JSON.stringify(course) });
+  }
+  listSubmissions() {
+    return this.req<ProjectSubmissionRecord[]>("/api/courses/submissions");
+  }
+  saveSubmission(record: ProjectSubmissionRecord) {
+    return this.req<ProjectSubmissionRecord[]>("/api/courses/submissions", {
+      method: "POST",
+      body: JSON.stringify(record),
+    });
+  }
+  async resetDemoData() {
+    await this.req("/api/presets/reset", { method: "POST" });
+  }
+}
+
+export function getRepository(): StudioRepository {
+  if (process.env.NEXT_PUBLIC_STORAGE_MODE === "api") {
+    return new FastApiRepository();
+  }
+  return new LocalStorageRepository();
+}

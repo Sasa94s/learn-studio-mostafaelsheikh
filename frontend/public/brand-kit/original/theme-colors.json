@@ -1,0 +1,5 @@
+{
+  "light": { "ground": "#f3f2eb", "surface": "#fbfbf7", "raised": "#e7e6de", "ink": "#161713", "ink-body": "#3a3d34", "ink-muted": "#4e5248", "line": "#ddd9cc", "edge": "#cfcab8", "accent": "#7a4e0d", "accent-ink": "#fffaf3", "danger": "#8f1d1d", "ok": "#145c45" },
+  "dark":  { "ground": "#0e0f0c", "surface": "#171814", "raised": "#21231d", "ink": "#f2f3ee", "ink-body": "#c6c8bf", "ink-muted": "#9aa094", "line": "#2c2e28", "edge": "#3d4038", "accent": "#e4b15a", "accent-ink": "#1a140c", "danger": "#ffb4a8", "ok": "#b7e0c8" },
+  "shared": { "org-highlight": "#f8d65d" }
+}
