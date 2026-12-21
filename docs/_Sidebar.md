@@ -14,6 +14,7 @@
 - [Avatar Persona](Avatar-Persona.md)
 - [Timeline](Timeline.md)
 - [Annotations](Annotations.md)
+- [Video Export](Video-Export.md)
 
 **How it works**
 - [Architecture](Architecture.md)

@@ -145,12 +145,12 @@ the reason).
 
 | Camtasia feature | Studio today | Plan |
 | --- | --- | --- |
-| Export MP4 | Planned (Remotion web renderer) | **Planned, Phase 2; renderer chosen in PR M.** |
-| Export WebM, GIF, audio only, still frame | None | **New, PR M:** WebCodecs and `ffmpeg.wasm` in the browser. |
-| Export presets (resolution, frame rate, quality) and batch export | Export all pilot treatments (kits) | **Partly; video presets and batch in PR M.** |
-| Share to YouTube, Screencast, Vimeo, Google Drive | None | **New, PR M:** YouTube upload through the owner's Google sign-in (free API quota). Others skipped unless asked. |
-| Local file export | Kit `.zip` download, native Save dialog in the Mac app | **Have** for kits; video files in PR M. |
-| Thumbnail from a frame | None | **New, PR M.** |
+| Export MP4 | H.264 on the device with WebCodecs and Mediabunny | **Have (PR M):** see [Video Export](Video-Export.md). Remotion is not used. |
+| Export WebM, GIF, audio only, still frame | WebM (VP9), GIF and PNG still frame | **Have (PR M)** for WebM, GIF and still frames; audio only comes with narration files and the local media store. |
+| Export presets (resolution, frame rate, quality) and batch export | Seven video presets; batch by preset, treatment and scene or concept | **Have (PR M).** |
+| Share to YouTube, Screencast, Vimeo, Google Drive | None | **New, after PR M:** YouTube upload through the owner's Google sign-in (free API quota). Others skipped unless asked. |
+| Local file export | Kit `.zip` and video files, native Save dialog in the Mac app | **Have.** |
+| Thumbnail from a frame | PNG of the frame at the playhead | **Have (PR M).** |
 
 ## Library, templates and collaboration
 

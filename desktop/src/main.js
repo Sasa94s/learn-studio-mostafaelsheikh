@@ -185,6 +185,7 @@ const STUDIO_PANELS = [
   ["timeline", "Timeline", "9"],
   ["cloud", "Cloud Storage"],
   ["annotations", "Annotations"],
+  ["export", "Video Export"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */
