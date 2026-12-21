@@ -98,7 +98,7 @@ export function PortraitPicker({
 }
 
 /** Confirms a switch between a Real and a Cartoon avatar and lists the settings it changes. */
-function StageSwitchDialog({
+export function StageSwitchDialog({
   target,
   changes,
   changesPreset,

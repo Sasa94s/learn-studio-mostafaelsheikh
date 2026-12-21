@@ -194,3 +194,56 @@ export function moveLayer(order: StageLayerId[], id: StageLayerId, dir: 1 | -1):
   [next[i], next[j]] = [next[j], next[i]];
   return next;
 }
+
+/** Moves layers to the front (+1) or the back (-1), keeping their order among themselves. */
+export function moveLayersToEdge(order: StageLayerId[], ids: StageLayerId[], dir: 1 | -1): StageLayerId[] {
+  const moving = order.filter((l) => ids.includes(l));
+  const rest = order.filter((l) => !ids.includes(l));
+  return dir > 0 ? [...rest, ...moving] : [...moving, ...rest];
+}
+
+/** Merges patches from several layers into one, so a group move is one edit. */
+export function mergePatches(patches: StagePatch[]): StagePatch {
+  const out: StagePatch = {};
+  for (const p of patches) {
+    for (const domain of ["primaryChar", "background", "droneDesign"] as const) {
+      if (p[domain]) out[domain] = { ...out[domain], ...p[domain] };
+    }
+    if (p.stageLayout) out.stageLayout = { ...out.stageLayout, ...p.stageLayout };
+  }
+  return out;
+}
+
+/** Moving several selected layers together by (dx, dy) percent of the stage. */
+export function groupDragPatch(layers: StageLayerId[], start: BlueprintPreset, dx: number, dy: number): StagePatch {
+  return mergePatches(layers.map((l) => dragPatch(l, "move", start, dx, dy)));
+}
+
+/** Adds a layer to the selection, or takes it out when it is already in (Shift or Cmd click). */
+export function toggleSelection(selection: StageLayerId[], layer: StageLayerId): StageLayerId[] {
+  return selection.includes(layer) ? selection.filter((l) => l !== layer) : [...selection, layer];
+}
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** A box from two corner points, in either drag direction. */
+export function boxFromPoints(a: { x: number; y: number }, b: { x: number; y: number }): Box {
+  return { left: Math.min(a.x, b.x), top: Math.min(a.y, b.y), right: Math.max(a.x, b.x), bottom: Math.max(a.y, b.y) };
+}
+
+/**
+ * The layers a selection window touches, in stage order. Like most design tools, a layer is
+ * selected when the window overlaps any part of it. Layers with no size (hidden) are skipped.
+ */
+export function layersInBox(boxes: Partial<Record<StageLayerId, Box>>, marquee: Box, order: StageLayerId[] = STAGE_LAYERS): StageLayerId[] {
+  return order.filter((l) => {
+    const b = boxes[l];
+    if (!b || b.right - b.left <= 0 || b.bottom - b.top <= 0) return false;
+    return b.left < marquee.right && b.right > marquee.left && b.top < marquee.bottom && b.bottom > marquee.top;
+  });
+}

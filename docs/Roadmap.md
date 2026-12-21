@@ -25,6 +25,8 @@ _Last reviewed: 2026-12-21._
 - [x] **Uncropped kit avatars:** presenter cut-outs re-framed to keep heads, shoulders and hands, with soft bottom edges and re-measured glasses anchors; the Concept AI avatar's missing body drawn in to the waist.
 - [x] **Confirm Real/Cartoon switches:** Put on stage between Real and Cartoon shows a dialog with every affected setting, then updates the preview at once.
 - [x] **Canvas-first studio:** the stage fills the window and fits the free space; every setting group is a floating panel (move, resize, collapse, hide); a Window menu in the top bar and the Mac app menu bar, with Alt+1 to Alt+8 and Ctrl/Cmd + backslash; zoom and Fit; layout saved per browser.
+- [x] **Canvas controls:** Space/Hand/middle-button pan, Ctrl/Cmd + scroll and pinch zoom toward the pointer, Cmd + = - 0 1, right-click menus per layer (Change avatar… with the Real/Cartoon confirmation, drone style and lens, text style, arrange, hide), a selection window, Shift-click and group moves, and a canvas View menu in the Mac app.
+- [ ] **More canvas options:** align and distribute selected layers, copy and paste styles between layers, a lock per layer, and undo/redo.
 - [ ] **Canvas follow-ups:** saved panel arrangements per task, docking panels side by side, and syncing the layout across devices (after Mostafa's feedback).
 - [ ] **Editable themes and drone styles:** clone a theme and edit its colors, logo motion timings and badge look; add drone styles with uploaded role variants.
 - [ ] **Per-scene looks (with PR D):** glasses and other look settings per scene, shot or paragraph.

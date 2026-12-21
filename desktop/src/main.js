@@ -205,7 +205,23 @@ function buildMenu() {
     },
     { role: "fileMenu" },
     { role: "editMenu" },
-    { role: "viewMenu" },
+    {
+      // The canvas zooms itself; page zoom would blur the stage and the panels together.
+      label: "View",
+      submenu: [
+        { label: "Zoom In", accelerator: "CmdOrCtrl+=", click: () => sendPanelCommand({ type: "canvas", command: "zoom-in" }) },
+        { label: "Zoom In", accelerator: "CmdOrCtrl+Plus", visible: false, click: () => sendPanelCommand({ type: "canvas", command: "zoom-in" }) },
+        { label: "Zoom Out", accelerator: "CmdOrCtrl+-", click: () => sendPanelCommand({ type: "canvas", command: "zoom-out" }) },
+        { label: "Zoom to Fit", accelerator: "CmdOrCtrl+0", click: () => sendPanelCommand({ type: "canvas", command: "zoom-fit" }) },
+        { label: "Actual Size", accelerator: "CmdOrCtrl+1", click: () => sendPanelCommand({ type: "canvas", command: "zoom-100" }) },
+        { type: "separator" },
+        { role: "reload" },
+        { role: "forceReload" },
+        { role: "toggleDevTools" },
+        { type: "separator" },
+        { role: "togglefullscreen" },
+      ],
+    },
     {
       role: "windowMenu",
       submenu: [

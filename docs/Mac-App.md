@@ -47,6 +47,11 @@ ignores anything else. Inside the app, the page leaves these keys to the menu so
 not toggle a panel twice. The panel list in `main.js` must match
 `frontend/src/lib/workspace/panels.ts`; a frontend test checks it.
 
+The **View** menu holds the canvas zoom: **Zoom In** (`⌘ =`), **Zoom Out** (`⌘ −`), **Zoom to
+Fit** (`⌘ 0`) and **Actual Size** (`⌘ 1`). They zoom the stage canvas, not the whole page, and
+travel on the same channel as the Window menu. Reload, developer tools and full screen are
+there too.
+
 Security settings: context isolation and the renderer sandbox are on, Node integration is off.
 Only the app's own origin loads in the window; any other link opens in the default browser.
 The main process refuses bridge calls that do not come from the app's own page.

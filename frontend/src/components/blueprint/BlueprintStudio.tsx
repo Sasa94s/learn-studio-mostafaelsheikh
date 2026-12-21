@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, ZoomIn, ZoomOut } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, ZoomIn, ZoomOut, Hand, MousePointer2 } from "lucide-react";
 import { BlueprintPreset, ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
@@ -25,7 +25,11 @@ import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
 import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
 import { FloatingPanel } from "@/components/workspace/FloatingPanel";
 import type { Workspace } from "@/components/workspace/useWorkspaceLayout";
-import { TOOLBAR_H, type PanelId, fitStageWidth, isPanelVisible, nextZoom, panelInsets } from "@/lib/workspace/panels";
+import { TOOLBAR_H, type PanelId, isPanelVisible, panelInsets } from "@/lib/workspace/panels";
+import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
+import { useCanvasView } from "@/components/workspace/useCanvasView";
+import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
+import { ChangeAvatarDialog } from "@/components/avatars/ChangeAvatarDialog";
 import {
   ANIMATION_STYLES,
   DOMAIN_TAB,
@@ -33,6 +37,12 @@ import {
   LAYER_LABELS,
   applyStagePatch,
   layerAnimation,
+  layersInBox,
+  boxFromPoints,
+  moveLayer,
+  moveLayersToEdge,
+  toggleSelection,
+  type Box,
   resolveStageLayout,
   type StagePatch,
 } from "@/lib/stage/layout";
@@ -106,12 +116,17 @@ export function BlueprintStudio({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [showSafeZones, setShowSafeZones] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
   const [canvasSize, setCanvasSize] = useState({ width: 1280, height: 720 });
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [toolbarH, setToolbarH] = useState(TOOLBAR_H - 12);
-  const [selectedLayer, setSelectedLayer] = useState<StageLayerId | null>(null);
+  /** Selected layers; the last one is the primary selection the panels follow. */
+  const [selection, setSelection] = useState<StageLayerId[]>([]);
+  const selectedLayer: StageLayerId | null = selection.length ? selection[selection.length - 1] : null;
+  const [menu, setMenu] = useState<{ x: number; y: number; layer: StageLayerId | null } | null>(null);
+  const [changeAvatarOpen, setChangeAvatarOpen] = useState(false);
+  const [marquee, setMarquee] = useState<Box | null>(null);
   const [hoverLayer, setHoverLayer] = useState<StageLayerId | null>(null);
   const [animDraft, setAnimDraft] = useState<{ layer: StageLayerId; style: StageAnimationStyle } | null>(null);
   const [replayKey, setReplayKey] = useState(0);
@@ -158,14 +173,18 @@ export function BlueprintStudio({
     ? { left: 0, right: 0 }
     : panelInsets(workspace.layout, workspace.available, canvasSize.width);
   const freeCenter = insets.left + (canvasSize.width - insets.left - insets.right) / 2;
-  const stageWidth = Math.max(
-    240,
-    fitStageWidth(
-      preset.primaryChar.aspectRatio,
-      canvasSize.width - insets.left - insets.right - 48,
-      canvasSize.height - (workspace.layout.hideAll ? 48 : toolbarH + 76)
-    ) * zoom
-  );
+  const nav = useCanvasView({
+    canvasRef,
+    aspectRatio: preset.primaryChar.aspectRatio,
+    canvasSize,
+    free: {
+      left: insets.left,
+      right: insets.right,
+      top: hideUi ? 0 : toolbarH + 12,
+      bottom: hideUi ? 0 : 48,
+    },
+    enabled: !fullscreen,
+  });
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === stageBox.current);
@@ -198,7 +217,7 @@ export function BlueprintStudio({
   };
 
   const selectLayer = (layer: StageLayerId | null) => {
-    setSelectedLayer(layer);
+    setSelection(layer ? [layer] : []);
     if (animDraft && animDraft.layer !== layer) setAnimDraft(null);
     if (!layer) return;
     setDomain(DOMAIN_TAB[LAYER_FIELDS[layer][0].domain]);
@@ -266,6 +285,218 @@ export function BlueprintStudio({
     onChangePreset(applyGuardrails(next, DEFAULT_PRESETS[0]).preset);
   };
 
+  // ---- Selection window (marquee) ----
+
+  /** A press on empty canvas or stage background starts a selection window (Shift or Cmd adds). */
+  const onSurfacePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || nav.handActive || fullscreen || !surfaceRef.current) return;
+    const additive = e.shiftKey || e.metaKey || e.ctrlKey;
+    const base = additive ? selection : [];
+    if (!additive) selectLayer(null);
+    const surface = surfaceRef.current.getBoundingClientRect();
+    const start = { x: e.clientX - surface.left, y: e.clientY - surface.top };
+    const onMove = (ev: PointerEvent) => {
+      const now = { x: ev.clientX - surface.left, y: ev.clientY - surface.top };
+      if (Math.abs(now.x - start.x) + Math.abs(now.y - start.y) < 4) return;
+      const box = boxFromPoints(start, now);
+      setMarquee(box);
+      const boxes: Partial<Record<StageLayerId, Box>> = {};
+      stageBox.current?.querySelectorAll<HTMLElement>("[data-layer]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        boxes[el.dataset.layer as StageLayerId] = {
+          left: r.left - surface.left,
+          top: r.top - surface.top,
+          right: r.right - surface.left,
+          bottom: r.bottom - surface.top,
+        };
+      });
+      const hits = layersInBox(boxes, box, layout.layerOrder).filter((l) => !layout.hiddenLayers.includes(l));
+      setSelection([...base, ...hits.filter((l) => !base.includes(l))]);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      setMarquee(null);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  // Cmd/Ctrl+A selects every visible layer, Esc clears the selection, and [ ] arrange it
+  // (with Shift: to the back or front), as in design tools.
+  const selectionKeys = useRef<(e: KeyboardEvent) => void>(() => {});
+  selectionKeys.current = (e: KeyboardEvent) => {
+    if (fullscreen || menu || isTypingTarget(e.target as HTMLElement) || (e.target as HTMLElement).closest?.("[role=dialog], [role=menu]")) return;
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      setSelection(layout.layerOrder.filter((l) => !layout.hiddenLayers.includes(l)));
+    } else if (e.key === "Escape") {
+      setSelection([]);
+    } else if ((e.code === "BracketRight" || e.code === "BracketLeft") && !e.metaKey && !e.ctrlKey && !e.altKey && selection.length && canWrite) {
+      e.preventDefault();
+      const up = e.code === "BracketRight";
+      const ids = layout.layerOrder.filter((l) => selection.includes(l));
+      const to = e.shiftKey ? (up ? "front" : "back") : up ? "forward" : "backward";
+      patchStage({ stageLayout: { layerOrder: reorder(ids, to) } });
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => selectionKeys.current(e);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // ---- Right-click menus ----
+
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  const openContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (fullscreen) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-layer]");
+    const layer = (el?.dataset.layer as StageLayerId | undefined) ?? null;
+    setMenu({ x: e.clientX, y: e.clientY, layer });
+  };
+
+  const readOnlyHint = "Read-only for your role";
+  const order = layout.layerOrder;
+  const reorder = (ids: StageLayerId[], to: "front" | "back" | "forward" | "backward"): StageLayerId[] => {
+    if (to === "front") return moveLayersToEdge(order, ids, 1);
+    if (to === "back") return moveLayersToEdge(order, ids, -1);
+    return ids.length === 1 ? moveLayer(order, ids[0], to === "forward" ? 1 : -1) : order;
+  };
+  const arrangeItems = (ids: StageLayerId[]): MenuEntry[] => {
+    const frontMost = order.indexOf(ids[0]) === order.length - 1;
+    const backMost = order.indexOf(ids[0]) === 0;
+    const one = ids.length === 1;
+    const item = (label: string, to: "front" | "back" | "forward" | "backward", shortcut: string, disabled: boolean): MenuEntry => ({
+      label,
+      shortcut,
+      disabled: !canWrite || disabled,
+      hint: canWrite ? undefined : readOnlyHint,
+      onSelect: () => patchStage({ stageLayout: { layerOrder: reorder(ids, to) } }),
+    });
+    return [
+      item("Bring to front", "front", "⇧]", one && frontMost),
+      item("Bring forward", "forward", "]", !one || frontMost),
+      item("Send backward", "backward", "[", !one || backMost),
+      item("Send to back", "back", "⇧[", one && backMost),
+    ];
+  };
+  const hideItem = (ids: StageLayerId[]): MenuEntry => ({
+    label: ids.length > 1 ? `Hide ${ids.length} layers` : "Hide layer",
+    disabled: !canWrite,
+    hint: readOnlyHint,
+    onSelect: () => {
+      patchStage({ stageLayout: { hiddenLayers: [...new Set([...layout.hiddenLayers, ...ids])] } });
+      setSelection([]);
+    },
+  });
+  const openPanel = (id: PanelId, layer?: StageLayerId) => {
+    if (layer) selectLayer(layer);
+    workspace.show(id);
+  };
+
+  const canvasItems = (): MenuEntry[] => [
+    { kind: "heading", label: "Canvas" },
+    { label: "Zoom in", shortcut: "⌘+", onSelect: () => nav.command("zoom-in") },
+    { label: "Zoom out", shortcut: "⌘−", onSelect: () => nav.command("zoom-out") },
+    { label: "Zoom to fit", shortcut: "⌘0", checked: nav.fit, onSelect: () => nav.command("zoom-fit") },
+    { label: "Actual size (100%)", shortcut: "⌘1", onSelect: () => nav.command("zoom-100") },
+    { kind: "separator" },
+    { label: "Select tool", shortcut: "V", checked: nav.tool === "select", onSelect: () => nav.setTool("select") },
+    { label: "Hand tool", shortcut: "H", checked: nav.tool === "hand", onSelect: () => nav.setTool("hand") },
+    { label: "Select all layers", shortcut: "⌘A", onSelect: () => setSelection(order.filter((l) => !layout.hiddenLayers.includes(l))) },
+    {
+      label: "Show hidden layers",
+      disabled: !canWrite || !layout.hiddenLayers.length,
+      onSelect: () => patchStage({ stageLayout: { hiddenLayers: [] } }),
+    },
+    { kind: "separator" },
+    { label: "Dark preview", checked: previewTheme === "dark", onSelect: () => setPreviewTheme(previewTheme === "light" ? "dark" : "light") },
+    { label: "Animated", checked: !reducedMotion, onSelect: () => setReducedMotion(!reducedMotion) },
+    { label: "Safe zones", checked: showSafeZones, onSelect: () => setShowSafeZones(!showSafeZones) },
+    { label: "Full screen", onSelect: () => void toggleFullscreen() },
+    { kind: "separator" },
+    { label: "Show all panels", onSelect: workspace.showAll },
+    { label: "Hide interface", shortcut: "⌘\\", onSelect: workspace.toggleHideAll },
+    { label: "Reset panel layout", onSelect: workspace.reset },
+  ];
+
+  const layerItems = (layer: StageLayerId): MenuEntry[] => {
+    const items: MenuEntry[] = [{ kind: "heading", label: LAYER_LABELS[layer] }];
+    if (layer === "presenter") {
+      const other = previewSource === "human-supervised" ? "Cartoon" : "Real";
+      items.push(
+        {
+          label: "Change avatar…",
+          disabled: !canWrite,
+          hint: readOnlyHint,
+          onSelect: () => setChangeAvatarOpen(true),
+        },
+        {
+          label: `Preview the ${other} avatar`,
+          onSelect: () => setPreviewSource(previewSource === "human-supervised" ? "ai-generated" : "human-supervised"),
+        },
+        { label: "Open avatar library", onSelect: () => openPanel("avatars") },
+        { kind: "separator" }
+      );
+    }
+    if (layer === "drone") {
+      const lensField = DOMAINS.flatMap((dm) => dm.groups.flatMap((g) => g.fields)).find((f) => f.key === "activeLens");
+      items.push(
+        {
+          label: "Drone style",
+          disabled: !canWrite,
+          hint: readOnlyHint,
+          submenu: DRONE_STYLES.map((d) => ({
+            label: d.name,
+            checked: droneStyle.id === d.id,
+            onSelect: () => patchStage({ stageLayout: { droneStyleId: d.id === theme.droneStyleId ? undefined : d.id } }),
+          })),
+        },
+        {
+          label: "Role lens",
+          disabled: !canWrite || !lensField?.options?.length,
+          hint: readOnlyHint,
+          submenu: (lensField?.options ?? []).map((o) => ({
+            label: o,
+            checked: preset.droneDesign.activeLens === o,
+            onSelect: () => patchField("droneDesign", "activeLens", o),
+          })),
+        },
+        { kind: "separator" }
+      );
+    }
+    if (layer === "diagram" || layer === "captions") {
+      items.push({ label: "Text style…", onSelect: () => openPanel("typography", layer) }, { kind: "separator" });
+    }
+    items.push(
+      { label: "Edit parameters", onSelect: () => openPanel("parameters", layer) },
+      { label: "Animation…", onSelect: () => openPanel("animation", layer) },
+      { kind: "separator" },
+      ...arrangeItems([layer]),
+      { kind: "separator" },
+      hideItem([layer])
+    );
+    return items;
+  };
+
+  const groupItems = (ids: StageLayerId[]): MenuEntry[] => [
+    { kind: "heading", label: `${ids.length} layers selected` },
+    ...arrangeItems(order.filter((l) => ids.includes(l))),
+    { kind: "separator" },
+    hideItem(ids),
+    { label: "Select none", shortcut: "Esc", onSelect: () => setSelection([]) },
+  ];
+
+  const menuEntries = (): MenuEntry[] => {
+    if (!menu) return [];
+    if (!menu.layer) return canvasItems();
+    if (selection.length > 1 && selection.includes(menu.layer)) return groupItems(selection);
+    return layerItems(menu.layer);
+  };
+
   const handleSave = async () => {
     await onSavePreset(preset);
     setStatusMsg(`Saved preset "${preset.name}" (v${preset.version})`);
@@ -312,22 +543,27 @@ export function BlueprintStudio({
         backgroundSize: "20px 20px",
       }}
     >
-      {/* The canvas: the stage, centred in the room the open panels leave, scrolls when zoomed in. */}
-      <div className="absolute inset-0 isolate overflow-auto" onPointerDown={(e) => e.target === e.currentTarget && selectLayer(null)}>
-        <div
-          className="flex min-h-full w-max min-w-full items-center justify-center"
-          style={{
-            paddingLeft: insets.left + 24,
-            paddingRight: insets.right + 24,
-            paddingTop: hideUi ? 24 : toolbarH + 20,
-            paddingBottom: hideUi ? 24 : 56,
-          }}
-          onPointerDown={(e) => e.target === e.currentTarget && selectLayer(null)}
-        >
+      {/* The canvas: the stage, centred in the room the open panels leave; pan and zoom like a design tool. */}
+      <div
+        ref={surfaceRef}
+        className="absolute inset-0 isolate overflow-hidden"
+        style={{ cursor: nav.handActive ? (nav.panning ? "grabbing" : "grab") : undefined }}
+        onPointerDownCapture={(e) => {
+          // The middle button pans from anywhere on the canvas.
+          if (e.button === 1) nav.startPan(e);
+        }}
+        onPointerDown={onSurfacePointerDown}
+        onContextMenu={openContextMenu}
+        onAuxClick={(e) => e.button === 1 && e.preventDefault()}
+      >
           <div
             ref={stageBox}
-            className={fullscreen ? "flex h-full w-full items-center justify-center bg-[#0e0f0c] p-4" : "relative"}
-            style={fullscreen ? undefined : { width: stageWidth }}
+            className={fullscreen ? "flex h-full w-full items-center justify-center bg-[#0e0f0c] p-4" : "absolute"}
+            style={
+              fullscreen
+                ? undefined
+                : { left: nav.stageCenter.x, top: nav.stageCenter.y, width: nav.boxWidth, transform: "translate(-50%, -50%)" }
+            }
           >
             <div style={fullscreen ? { width: "min(100%, calc((100vh - 2rem) * 16 / 9))" } : undefined} className="relative w-full">
                   <StagePreview
@@ -340,6 +576,8 @@ export function BlueprintStudio({
                     secondaryAvatar={secondaryAvatar}
                     interactive={canWrite}
                     selectedLayer={selectedLayer}
+                    selectedLayers={selection}
+                    onToggleLayer={(l) => setSelection((sel) => toggleSelection(sel, l))}
                     highlightedLayer={hoverLayer}
                     onSelectLayer={selectLayer}
                     onPatch={patchStage}
@@ -360,7 +598,21 @@ export function BlueprintStudio({
               )}
             </div>
           </div>
-        </div>
+        {/* While the hand is active, a cover takes the presses so layers are not dragged. */}
+        {nav.handActive && !fullscreen && <div className="absolute inset-0 z-[100]" onPointerDown={(e) => e.button === 0 && nav.startPan(e)} />}
+        {marquee && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute z-[100] border border-accent"
+            style={{
+              left: marquee.left,
+              top: marquee.top,
+              width: marquee.right - marquee.left,
+              height: marquee.bottom - marquee.top,
+              background: "color-mix(in srgb, var(--accent) 12%, transparent)",
+            }}
+          />
+        )}
       </div>
 
       {/* Stage toolbar */}
@@ -372,6 +624,27 @@ export function BlueprintStudio({
           className="absolute top-3 z-10 flex -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface px-2 py-1.5 text-xs shadow-brand"
           style={{ left: freeCenter, maxWidth: Math.max(240, canvasSize.width - insets.left - insets.right - 16) }}
         >
+          <div className="flex items-center rounded border border-edge bg-raised p-0.5" role="group" aria-label="Tools">
+            {(
+              [
+                ["select", "Select (V)", MousePointer2],
+                ["hand", "Hand: drag to move the view (H, or hold Space)", Hand],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                aria-label={label}
+                title={label}
+                aria-pressed={nav.tool === id}
+                onClick={() => nav.setTool(id)}
+                className={`rounded p-1 ${nav.tool === id ? "bg-accent text-accent-ink" : "text-ink hover:bg-ground"}`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+              </button>
+            ))}
+          </div>
+          <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
           <label className="flex items-center gap-1">
             <select
               aria-label="Stage theme"
@@ -754,21 +1027,36 @@ export function BlueprintStudio({
             <span role="status" className={statusMsg ? "font-medium text-ok" : undefined}>
               {statusMsg ??
                 (canWrite
-                  ? selectedLayer
-                    ? `${LAYER_LABELS[selectedLayer]} selected: drag to move, drag the corner to resize, Esc to deselect.`
-                    : "Click a box on the stage to select it and edit its parameters."
+                  ? selection.length > 1
+                    ? `${selection.length} layers selected: drag one to move them together. Shift-click adds or removes.`
+                    : selectedLayer
+                      ? `${LAYER_LABELS[selectedLayer]} selected: drag to move, corner to resize, right-click for options.`
+                      : "Click a box to select it, drag on empty space to select several. Space + drag pans, ⌘ + scroll zooms."
                   : "Read-only for your role.")}
             </span>
             <span className="h-4 w-px bg-line" aria-hidden />
             <div className="flex items-center gap-1" aria-label="Zoom">
-              <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => nextZoom(z, -1))} className="rounded p-1 text-ink hover:bg-raised">
+              <button type="button" aria-label="Zoom out" title="Zoom out (⌘−)" onClick={() => nav.command("zoom-out")} className="rounded p-1 text-ink hover:bg-raised">
                 <ZoomOut className="h-3.5 w-3.5" />
               </button>
-              <span className="w-10 text-center font-mono text-ink">{Math.round(zoom * 100)}%</span>
-              <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => nextZoom(z, 1))} className="rounded p-1 text-ink hover:bg-raised">
+              <button
+                type="button"
+                onClick={() => nav.command("zoom-100")}
+                title="Actual size (⌘1)"
+                className="w-11 rounded text-center font-mono text-ink hover:bg-raised"
+              >
+                {zoomLabel(nav.zoom)}
+              </button>
+              <button type="button" aria-label="Zoom in" title="Zoom in (⌘+)" onClick={() => nav.command("zoom-in")} className="rounded p-1 text-ink hover:bg-raised">
                 <ZoomIn className="h-3.5 w-3.5" />
               </button>
-              <button type="button" onClick={() => setZoom(1)} className="rounded px-1.5 py-0.5 text-ink hover:bg-raised" title="Fit the stage to the free space">
+              <button
+                type="button"
+                aria-pressed={nav.fit}
+                onClick={() => nav.command("zoom-fit")}
+                className={`rounded px-1.5 py-0.5 hover:bg-raised ${nav.fit ? "font-semibold text-accent" : "text-ink"}`}
+                title="Fit the stage to the free space (⌘0)"
+              >
                 Fit
               </button>
             </div>
@@ -782,6 +1070,32 @@ export function BlueprintStudio({
         >
           Show interface
         </button>
+      )}
+
+      {menu && (
+        <ContextMenu
+          entries={menuEntries()}
+          x={menu.x}
+          y={menu.y}
+          label={menu.layer ? `${LAYER_LABELS[menu.layer]} options` : "Canvas options"}
+          onClose={closeMenu}
+        />
+      )}
+      {changeAvatarOpen && (
+        <ChangeAvatarDialog
+          avatars={avatars}
+          preset={preset}
+          stageKind={previewSource === "human-supervised" ? "primary-human-3d" : "secondary-cartoon-3d"}
+          stageAvatars={{ "primary-human-3d": primaryAvatar, "secondary-cartoon-3d": secondaryAvatar }}
+          onAssign={(a) => {
+            onChangePreset(assignAvatar(preset, a));
+            showSlot(a.kind);
+            setStatusMsg(`"${a.name}" is on stage. Save the preset to keep it.`);
+            setTimeout(() => setStatusMsg(null), 4000);
+          }}
+          onShow={showSlot}
+          onClose={() => setChangeAvatarOpen(false)}
+        />
       )}
     </div>
   );

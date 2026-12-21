@@ -27,11 +27,17 @@ floating panel over it that you show and hide as you need. Covered in depth on
 
 - **Canvas:** the live stage, centred in the free space between the open panels. Close panels
   and the stage grows. Click a box on the stage to select it, drag it to move it, and drag its
-  corner to resize it. Click the empty canvas to deselect.
-- **Stage toolbar (top):** **Theme** tries another theme, **Drone** picks the drone style for
+  corner to resize it. Click the empty canvas to deselect, or drag on it to draw a selection
+  window over several layers (Shift-click adds a layer); dragging one selected layer moves them
+  all. Right-click a layer for its options, such as **Change avatar…** on the presenter.
+- **Moving the view:** hold **Space** and drag (or the **Hand** tool, **H**) to pan; **⌘** or
+  **Ctrl** + scroll, or a trackpad pinch, zooms toward the pointer; `⌘ 0` fits and `⌘ 1` shows
+  100%. See [Canvas navigation](Blueprint-Studio.md#canvas-navigation).
+- **Stage toolbar (top):** the **Select** and **Hand** tools, then **Theme** tries another theme, **Drone** picks the drone style for
   the preset, then **Light**/**Dark**, **Primary 3D**/**Cartoon AI**, **Animated**/**Static**,
   **Safe zones** and **full screen**.
-- **Status bar (bottom):** hints and messages, and the zoom: **−**, **+** and **Fit**.
+- **Status bar (bottom):** hints and messages, and the zoom: **−**, the zoom level (click for
+  100%), **+** and **Fit**.
 - **Panels:** **Preset & export** (preset picker, **Save Preset**, **Clone Version**,
   **Download AI Video Generator Kit (.zip)**, **Export all pilot treatments**), **Layers**
   (reorder, hide), **Parameters** (one tab per domain, with **Browse portrait…** on Primary and

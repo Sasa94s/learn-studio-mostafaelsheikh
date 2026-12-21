@@ -9,6 +9,7 @@ import { KIT_AVATARS } from "@/lib/avatars/library";
 import {
   LAYER_LABELS,
   dragPatch,
+  groupDragPatch,
   layerAnimation,
   presenterWidthPercent,
   resolveStageLayout,
@@ -36,6 +37,10 @@ interface Props {
   /** Layer the inspector is pointing at; drawn with the hover outline. */
   highlightedLayer?: StageLayerId | null;
   onSelectLayer?: (layer: StageLayerId | null) => void;
+  /** Every selected layer when several are selected; dragging one moves them all. */
+  selectedLayers?: StageLayerId[];
+  /** Shift or Cmd/Ctrl click: add the layer to the selection or take it out. */
+  onToggleLayer?: (layer: StageLayerId) => void;
   onPatch?: (patch: StagePatch) => void;
   /** An animation style being tried on a layer before it is applied. */
   animationPreview?: { layer: StageLayerId; style: StageAnimationStyle } | null;
@@ -130,13 +135,25 @@ export function StagePreview({
   selectedLayer = null,
   highlightedLayer = null,
   onSelectLayer,
+  selectedLayers,
+  onToggleLayer,
   onPatch,
   animationPreview = null,
   replayKey = 0,
   theme = THEMES[0],
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ layer: StageLayerId; mode: DragMode; x: number; y: number; start: BlueprintPreset; moved: boolean } | null>(null);
+  const drag = useRef<{
+    layer: StageLayerId;
+    mode: DragMode;
+    x: number;
+    y: number;
+    start: BlueprintPreset;
+    moved: boolean;
+    /** Layers that move together (a multiple selection). */
+    group: StageLayerId[];
+  } | null>(null);
+  const selection = selectedLayers ?? (selectedLayer ? [selectedLayer] : []);
   const [dragging, setDragging] = useState<StageLayerId | null>(null);
 
   const isDark = previewTheme === "dark";
@@ -211,11 +228,22 @@ export function StagePreview({
 
   const startDrag = (layer: StageLayerId, mode: DragMode) => (e: React.PointerEvent) => {
     if (!interactive) return;
+    // Right-click selects the layer for its context menu; the middle button pans the canvas.
+    if (e.button !== 0) {
+      if (e.button === 2 && !selection.includes(layer)) onSelectLayer?.(layer);
+      return;
+    }
     e.stopPropagation();
     e.preventDefault();
-    onSelectLayer?.(layer);
+    if (mode === "move" && (e.shiftKey || e.metaKey || e.ctrlKey) && onToggleLayer) {
+      onToggleLayer(layer);
+      return;
+    }
+    // Dragging a layer of a multiple selection moves the whole selection.
+    const group = mode === "move" && selection.length > 1 && selection.includes(layer) ? selection : [layer];
+    if (group.length === 1) onSelectLayer?.(layer);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { layer, mode, x: e.clientX, y: e.clientY, start: preset, moved: false };
+    drag.current = { layer, mode, x: e.clientX, y: e.clientY, start: preset, moved: false, group };
     setDragging(layer);
   };
 
@@ -224,7 +252,8 @@ export function StagePreview({
     const { x, y } = pointerPercent(e);
     if (!drag.current.moved && Math.abs(x) + Math.abs(y) < 0.4) return;
     drag.current.moved = true;
-    onPatch(dragPatch(drag.current.layer, drag.current.mode, drag.current.start, x, y));
+    const { group, layer, mode, start } = drag.current;
+    onPatch(group.length > 1 ? groupDragPatch(group, start, x, y) : dragPatch(layer, mode, start, x, y));
   };
 
   const endDrag = () => {
@@ -234,7 +263,7 @@ export function StagePreview({
 
   /** Arrow keys nudge the selected layer by 1% (Shift: 5%); Alt+arrows resize. */
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (!interactive || !selectedLayer || !onPatch) return;
+    if (!interactive || !selection.length || !onPatch) return;
     const step = e.shiftKey ? 5 : 1;
     const delta: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -249,12 +278,13 @@ export function StagePreview({
     const dxy = delta[e.key];
     if (!dxy) return;
     e.preventDefault();
-    onPatch(dragPatch(selectedLayer, e.altKey ? "resize" : "move", preset, dxy[0], dxy[1]));
+    if (selection.length > 1) onPatch(groupDragPatch(selection, preset, dxy[0], dxy[1]));
+    else onPatch(dragPatch(selection[0], e.altKey ? "resize" : "move", preset, dxy[0], dxy[1]));
   };
 
   /** Hover and selected outlines plus the resize handle, shared by every layer. */
   const layerProps = (layer: StageLayerId) => {
-    const selected = selectedLayer === layer;
+    const selected = selection.includes(layer);
     const outline = selected
       ? `2px solid ${t.accent}`
       : highlightedLayer === layer
@@ -273,7 +303,7 @@ export function StagePreview({
   };
 
   const resizeHandle = (layer: StageLayerId) =>
-    interactive && selectedLayer === layer ? (
+    interactive && selection.length === 1 && selection[0] === layer ? (
       <span
         role="presentation"
         onPointerDown={startDrag(layer, "resize")}
@@ -298,7 +328,11 @@ export function StagePreview({
       role={interactive ? "application" : "img"}
       aria-roledescription="stage preview"
       aria-label={`Stage preview, ${previewTheme} theme, ${isHuman ? "primary presenter" : "AI avatar"}${
-        selectedLayer ? `, ${LAYER_LABELS[selectedLayer]} selected` : ""
+        selection.length > 1
+          ? `, ${selection.length} layers selected`
+          : selection.length
+            ? `, ${LAYER_LABELS[selection[0]]} selected`
+            : ""
       }`}
       data-paused={reducedMotion ? "true" : undefined}
       tabIndex={interactive ? 0 : undefined}
@@ -306,7 +340,7 @@ export function StagePreview({
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      onPointerDown={() => interactive && onSelectLayer?.(null)}
+      onPointerDown={(e) => e.button === 0 && !e.shiftKey && interactive && onSelectLayer?.(null)}
     >
       {/* Studio wall: texture, key light direction and color temperature */}
       <div

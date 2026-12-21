@@ -15,6 +15,7 @@
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
 | Concept | One unit inside a lesson: reading, video with reading, exercise, quiz, code problem or project overview. |
 | Content source | A lesson's `contentSource`: `human-supervised` or `ai-generated`. |
+| Context menu | The right-click menu on a stage layer or the empty canvas, with the options for that item (for example **Change avatar…** on the presenter). |
 | Derived assets | Platform assets made for Learn Studio (wordmarks, drone, learn tokens), kept in `brand-kit/derived/`. |
 | Domain (blueprint) | One of the 5 parameter groups: primary character, secondary character, background, dialogue theme, drone design. |
 | Drone | The companion drone in the video, carrying the Role Lens mark. |
@@ -23,9 +24,11 @@
 | Forced alignment | Matching recorded audio to the script to time captions and lip-sync (WhisperX, MFA or Rhubarb). |
 | Golden fixture | `shared/fixtures/bundle-golden.json`: the manifest both kit builders must produce for the test input. |
 | Guardrail | A schema rule that pins or caps a parameter (for example exaggeration at most 0.25, or the human-supervised badge text). |
+| Hand tool | Pans the canvas view: press **H**, or hold **Space**, then drag. |
 | Hidden test | A criterion learners see only as "Hidden test N" with pass or fail. |
 | Performance track | The script as JSON beats: speaker, text, mood, gesture, what to point at and pauses. Voice, captions, lip-sync and gestures are all made from it. See [Avatar Persona](Avatar-Persona.md#performance-track). |
 | Persona | How an avatar speaks, teaches and performs: rules, real examples of Mostafa's explanations, a voice version and a gesture style. Not a trained model. |
+| Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |
 | Voice version | One RVC model of Mostafa's own voice in the voice library, stored as names, hashes and consent only. |
 | Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
 | Layer (stage) | A box on the stage preview that can be selected, dragged, resized, hidden and reordered: diagram card, presenter, drone or captions. |
