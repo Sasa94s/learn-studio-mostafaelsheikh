@@ -44,7 +44,12 @@ export interface StageAssets {
   /** True when the presenter image is a kit cut-out (drawn whole from the head down). */
   presenterIsCutout: boolean;
   drone: FrameAsset | null;
+  /** Studio background or the preset's own background image; missing draws the brand wall. */
+  background?: FrameAsset | null;
 }
+
+/** The large text box's em, in percent of the stage width per percent of box width. */
+export const BOX_EM_PER_WIDTH = 0.057;
 
 export interface Motion {
   dx: number;
@@ -169,11 +174,12 @@ export function stageGeometry(
   const diagramFontPx = fsPx(11, W) * textScale(preset, "diagram");
   const diagramW = (bg.diagramZoneWidthPercent / 100) * W;
   const pad = diagramW * 0.024 * 2;
+  const boxEm = ((bg.diagramZoneWidthPercent * BOX_EM_PER_WIDTH) / 100) * W * textScale(preset, "diagram");
   const diagram = {
     x: (bg.diagramZoneXPercent / 100) * W,
     y: (layout.diagramTopPercent / 100) * H,
     w: diagramW,
-    h: pad * 2 + diagramFontPx * 1.5 + diagramFontPx * 0.91 * 1.5 + diagramFontPx * 0.5,
+    h: layout.components?.box ? boxEm * BOX_HEIGHT_EM : pad * 2 + diagramFontPx * 1.5 + diagramFontPx * 0.91 * 1.5 + diagramFontPx * 0.5,
   };
 
   const captionFontPx = Math.max(11 * unit, (dlg.captionFontSizePx * 0.11 * W) / 100) * textScale(preset, "captions");
@@ -193,7 +199,7 @@ export function stageGeometry(
     captionFontPx,
     badgeFontPx: fsPx(12, W) * textScale(preset, "badge"),
     lockupFontPx: fsPx(12, W) * textScale(preset, "lockup"),
-    diagramFontPx,
+    diagramFontPx: layout.components?.box ? boxEm : diagramFontPx,
     badgeSide: dlg.badgePlacement === "top-right" ? "right" : "left",
     layerOrder: layout.layerOrder,
     hidden: layout.hiddenLayers,
@@ -242,6 +248,94 @@ function drawContained(ctx: CanvasRenderingContext2D, a: FrameAsset, box: Box, a
   ctx.drawImage(a.image, box.x + (box.w - w) / 2, alignBottom ? box.y + box.h - h : box.y + (box.h - h) / 2, w, h);
 }
 
+/** Height of the large text box in em: its padding, the check mark and the result under it. */
+const BOX_HEIGHT_EM = 6.77;
+
+/** The lesson frames' text box, drawn like the preview's FrameBox. */
+function drawFrameBox(ctx: CanvasRenderingContext2D, preset: BlueprintPreset, g: StageGeometry, tone: "light" | "dark") {
+  const t = BRAND_TOKENS[tone];
+  const dark = tone === "dark";
+  const dlg = preset.dialogueTheme;
+  const b = g.diagram;
+  const em = g.diagramFontPx;
+  const line = 1.5 * g.unit;
+  const left = b.x + 1.2 * em;
+  const right = b.x + b.w - 1.2 * em;
+  const cy = b.y + b.h / 2;
+  ctx.save();
+  ctx.fillStyle = t.surface;
+  ctx.strokeStyle = t.line;
+  ctx.lineWidth = line;
+  roundRect(ctx, b, dlg.diagramCardRadiusPx * g.unit);
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.18)";
+  ctx.shadowBlur = 0.8 * em;
+  ctx.shadowOffsetY = 0.3 * em;
+  ctx.fill();
+  ctx.restore();
+  ctx.stroke();
+
+  ctx.direction = "ltr";
+  ctx.textBaseline = "middle";
+  // Result: a check mark over its label, on the right.
+  ctx.font = fontFor(preset, "diagram", em * 0.85, [dlg.latinFont], 700);
+  const label = "1x Charge";
+  const resultW = Math.max(1.9 * em, ctx.measureText(label).width);
+  const rx = right - resultW / 2;
+  ctx.fillStyle = t.ok;
+  ctx.textAlign = "center";
+  ctx.fillText(label, rx, cy + 1.18 * em);
+  const r = (1.9 * em * 11) / 24;
+  const check = cy - 0.74 * em;
+  const u = (1.9 * em) / 24;
+  ctx.strokeStyle = t.ok;
+  ctx.lineWidth = 1.6 * u;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.ellipse(rx, check, r, r, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(rx - 5 * u, check + 0.4 * u);
+  ctx.lineTo(rx - 1.6 * u, check + 3.8 * u);
+  ctx.lineTo(rx + 5 * u, check - 3 * u);
+  ctx.stroke();
+
+  // Request: chip, path and arrow, with the key under them.
+  const rowY = cy - 0.69 * em;
+  ctx.font = fontFor(preset, "diagram", em, [dlg.latinFont], 700);
+  ctx.textAlign = "left";
+  const chipW = ctx.measureText("POST").width + em;
+  ctx.fillStyle = dark ? t.raised : t.ink;
+  ctx.strokeStyle = dark ? t.edge : t.ink;
+  ctx.lineWidth = g.unit;
+  roundRect(ctx, { x: left, y: rowY - 0.85 * em, w: chipW, h: 1.7 * em }, 0.3 * em);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = dark ? t.ink : t.surface;
+  ctx.fillText("POST", left + 0.5 * em, rowY);
+  ctx.fillStyle = t.ink;
+  const pathX = left + chipW + 0.5 * em;
+  ctx.fillText("/pay", pathX, rowY);
+  const from = pathX + ctx.measureText("/pay").width + 0.5 * em;
+  const to = right - resultW - 0.7 * em;
+  if (to > from) {
+    ctx.strokeStyle = t.accent;
+    ctx.lineWidth = 0.12 * em;
+    ctx.beginPath();
+    ctx.moveTo(from, rowY);
+    ctx.lineTo(to, rowY);
+    ctx.moveTo(to - 0.4 * em, rowY - 0.35 * em);
+    ctx.lineTo(to, rowY);
+    ctx.lineTo(to - 0.4 * em, rowY + 0.35 * em);
+    ctx.stroke();
+  }
+  ctx.fillStyle = t.ink;
+  ctx.font = fontFor(preset, "diagram", em * 0.6, [dlg.monoFont]);
+  ctx.fillText("Idempotency-Key: pay_9481", left, cy + 1.18 * em);
+  ctx.restore();
+}
+
 /**
  * Paints the frame at time t. `layerStartSec` is when the current beat began, for one-shot
  * animations (fade in, slide in); it defaults to the start of the caption on screen.
@@ -264,6 +358,14 @@ export function drawStageFrame(
   const caption = captionAt(source, t);
   const beatT = caption ? t - caption.startSec : t;
 
+  const parts = layout.components ?? {};
+  const chromeTok = BRAND_TOKENS[parts.chrome ?? opts.theme];
+  if (assets.background) {
+    // Fills the frame and crops the overflow, like the preview's object-fit: cover.
+    const b = assets.background;
+    const k = Math.max(W / b.width, H / b.height);
+    ctx.drawImage(b.image, (W - b.width * k) / 2, (H - b.height * k) / 2, b.width * k, b.height * k);
+  } else {
   // Studio wall
   ctx.save();
   const wall = ctx.createLinearGradient(0, 0, W, H);
@@ -297,6 +399,7 @@ export function drawStageFrame(
     ctx.fill();
   }
   ctx.restore();
+  }
 
   /** With a layer timeline, the clip playing for the layer; null means the layer is off now. */
   const clipFor = (layer: StageLayerId) => (source.layerClips ? layerClipAt(source, layer, t) : undefined);
@@ -316,6 +419,7 @@ export function drawStageFrame(
   const drawLayer: Record<BuiltinLayerId, () => void> = {
     diagram: () =>
       withMotion(ctx, g.diagram, motion("diagram"), "center", () => {
+        if (parts.box) return drawFrameBox(ctx, preset, g, parts.box);
         const pad = g.diagram.w * 0.048;
         const fpx = g.diagramFontPx;
         ctx.textBaseline = "top";
@@ -433,17 +537,25 @@ export function drawStageFrame(
   ctx.restore();
 
   // Top chrome: lockup and content-source badge, always on top, never hidden.
-  const margin = 16 * g.unit;
-  const top = 12 * g.unit;
+  const margin = parts.chrome ? 0.05 * W : 16 * g.unit;
+  const top = parts.chrome ? 0.085 * H : 12 * g.unit;
   ctx.save();
   ctx.textBaseline = "top";
   ctx.direction = "ltr";
   ctx.font = fontFor(preset, "lockup", g.lockupFontPx, [dlg.latinFont, dlg.arabicFont], 700);
-  const parts: [string, string][] = [["Mostafa ElSheikh ", tok.ink], ["| ", tok.accent], ["Learn", tok.accent]];
-  const lockupW = parts.reduce((sum, [txt]) => sum + ctx.measureText(txt).width, 0);
+  const lockup: [string, string][] = [["Mostafa ElSheikh ", chromeTok.ink], ["| ", chromeTok.accent], ["Learn", parts.chrome ? chromeTok.ink : chromeTok.accent]];
+  const boldFont = ctx.font;
+  const lightFont = fontFor(preset, "lockup", g.lockupFontPx, [dlg.latinFont, dlg.arabicFont], 400);
+  /** The lesson frames set "Learn" in regular weight, like the preview. */
+  const fontOf = (txt: string) => (parts.chrome && txt === "Learn" ? lightFont : boldFont);
+  const lockupW = lockup.reduce((sum, [txt]) => {
+    ctx.font = fontOf(txt);
+    return sum + ctx.measureText(txt).width;
+  }, 0);
   let lx2 = g.badgeSide === "right" ? margin : W - margin - lockupW;
   ctx.textAlign = "left";
-  for (const [txt, color] of parts) {
+  for (const [txt, color] of lockup) {
+    ctx.font = fontOf(txt);
     ctx.fillStyle = color;
     ctx.fillText(txt, lx2, top + 4 * g.unit);
     lx2 += ctx.measureText(txt).width;
@@ -454,13 +566,13 @@ export function drawStageFrame(
   const bw = ctx.measureText(badge.text).width + 24 * g.unit;
   const bh = g.badgeFontPx * 1.5 + 8 * g.unit;
   const bx = g.badgeSide === "right" ? W - margin - bw : margin;
-  ctx.fillStyle = badge.ai ? tok.raised : tok.accent;
-  ctx.strokeStyle = tok.accent;
+  ctx.fillStyle = badge.ai ? chromeTok.raised : chromeTok.accent;
+  ctx.strokeStyle = chromeTok.accent;
   ctx.lineWidth = 1.5 * g.unit;
   roundRect(ctx, { x: bx, y: top, w: bw, h: bh }, bh / 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = badge.ai ? tok.ink : tok["accent-ink"];
+  ctx.fillStyle = badge.ai ? chromeTok.ink : chromeTok["accent-ink"];
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(badge.text, bx + bw / 2, top + bh / 2);

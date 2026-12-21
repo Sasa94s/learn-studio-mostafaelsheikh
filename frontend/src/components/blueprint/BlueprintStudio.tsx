@@ -89,14 +89,27 @@ import {
   type CustomTemplate,
 } from "@/lib/stage/templates";
 import { loadCustomTemplates, mergeTemplates, saveCustomTemplates } from "@/lib/stage/templateStore";
-import { IMPORT_ACCEPT } from "@/lib/stage/importFiles";
+import { IMPORT_ACCEPT, classifyFile, newAssetId } from "@/lib/stage/importFiles";
+import {
+  BACKGROUND_ID_PREFIX,
+  COMPONENT_TEMPLATES,
+  MAX_OWN_BACKGROUNDS,
+  applyComponentTemplate,
+  applyOwnBackground,
+  isComponentActive,
+  withTone,
+  type ComponentSlot,
+  type ComponentTemplate,
+  type OwnBackground,
+} from "@/lib/stage/componentTemplates";
+import { loadOwnBackgrounds, saveOwnBackgrounds } from "@/lib/stage/backgroundStore";
 import { getAssetFile, putAssetFile } from "@/lib/stage/assetStore";
 import { PROJECT_EXT, buildProjectFile, projectFileName, projectManifest, readProjectFile } from "@/lib/stage/projectFile";
 import { lessonTimelines, playbackStyles, sampleTimeline } from "@/lib/stage/playback";
 import { readFontFile } from "@/lib/typography/fontLoader";
 import { fontFromUpload } from "@/lib/typography/fonts";
-import { TemplatePicker, SaveTemplateDialog } from "@/components/stage/TemplatePicker";
-import { useFileImport } from "@/components/stage/useFileImport";
+import { TemplatePicker, SaveTemplateDialog, type PickerTab } from "@/components/stage/TemplatePicker";
+import { mediaSize, useFileImport } from "@/components/stage/useFileImport";
 import { PlaybackBar, useLessonPlayback } from "@/components/stage/PlaybackBar";
 import { PositionFields } from "@/components/stage/PositionFields";
 
@@ -197,7 +210,8 @@ export function BlueprintStudio({
   // Template zones show by default; a blank stage has none.
   const [showSafeZones, setShowSafeZones] = useState(true);
   const [customTemplates, setCustomTemplates] = useState<CustomTemplate[]>([]);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTab, setPickerTab] = useState<PickerTab | null>(null);
+  const [ownBackgrounds, setOwnBackgrounds] = useState<OwnBackground[]>([]);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const importInput = useRef<HTMLInputElement>(null);
   const openInput = useRef<HTMLInputElement>(null);
@@ -366,13 +380,64 @@ export function BlueprintStudio({
   // ---- Templates ----
 
   const createFromTemplate = (id: string) => {
-    setPickerOpen(false);
+    setPickerTab(null);
     if (!canWrite) return;
     onChangePreset(applyTemplate(preset, id, customTemplates));
     setSelection([]);
     const t = allTemplates(customTemplates).find((x) => x.id === id);
+    if (t?.frame) {
+      setPreviewTheme(t.frame.tone);
+      setPreviewSource(t.frame.source);
+    }
     flash(`New stage from the "${t?.name ?? id}" template. Save the preset to keep it.`);
   };
+
+  /** Light or Dark for the whole stage: the preview theme, and the parts that have their own tone. */
+  const switchTone = () => {
+    const tone = previewTheme === "light" ? "dark" : "light";
+    setPreviewTheme(tone);
+    if (canWrite && layout.components) onChangePreset(withTone(preset, tone));
+  };
+
+  // ---- Component templates and the user's own backgrounds ----
+
+  const applyComponent = (t: ComponentTemplate) => {
+    if (!canWrite) return;
+    if (t.slot === "presenter") setPreviewSource(t.source);
+    else onChangePreset(applyComponentTemplate(preset, t));
+  };
+
+  useEffect(() => setOwnBackgrounds(loadOwnBackgrounds()), []);
+  const keepBackgrounds = (next: OwnBackground[]) => {
+    setOwnBackgrounds(next);
+    if (!saveOwnBackgrounds(next)) flash("This device's storage is full, so your background list is kept only until you close the app.");
+  };
+  const putBackground = (b: OwnBackground) => {
+    if (canWrite) onChangePreset(applyOwnBackground(preset, b));
+  };
+  const browseBackground = async (file: File) => {
+    const { kind, reason } = classifyFile(file.name, file.type, file.size);
+    if (kind !== "image" && kind !== "svg" && kind !== "video") throw new Error(reason ?? `${file.name}: pick an image, an SVG or a video.`);
+    if (ownBackgrounds.length >= MAX_OWN_BACKGROUNDS) throw new Error(`You can keep ${MAX_OWN_BACKGROUNDS} backgrounds. Remove one first.`);
+    const { w, h } = await mediaSize(file, kind);
+    const id = `${BACKGROUND_ID_PREFIX}${newAssetId()}`;
+    const stored = await putAssetFile(id, file);
+    const b: OwnBackground = { id, name: file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Background", kind, mimeType: file.type, aspect: w / h };
+    putBackground(b);
+    // Without a stored file the background would be missing after a restart, so it is not listed.
+    if (!stored) throw new Error(`${file.name} is on the stage, but this device could not store it, so it is not in your list.`);
+    keepBackgrounds([...ownBackgrounds, b]);
+  };
+  const componentMenu = (slot: ComponentSlot, label: string): MenuEntry => ({
+    label,
+    disabled: !canWrite,
+    hint: readOnlyHint,
+    submenu: COMPONENT_TEMPLATES.filter((t) => t.slot === slot).map((t) => ({
+      label: t.name,
+      checked: isComponentActive(preset, t, previewSource, droneStyle.id),
+      onSelect: () => applyComponent(t),
+    })),
+  });
 
   const stageElement = () => stageBox.current?.querySelector<HTMLElement>('[aria-roledescription="stage preview"]') ?? null;
 
@@ -493,7 +558,7 @@ export function BlueprintStudio({
 
   const runFileCommand = useRef<(c: FileCommand) => void>(() => {});
   runFileCommand.current = (c: FileCommand) => {
-    if (c === "new-from-template") setPickerOpen(true);
+    if (c === "new-from-template") setPickerTab("stage");
     else if (c === "save-template") setSaveTemplateOpen(true);
     else if (c === "import") importInput.current?.click();
     else if (c === "open-project") openInput.current?.click();
@@ -703,7 +768,10 @@ export function BlueprintStudio({
 
   const canvasItems = (): MenuEntry[] => [
     { kind: "heading", label: "Canvas" },
-    { label: "New from template…", shortcut: "⌘N", disabled: !canWrite, hint: readOnlyHint, onSelect: () => setPickerOpen(true) },
+    { label: "New from template…", shortcut: "⌘N", disabled: !canWrite, hint: readOnlyHint, onSelect: () => setPickerTab("stage") },
+    componentMenu("background", "Background"),
+    { label: "Browse backgrounds…", disabled: !canWrite, hint: readOnlyHint, onSelect: () => setPickerTab("background") },
+    componentMenu("chrome", "Lockup and badge"),
     { label: "Save as template…", onSelect: () => setSaveTemplateOpen(true) },
     { label: "Import…", shortcut: "⌘⇧I", disabled: !canWrite, hint: readOnlyHint, onSelect: () => importInput.current?.click() },
     { label: "Paste an image", hint: "⌘V pastes a copied image onto the stage", disabled: true },
@@ -723,7 +791,7 @@ export function BlueprintStudio({
       onSelect: () => patchStage({ stageLayout: { hiddenLayers: [] } }),
     },
     { kind: "separator" },
-    { label: "Dark preview", checked: previewTheme === "dark", onSelect: () => setPreviewTheme(previewTheme === "light" ? "dark" : "light") },
+    { label: "Dark preview", checked: previewTheme === "dark", onSelect: () => switchTone() },
     { label: "Animated", checked: !reducedMotion, onSelect: () => setReducedMotion(!reducedMotion) },
     { label: "Snap to guides", hint: "Hold ⌘ or Ctrl while dragging to move freely", checked: snapping, onSelect: () => setSnapping(!snapping) },
     { label: "Template zones", checked: showSafeZones, onSelect: () => setShowSafeZones(!showSafeZones) },
@@ -850,6 +918,7 @@ export function BlueprintStudio({
         })),
       });
     }
+    if (layer === "diagram") items.push(componentMenu("box", "Box template"));
     if (layer === "diagram" || layer === "captions") {
       items.push({ label: "Text style…", onSelect: () => openPanel("typography", layer) }, { kind: "separator" });
     }
@@ -1117,7 +1186,7 @@ export function BlueprintStudio({
           <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
           <button
             type="button"
-            onClick={() => setPickerOpen(true)}
+            onClick={() => setPickerTab("stage")}
             disabled={!canWrite}
             title={`Template: ${template.name}. New from template (⌘N in the Mac app)`}
             className={`${tool} inline-flex items-center gap-1 disabled:opacity-40`}
@@ -1145,7 +1214,7 @@ export function BlueprintStudio({
             <Clapperboard className="h-3.5 w-3.5" /> {player.playing ? "Pause" : "Preview"}
           </button>
           <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
-          <button type="button" onClick={() => setPreviewTheme(previewTheme === "light" ? "dark" : "light")} className={tool}>
+          <button type="button" onClick={() => switchTone()} className={tool}>
             {previewTheme === "light" ? "Light" : "Dark"}
           </button>
           <button
@@ -1260,7 +1329,7 @@ export function BlueprintStudio({
                 onChangePreset(removeAssets(preset, ids));
                 setSelection((sel) => sel.filter((l) => !ids.includes(l)));
               }}
-              onNewFromTemplate={() => setPickerOpen(true)}
+              onNewFromTemplate={() => setPickerTab("stage")}
             />
           )}
           {panel(
@@ -1695,16 +1764,24 @@ export function BlueprintStudio({
           onClose={closeMenu}
         />
       )}
-      {pickerOpen && (
+      {pickerTab && (
         <TemplatePicker
           preset={preset}
           theme={theme}
           primaryAvatar={primaryAvatar}
           secondaryAvatar={secondaryAvatar}
           templates={customTemplates}
+          previewTheme={previewTheme}
+          previewSource={previewSource}
+          initialTab={pickerTab}
+          onApplyComponent={applyComponent}
+          ownBackgrounds={ownBackgrounds}
+          onApplyBackground={putBackground}
+          onBrowseBackground={browseBackground}
+          onDeleteBackground={(id) => keepBackgrounds(ownBackgrounds.filter((b) => b.id !== id))}
           onCreate={createFromTemplate}
           onDeleteTemplate={(id) => updateTemplates(customTemplates.filter((t) => t.id !== id))}
-          onClose={() => setPickerOpen(false)}
+          onClose={() => setPickerTab(null)}
         />
       )}
       {saveTemplateOpen && (

@@ -4,6 +4,7 @@ import { STAGE_LAYERS, addAssets, applyStagePatch, dragPatch, resolveStageLayout
 import {
   BLANK_ID,
   LESSON_FRAME_ID,
+  STAGE_TEMPLATES,
   allTemplates,
   applyTemplate,
   fitToZone,
@@ -63,7 +64,7 @@ describe("stage templates", () => {
     expect(tpl.name).toBe("Split");
     const custom = parseCustomTemplates(JSON.parse(JSON.stringify([tpl, { id: "bad" }])));
     expect(custom).toHaveLength(1);
-    expect(allTemplates(custom).map((t) => t.id)).toEqual([LESSON_FRAME_ID, BLANK_ID, tpl.id]);
+    expect(allTemplates(custom).map((t) => t.id)).toEqual([...STAGE_TEMPLATES.map((t) => t.id), tpl.id]);
 
     const fresh = applyTemplate(preset, tpl.id, custom);
     const layout = resolveStageLayout(fresh);

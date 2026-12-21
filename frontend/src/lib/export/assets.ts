@@ -7,6 +7,9 @@ import type { AvatarProfile } from "@/types/avatar";
 import type { StageTheme } from "@/types/theme";
 import { droneFileName } from "@/lib/bundle/compile";
 import { droneImageFor, stageDroneStyle } from "@/lib/themes/themes";
+import { assetUrl } from "@/lib/stage/assetStore";
+import { STUDIO_BACKGROUNDS, backgroundItem } from "@/lib/stage/componentTemplates";
+import { resolveStageLayout } from "@/lib/stage/layout";
 import type { FrameAsset, StageAssets } from "./frame";
 
 /**
@@ -62,5 +65,14 @@ export async function loadStageAssets(
     return imageFromUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, { width: 420, height: 300 });
   })().catch(() => null);
 
-  return { presenter: await presenter, presenterIsCutout, drone: await drone };
+  const background = (async () => {
+    // Video backgrounds are not drawn in exports yet: the studio background or the wall shows.
+    const own = backgroundItem(preset);
+    const ownUrl = own && own.kind !== "video" ? await assetUrl(own.id) : undefined;
+    const studio = resolveStageLayout(preset).components?.background;
+    const url = ownUrl ?? (studio && STUDIO_BACKGROUNDS[studio]);
+    return url ? imageFromUrl(url, { width: 1920, height: 1080 }) : null;
+  })();
+
+  return { background: await background, presenter: await presenter, presenterIsCutout, drone: await drone };
 }

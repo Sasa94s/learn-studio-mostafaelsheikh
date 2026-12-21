@@ -211,6 +211,20 @@ export interface StageLayout {
   assets?: StageAsset[];
   /** False hides the "Mostafa ElSheikh | Learn" lockup, for a template with its own logo. The content-source badge always shows. */
   showLockup?: boolean;
+  /** Looks of single parts, from the component templates. A missing part follows the Light or Dark setting. */
+  components?: StageComponents;
+}
+
+export type StageTone = "light" | "dark";
+export type StudioBackgroundId = "studio-dark" | "studio-light";
+
+export interface StageComponents {
+  /** Studio photo background; missing draws the brand wall. */
+  background?: StudioBackgroundId;
+  /** The large text box in one tone; missing draws the compact card. */
+  box?: StageTone;
+  /** Lockup and badge colors and inset, as in the lesson frames. */
+  chrome?: StageTone;
 }
 
 export type CaptionEdge = "bottom" | "top" | "left" | "right";

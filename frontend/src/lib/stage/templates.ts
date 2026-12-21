@@ -4,7 +4,7 @@
  * subtitles and the companion drone. The studio draws the zones on the stage and warns
  * when a layer leaves its zone. "Blank" has no layers and no zones.
  */
-import type { BlueprintPreset, BuiltinLayerId, StageLayerId, StageLayout } from "@/types/blueprint";
+import type { BlueprintPreset, BuiltinLayerId, ContentSourceType, StageLayerId, StageLayout, StageTone } from "@/types/blueprint";
 import { DEFAULT_PRESETS } from "@/lib/defaults";
 import { STAGE_LAYERS, applyStagePatch, captionPlacement, findAsset, isAssetLayer, resolveStageLayout, type Box } from "./layout";
 
@@ -27,6 +27,10 @@ export interface StageTemplate {
   droneLink?: BuiltinLayerId;
   /** The zones for a preset (safe areas follow the preset's own safe-area fields). */
   zones: (preset: BlueprintPreset) => TemplateZone[];
+  /** The look of a full lesson frame: one tone for every part, and the presenter the preview shows. */
+  frame?: { tone: StageTone; source: ContentSourceType };
+  /** Where this template places layers differently from the reference preset. */
+  placement?: Partial<Placement>;
   /** Set for a template the owner saved from a stage. */
   custom?: CustomTemplate;
 }
@@ -55,6 +59,39 @@ type Placement = {
 export const LESSON_FRAME_ID = "lesson-frame";
 export const BLANK_ID = "blank";
 
+/** The zones of the approved lesson frame. */
+function lessonZones(preset: BlueprintPreset, chromeBottom = 0): TemplateZone[] {
+  const bg = preset.background;
+  return [
+    { id: "top-chrome", label: "Top chrome: badge and lockup", box: { left: 0, top: 0, right: 100, bottom: Math.max(chromeBottom, bg.topChromeSafePercent) } },
+    { id: "portrait", label: "Portrait", layer: "presenter", box: { left: 46, top: bg.topChromeSafePercent, right: 84, bottom: 100 } },
+    { id: "text-box", label: "Text box (API)", layer: "diagram", box: { left: 3, top: 24, right: 46, bottom: 74 } },
+    { id: "drone", label: "Companion drone", layer: "drone", box: { left: 72, top: bg.topChromeSafePercent, right: 97, bottom: 50 } },
+    {
+      id: "subtitles",
+      label: "Subtitles",
+      layer: "captions",
+      box: { left: 6, top: 100 - bg.captionSafeBottomPercent - 8, right: 94, bottom: 99 },
+    },
+  ];
+}
+
+/** One of the four approved lesson frames: a studio tone with the real or the cartoon presenter. */
+function studioFrame(tone: StageTone, source: ContentSourceType): StageTemplate {
+  const real = source === "human-supervised";
+  return {
+    id: `studio-${tone}-${real ? "real" : "cartoon"}`,
+    name: `Studio ${tone}, ${real ? "real" : "cartoon"} presenter`,
+    description: `The ${tone} studio with the ${tone} text box, the ${real ? "real presenter" : "cartoon AI avatar"} and the drone. Every part can be changed on its own.`,
+    layers: [...STAGE_LAYERS],
+    droneLink: "diagram",
+    frame: { tone, source },
+    placement: { droneDesign: { anchorXPercent: 86, anchorYPercent: 35, scalePercentOfFrame: 14 } },
+    // The frames set the lockup and badge lower than the corners.
+    zones: (preset) => lessonZones(preset, 15),
+  };
+}
+
 export const STAGE_TEMPLATES: StageTemplate[] = [
   {
     id: LESSON_FRAME_ID,
@@ -63,22 +100,12 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
       "The approved lesson frame: presenter on the right, the API text box on the left with the companion drone that presents it, and subtitles at the bottom.",
     layers: [...STAGE_LAYERS],
     droneLink: "diagram",
-    zones: (preset) => {
-      const bg = preset.background;
-      return [
-        { id: "top-chrome", label: "Top chrome: badge and lockup", box: { left: 0, top: 0, right: 100, bottom: bg.topChromeSafePercent } },
-        { id: "portrait", label: "Portrait", layer: "presenter", box: { left: 46, top: bg.topChromeSafePercent, right: 84, bottom: 100 } },
-        { id: "text-box", label: "Text box (API)", layer: "diagram", box: { left: 3, top: 24, right: 46, bottom: 74 } },
-        { id: "drone", label: "Companion drone", layer: "drone", box: { left: 72, top: bg.topChromeSafePercent, right: 97, bottom: 50 } },
-        {
-          id: "subtitles",
-          label: "Subtitles",
-          layer: "captions",
-          box: { left: 6, top: 100 - bg.captionSafeBottomPercent - 8, right: 94, bottom: 99 },
-        },
-      ];
-    },
+    zones: (preset) => lessonZones(preset),
   },
+  studioFrame("dark", "human-supervised"),
+  studioFrame("light", "human-supervised"),
+  studioFrame("dark", "ai-generated"),
+  studioFrame("light", "ai-generated"),
   {
     id: BLANK_ID,
     name: "Blank",
@@ -114,6 +141,15 @@ export function stageTemplate(layout: StageLayout, custom: CustomTemplate[] = []
   return findTemplate(layout.templateId, custom) ?? STAGE_TEMPLATES[0];
 }
 
+/** The reference preset with the template's own placement on top. */
+function placementRef(template: StageTemplate): BlueprintPreset {
+  const ref = JSON.parse(JSON.stringify(DEFAULT_PRESETS[0])) as BlueprintPreset;
+  for (const [domain, values] of Object.entries(template.placement ?? {})) {
+    Object.assign(ref[domain as keyof Placement], values);
+  }
+  return ref;
+}
+
 /** The fields that place the built-in layers, as the template's reference preset has them. */
 const PLACEMENT = {
   primaryChar: ["subjectCenterXPercent", "eyeLineYPercent", "focalLengthMm", "shotType"],
@@ -130,7 +166,7 @@ const PLACEMENT = {
 export function applyTemplate(preset: BlueprintPreset, templateId: string, custom: CustomTemplate[] = []): BlueprintPreset {
   const template = findTemplate(templateId, custom) ?? STAGE_TEMPLATES[0];
   if (template.custom) return applyCustom(preset, template.custom);
-  const ref = DEFAULT_PRESETS[0];
+  const ref = placementRef(template);
   const next = JSON.parse(JSON.stringify(preset)) as BlueprintPreset;
   for (const [domain, keys] of Object.entries(PLACEMENT) as [keyof typeof PLACEMENT, readonly string[]][]) {
     const target = next[domain] as unknown as Record<string, unknown>;
@@ -147,6 +183,7 @@ export function applyTemplate(preset: BlueprintPreset, templateId: string, custo
       droneLink: template.droneLink ?? null,
       assets: [],
       droneStyleId: preset.stageLayout?.droneStyleId,
+      components: template.frame && { background: `studio-${template.frame.tone}`, box: template.frame.tone, chrome: template.frame.tone },
     },
   });
 }
@@ -281,7 +318,7 @@ export function zoneChecks(preset: BlueprintPreset, custom: CustomTemplate[] = [
 
 /** Puts a layer back in its template zone, the way the template places it. */
 export function fitToZone(preset: BlueprintPreset, layer: BuiltinLayerId): BlueprintPreset {
-  const ref = DEFAULT_PRESETS[0];
+  const ref = placementRef(stageTemplate(resolveStageLayout(preset)));
   if (layer === "presenter") {
     const p = ref.primaryChar;
     return applyStagePatch(preset, {
