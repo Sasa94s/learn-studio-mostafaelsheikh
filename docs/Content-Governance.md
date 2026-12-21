@@ -41,6 +41,13 @@ lesson edit before it is saved. When it changes what you asked for, it returns a
 the studio shows, for example "Edited after review: the lesson is back to مولّد بالذكاء
 الاصطناعي until an owner or reviewer approves it."
 
+Caption tracks follow the same rules with `applyTrackGovernance` in
+`frontend/src/lib/captions/track.ts`: Whisper, imports and translations start AI-generated,
+only owner or reviewer approve a track, and anyone else's edit sends it back. A track's label
+is stored inside `lesson.video`, so the storage backends enforce it through the lesson: a
+change to the video by anyone but owner or reviewer sends the whole lesson back to
+`مولّد بالذكاء الاصطناعي`. See [Captions and Transcripts](Captions-and-Transcripts.md#content-source).
+
 ### Firestore (Option A)
 
 Firestore rules cannot hash a lesson, so sign-offs are stored apart from the course:

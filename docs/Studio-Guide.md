@@ -69,6 +69,10 @@ floating panel over it that you show and hide as you need. Covered in depth on
   **Audio** (**Add audio**, **Play**, **Export WAV**, tracks with mute and solo, ducking,
   loudness target, and per clip **Level**, **Remove noise**, **Voice clarity**, **Auto sync**,
   fades, volume points and effects; see [Audio Editing](Audio-Editing.md)),
+  the stage. See [Annotations](Annotations.md)), **Captions** (**From script**,
+  **Import VTT / SRT**, **Transcribe audio**, the **Captions** and **Transcript** tabs with **Cut**
+  and **Remove fillers**, **Translate**, **Title & chapters**, **VTT**/**SRT** download and
+  **Approve captions**; see [Captions and Transcripts](Captions-and-Transcripts.md)),
   **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
   server; **Settings** to choose the connectors and paste OAuth client ids; **Choose a file** to save a copy; **Download** and **Delete** per copy; see
   [Cloud Storage](Cloud-Storage.md)), **Motion** (keyframes,

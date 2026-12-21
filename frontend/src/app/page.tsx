@@ -310,6 +310,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             preset={activePreset}
             presets={presets}
             selectedLesson={selectedLesson}
+            user={user}
             canWrite={hasPermission(role, "blueprint:write")}
             canExport={hasPermission(role, "bundle:export")}
             onSelectPreset={setActivePresetId}

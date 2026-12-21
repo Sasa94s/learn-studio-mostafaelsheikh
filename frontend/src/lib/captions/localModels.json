@@ -1,0 +1,82 @@
+{
+  "_comment": "On-device captions models. Used by localModels.ts and scripts/fetch-local-models.mjs.",
+  "suffix": {
+    "fp32": "",
+    "fp16": "_fp16",
+    "q8": "_quantized",
+    "int8": "_int8",
+    "uint8": "_uint8",
+    "q4": "_q4",
+    "q4f16": "_q4f16",
+    "bnb4": "_bnb4"
+  },
+  "models": [
+    {
+      "task": "transcribe",
+      "repo": "onnx-community/whisper-large-v3-turbo_timestamped",
+      "label": "Whisper large-v3-turbo (best for Egyptian Arabic)",
+      "sizeLabel": "about 2.2 GB",
+      "dtype": {
+        "webgpu": {
+          "encoder_model": "fp16",
+          "decoder_model_merged": "q4"
+        },
+        "wasm": {
+          "encoder_model": "q8",
+          "decoder_model_merged": "q8"
+        }
+      },
+      "licence": "MIT"
+    },
+    {
+      "task": "transcribe",
+      "repo": "onnx-community/whisper-small_timestamped",
+      "label": "Whisper small (faster, rougher)",
+      "sizeLabel": "about 500 MB",
+      "dtype": {
+        "webgpu": {
+          "encoder_model": "fp16",
+          "decoder_model_merged": "q4"
+        },
+        "wasm": {
+          "encoder_model": "q8",
+          "decoder_model_merged": "q8"
+        }
+      },
+      "licence": "MIT",
+      "optional": true
+    },
+    {
+      "task": "translate",
+      "repo": "Xenova/m2m100_418M",
+      "label": "M2M-100 418M",
+      "sizeLabel": "about 500 MB",
+      "dtype": {
+        "webgpu": {
+          "encoder_model": "q8",
+          "decoder_model_merged": "q8"
+        },
+        "wasm": {
+          "encoder_model": "q8",
+          "decoder_model_merged": "q8"
+        }
+      },
+      "licence": "MIT"
+    },
+    {
+      "task": "summarize",
+      "repo": "onnx-community/Qwen2.5-1.5B-Instruct",
+      "label": "Qwen2.5 1.5B Instruct",
+      "sizeLabel": "about 2.2 GB",
+      "dtype": {
+        "webgpu": {
+          "model": "q4f16"
+        },
+        "wasm": {
+          "model": "q4"
+        }
+      },
+      "licence": "Apache-2.0"
+    }
+  ]
+}

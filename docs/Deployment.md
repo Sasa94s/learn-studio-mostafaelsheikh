@@ -146,3 +146,17 @@ The Mac app is built from the same static export. Full details are on [Mac App](
 4. Upload the zip and `latest.json` to a public host, the same one `LEARN_STUDIO_UPDATE_FEED_URL`
    points to.
 5. Open the app and use **Learn Studio > Check for Updates…** to confirm it finds the release.
+
+## 7. On-device models
+
+The captions panel's AI steps run on the device. On each machine that runs the studio (the
+local preview, or a Mac app build), fetch the model files once:
+
+```bash
+cd frontend && npm run models:fetch
+```
+
+They land in `frontend/public/models/` (about 5 GB, not in git) and are served from the app's
+own origin. A static export copies them into `out/`; keep them out of the public Cloudflare
+Pages upload (the free plan caps files at 25 MB), since the hosted site does not need them.
+See [Captions and Transcripts](Captions-and-Transcripts.md#on-device-models).

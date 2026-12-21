@@ -67,6 +67,16 @@ Set these in `backend/.env` or the container environment. See `backend/.env.exam
 | `GOOGLE_APPLICATION_CREDENTIALS` | `npm run docs:publish` | Path to a service account key, when not using `gcloud auth application-default login`. Secret. |
 | `FIRESTORE_EMULATOR_HOST` | `npm run docs:publish` | For example `127.0.0.1:8080`, to publish to the local emulator instead. |
 
+## On-device models (`frontend/public/models/`)
+
+The captions panel's Whisper, translation and title models run in the browser or the Mac app
+with no network ([Captions and Transcripts](Captions-and-Transcripts.md#on-device-models)).
+Their files are not in git: `cd frontend && npm run models:fetch` downloads them once into
+`frontend/public/models/` and copies ONNX Runtime's WebAssembly files to
+`frontend/public/models/ort/`. Options: `-- --all` also fetches the optional Whisper small,
+`-- --device wasm` (or `webgpu`) fetches only one device's files. The list is
+`frontend/src/lib/captions/localModels.json`. The studio never downloads models itself.
+
 ## Mac app (`desktop/`)
 
 Set these in `desktop/.env` (ignored by git) or the environment. `npm run config` writes them to

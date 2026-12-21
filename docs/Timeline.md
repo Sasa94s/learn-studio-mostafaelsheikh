@@ -49,7 +49,7 @@ change to it by anyone but the owner or a reviewer sends a supervised lesson bac
 | `stage-layer` | `stage-layer` | `layerId` (presenter, drone, diagram, captions) and an optional animation style. |
 | `media` | `video` | A local video or image file. |
 | `audio` | `audio` | A local audio file, `volume` 0 to 2, fade in and out. |
-| `caption` | `caption` | Caption text and its language (`ar` or `en`). |
+| `caption` | `caption` | Caption text and its language (`ar` or `en`). The captions module adds word timings (`words`) and track settings (`captions`); see [Captions and Transcripts](Captions-and-Transcripts.md#how-captions-sit-on-the-timeline). |
 | `data` | `data` | Timed data that is not media, such as the recorded cursor track, as a local file with a `schema` name like `cursor-v1` (the cursor track's format is on [Recording](Recording.md#the-cursor-track-cursor-v1)). |
 
 Added by features ([Motion](Motion.md)): the `camera` clip kind on a `camera` track (one

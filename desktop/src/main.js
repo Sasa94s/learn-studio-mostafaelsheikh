@@ -196,6 +196,7 @@ const STUDIO_PANELS = [
   ["review", "Review"],
   ["recording", "Recording"],
   ["audio", "Audio"],
+  ["captions", "Captions"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */
