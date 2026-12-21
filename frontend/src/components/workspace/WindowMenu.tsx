@@ -56,7 +56,7 @@ export function WindowMenu({ workspace }: { workspace: Workspace }) {
               <button key={id} type="button" role="menuitemcheckbox" aria-checked={on} title={def.hint} onClick={() => workspace.toggle(id)} className={item}>
                 <span className="w-3.5">{on && <Check className="h-3.5 w-3.5 text-accent" />}</span>
                 <span className="flex-1">{def.title}</span>
-                <kbd className="font-mono text-[10px] text-ink-muted">{mod === "⌘" ? "⌥" : "Alt+"}{def.key}</kbd>
+                {def.key ? <kbd className="font-mono text-[10px] text-ink-muted">{mod === "⌘" ? "⌥" : "Alt+"}{def.key}</kbd> : null}
               </button>
             );
           })}

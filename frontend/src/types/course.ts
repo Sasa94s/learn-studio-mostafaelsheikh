@@ -1,4 +1,5 @@
 import { AudioPathType, ContentSourceType, RoleLensId } from "./blueprint";
+import type { LessonVideo } from "./timeline";
 
 export type LessonKind = "standard" | "project";
 
@@ -113,6 +114,8 @@ export interface Lesson {
   };
   concepts: Concept[];
   projectConfig?: ProjectSubmissionSpec;
+  /** The lesson's video as scenes on a timeline. Part of the reviewed content. */
+  video?: LessonVideo;
 }
 
 export interface Course {

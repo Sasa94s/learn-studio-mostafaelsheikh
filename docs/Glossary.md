@@ -58,5 +58,5 @@
 | Treatment | One of the four pilot renders: primary or secondary presenter, in light or dark theme. |
 | Video Generator Kit | The deterministic `.zip` exported for a preset and lesson. |
 | Voice version | One RVC model of Mostafa's own voice in the voice library, stored as names, hashes and consent only. |
-| Window menu | The top-bar menu (and the Mac app menu-bar menu) that shows and hides the canvas panels; Alt+1 to Alt+8 toggle panels, `Ctrl+\` or `⌘\` hides the whole interface. |
+| Window menu | The top-bar menu (and the Mac app menu-bar menu) that shows and hides the canvas panels; Alt+1 to Alt+9 toggle the first nine panels, `Ctrl+\` or `⌘\` hides the whole interface. |
 | Zone | A named area of a template (portrait, text box, subtitles, drone, top chrome) where a layer belongs; drawn on the stage with **Zones on**. |

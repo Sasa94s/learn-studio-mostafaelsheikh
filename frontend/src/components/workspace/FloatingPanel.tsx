@@ -138,7 +138,7 @@ export function FloatingPanel({ id, rect, z, canvas, onMove, onFocus, onClose, i
           type="button"
           onClick={onClose}
           aria-label={`Hide ${def.title}`}
-          title={`Hide (Alt+${def.key})`}
+          title={def.key ? `Hide (Alt+${def.key})` : "Hide"}
           className="rounded p-0.5 text-ink-muted hover:bg-ground hover:text-ink"
         >
           <X className="h-3.5 w-3.5" />

@@ -1,0 +1,5 @@
+/**
+ * Loads every module that registers clip kinds, so a timeline is cleaned the same way
+ * wherever it is opened. A feature that adds a clip kind adds one import line here.
+ */
+import "./registry";

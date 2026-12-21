@@ -12,6 +12,7 @@
 - [Video Generator Kit](Video-Generator-Kit.md)
 - [Production Kit](Production-Kit.md)
 - [Avatar Persona](Avatar-Persona.md)
+- [Timeline](Timeline.md)
 
 **How it works**
 - [Architecture](Architecture.md)
@@ -32,6 +33,7 @@
 **Project**
 - [Platform Plan](Platform-Plan.md)
 - [AI Media Plan](AI-Media-Plan.md)
+- [Camtasia Feature Parity](Camtasia-Parity.md)
 - [Roadmap](Roadmap.md)
 - [Contributing](Contributing.md)
 - [Documentation](Documentation.md)

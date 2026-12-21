@@ -1,0 +1,127 @@
+# Timeline
+
+The lesson video timeline is the shared model behind the [Camtasia parity](Camtasia-Parity.md)
+work: scenes, tracks, clips, markers and transitions. Every feature that places something in
+time (annotations, recordings, cursor effects, motion, effects, audio, captions, quizzes in the
+video, export, comments) builds on it. This page is the contract between those features.
+
+_Last reviewed: 2026-12-21._
+
+## Where it lives
+
+| File | What it holds |
+| --- | --- |
+| `frontend/src/types/timeline.ts` | The types: `LessonVideo`, `Scene`, `Track`, `Clip`, `Marker`, `Transition`, `LocalMediaRef`. |
+| `frontend/src/lib/timeline/registry.ts` | Clip kinds known at run time: which tracks may hold them and how a stored payload is cleaned. |
+| `frontend/src/lib/timeline/model.ts` | Creating and cleaning timelines, scene order, what plays at a time, scene start times. |
+| `frontend/src/lib/timeline/edit.ts` | Edits: add, append, move, split, trim, ripple delete, speed, freeze frame, snapping. |
+| `frontend/src/lib/timeline/history.ts` | Undo and redo for any immutable value. |
+| `frontend/src/lib/timeline/kinds.ts` | One import per module that registers clip kinds, so every place that opens a timeline cleans it the same way. |
+| `frontend/src/components/timeline/useStudioScene.tsx` | The canvas's shared state: the selected lesson's video, the current scene, the playhead, playing, edits with undo and redo, and saving. |
+
+A lesson keeps its video in `lesson.video`. It is part of the lesson's reviewed content, so a
+change to it by anyone but the owner or a reviewer sends a supervised lesson back to
+`مولّد بالذكاء الاصطناعي`, like any other lesson edit ([Content Governance](Content-Governance.md)).
+
+## Rules
+
+- **Times are whole milliseconds**, counted from the start of the scene. A clip's position is
+  `startMs` and `durationMs` on the timeline, plus `sourceInMs` (where in the source it
+  starts) and `speed` (0.1 to 10). A `freeze` clip holds the frame at `sourceInMs`.
+- **Ids are strings** made by `newId(prefix)`, random enough that two devices never clash.
+  Comments, keyframes and quiz links point at scene, track, clip and marker ids.
+- **Clips on one track never overlap** and are sorted by start. An edit that would break this,
+  or that touches a locked track, returns the same scene object, so callers can tell nothing
+  changed (and history ignores it).
+- **Media stays on the user's device.** Clips point at files with a `LocalMediaRef`
+  (`mediaId`, `sha256`, `durationMs`, `mimeType`); only that reference is stored with the
+  lesson. A cloud copy is another place for the same `sha256`, not a new id.
+- **A scene is at least as long as its content.** `durationMs` grows to the end of the last
+  clip or marker.
+- **Transitions** come in to a scene from the one before (`transitionIn`), for the whole
+  frame or only for chosen stage layers that carry over. A transition overlaps the two scenes
+  by its length, which `sceneStarts` and `lessonDuration` count.
+
+## Built-in kinds
+
+| Clip kind | Track kind | Payload |
+| --- | --- | --- |
+| `stage-layer` | `stage-layer` | `layerId` (presenter, drone, diagram, captions) and an optional animation style. |
+| `media` | `video` | A local video or image file. |
+| `audio` | `audio` | A local audio file, `volume` 0 to 2, fade in and out. |
+| `caption` | `caption` | Caption text and its language (`ar` or `en`). |
+| `data` | `data` | Timed data that is not media, such as the recorded cursor track, as a local file with a `schema` name like `cursor-v1`. |
+
+Markers: `marker` (a plain marker) and `chapter` (with a title).
+
+## Adding a kind or a setting
+
+A feature adds what it needs **in its own files**, without editing the timeline files, using
+TypeScript module augmentation, and registers its clip kinds at run time:
+
+```ts
+// frontend/src/lib/annotations/timeline.ts
+import { registerClipKind } from "@/lib/timeline";
+
+declare module "@/types/timeline" {
+  interface ClipPayloads { annotation: AnnotationPayload }   // a new clip kind
+  interface TrackKinds { annotation: true }                   // a new track kind
+  interface ClipExtensions { effects?: EffectStack }          // a setting on every clip
+  interface TrackExtensions { audioTrack?: AudioTrackSettings } // a setting on every track
+  interface MarkerPayloads { quiz: { quizId: string } }       // a new marker kind
+}
+
+registerClipKind("annotation", {
+  trackKinds: ["annotation"],
+  sanitizePayload: (raw) => cleanAnnotation(raw), // null drops the clip
+});
+```
+
+Settings that keep their own times inside a clip (keyframes, word timings, volume points)
+register an edit hook, so splits, start trims and ripple deletes keep those times with the
+source:
+
+```ts
+registerClipEditHook("motion", {
+  split: (left, right, offsetMs) => [left, right],   // divide the keys between the halves
+  trimStart: (clip, deltaMs) => clip,                 // shift the keys by the cut amount
+});
+```
+
+Clips of a kind that is not registered, and fields the model does not know, are kept as they
+are when a timeline is cleaned, so data from a newer studio is never lost by an older one.
+
+## On the canvas
+
+The Stage Canvas wraps its panels in `StudioSceneProvider`, so any panel or stage layer reads
+the timeline with `useStudioScene()`:
+
+| Field | What it is |
+| --- | --- |
+| `lesson`, `video`, `scene`, `sceneId`, `selectScene(id)` | The selected lesson, its cleaned video and the current scene. |
+| `timeMs`, `setTimeMs(ms)`, `playing`, `setPlaying(b)` | The playhead in ms from the scene start, and playback. |
+| `editScene(fn)` | Applies an edit from the table below to the current scene as one undoable step, and saves. |
+| `setVideo(next)` | Replaces the whole video (scene order, new scenes) as one step, and saves. |
+| `ensureScene()` | Adds a first scene when the lesson has none. |
+| `undo()`, `redo()`, `canUndo`, `canRedo`, `canEdit` | History, and whether the current role may edit. |
+
+Saving goes through the same review governance as course edits: a timeline change by anyone
+but the owner or a reviewer sends a supervised lesson back to `مولّد بالذكاء الاصطناعي`.
+
+## Edits
+
+| Function | What it does |
+| --- | --- |
+| `addClip`, `appendClip` | Put a clip on a track, or right after its last clip (with an optional gap). |
+| `moveClip` | Move a clip in time, or onto another track that accepts its kind. |
+| `splitClip` | Cut a clip in two at a time; the right half keeps its place in the source. |
+| `trimClip` | Move a clip's start or end edge, within the media's length and its neighbours. |
+| `rippleDeleteRange` | Remove a time range on every unlocked track and close the gap; markers after it move left. Text-based editing uses it to cut words. |
+| `rippleDeleteClip` | Remove a clip and pull the later clips on its track left. |
+| `setClipSpeed` | Change speed; the clip keeps its source span, so its length changes. |
+| `insertFreezeFrame` | Hold a frame for a while inside a clip and push the rest of the track right. |
+| `snapTime` | The nearest clip edge, marker, playhead or scene edge within a threshold. |
+| `createHistory`, `pushHistory`, `undo`, `redo` | Undo and redo, up to 200 steps. |
+
+The **Timeline** panel (`frontend/src/components/timeline/TimelinePanel.tsx`) is the editor for
+all of this; `SceneStage` shows the stage at the playhead. How to use it: [Studio Guide](Studio-Guide.md#timeline-panel).
