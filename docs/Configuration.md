@@ -22,6 +22,9 @@ public**. None of them is a secret, and a change needs a rebuild.
 | `NEXT_PUBLIC_FIREBASE_USE_EMULATORS` | empty | `1` connects to the Auth (9099) and Firestore (8080) emulators on `127.0.0.1`. Local only; refused on other hosts. Never set in a deployed build. |
 | `NEXT_PUBLIC_OWNER_EMAIL` | empty | The single owner's Google email. Must match `OWNER_EMAIL` used to deploy the Firestore rules. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | empty | Option B: Google OAuth web client id. |
+| `NEXT_PUBLIC_ONEDRIVE_CLIENT_ID` | empty | Save in cloud: starting value for the OneDrive application (client) id. The id can also be set, or overridden, in the app under **Cloud storage → Settings** ([Cloud Storage](Cloud-Storage.md#connector-settings)). |
+| `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` | empty | Save in cloud: starting value for the Google **web** client id (Drive API, `drive.file`); also settable in the app. The Mac app uses a desktop client instead. |
+| `NEXT_PUBLIC_DROPBOX_APP_KEY` | empty | Save in cloud: starting value for the Dropbox App-folder app key (PKCE, no secret); also settable in the app. |
 | `NEXT_PUBLIC_PYODIDE_INDEX_URL` | jsDelivr, Pyodide 314.0.8 | Where the Python runner loads Pyodide from. |
 | `NEXT_PUBLIC_APP_DOMAIN` | `studio.learn.mostafaelsheikh.com` | Deployment metadata. |
 | `NEXT_PUBLIC_PARENT_DOMAIN` | `mostafaelsheikh.com` | Deployment metadata. |
@@ -73,7 +76,7 @@ environment at launch, which overrides the file. See [Mac App](Mac-App.md).
 | `LEARN_STUDIO_MODE` | `bundled` | `bundled` serves the built-in export at `app://studio/`; `preview` builds and runs **Learn Studio Preview**. |
 | `LEARN_STUDIO_DEMO` | empty (`1` in `mac-refresh.sh`) | `1` builds the experimental demo app: role switcher, demo users, data kept on this Mac. Allowed only on the app's own host `studio`; the real domains always refuse demo sign-in. `0` or empty builds the Firebase sign-in app. |
 | `LEARN_STUDIO_PREVIEW_URL` | `http://localhost:3100` | What the preview app shows. Must be http or https. |
-| `LEARN_STUDIO_GOOGLE_CLIENT_ID` | empty | Google OAuth client of type **Desktop app**, in the Firebase project. Needed for sign-in in the app. |
+| `LEARN_STUDIO_GOOGLE_CLIENT_ID` | empty | Google OAuth client of type **Desktop app**, in the Firebase project. Needed for sign-in in the app, and for Google Drive in Save in cloud. |
 | `LEARN_STUDIO_GOOGLE_CLIENT_SECRET` | empty | That desktop client's secret. Not confidential to Google, but never committed. |
 | `LEARN_STUDIO_UPDATE_FEED_URL` | empty (updates off) | Public HTTPS URL of `latest.json`. Ignored by the preview app. |
 | `LEARN_STUDIO_RELEASE_BASE_URL` | empty | Used only by the **Mac app** workflow to write the zip's URL into `latest.json`. |

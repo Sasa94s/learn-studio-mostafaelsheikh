@@ -49,6 +49,8 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `src/lib/stage/playback.test.ts` | Reading a lesson's segments, the segment at a time, one-shot styles playing once, and the drone presenting its box on a concept cue. |
 | `src/lib/workspace/viewport.test.ts` | Canvas navigation: fit for every aspect ratio, zoom against the video's real width, zoom steps and limits, zooming toward the pointer, wheel and pinch factors, keeping the stage on the canvas, the zoom shortcuts, and ignoring keys while typing. |
 | `src/lib/workspace/panels.test.ts` | Canvas panels: default open set, toggle, hide-all keeping the open list, show or close all, front-to-back order, clamping to the canvas, anchoring to the nearer edge, stored layout repair, fitting the stage between panels for every aspect ratio, zoom steps, Mac menu commands, the Mac app menu matching the panel list, and the File menu sending only known file commands. |
+| `src/lib/cloud/cloud.test.ts` | Save in cloud: SHA-256 and PKCE; SigV4 against AWS's published example; least-access OAuth URLs, callback parsing, code exchange without a secret, refresh in the browser and through the Mac app, reconnect when no refresh token; device connection validation (no plain http to remote servers, no secrets shown); the SHA-256 location index; each connector's upload (OneDrive simple and chunked, Google Drive multipart with appProperties and reuse, Dropbox, signed S3 PUT, WebDAV folders) with a fake fetch; hash mismatch refused on save and on open; refreshed tokens stored back. |
+| `src/lib/cloud/settings.test.ts` | Connector settings: defaults, malformed values dropped, the app's client id before the build setting, only cleaned values stored, the Google desktop client from settings passed to the Mac app. |
 | `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
 | `src/lib/session/firestore.emulator.test.ts` | The Firestore repository against the emulators, for owner, reviewer, author and learner flows. Skipped unless `FIREBASE_EMULATORS=1`. |
 
@@ -61,6 +63,8 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `config.test.js` | Bundled and preview modes, environment overrides, refused preview URLs, which URLs count as the app's own. |
 | `staticFiles.test.js` | URL to export file mapping, the 404 fallback, and paths that try to leave the export folder. |
 | `googleAuth.test.js` | The sign-in URL (PKCE, loopback, account chooser), the full loopback flow with a fake token endpoint, a forged `state`, a missing client ID. |
+| `cloudAuth.test.js` | Cloud sign-in URLs per provider (least access, PKCE, fixed loopback), Google Drive using the built-in desktop client or the one set in the studio, client id checks, the full loopback flow without a secret, a forged `state`, refresh with Google's secret and OneDrive's scopes. |
+| `secretStore.test.js` | Values written encrypted and read back, unknown keys refused, a missing keychain refused. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
 
 Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).

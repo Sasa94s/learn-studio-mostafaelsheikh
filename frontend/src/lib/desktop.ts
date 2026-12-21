@@ -1,11 +1,29 @@
 /**
  * The Mac app (desktop/, Electron) exposes `window.learnStudioDesktop` from its preload script.
  * The web app uses it only where the desktop needs something different: Google sign-in goes
- * through the system browser, and Firestore keeps a persistent offline cache.
+ * through the system browser, Firestore keeps a persistent offline cache, cloud storage sign-in
+ * runs in the system browser, and cloud tokens are kept encrypted in the macOS keychain.
  */
 export interface DesktopGoogleTokens {
   idToken: string;
   accessToken: string | null;
+}
+
+/** Tokens from a cloud storage sign-in or refresh run by the Mac app's main process. */
+export interface DesktopCloudTokens {
+  accessToken: string;
+  refreshToken: string | null;
+  /** Seconds. */
+  expiresIn: number;
+}
+
+export type DesktopCloudProvider = "onedrive" | "google-drive" | "dropbox";
+
+/** Small strings (cloud connections) encrypted with Electron safeStorage (the macOS keychain). */
+export interface DesktopSecretStore {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string): Promise<void>;
+  delete(key: string): Promise<void>;
 }
 
 export interface DesktopBridge {
@@ -18,6 +36,10 @@ export interface DesktopBridge {
    * a function that stops listening. Older app builds do not have it.
    */
   onPanelCommand?(listener: (command: unknown) => void): () => void;
+  /** Cloud storage sign-in in the system browser (loopback, PKCE). Older app builds do not have it. */
+  cloudSignIn?(request: { provider: DesktopCloudProvider; clientId: string; clientSecret?: string }): Promise<DesktopCloudTokens>;
+  cloudRefresh?(request: { provider: DesktopCloudProvider; clientId: string; clientSecret?: string; refreshToken: string }): Promise<DesktopCloudTokens>;
+  secretStore?: DesktopSecretStore;
 }
 
 declare global {

@@ -19,6 +19,7 @@
 - [Brand and Guardrails](Brand-and-Guardrails.md)
 - [Authentication and Roles](Authentication-and-Roles.md)
 - [Data and Storage](Data-and-Storage.md)
+- [Cloud Storage](Cloud-Storage.md)
 - [Backend API](Backend-API.md)
 
 **Running it**

@@ -132,6 +132,19 @@ shared between server instances. A PostgreSQL repository with Alembic migrations
 remaining Option B step on the [Roadmap](Roadmap.md). Until then, FastAPI storage is for local
 development only.
 
+## On the device only: cloud connections
+
+**Save in cloud** ([Cloud Storage](Cloud-Storage.md)) keeps two things outside the repository
+interface, because they belong to the device and not to the project:
+
+| Key | Holds | Where |
+| --- | --- | --- |
+| `me_learn_studio_cloud_connections_v1` | Linked clouds with their OAuth tokens, S3 keys or WebDAV passwords | Mac app: encrypted with the macOS keychain (`cloud-secrets.json`). Website: `localStorage`. |
+| `me_learn_studio_cloud_settings_v1` | Connector settings: which connectors are on, OAuth client ids, the Mac app's Google desktop client | Same place as the connections |
+| `me_learn_studio_media_locations_v1` | Cloud copies by SHA-256 (provider, connection id, remote id and path, size, type, time); no secrets | `localStorage` |
+
+Neither is sent to Firestore or FastAPI, and **Reset Local Prototype Data** does not touch them.
+
 ## Shared files
 
 | Path | What |

@@ -53,7 +53,11 @@ floating panel over it that you show and hide as you need. Covered in depth on
   **Replay**), **Typography**, **Avatars** (**New real avatar**, **New cartoon avatar**,
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),
   **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer)
-  and **Timeline** (the lesson video's scenes and clips, see below).
+  **Timeline** (the lesson video's scenes and clips, see below)
+  and **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
+  server; **Settings** to choose the connectors and paste OAuth client ids; **Choose a file** to save a copy; **Download** and **Delete** per copy; see
+  [Cloud Storage](Cloud-Storage.md)).
+
   Preset & export, Layers and Parameters are open the first time.
 - **Moving panels:** drag a panel's title bar to move it, drag its bottom-right corner to resize
   it, double-click the title (or the arrow) to collapse it to its title, and **×** to hide it.
