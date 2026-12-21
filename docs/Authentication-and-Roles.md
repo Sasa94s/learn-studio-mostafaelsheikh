@@ -30,6 +30,7 @@ The same table is defined in `frontend/src/lib/auth.ts` (UI), `backend/app/core/
 | `preset:manage` | Save, clone, import and delete presets | Yes | No | Yes | No | No |
 | `avatar:manage` | Create, edit, clone and delete avatars; upload portraits | Yes | No | No | No | No |
 | `voice:manage` | Add and remove versions of the owner's own voice in the voice library (metadata and consent only) | Yes | No | No | No | No |
+| `media:manage` | Add and edit media bin and library items (metadata only; files stay on the device). The AI pipeline's items are always AI-generated. Deleting needs `preset:manage`. See [Media Bin and Asset Library](Media-Library.md). | Yes | No | Yes | Yes | No |
 | `bundle:export` | Download AI Video Generator Kits | Yes | Yes | Yes | Yes | No |
 | `governance:approve_human` | Approve `بإشراف مصطفى` | Yes | Yes | No | No | No |
 | `governance:assign_ai` | Label content `مولّد بالذكاء الاصطناعي` | Yes | Yes | Yes | Yes | No |

@@ -58,6 +58,16 @@ behavior, motion path), which follows splits and start trims through a clip edit
 
 Added by features: `keystroke` clips on a `keystroke` track and the `cursorEffects` clip setting ([Cursor Effects](Cursor-Effects.md)).
 
+Kinds added by other features:
+
+| Clip kind | Track kind | Payload | Added by |
+| --- | --- | --- | --- |
+| `title` | `title` | A title template's text (`templateId`, `heading`, `subheading`, `direction`) and the bin item it came from. | [Media bin](Media-Library.md#title-templates) (`lib/media/timelineClips.ts`) |
+
+Clip settings added by other features: `transitionIn` (`{ type: fade, slide or zoom, durationMs }`,
+played over the start of the clip, from the clip before it), used by
+[step capture](Media-Library.md#step-capture).
+
 Markers: `marker` (a plain marker) and `chapter` (with a title).
 
 ## Adding a kind or a setting

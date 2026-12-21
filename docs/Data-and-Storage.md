@@ -24,6 +24,9 @@ All data goes through one interface, so the UI does not know or care where it is
 | `listFonts()` | The read-only brand and catalog fonts, then the team's fonts by family name. |
 | `saveFont(font)` | The updated list. Refuses built-in ids, unsafe family names, links that are not `https` font files or allowed font stylesheets, and uploads that are not font data URLs (at most 700,000 characters). |
 | `deleteFont(id)` | The updated list. |
+| `listMediaItems()` | Media bin and library records of every project, newest first. Empty for learners. |
+| `saveMediaItem(item)` | The updated list. Refuses a file item not keyed by its SHA-256, a type that does not match its kind, a preview image over 60,000 characters, music without a reusable licence and source page, and an AI image not labelled AI-generated ([Media Bin and Asset Library](Media-Library.md)). |
+| `deleteMediaItem(id)` | The updated list. The file on the device is removed by the media bin when no record uses it. |
 | `resetDemoData()` | Restores the seed data (demo only). |
 
 Storage follows the sign-in mode:
@@ -50,6 +53,7 @@ applied (see [Blueprint Studio](Blueprint-Studio.md#guardrails)).
 | `me_learn_studio_voice_models_v1` | Voice versions (names, hashes, consent; never the model files) | Empty |
 | `me_learn_studio_fonts_v1` | Fonts added to the library, uploads included | Empty |
 | `me_learn_studio_video_quiz_results_v1` | In-video quiz results per learner, lesson and concept ([Interactive Player](Interactive-Player.md)); kept on the learner's device in every mode | Empty |
+| `me_learn_studio_media_items_v1` | Media bin and library records (the files are in the local media store) | Empty |
 
 The canvas also keeps view and device-only data in the browser, in every storage mode:
 
@@ -78,6 +82,7 @@ network is back. The website keeps the default in-memory cache.
 | `presets` | preset `id` | A full preset. |
 | `avatars` | avatar `id` | A custom avatar, with its portrait as a data URL (kept small enough for Firestore's 1 MiB document limit, so no paid Cloud Storage is needed). Kit originals are never stored. |
 | `voice_models` | voice `id` | One version of the owner's own voice: name, version label, `.pth` (and optional `.index`) file name and SHA-256, own-voice consent, notes, and an optional preview clip (16-bit mono WAV data URL, at most 10 seconds). The model files are not stored. |
+| `media_items` | the file's SHA-256, or `title-...` for a title | One media bin or library item: name, kind, origin, project (preset id, or null for the library), library and favourite flags, folder, tags, licence, the AI-generated label, file size, type, length and pixel size, and a preview image of at most 60,000 characters. Never the file itself, which stays on the user's device ([Media Bin and Asset Library](Media-Library.md)). |
 | `courses` | course `id` | A full course with lessons and concepts. |
 | `lesson_signoffs` | lesson `id` | `{ lessonId, approvedBy, approvedAt, contentHash }` (see [Content Governance](Content-Governance.md#firestore-option-a)). |
 | `submissions` | submission `id` | A `ProjectSubmissionRecord`; `learnerEmail` is always the signed-in user. |
@@ -105,6 +110,7 @@ Never commit a real address there. A signed-in user means `request.auth` with a 
 | `avatars` | Owner, reviewer, author, AI pipeline | Owner only. The `id` must match and must not start with `kit-`; `locked` false, `noGlassesEnforced` a boolean, `palette` brand or neon, an `imageUrl` only under `/brand-kit/derived/presenters/`, a known `kind`, a hex wardrobe color, bounded text, and a portrait that is a PNG, JPEG or WebP data URL of at most 700,000 characters. An optional `persona` must have its three parts, at most 10 examples and 20 phrases per list, pace 115 to 165, English share 0 to 0.6, pitch -12 to 12, gesture intensity 0 to 1, a known dialogue role and a safe voice id. Delete: owner. |
 | `voice_models` | Owner only | Owner only. The `id` must match; engine `rvc-applio`, a `.pth` file name, hex SHA-256 hashes, `consent.ownVoice == true` with a date, bounded text, and an optional preview clip that is a `data:audio/wav` URL of at most 700,000 characters, 0 to 10 seconds, with a hex SHA-256. |
 | `fonts` | Owner, reviewer, author, AI pipeline | Owner and author. The `id` must match and must not start with `brand-` or `catalog-`; `locked` false, a known `script`, a CSS-safe family name, and either an upload as a `data:font/...` URL of at most 700,000 characters or an `https` link to a font file or to a stylesheet on `fonts.googleapis.com`, `fonts.bunny.net` or `api.fontshare.com`. Delete: owner and author. |
+| `media_items` | Owner, reviewer, author, AI pipeline | Owner, author and AI pipeline. The `id` is the SHA-256 for files or `title-...` for titles; known kind and origin; a project id or the library; bounded name, folder and up to 12 tags; a known licence with an `https` source; music and sound only with CC0, CC BY or Pixabay and a source page; AI images, and anything the pipeline saves, `aiGenerated: true`; a preview image only as an image data URL of at most 60,000 characters; files at most 4 GB. Delete: owner and author. |
 | `courses` | Any signed-in user | Create and update: owner, reviewer, author, AI pipeline, with matching `id`. Delete: owner. |
 | `lesson_signoffs` | Any signed-in user | Owner and reviewer, in their own name, only the four fields, a hex SHA-256 hash, `approvedAt` up to 40 characters. Delete: owner and reviewer. |
 | `docs_pages` | The owner only | Nobody from a browser; the Admin SDK publish script bypasses rules. |
@@ -127,8 +133,8 @@ refuses to deploy if the placeholder is still there, and deploys only `firestore
 
 ## FastAPI (Option B)
 
-The back end keeps presets, avatars, voice versions, fonts, courses and submissions in Python dictionaries
-(`routers/presets.py`, `routers/avatars.py`, `routers/voice_models.py`, `routers/fonts.py`, `routers/courses.py`). Everything is lost on restart, and nothing is
+The back end keeps presets, avatars, voice versions, fonts, media bin records, courses and submissions in Python dictionaries
+(`routers/presets.py`, `routers/avatars.py`, `routers/voice_models.py`, `routers/fonts.py`, `routers/media.py`, `routers/courses.py`). Everything is lost on restart, and nothing is
 shared between server instances. A PostgreSQL repository with Alembic migrations is the
 remaining Option B step on the [Roadmap](Roadmap.md). Until then, FastAPI storage is for local
 development only.
