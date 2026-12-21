@@ -84,6 +84,7 @@ replaced; do not delete it.
 | 2026-12-21 | **Recorded media stays on the user's device.** Screen, camera and audio recordings and other large media are kept on the Mac app's disk or in the browser's private file storage (OPFS); Firestore holds only metadata and SHA-256 hashes. A Save in cloud option is a later feature. | Mostafa: the app is used locally; cloud saving comes later if it is added. Firestore documents cannot hold large files on the free plan. | Decided |
 | 2026-12-21 | **The app works fully offline on the local machine.** Recording, editing, effects, audio cleanup, transcription (Whisper run locally), AI drafting with local models, rendering and export all run on the user's machine, mainly in the Mac app with bundled tools such as `ffmpeg` and `whisper.cpp`. Cloud services (sign-in sync, the free-tier media gateway, cloud storage connectors) become optional. Replaces the "free tiers only, no local resources" rule of the AI media decision above for the studio's features. | Mostafa: "I want the application to work totally offline on the local machine." | Decided; each feature PR follows it |
 | 2026-12-21 | **Save in cloud.** Media stays on the user's device by default; each user can link their own **OneDrive**, **Google Drive** or **Dropbox** (OAuth with least access: app folder or `drive.file`) and, for any other cloud, an **S3-compatible** store or a **WebDAV** server. A cloud copy is another location of the same SHA-256, never a new media id, so timelines do not change. Files go straight from the device to the provider; sign-ins and keys stay on the device (macOS keychain in the Mac app, localStorage on the website), never in Firestore. Which connectors are offered and each provider's OAuth client id are set in the app (**Cloud storage → Settings**), with build settings only as starting values. See [Cloud Storage](Cloud-Storage.md). | Mostafa: users run the app locally, and may link OneDrive, Google Drive, Dropbox "and any cloud"; he wants to add the OAuth connectors he chooses from the app's settings. S3 and WebDAV cover almost every other provider without one integration each. | Implemented; provider OAuth apps still to register |
+| 2026-12-21 | **Review and collaboration (PR O, first part).** Comments are pinned to a scene, the time from its start and the clip under the playhead (plus the lesson time), so they follow their scene when earlier scenes change. People without a studio role review through a **review link**: a 32-character random token, 1 to 30 days, view-only or with comments, revocable; they sign in, and the rules check the link on every request. Owner and reviewer give the verdict; approving goes through the existing governance and sign-off, and a link never approves. Comments and verdicts live in Firestore under `lesson_reviews`, links in `review_links`. | Camtasia-style review on a time in the video, without weakening the بإشراف مصطفى rule and within Firebase's free plan. | Implemented; see [Review and Collaboration](Review-and-Collaboration.md) |
 
 ## Where things stand
 
@@ -111,6 +112,7 @@ replaced; do not delete it.
 | Camtasia parity (timeline, recording, cursor effects, audio, captions, interactive player, video export) | Feature list done; PRs C to O planned, see [Camtasia Feature Parity](Camtasia-Parity.md) |
 | Video export: MP4, WebM, GIF, thumbnails, presets, batch (PR M) | Done; audio waits for narration files and the local media store. See [Video Export](Video-Export.md) |
 | Interactive player (quizzes in the video, hotspots, chapters, transcript search) and SCORM 1.2 export (PR L) | Done; see [Interactive Player and SCORM](Interactive-Player.md). Results on the learner's device, scores to the LMS through SCORM; no paid service |
+| Review comments, review links and verdicts (PR O, first part) | Done; shared collections and presence next. See [Review and Collaboration](Review-and-Collaboration.md) |
 | Video Generator Kit (browser and FastAPI builders, golden fixture) | Done |
 | Course engine (6 concept types, editors, learner views) | Done |
 | JavaScript and Python grading in the browser | Done |
@@ -165,6 +167,8 @@ replaced; do not delete it.
 | Video export audio | Narration and recorded audio need the local media store from the recording PR; exports are silent until then. |
 | Remotion licence | Free for individuals and small companies; confirm before the video export PR, or render with WebCodecs directly. |
 | Snapping while resizing | Guides and distances show while moving; resizing does not snap yet. |
+| Review storage in FastAPI | Option B has no review comments, links or verdicts yet; the Review panel says so. |
+| Comment notifications | Email or in-app notice when someone comments or replies. Needs a free sender (for example a Cloudflare Worker); not started. |
 | Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |
 
 ## Cost plan

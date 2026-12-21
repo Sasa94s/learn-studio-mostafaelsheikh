@@ -26,6 +26,11 @@ import type { MediaItem } from "@/types/media";
 import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
 import { useWorkspaceLayout } from "@/components/workspace/useWorkspaceLayout";
 import { WindowMenu } from "@/components/workspace/WindowMenu";
+import type { ReviewDecisionKind, ReviewLink } from "@/types/review";
+import { REVIEW_STAFF, newReviewId, readReviewParam, reviewAccess } from "@/lib/review/comments";
+import { lessonContentHash } from "@/lib/session/signoffs";
+import { CanvasReviewPanel } from "@/components/review/CanvasReviewPanel";
+import { ReviewGuestView } from "@/components/review/ReviewGuestView";
 
 export default function StudioHomePage() {
   const session = useStudioSession();
@@ -48,7 +53,14 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const [fonts, setFonts] = useState<FontAsset[]>(BUILT_IN_FONTS);
   const [voiceModels, setVoiceModels] = useState<VoiceModelVersion[]>([]);
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
-  const workspace = useWorkspaceLayout({ canManageVoices: hasPermission(role, "voice:manage"), active: activeTab === "blueprint" });
+  const workspace = useWorkspaceLayout({
+    canManageVoices: hasPermission(role, "voice:manage"),
+    canReview: reviewAccess(user).canRead,
+    active: activeTab === "blueprint",
+  });
+  // A review link (?review=<token>) opens one lesson's review.
+  const [reviewLink, setReviewLink] = useState<ReviewLink | null>(null);
+  const [reviewLinkShown, setReviewLinkShown] = useState(false);
   const onCanvas = activeTab === "blueprint";
 
   useEffect(() => {
@@ -88,6 +100,29 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     })().catch((e: unknown) => setNotice(`Could not load studio data: ${e instanceof Error ? e.message : String(e)}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const token = readReviewParam(window.location.search);
+    if (!token) return;
+    if (!repo.reviews) {
+      setNotice("Review links need Firebase sign-in or demo mode.");
+      return;
+    }
+    repo.reviews
+      .openLink(token)
+      .then((link) => (link ? setReviewLink(link) : setNotice("This review link was not found.")))
+      .catch((e: unknown) => setNotice(`Could not open the review link: ${e instanceof Error ? e.message : String(e)}`));
+  }, [repo]);
+
+  // Review staff land on the canvas with the lesson selected and the Review panel open.
+  const linkedLesson = reviewLink ? courses.flatMap((c) => c.lessons).find((l) => l.id === reviewLink.lessonId) ?? null : null;
+  useEffect(() => {
+    if (!reviewLink || !linkedLesson || reviewLinkShown || !REVIEW_STAFF.includes(role)) return;
+    setReviewLinkShown(true);
+    setSelectedLesson(linkedLesson);
+    setActiveTab("blueprint");
+    workspace.show("review");
+  }, [reviewLink, linkedLesson, reviewLinkShown, role, workspace]);
 
   const activePreset = presets.find((p) => p.id === activePresetId) || presets[0];
 
@@ -184,6 +219,38 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     if (governanceNotice) setNotice(governanceNotice);
   });
 
+  /** Records a verdict in the review log. Throws so the Review panel can show why. */
+  const recordDecision = async (lesson: Lesson, decision: ReviewDecisionKind, note: string) => {
+    if (!repo.reviews) throw new Error("Review storage is not available here.");
+    await repo.reviews.addDecision({
+      id: newReviewId("dec"),
+      lessonId: lesson.id,
+      decision,
+      by: user.email,
+      at: new Date().toISOString(),
+      contentHash: await lessonContentHash(lesson),
+      note,
+    });
+  };
+
+  /** Approve from the Review panel: the same governance and sign-off path as the course editor. */
+  const handleApproveLesson = async (_lesson: Lesson, note: string) => {
+    const course = courses.find((c) => c.lessons.some((l) => l.id === _lesson.id));
+    const prev = course?.lessons.find((l) => l.id === _lesson.id);
+    if (!course || !prev) throw new Error("The lesson was not found.");
+    const { lesson, notice: governanceNotice } = applyLessonGovernance(prev, { ...prev, contentSource: "human-supervised" }, user);
+    if (lesson.contentSource !== "human-supervised") throw new Error(governanceNotice ?? "Only an owner or reviewer can approve بإشراف مصطفى.");
+    setCourses(await repo.saveCourse({ ...course, lessons: course.lessons.map((l) => (l.id === lesson.id ? lesson : l)) }));
+    setSelectedLesson(lesson);
+    await recordDecision(lesson, "approved", note);
+  };
+
+  const handleRequestChanges = async (_lesson: Lesson, note: string) => {
+    const prev = courses.flatMap((c) => c.lessons).find((l) => l.id === _lesson.id);
+    if (!prev) throw new Error("The lesson was not found.");
+    await recordDecision(prev, "changes_requested", note);
+  };
+
   const handleSaveSubmission = guarded(async (record: ProjectSubmissionRecord) => {
     const next = await repo.saveSubmission(record);
     setSubmissions(next);
@@ -215,6 +282,11 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
       </button>
     </div>
   );
+
+  // Someone without a studio review role who opened a review link sees only that review.
+  if (reviewLink && repo.reviews && !REVIEW_STAFF.includes(role) && role !== "ai_pipeline") {
+    return <ReviewGuestView user={user} link={reviewLink} lesson={linkedLesson} store={repo.reviews} onSignOut={() => void session.signOut()} />;
+  }
 
   return (
     <div className={onCanvas ? "flex h-screen flex-col overflow-hidden bg-ground text-ink" : "min-h-screen bg-ground text-ink"}>
@@ -265,6 +337,14 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             onChangeLessonVideo={(id, video) => void handleChangeLessonVideo(id, video)}
             canImportPresets={hasPermission(role, "preset:manage")}
             onImportPreset={handleSavePreset}
+            reviewPanel={
+              <CanvasReviewPanel
+                user={user}
+                store={repo.reviews}
+                onApprove={hasPermission(role, "governance:approve_human") ? handleApproveLesson : undefined}
+                onRequestChanges={hasPermission(role, "governance:approve_human") ? handleRequestChanges : undefined}
+              />
+            }
           />
         </main>
       )}

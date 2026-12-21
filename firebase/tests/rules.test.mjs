@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, getDocs, collection, query, where, updateDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, getDocs, collection, query, where, updateDoc, deleteDoc, deleteField, Timestamp } from "firebase/firestore";
 
 const OWNER = "owner@example.test";
 const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8").replaceAll("<OWNER_EMAIL>", OWNER);
@@ -308,5 +308,119 @@ describe("media bin and library", () => {
     const { deleteDoc } = await import("firebase/firestore");
     await assertFails(deleteDoc(doc(as("bot@example.test"), "media_items", SHA)));
     await assertSucceeds(deleteDoc(doc(as("author@example.test"), "media_items", SHA)));
+  });
+});
+
+describe("review comments, links and verdicts", () => {
+  const TOKEN = "A".repeat(32);
+  const OLD = "B".repeat(32);
+  const VIEW = "C".repeat(32);
+  const days = (n) => Timestamp.fromMillis(Date.now() + n * 86_400_000);
+  const link = (id, extra = {}) => ({
+    id, lessonId: "l1", createdBy: "author@example.test", createdAt: "2026-12-21T10:00:00Z",
+    expiresAt: days(7), revoked: false, canComment: true, ...extra,
+  });
+  const comment = (id, email, authorRole, extra = {}) => ({
+    id, lessonId: "l1", anchor: { timeMs: 83500, conceptId: "c1" }, body: "The arrow is late here.",
+    authorEmail: email, authorName: "Someone", authorRole, createdAt: "2026-12-21T10:00:00Z", status: "open", ...extra,
+  });
+  const comments = (db) => collection(db, "lesson_reviews", "l1", "comments");
+  const guestRecord = (email, linkId) => ({ email, linkId, joinedAt: "2026-12-21T10:00:00Z" });
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "review_links", TOKEN), link(TOKEN));
+      await setDoc(doc(db, "review_links", OLD), link(OLD, { expiresAt: Timestamp.fromMillis(Date.now() - 1000) }));
+      await setDoc(doc(db, "review_links", VIEW), link(VIEW, { canComment: false }));
+      await setDoc(doc(db, "lesson_reviews", "l1", "comments", "k1"), comment("k1", "rev@example.test", "reviewer"));
+    });
+  });
+
+  it("review staff comment in their own name and role", async () => {
+    await assertSucceeds(setDoc(doc(comments(as("author@example.test")), "k2"), comment("k2", "author@example.test", "author")));
+    await assertSucceeds(setDoc(doc(comments(as(OWNER)), "k3"), comment("k3", OWNER, "owner")));
+    await assertFails(setDoc(doc(comments(as("author@example.test")), "k4"), comment("k4", "rev@example.test", "author")));
+    await assertFails(setDoc(doc(comments(as("author@example.test")), "k5"), comment("k5", "author@example.test", "reviewer")));
+  });
+  it("comments are bounded and start open", async () => {
+    const db = as("author@example.test");
+    await assertFails(setDoc(doc(comments(db), "k6"), comment("k6", "author@example.test", "author", { body: "" })));
+    await assertFails(setDoc(doc(comments(db), "k6"), comment("k6", "author@example.test", "author", { body: "x".repeat(4001) })));
+    await assertFails(setDoc(doc(comments(db), "k6"), comment("k6", "author@example.test", "author", { status: "resolved" })));
+    await assertFails(setDoc(doc(comments(db), "k6"), comment("k6", "author@example.test", "author", { anchor: { timeMs: -1 } })));
+    await assertFails(setDoc(doc(comments(db), "k6"), comment("k6", "author@example.test", "author", { anchor: { timeMs: 1.5 } })));
+    await assertFails(setDoc(doc(comments(db), "k6"), comment("k6", "author@example.test", "author", { anchor: { timeMs: 5000, endMs: 4000 } })));
+  });
+  it("the AI pipeline reads feedback but does not comment", async () => {
+    await assertSucceeds(getDocs(comments(as("bot@example.test"))));
+    await assertFails(setDoc(doc(comments(as("bot@example.test")), "k7"), comment("k7", "bot@example.test", "ai_pipeline")));
+  });
+  it("without a link a learner sees no review", async () => {
+    await assertFails(getDocs(comments(as("l1@example.test"))));
+    await assertFails(setDoc(doc(comments(as("l1@example.test")), "k8"), comment("k8", "l1@example.test", "guest", { viaLink: TOKEN })));
+  });
+  it("a guest with a live link reads and comments", async () => {
+    const db = as("l1@example.test");
+    await assertSucceeds(getDoc(doc(db, "review_links", TOKEN)));
+    await assertSucceeds(setDoc(doc(db, "lesson_reviews", "l1", "guests", "l1@example.test"), guestRecord("l1@example.test", TOKEN)));
+    await assertSucceeds(getDocs(comments(db)));
+    await assertSucceeds(setDoc(doc(comments(db), "k9"), comment("k9", "l1@example.test", "guest", { viaLink: TOKEN })));
+    await assertFails(setDoc(doc(comments(db), "k10"), comment("k10", "l1@example.test", "reviewer", { viaLink: TOKEN })));
+    await assertFails(setDoc(doc(comments(db), "k11"), comment("k11", "l1@example.test", "guest")));
+  });
+  it("guests cannot list links, join with an expired link, or join for someone else", async () => {
+    const db = as("l1@example.test");
+    await assertFails(getDocs(collection(db, "review_links")));
+    await assertFails(setDoc(doc(db, "lesson_reviews", "l1", "guests", "l1@example.test"), guestRecord("l1@example.test", OLD)));
+    await assertFails(setDoc(doc(db, "lesson_reviews", "l1", "guests", "l2@example.test"), guestRecord("l2@example.test", TOKEN)));
+    await assertFails(setDoc(doc(db, "lesson_reviews", "l2", "guests", "l1@example.test"), guestRecord("l1@example.test", TOKEN)));
+  });
+  it("a view-only link reads but does not comment", async () => {
+    const db = as("l1@example.test");
+    await assertSucceeds(setDoc(doc(db, "lesson_reviews", "l1", "guests", "l1@example.test"), guestRecord("l1@example.test", VIEW)));
+    await assertSucceeds(getDocs(comments(db)));
+    await assertFails(setDoc(doc(comments(db), "k12"), comment("k12", "l1@example.test", "guest", { viaLink: VIEW })));
+  });
+  it("revoking a link shuts the guest out at once", async () => {
+    const db = as("l1@example.test");
+    await assertSucceeds(setDoc(doc(db, "lesson_reviews", "l1", "guests", "l1@example.test"), guestRecord("l1@example.test", TOKEN)));
+    await assertFails(updateDoc(doc(as("rev@example.test"), "review_links", TOKEN), { revoked: true }));
+    await assertSucceeds(updateDoc(doc(as("author@example.test"), "review_links", TOKEN), { revoked: true }));
+    await assertFails(getDocs(comments(db)));
+    await assertFails(updateDoc(doc(as("author@example.test"), "review_links", TOKEN), { revoked: false }));
+  });
+  it("review staff create links in their own name, for at most 30 days", async () => {
+    const id = "D".repeat(32);
+    const mine = { ...link(id), createdBy: "rev@example.test" };
+    await assertFails(setDoc(doc(as("rev@example.test"), "review_links", id), { ...mine, expiresAt: days(40) }));
+    await assertFails(setDoc(doc(as("rev@example.test"), "review_links", id), link(id)));
+    await assertFails(setDoc(doc(as("rev@example.test"), "review_links", "short"), { ...mine, id: "short" }));
+    await assertFails(setDoc(doc(as("bot@example.test"), "review_links", id), { ...mine, createdBy: "bot@example.test" }));
+    await assertSucceeds(setDoc(doc(as("rev@example.test"), "review_links", id), mine));
+  });
+  it("authors edit their own words; staff and authors resolve and reopen", async () => {
+    const ref = (db) => doc(comments(db), "k1");
+    await assertSucceeds(updateDoc(ref(as("rev@example.test")), { body: "Fixed wording", editedAt: "2026-12-21T11:00:00Z" }));
+    await assertFails(updateDoc(ref(as("author@example.test")), { body: "Not mine", editedAt: "2026-12-21T11:00:00Z" }));
+    await assertFails(updateDoc(ref(as("author@example.test")), { status: "resolved", resolvedBy: "rev@example.test", resolvedAt: "2026-12-21T11:00:00Z" }));
+    await assertSucceeds(updateDoc(ref(as("author@example.test")), { status: "resolved", resolvedBy: "author@example.test", resolvedAt: "2026-12-21T11:00:00Z" }));
+    await assertFails(updateDoc(ref(as("bot@example.test")), { status: "open", resolvedBy: deleteField(), resolvedAt: deleteField() }));
+    await assertSucceeds(updateDoc(ref(as("rev@example.test")), { status: "open", resolvedBy: deleteField(), resolvedAt: deleteField() }));
+  });
+  it("the author or the owner deletes a comment", async () => {
+    await assertFails(deleteDoc(doc(comments(as("author@example.test")), "k1")));
+    await assertSucceeds(deleteDoc(doc(comments(as(OWNER)), "k1")));
+  });
+  it("only owner or reviewer record a verdict, in their own name, never edited", async () => {
+    const verdict = (by, extra = {}) => ({ id: "d1", lessonId: "l1", decision: "approved", by, at: "2026-12-21T10:00:00Z", contentHash: HASH, note: "", ...extra });
+    const ref = (db) => doc(db, "lesson_reviews", "l1", "decisions", "d1");
+    await assertFails(setDoc(ref(as("author@example.test")), verdict("author@example.test")));
+    await assertFails(setDoc(ref(as("bot@example.test")), verdict("bot@example.test")));
+    await assertFails(setDoc(ref(as("rev@example.test")), verdict(OWNER)));
+    await assertFails(setDoc(ref(as("rev@example.test")), verdict("rev@example.test", { decision: "maybe" })));
+    await assertSucceeds(setDoc(ref(as("rev@example.test")), verdict("rev@example.test")));
+    await assertFails(setDoc(ref(as("rev@example.test")), verdict("rev@example.test", { decision: "changes_requested" })));
+    await assertFails(deleteDoc(ref(as(OWNER))));
   });
 });

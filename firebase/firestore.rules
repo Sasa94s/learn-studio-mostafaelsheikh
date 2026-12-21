@@ -215,6 +215,162 @@ service cloud.firestore {
       allow delete: if hasRole(["owner", "reviewer"]);
     }
 
+    // Review and collaboration (docs/Review-and-Collaboration.md). Owner, reviewer and author
+    // review in the studio; the AI pipeline reads the feedback. Anyone else needs a review link:
+    // they sign in, open it (which writes their guest record), and can then read and, if the
+    // link allows, comment. Expiry and revocation are checked on every request. No link and
+    // no comment ever grants بإشراف مصطفى: that stays in lesson_signoffs.
+    function isReviewStaff() {
+      return hasRole(["owner", "reviewer", "author"]);
+    }
+
+    function linkAllows(linkId, lessonId) {
+      let link = get(/databases/$(database)/documents/review_links/$(linkId)).data;
+      return link.lessonId == lessonId && link.revoked == false && request.time < link.expiresAt;
+    }
+
+    function guestPath(lessonId) {
+      return /databases/$(database)/documents/lesson_reviews/$(lessonId)/guests/$(email());
+    }
+
+    function isGuestOf(lessonId) {
+      return signedIn() && exists(guestPath(lessonId)) && linkAllows(get(guestPath(lessonId)).data.linkId, lessonId);
+    }
+
+    function canReadReview(lessonId) {
+      return hasRole(["owner", "reviewer", "author", "ai_pipeline"]) || isGuestOf(lessonId);
+    }
+
+    function isId(value) {
+      return value is string && value.matches("^[A-Za-z0-9_-]{1,80}$");
+    }
+
+    function isTimeMs(value) {
+      return value is int && value >= 0 && value <= 21600000;
+    }
+
+    function isValidAnchor(a) {
+      return a is map
+        && a.keys().hasOnly(["timeMs", "endMs", "sceneId", "sceneTimeMs", "conceptId", "segmentId", "trackId", "clipId"])
+        && isTimeMs(a.timeMs)
+        && (!("endMs" in a) || (isTimeMs(a.endMs) && a.endMs >= a.timeMs))
+        && (("sceneId" in a) == ("sceneTimeMs" in a))
+        && (!("sceneId" in a) || (isId(a.sceneId) && isTimeMs(a.sceneTimeMs)))
+        && (!("conceptId" in a) || isId(a.conceptId))
+        && (!("segmentId" in a) || isId(a.segmentId))
+        && (!("trackId" in a) || isId(a.trackId))
+        && (!("clipId" in a) || isId(a.clipId));
+    }
+
+    function isValidNewComment(lessonId, commentId) {
+      let c = request.resource.data;
+      return c.keys().hasOnly(["id", "lessonId", "anchor", "body", "authorEmail", "authorName", "authorRole", "createdAt", "parentId", "status", "viaLink"])
+        && c.id == commentId
+        && c.lessonId == lessonId
+        && isValidAnchor(c.anchor)
+        && isBoundedString(c.body, 4000) && c.body.size() > 0
+        && c.authorEmail == email()
+        && isBoundedString(c.authorName, 120)
+        && isBoundedString(c.createdAt, 40)
+        && c.status == "open"
+        && (!("parentId" in c) || isId(c.parentId));
+    }
+
+    function staffAuthor() {
+      let c = request.resource.data;
+      return isReviewStaff() && c.authorRole == role() && !("viaLink" in c);
+    }
+
+    function guestAuthor(lessonId) {
+      let c = request.resource.data;
+      let guest = get(guestPath(lessonId)).data;
+      return role() == "learner"
+        && isGuestOf(lessonId)
+        && c.authorRole == "guest"
+        && c.viaLink == guest.linkId
+        && get(/databases/$(database)/documents/review_links/$(guest.linkId)).data.canComment == true;
+    }
+
+    match /review_links/{linkId} {
+      // The token is the secret: any signed-in person who has it may open that one link.
+      allow get: if signedIn();
+      allow list: if isReviewStaff();
+      allow create: if isReviewStaff()
+        && linkId.matches("^[A-Za-z0-9]{32}$")
+        && request.resource.data.keys().hasOnly(["id", "lessonId", "createdBy", "createdAt", "expiresAt", "revoked", "canComment"])
+        && request.resource.data.id == linkId
+        && isId(request.resource.data.lessonId)
+        && request.resource.data.createdBy == email()
+        && isBoundedString(request.resource.data.createdAt, 40)
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt < request.time + duration.value(31, "d")
+        && request.resource.data.revoked == false
+        && request.resource.data.canComment is bool;
+      // Revoking is the only change, by whoever made the link or the owner.
+      allow update: if (isOwner() || (isReviewStaff() && resource.data.createdBy == email()))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["revoked"])
+        && request.resource.data.revoked == true;
+      allow delete: if isOwner() || (isReviewStaff() && resource.data.createdBy == email());
+    }
+
+    match /lesson_reviews/{lessonId} {
+      match /guests/{guestEmail} {
+        allow read: if signedIn() && (guestEmail == email() || isReviewStaff());
+        allow create, update: if signedIn()
+          && guestEmail == email()
+          && request.resource.data.keys().hasOnly(["email", "linkId", "joinedAt"])
+          && request.resource.data.email == email()
+          && isBoundedString(request.resource.data.joinedAt, 40)
+          && request.resource.data.linkId is string
+          && linkAllows(request.resource.data.linkId, lessonId);
+        allow delete: if signedIn() && (guestEmail == email() || isOwner());
+      }
+
+      match /comments/{commentId} {
+        allow read: if canReadReview(lessonId);
+        allow create: if isValidNewComment(lessonId, commentId) && (staffAuthor() || guestAuthor(lessonId));
+        // The author edits their words; review staff or the author resolve and reopen.
+        allow update: if canReadReview(lessonId) && (
+          (resource.data.authorEmail == email()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["body", "editedAt"])
+            && isBoundedString(request.resource.data.body, 4000) && request.resource.data.body.size() > 0
+            && isBoundedString(request.resource.data.editedAt, 40))
+          || ((isReviewStaff() || resource.data.authorEmail == email())
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "resolvedBy", "resolvedAt"])
+            && ((request.resource.data.status == "resolved"
+                && request.resource.data.resolvedBy == email()
+                && isBoundedString(request.resource.data.resolvedAt, 40))
+              || (request.resource.data.status == "open"
+                && !("resolvedBy" in request.resource.data)
+                && !("resolvedAt" in request.resource.data))))
+        );
+        // The author, the owner, or (for replies) whoever wrote the comment being answered.
+        allow delete: if signedIn() && (
+          resource.data.authorEmail == email()
+          || isOwner()
+          || ("parentId" in resource.data
+            && get(/databases/$(database)/documents/lesson_reviews/$(lessonId)/comments/$(resource.data.parentId)).data.authorEmail == email())
+        );
+      }
+
+      // Verdicts are a log: owner or reviewer, in their own name, never changed afterwards.
+      match /decisions/{decisionId} {
+        allow read: if canReadReview(lessonId);
+        allow create: if hasRole(["owner", "reviewer"])
+          && request.resource.data.keys().hasOnly(["id", "lessonId", "decision", "by", "at", "contentHash", "note"])
+          && request.resource.data.id == decisionId
+          && isId(decisionId)
+          && request.resource.data.lessonId == lessonId
+          && request.resource.data.decision in ["approved", "changes_requested"]
+          && request.resource.data.by == email()
+          && isBoundedString(request.resource.data.at, 40)
+          && request.resource.data.contentHash.matches("^[0-9a-f]{64}$")
+          && isBoundedString(request.resource.data.note, 1000);
+        allow update, delete: if false;
+      }
+    }
+
     // The documentation wiki, published by `npm run docs:publish` (Admin SDK, which bypasses
     // rules). Only the signed-in owner can read it; nobody writes it from a browser.
     match /docs_pages/{slug} {

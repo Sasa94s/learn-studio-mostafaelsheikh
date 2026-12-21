@@ -30,19 +30,25 @@ import { mergeWithKit } from "@/lib/avatars/library";
 import { applySignoffs, signoffsToWrite, type SignoffRecord } from "./signoffs";
 import type { MediaItem } from "@/types/media";
 import { applyMediaGovernance, assertSavableItem, sortItems } from "@/lib/media/bin";
+import type { ReviewStore } from "@/lib/review/store";
+import { FirestoreReviewStore } from "./firestoreReviewStore";
 
 /**
- * Option A storage. Collections: presets, avatars, fonts, voice_models, media_items, courses, lesson_signoffs, submissions, studio_roles.
+ * Option A storage. Collections: presets, avatars, fonts, voice_models, media_items, courses, lesson_signoffs, submissions, studio_roles,
+ * and the review data (lesson_reviews, review_links) through FirestoreReviewStore.
  * firestore.rules enforces the same RBAC as the UI; this class only avoids requests the
  * rules would refuse.
  */
 export class FirestoreRepository implements StudioRepository {
   private signoffs: Record<string, SignoffRecord> = {};
+  reviews: ReviewStore;
 
   constructor(
     private db: Firestore,
     private user: StudioUser
-  ) {}
+  ) {
+    this.reviews = new FirestoreReviewStore(db, user);
+  }
 
   /** Lessons whose sign-off was missing or stale on the last load. */
   demotedLessonIds: string[] = [];

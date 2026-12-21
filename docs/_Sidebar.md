@@ -20,6 +20,7 @@
 - [Cursor Effects](Cursor-Effects.md)
 - [Interactive Player and SCORM](Interactive-Player.md)
 - [Media Bin and Asset Library](Media-Library.md)
+- [Review and Collaboration](Review-and-Collaboration.md)
 
 **How it works**
 - [Architecture](Architecture.md)
