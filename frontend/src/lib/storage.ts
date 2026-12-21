@@ -2,6 +2,7 @@ import { BlueprintPreset } from "@/types/blueprint";
 import { Course, ProjectSubmissionRecord } from "@/types/course";
 import { DEFAULT_COURSES, DEFAULT_PRESETS } from "./defaults";
 import { normalizePreset } from "./blueprint/schema";
+import type { StudioUser } from "@/types/auth";
 
 const PRESETS_KEY = "me_learn_studio_presets_v1";
 const COURSES_KEY = "me_learn_studio_courses_v1";
@@ -96,13 +97,24 @@ class LocalStorageRepository implements StudioRepository {
   }
 }
 
-class FastApiRepository implements StudioRepository {
-  private base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+
+/**
+ * FastAPI storage. With OIDC sign-in the session is an HTTP-only cookie, so requests send
+ * credentials. In demo mode the backend's dev_header auth reads the demo user from headers;
+ * the backend refuses those headers in production.
+ */
+export class FastApiRepository implements StudioRepository {
+  constructor(private demoUser: StudioUser | null = null) {}
 
   private async req<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(`${this.base}${path}`, {
+    const demo: Record<string, string> = this.demoUser
+      ? { "X-Studio-Role": this.demoUser.role, "X-Studio-Email": this.demoUser.email }
+      : {};
+    const res = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+      credentials: "include",
+      headers: { "Content-Type": "application/json", ...demo, ...(init?.headers || {}) },
     });
     if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
     return res.json() as Promise<T>;
@@ -137,9 +149,11 @@ class FastApiRepository implements StudioRepository {
   }
 }
 
-export function getRepository(): StudioRepository {
-  if (process.env.NEXT_PUBLIC_STORAGE_MODE === "api") {
-    return new FastApiRepository();
-  }
+/**
+ * Storage follows sign-in: Firebase sign-in uses Firestore, OIDC uses the FastAPI backend,
+ * and demo mode uses this browser's localStorage (or the API when NEXT_PUBLIC_STORAGE_MODE=api).
+ */
+export function getDemoRepository(user: StudioUser): StudioRepository {
+  if (process.env.NEXT_PUBLIC_STORAGE_MODE === "api") return new FastApiRepository(user);
   return new LocalStorageRepository();
 }

@@ -1,0 +1,101 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+  writeBatch,
+  type Firestore,
+} from "firebase/firestore";
+import type { BlueprintPreset } from "@/types/blueprint";
+import type { Course, ProjectSubmissionRecord } from "@/types/course";
+import type { StudioUser } from "@/types/auth";
+import { hasPermission } from "@/lib/auth";
+import { normalizePreset } from "@/lib/blueprint/schema";
+import { DEFAULT_COURSES, DEFAULT_PRESETS } from "@/lib/defaults";
+import type { StudioRepository } from "@/lib/storage";
+import { applySignoffs, signoffsToWrite, type SignoffRecord } from "./signoffs";
+
+/**
+ * Option A storage. Collections: presets, courses, lesson_signoffs, submissions, studio_roles.
+ * firestore.rules enforces the same RBAC as the UI; this class only avoids requests the
+ * rules would refuse.
+ */
+export class FirestoreRepository implements StudioRepository {
+  private signoffs: Record<string, SignoffRecord> = {};
+
+  constructor(
+    private db: Firestore,
+    private user: StudioUser
+  ) {}
+
+  /** Lessons whose sign-off was missing or stale on the last load. */
+  demotedLessonIds: string[] = [];
+
+  async listPresets(): Promise<BlueprintPreset[]> {
+    if (!hasPermission(this.user.role, "blueprint:read")) return [];
+    const snap = await getDocs(collection(this.db, "presets"));
+    const presets = snap.docs.map((d) => normalizePreset(d.data() as BlueprintPreset, DEFAULT_PRESETS[0]));
+    return presets.length ? sortByUpdated(presets) : DEFAULT_PRESETS;
+  }
+
+  async savePreset(input: BlueprintPreset): Promise<BlueprintPreset[]> {
+    const preset = { ...normalizePreset(input, DEFAULT_PRESETS[0]), updatedAt: new Date().toISOString() };
+    await setDoc(doc(this.db, "presets", preset.id), preset);
+    return this.listPresets();
+  }
+
+  async deletePreset(id: string): Promise<BlueprintPreset[]> {
+    await deleteDoc(doc(this.db, "presets", id));
+    return this.listPresets();
+  }
+
+  private async loadSignoffs(): Promise<void> {
+    const snap = await getDocs(collection(this.db, "lesson_signoffs"));
+    this.signoffs = Object.fromEntries(snap.docs.map((d) => [d.id, d.data() as SignoffRecord]));
+  }
+
+  async listCourses(): Promise<Course[]> {
+    const [snap] = await Promise.all([getDocs(collection(this.db, "courses")), this.loadSignoffs()]);
+    const stored = snap.docs.map((d) => d.data() as Course);
+    // An empty project shows the starter course; saving it stores it.
+    const verified = await applySignoffs(stored.length ? sortByUpdated(stored) : DEFAULT_COURSES, this.signoffs);
+    this.demotedLessonIds = verified.demotedLessonIds;
+    return verified.courses;
+  }
+
+  async saveCourse(input: Course): Promise<Course[]> {
+    const course = { ...input, updatedAt: new Date().toISOString() };
+    const records = await signoffsToWrite(course, this.user, this.signoffs);
+    const batch = writeBatch(this.db);
+    batch.set(doc(this.db, "courses", course.id), course);
+    for (const r of records) batch.set(doc(this.db, "lesson_signoffs", r.lessonId), r);
+    await batch.commit();
+    return this.listCourses();
+  }
+
+  async listSubmissions(): Promise<ProjectSubmissionRecord[]> {
+    const col = collection(this.db, "submissions");
+    // Learners can read only their own submissions; the rules refuse anything wider.
+    const q = this.user.role === "learner" ? query(col, where("learnerEmail", "==", this.user.email)) : col;
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => d.data() as ProjectSubmissionRecord)
+      .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+  }
+
+  async saveSubmission(record: ProjectSubmissionRecord): Promise<ProjectSubmissionRecord[]> {
+    await setDoc(doc(this.db, "submissions", record.id), { ...record, learnerEmail: this.user.email });
+    return this.listSubmissions();
+  }
+
+  async resetDemoData(): Promise<void> {
+    throw new Error("Resetting demo data is only available in demo mode.");
+  }
+}
+
+function sortByUpdated<T extends { updatedAt: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}

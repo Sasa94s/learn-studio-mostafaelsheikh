@@ -34,6 +34,6 @@ class ProjectSubmissionModel(BaseModel):
 
 
 class CodeEvalRequest(BaseModel):
-    language: str
-    code: str
-    criteria: list[dict[str, Any]]
+    language: str = Field(max_length=32)
+    code: str = Field(max_length=100_000)
+    criteria: list[dict[str, Any]] = Field(max_length=100)

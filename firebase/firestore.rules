@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// Learn Studio (Option A). Same RBAC as src/lib/auth.ts and backend/app/core/auth.py.
+// <OWNER_EMAIL> is filled in by scripts/deploy-firestore-rules.sh; never commit a real address here.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function email() {
+      return request.auth.token.email.lower();
+    }
+
+    function isOwner() {
+      return signedIn() && email() == "<OWNER_EMAIL>";
+    }
+
+    function role() {
+      return isOwner() ? "owner"
+        : exists(/databases/$(database)/documents/studio_roles/$(email()))
+          ? get(/databases/$(database)/documents/studio_roles/$(email())).data.role
+          : "learner";
+    }
+
+    function hasRole(roles) {
+      return signedIn() && role() in roles;
+    }
+
+    function isBoundedString(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // Owner assigns roles. Everyone can read their own assignment.
+    match /studio_roles/{roleEmail} {
+      allow read: if signedIn() && (roleEmail == email() || isOwner());
+      allow write: if isOwner()
+        && request.resource.data.keys().hasOnly(["role"])
+        && request.resource.data.role in ["reviewer", "author", "ai_pipeline", "learner"];
+    }
+
+    match /presets/{presetId} {
+      allow read: if hasRole(["owner", "reviewer", "author", "ai_pipeline"]);
+      allow write: if hasRole(["owner", "author"]) && (request.resource == null || request.resource.data.id == presetId);
+    }
+
+    // Courses are readable by every signed-in learner. The بإشراف مصطفى label is only trusted
+    // when lesson_signoffs holds a matching record (checked on read in signoffs.ts).
+    match /courses/{courseId} {
+      allow read: if signedIn();
+      allow create, update: if hasRole(["owner", "reviewer", "author", "ai_pipeline"])
+        && request.resource.data.id == courseId;
+      allow delete: if hasRole(["owner"]);
+    }
+
+    // Only an owner or reviewer records a sign-off, and only in their own name.
+    match /lesson_signoffs/{lessonId} {
+      allow read: if signedIn();
+      allow create, update: if hasRole(["owner", "reviewer"])
+        && request.resource.data.keys().hasOnly(["lessonId", "approvedBy", "approvedAt", "contentHash"])
+        && request.resource.data.lessonId == lessonId
+        && request.resource.data.approvedBy == email()
+        && isBoundedString(request.resource.data.approvedAt, 40)
+        && request.resource.data.contentHash.matches("^[0-9a-f]{64}$");
+      allow delete: if hasRole(["owner", "reviewer"]);
+    }
+
+    // Learners submit and read their own work; owner, reviewer and author read all of it.
+    match /submissions/{submissionId} {
+      allow read: if signedIn()
+        && (resource.data.learnerEmail == email() || hasRole(["owner", "reviewer", "author"]));
+      allow create: if hasRole(["owner", "reviewer", "author", "learner"])
+        && request.resource.data.id == submissionId
+        && request.resource.data.learnerEmail == email()
+        && request.resource.data.status == "submitted"
+        && (!("codeSnapshot" in request.resource.data) || isBoundedString(request.resource.data.codeSnapshot, 200000))
+        && isBoundedString(request.resource.data.notes, 5000);
+      allow update: if hasRole(["owner", "reviewer"])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"]);
+    }
+  }
+}

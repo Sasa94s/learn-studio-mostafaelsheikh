@@ -3,10 +3,13 @@
 import React, { useEffect, useState } from "react";
 import { BlueprintPreset } from "@/types/blueprint";
 import { Course, Lesson, ProjectSubmissionRecord } from "@/types/course";
-import { UserRole } from "@/types/auth";
-import { DEMO_USERS, hasPermission } from "@/lib/auth";
+import type { StudioUser } from "@/types/auth";
+import { hasPermission } from "@/lib/auth";
 import { DEFAULT_COURSES, DEFAULT_PRESETS } from "@/lib/defaults";
-import { getRepository } from "@/lib/storage";
+import type { StudioRepository } from "@/lib/storage";
+import { useStudioSession, type StudioSession } from "@/lib/session/useStudioSession";
+import { SignInScreen } from "@/components/auth/SignInScreen";
+import { RoleAssignments } from "@/components/auth/RoleAssignments";
 import { bumpPatch } from "@/lib/blueprint/schema";
 import { StudioNavbar } from "@/components/layout/StudioNavbar";
 import { BlueprintStudio } from "@/components/blueprint/BlueprintStudio";
@@ -15,10 +18,17 @@ import { PresetVault } from "@/components/presets/PresetVault";
 import { GovernancePanel } from "@/components/governance/GovernancePanel";
 
 export default function StudioHomePage() {
-  const repo = getRepository();
+  const session = useStudioSession();
+  if (session.status !== "ready" || !session.user || !session.repo) return <SignInScreen session={session} />;
+  // Remount on a user or role change so data reloads under the new permissions.
+  return <Studio key={`${session.user.id}:${session.user.role}`} session={session} user={session.user} repo={session.repo} />;
+}
+
+function Studio({ session, user, repo }: { session: StudioSession; user: StudioUser; repo: StudioRepository }) {
+  const role = user.role;
+  const [notice, setNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"blueprint" | "courses" | "presets" | "governance">("blueprint");
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [role, setRole] = useState<UserRole>("owner");
   const [presets, setPresets] = useState<BlueprintPreset[]>(DEFAULT_PRESETS);
   const [activePresetId, setActivePresetId] = useState<string>(DEFAULT_PRESETS[0].id);
   const [courses, setCourses] = useState<Course[]>(DEFAULT_COURSES);
@@ -45,23 +55,39 @@ export default function StudioHomePage() {
         setSelectedLesson(c[0].lessons[0] || null);
       }
       setSubmissions(s);
-    })();
+      const demoted = (repo as { demotedLessonIds?: string[] }).demotedLessonIds ?? [];
+      if (demoted.length) {
+        setNotice(
+          `${demoted.length} lesson(s) are shown as مولّد بالذكاء الاصطناعي because their review sign-off is missing or older than the content. An owner or reviewer can approve them again.`
+        );
+      }
+    })().catch((e: unknown) => setNotice(`Could not load studio data: ${e instanceof Error ? e.message : String(e)}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const user = DEMO_USERS[role];
   const activePreset = presets.find((p) => p.id === activePresetId) || presets[0];
+
+  /** Storage can refuse a write (rules, network); show why instead of failing silently. */
+  const guarded =
+    <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
+    async (...args: A) => {
+      try {
+        await fn(...args);
+      } catch (e) {
+        setNotice(`Not saved: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    };
 
   const handleUpdateActivePreset = (next: BlueprintPreset) => {
     setPresets((prev) => prev.map((p) => (p.id === next.id ? next : p)));
   };
 
-  const handleSavePreset = async (preset: BlueprintPreset) => {
+  const handleSavePreset = guarded(async (preset: BlueprintPreset) => {
     const next = await repo.savePreset(preset);
     setPresets(next);
-  };
+  });
 
-  const handleClonePreset = async (preset: BlueprintPreset) => {
+  const handleClonePreset = guarded(async (preset: BlueprintPreset) => {
     const cloned: BlueprintPreset = {
       ...JSON.parse(JSON.stringify(preset)),
       id: `preset_${Date.now()}`,
@@ -72,34 +98,34 @@ export default function StudioHomePage() {
     const next = await repo.savePreset(cloned);
     setPresets(next);
     setActivePresetId(cloned.id);
-  };
+  });
 
-  const handleDeletePreset = async (id: string) => {
+  const handleDeletePreset = guarded(async (id: string) => {
     const next = await repo.deletePreset(id);
     setPresets(next);
     if (activePresetId === id && next[0]) {
       setActivePresetId(next[0].id);
     }
-  };
+  });
 
-  const handleSaveCourse = async (course: Course) => {
+  const handleSaveCourse = guarded(async (course: Course) => {
     const next = await repo.saveCourse(course);
     setCourses(next);
-  };
+  });
 
-  const handleSaveSubmission = async (record: ProjectSubmissionRecord) => {
+  const handleSaveSubmission = guarded(async (record: ProjectSubmissionRecord) => {
     const next = await repo.saveSubmission(record);
     setSubmissions(next);
-  };
+  });
 
-  const handleResetDemo = async () => {
+  const handleResetDemo = guarded(async () => {
     await repo.resetDemoData();
     setPresets(DEFAULT_PRESETS);
     setActivePresetId(DEFAULT_PRESETS[0].id);
     setCourses(DEFAULT_COURSES);
     setSelectedLesson(DEFAULT_COURSES[0].lessons[0]);
     setSubmissions([]);
-  };
+  });
 
   return (
     <div className="min-h-screen bg-ground text-ink">
@@ -109,11 +135,20 @@ export default function StudioHomePage() {
         theme={theme}
         onToggleTheme={() => setTheme(theme === "light" ? "dark" : "light")}
         user={user}
-        onSwitchRole={setRole}
+        onSwitchRole={session.switchRole}
+        onSignOut={() => void session.signOut()}
         activeLens={activePreset.droneDesign.activeLens}
       />
 
       <main className="mx-auto max-w-7xl px-4 py-6">
+        {notice && (
+          <div role="status" className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-edge bg-surface px-4 py-2 text-xs text-ink-body">
+            <span>{notice}</span>
+            <button type="button" onClick={() => setNotice(null)} className="text-ink-muted hover:text-ink">
+              Dismiss
+            </button>
+          </div>
+        )}
         {activeTab === "blueprint" && (
           <BlueprintStudio
             preset={activePreset}
@@ -163,8 +198,9 @@ export default function StudioHomePage() {
         {activeTab === "governance" && (
           <GovernancePanel
             user={user}
-            onSwitchRole={setRole}
-            onResetDemoData={handleResetDemo}
+            onSwitchRole={session.switchRole}
+            onResetDemoData={session.mode === "demo" ? handleResetDemo : null}
+            roleAdmin={session.mode === "firebase" && hasPermission(role, "admin:manage_roles") ? <RoleAssignments /> : undefined}
           />
         )}
       </main>

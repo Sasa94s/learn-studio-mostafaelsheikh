@@ -7,8 +7,11 @@ import { DEMO_USERS, getRoleLabel, hasPermission } from "@/lib/auth";
 
 interface Props {
   user: StudioUser;
-  onSwitchRole: (role: UserRole) => void;
-  onResetDemoData: () => Promise<void>;
+  /** Demo mode only: real sign-in takes the role from the account. */
+  onSwitchRole: ((role: UserRole) => void) | null;
+  onResetDemoData: (() => Promise<void>) | null;
+  /** Firebase mode, owner only: assign roles by email. */
+  roleAdmin?: React.ReactNode;
 }
 
 const PERM_LIST: { id: Permission; label: string }[] = [
@@ -24,7 +27,7 @@ const PERM_LIST: { id: Permission; label: string }[] = [
   { id: "admin:manage_roles", label: "Manage Subdomain Auth & Roles" },
 ];
 
-export function GovernancePanel({ user, onSwitchRole, onResetDemoData }: Props) {
+export function GovernancePanel({ user, onSwitchRole, onResetDemoData, roleAdmin }: Props) {
   const roles = Object.keys(DEMO_USERS) as UserRole[];
 
   return (
@@ -42,13 +45,15 @@ export function GovernancePanel({ user, onSwitchRole, onResetDemoData }: Props) 
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onResetDemoData}
-            className="flex items-center gap-1.5 rounded-md border border-edge bg-raised px-3 py-1.5 text-xs font-medium text-ink hover:border-accent"
-          >
-            <RotateCcw className="h-3.5 w-3.5" /> Reset Local Prototype Data
-          </button>
+          {onResetDemoData && (
+            <button
+              type="button"
+              onClick={onResetDemoData}
+              className="flex items-center gap-1.5 rounded-md border border-edge bg-raised px-3 py-1.5 text-xs font-medium text-ink hover:border-accent"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset Local Prototype Data
+            </button>
+          )}
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-5">
@@ -59,8 +64,10 @@ export function GovernancePanel({ user, onSwitchRole, onResetDemoData }: Props) 
               <button
                 key={r}
                 type="button"
-                onClick={() => onSwitchRole(r)}
-                className={`rounded-lg border p-3 text-left transition ${
+                disabled={!onSwitchRole}
+                aria-pressed={active}
+                onClick={() => onSwitchRole?.(r)}
+                className={`rounded-lg border p-3 text-left transition disabled:cursor-default ${
                   active ? "border-accent bg-ground" : "border-line bg-surface hover:border-edge"
                 }`}
               >
@@ -71,6 +78,8 @@ export function GovernancePanel({ user, onSwitchRole, onResetDemoData }: Props) 
           })}
         </div>
       </div>
+
+      {roleAdmin}
 
       <div className="overflow-x-auto rounded-xl border border-line bg-surface p-5">
         <h3 className="mb-3 text-sm font-bold text-ink">RBAC Permission Matrix</h3>

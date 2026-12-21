@@ -1,7 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.config import settings
-from app.routers import bundles, courses, evaluator, presets
+from app.core.config import settings, validate_settings
+from app.routers import auth, bundles, courses, evaluator, presets
+
+validate_settings(settings)
 
 app = FastAPI(
     title="Mostafa ElSheikh | Learn Studio API",
@@ -17,6 +19,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
 app.include_router(presets.router)
 app.include_router(courses.router)
 app.include_router(bundles.router)

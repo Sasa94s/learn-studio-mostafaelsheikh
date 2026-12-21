@@ -2,6 +2,7 @@ import type { ContentSourceType } from "@/types/blueprint";
 import type { Lesson } from "@/types/course";
 import type { StudioUser } from "@/types/auth";
 import { hasPermission } from "@/lib/auth";
+import { sameLessonContent } from "@/lib/lessonContent";
 
 export interface GovernanceResult {
   lesson: Lesson;
@@ -9,7 +10,7 @@ export interface GovernanceResult {
   notice: string | null;
 }
 
-function stripReview(lesson: Lesson): Lesson {
+export function stripReview(lesson: Lesson): Lesson {
   const { reviewerSignoff: _drop, ...rest } = lesson;
   void _drop;
   return { ...rest, contentSource: "ai-generated" };
@@ -58,7 +59,10 @@ export function applyLessonGovernance(
   }
 
   if (wantsHuman && approver) {
-    const signoff = next.reviewerSignoff?.approvedBy ? next.reviewerSignoff : { approvedBy: user.email, approvedAt: now };
+    // Keep an earlier sign-off only when the approved content is unchanged; otherwise this
+    // approver is signing off on the new content.
+    const keep = wasHuman && prev && next.reviewerSignoff?.approvedBy && sameLessonContent(prev, next);
+    const signoff = keep && next.reviewerSignoff ? next.reviewerSignoff : { approvedBy: user.email, approvedAt: now };
     return { lesson: { ...next, reviewerSignoff: signoff }, notice: wasHuman ? null : `Approved as بإشراف مصطفى by ${user.email}.` };
   }
 

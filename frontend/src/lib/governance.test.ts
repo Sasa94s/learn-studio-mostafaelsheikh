@@ -30,9 +30,14 @@ describe("lesson governance", () => {
     expect(r.lesson.summary).toBe("changed");
   });
 
-  it("a reviewer's edit keeps the existing sign-off", () => {
+  it("a reviewer's content edit becomes their own sign-off", () => {
     const r = applyLessonGovernance(reviewed, { ...reviewed, summary: "fixed typo" }, DEMO_USERS.reviewer, NOW);
     expect(r.lesson.contentSource).toBe("human-supervised");
+    expect(r.lesson.reviewerSignoff).toEqual({ approvedBy: DEMO_USERS.reviewer.email, approvedAt: NOW });
+  });
+
+  it("saving unchanged reviewed content keeps the original sign-off", () => {
+    const r = applyLessonGovernance(reviewed, { ...reviewed }, DEMO_USERS.reviewer, NOW);
     expect(r.lesson.reviewerSignoff).toEqual(reviewed.reviewerSignoff);
   });
 

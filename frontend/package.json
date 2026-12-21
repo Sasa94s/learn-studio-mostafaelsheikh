@@ -12,6 +12,7 @@
     "test:golden": "UPDATE_GOLDEN=1 vitest run src/lib/bundle"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "jszip": "^3.10.1",
     "lucide-react": "^0.468.0",
     "next": "^15.1.0",

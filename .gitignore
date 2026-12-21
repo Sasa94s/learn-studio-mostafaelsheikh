@@ -11,3 +11,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 coverage/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

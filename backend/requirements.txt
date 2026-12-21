@@ -3,3 +3,5 @@ uvicorn[standard]==0.32.1
 pydantic==2.10.3
 pydantic-settings==2.6.1
 python-multipart==0.0.19
+google-auth==2.63.7
+requests==2.34.2

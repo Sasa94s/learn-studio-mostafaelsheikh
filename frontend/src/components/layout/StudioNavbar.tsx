@@ -13,7 +13,9 @@ interface Props {
   theme: "light" | "dark";
   onToggleTheme: () => void;
   user: StudioUser;
-  onSwitchRole: (role: UserRole) => void;
+  /** Demo mode only; otherwise the navbar shows the account and a sign-out button. */
+  onSwitchRole: ((role: UserRole) => void) | null;
+  onSignOut: () => void;
   activeLens: RoleLensId;
 }
 
@@ -24,6 +26,7 @@ export function StudioNavbar({
   onToggleTheme,
   user,
   onSwitchRole,
+  onSignOut,
   activeLens,
 }: Props) {
   const domain = process.env.NEXT_PUBLIC_APP_DOMAIN || "studio.learn.mostafaelsheikh.com";
@@ -70,21 +73,35 @@ export function StudioNavbar({
         </nav>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 py-1.5 text-xs">
-            <ShieldCheck className="h-3.5 w-3.5 text-accent" />
-            <select
-              aria-label="Switch active role"
-              value={user.role}
-              onChange={(e) => onSwitchRole(e.target.value as UserRole)}
-              className="bg-transparent font-medium text-ink focus:outline-none"
-            >
-              {(Object.keys(DEMO_USERS) as UserRole[]).map((r) => (
-                <option key={r} value={r} className="bg-surface text-ink">
-                  {getRoleLabel(r).title}
-                </option>
-              ))}
-            </select>
-          </div>
+          {onSwitchRole ? (
+            <div className="flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 py-1.5 text-xs">
+              <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+              <select
+                aria-label="Switch demo role"
+                value={user.role}
+                onChange={(e) => onSwitchRole(e.target.value as UserRole)}
+                className="bg-transparent font-medium text-ink focus:outline-none"
+              >
+                {(Object.keys(DEMO_USERS) as UserRole[]).map((r) => (
+                  <option key={r} value={r} className="bg-surface text-ink">
+                    {getRoleLabel(r).title}
+                  </option>
+                ))}
+              </select>
+              <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">demo</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 rounded-md border border-edge bg-surface px-2.5 py-1.5 text-xs">
+              <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+              <span className="font-medium text-ink" title={user.email}>
+                {user.name}
+              </span>
+              <span className="text-ink-muted">{getRoleLabel(user.role).title}</span>
+              <button type="button" onClick={onSignOut} className="ml-1 rounded px-1.5 py-0.5 text-ink-body hover:bg-raised hover:text-ink">
+                Sign out
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
