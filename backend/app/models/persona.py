@@ -36,12 +36,31 @@ class PersonaTeachingModel(BaseModel):
     dialogueRole: Literal["expert", "curious-asker", "summarizer"] = "expert"
 
 
+class MotionStyleModel(BaseModel):
+    """How an avatar moves. Mirrors MotionStyle in frontend/src/types/avatarMotion.ts."""
+
+    preset: Literal["calm-teacher", "lively-asker", "formal", "energetic", "custom"] = "calm-teacher"
+    blinkPerMinute: int = Field(14, ge=6, le=30)
+    idleEnergy: float = Field(0.3, ge=0, le=1)
+    headMotion: float = Field(0.35, ge=0, le=1)
+    expressiveness: float = Field(0.45, ge=0, le=1)
+    gestureFrequency: float = Field(0.3, ge=0, le=1)
+    gestureSize: float = Field(0.4, ge=0, le=1)
+    dominantHand: Literal["left", "right"] = "right"
+    eyeContact: float = Field(0.75, ge=0, le=1)
+    lipStrength: float = Field(0.6, ge=0, le=1)
+    lipSmoothing: float = Field(0.5, ge=0, le=1)
+    smileBaseline: float = Field(0.15, ge=0, le=1)
+    prompt: str | None = Field(None, max_length=200)
+
+
 class PersonaDeliveryModel(BaseModel):
     voiceModelId: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{1,80}$")
     pitchShiftSemitones: int = Field(0, ge=-12, le=12)
     defaultMood: Mood = "neutral"
     gestureIntensity: float = Field(0.4, ge=0, le=1)
     pointAtPanels: bool = True
+    motion: MotionStyleModel | None = None
 
 
 class PersonaExampleModel(BaseModel):

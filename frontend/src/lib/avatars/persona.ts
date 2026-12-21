@@ -5,6 +5,7 @@
 import type { AvatarKind, AvatarProfile } from "@/types/avatar";
 import { MAX_PREVIEW_DATA_URL_CHARS, MAX_PREVIEW_SECONDS, PREVIEW_DATA_URL } from "@/lib/audio/voicePreview";
 import type { StageLayerId } from "@/types/blueprint";
+import { MOTION_PRESET_IDS, defaultMotionStyle, normalizeMotionStyle, validateMotionStyle } from "./motionStyles";
 import type {
   AvatarPersona,
   PerformanceBeat,
@@ -72,6 +73,7 @@ export function defaultPersona(kind: AvatarKind): AvatarPersona {
       defaultMood: real ? "neutral" : "curious",
       gestureIntensity: real ? 0.4 : 0.7,
       pointAtPanels: true,
+      motion: defaultMotionStyle(real),
     },
     examples: [],
   };
@@ -125,6 +127,7 @@ export function normalizePersona(raw: Partial<AvatarPersona> | undefined, kind: 
       defaultMood: oneOf(v.defaultMood, PERSONA_MOODS, d.delivery.defaultMood),
       gestureIntensity: clamp(v.gestureIntensity, L.gestureIntensity.min, L.gestureIntensity.max, d.delivery.gestureIntensity),
       pointAtPanels: v.pointAtPanels !== false,
+      motion: normalizeMotionStyle(raw?.delivery?.motion, kind === "primary-human-3d"),
     },
     examples: Array.isArray(raw?.examples)
       ? raw!.examples
@@ -150,6 +153,7 @@ export function validatePersona(p: AvatarPersona, voiceModels?: VoiceModelVersio
     problems.push(`Each example is at most ${L.maxExampleChars} characters. Split a long one.`);
   }
   if (p.examples.some((e) => e.source.length > L.maxSourceChars)) problems.push("An example's source label is too long.");
+  problems.push(...validateMotionStyle(p.delivery.motion).map((m) => `Motion style: ${m}`));
   if (voiceModels && p.delivery.voiceModelId && !voiceModels.some((v) => v.id === p.delivery.voiceModelId)) {
     problems.push("The picked voice version is no longer in the voice library.");
   }
@@ -215,7 +219,8 @@ export function avatarsUsingVoice(avatars: AvatarProfile[], voiceId: string): Av
 
 // ---------------------------------------------------------------- performance track
 
-const WORD = /[\p{L}\p{N}_'-]+/gu;
+// Marks (\p{M}) keep Arabic vowel signs and shadda inside their word.
+const WORD = /[\p{L}\p{M}\p{N}_'-]+/gu;
 const LATIN_WORD = /^[A-Za-z][A-Za-z0-9_'-]*$/;
 
 export function wordsOf(text: string): string[] {
@@ -263,6 +268,7 @@ export function lintPerformanceTrack(
     if (!PERSONA_MOODS.includes(b.mood)) err(`Unknown mood "${b.mood}".`);
     if (!PERSONA_GESTURES.includes(b.gesture)) err(`Unknown gesture "${b.gesture}".`);
     if (!(b.pauseAfterMs >= 0 && b.pauseAfterMs <= L.maxPauseMs)) err(`Pause must be 0 - ${L.maxPauseMs} ms.`);
+    if (b.motionPreset !== undefined && !MOTION_PRESET_IDS.includes(b.motionPreset)) err(`Unknown motion style "${b.motionPreset}".`);
     if (b.gesture === "point-at-target") {
       if (!b.pointAt || !POINT_TARGETS.includes(b.pointAt)) err("A pointing gesture needs a target: diagram, drone or captions.");
       else if (hiddenLayers.includes(b.pointAt)) err(`Points at the ${b.pointAt}, which is hidden on this stage.`);
@@ -307,6 +313,7 @@ export function parsePerformanceTrack(answer: string): PerformanceTrack {
       ...(b.pointAt ? { pointAt: b.pointAt } : {}),
       ...(b.gestureOnWord ? { gestureOnWord: String(b.gestureOnWord) } : {}),
       pauseAfterMs: Number(b.pauseAfterMs ?? 0),
+      ...(b.motionPreset ? { motionPreset: b.motionPreset } : {}),
     })),
   };
 }
@@ -334,6 +341,7 @@ function describePersona(label: string, name: string, p: AvatarPersona): string 
     `- ${s.sentenceLength} sentences, about ${s.pacingWpm} words a minute, ${s.humor === "light" ? "light humor allowed" : "no jokes"}.`,
     `- Teaching structure: ${t.structure}. Analogies: ${t.analogyStyle}. Terms: ${t.termIntro === "english-then-explain" ? "say the English term, then explain it" : "explain in Arabic first, then name the English term"}. Checks understanding: ${t.checkUnderstanding}.`,
     `- Default mood ${p.delivery.defaultMood}; gestures ${p.delivery.gestureIntensity >= 0.6 ? "lively" : p.delivery.gestureIntensity >= 0.3 ? "moderate" : "calm"}; ${p.delivery.pointAtPanels ? "points at the diagram when talking about it" : "never points"}.`,
+    ...(p.delivery.motion.prompt ? [`- Movement: ${p.delivery.motion.prompt}`] : []),
   ];
   if (s.signaturePhrases.length) lines.push(`- Phrases this speaker uses (sparingly): ${s.signaturePhrases.map((x) => `"${x}"`).join(", ")}.`);
   if (s.avoidPhrases.length) lines.push(`- Never say: ${s.avoidPhrases.map((x) => `"${x}"`).join(", ")}.`);
@@ -369,6 +377,7 @@ export function buildScriptPrompt(input: {
     `- gesture is one of: ${PERSONA_GESTURES.join(", ")}.`,
     `- When a line talks about what is on the panel, use gesture "point-at-target" with pointAt one of ${POINT_TARGETS.join(", ")}, and gestureOnWord the word the hand should land on.`,
     "- pauseAfterMs is 0 to 3000; use pauses after questions and before key results.",
+    `- Optional motionPreset (${MOTION_PRESET_IDS.join(", ")}) changes how the speaker moves for that line only, for example "energetic" on the lesson's key point. Leave it out on most lines.`,
     "",
     'Answer with JSON only: {"version":1,"beats":[{"speaker":"primary","text":"...","mood":"neutral","gesture":"idle","pauseAfterMs":300}]}',
     "",

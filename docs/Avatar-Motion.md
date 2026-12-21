@@ -1,6 +1,8 @@
 # Avatar Motion
 
-**Status: study and proposed design, 2026-12-21. Nothing on this page is built yet.**
+**Status: phase 1 (ready-made libraries) is being built: motion styles, Arabic lip-sync, the
+motion planner, the motion preview and the TalkingHead adapter are in the studio. Phase 2 (full
+generation) comes after it. Decided by Mostafa on 2026-12-21.**
 
 Mostafa asked for motion rendering: the avatar moves its hands, moves its lips, blinks and
 talks, driven by the text it is given or by motion styles that he configures. This page studies
@@ -80,11 +82,16 @@ a sentence and in pauses, as people do.
 
 ### Motion styles
 
-A motion style is saved in the avatar library, owner-only like avatars. Proposed fields:
+A motion style is part of each avatar's persona (`persona.delivery.motion`), so it is saved
+with the avatar, owner-only. Four built-in styles fill the values: **هادي وبيشرح** (calm
+teacher, the Real default), **فضولي وحيوي** (lively asker, the Cartoon default), **رسمي**
+(formal) and **حماسي** (energetic). Changing any value makes the style **مخصص** (custom), and
+it goes back to the preset's name if the values match it again. Fields
+(`frontend/src/types/avatarMotion.ts`, `lib/avatars/motionStyles.ts`):
 
 | Field | Meaning | Range |
 | --- | --- | --- |
-| `name` | For example "هادي وبيشرح", "حماسي", "رسمي" | Text |
+| `preset` | `calm-teacher`, `lively-asker`, `formal`, `energetic` or `custom` | |
 | `blinkPerMinute` | Average blinks | 6 to 30 |
 | `idleEnergy` | Breathing and sway amount | 0 to 1 |
 | `headMotion` | Nods and turns while speaking | 0 to 1 |
@@ -95,11 +102,11 @@ A motion style is saved in the avatar library, owner-only like avatars. Proposed
 | `eyeContact` | Share of time looking at the camera | 0 to 1 |
 | `lipStrength`, `lipSmoothing` | Mouth opening and smoothing between shapes | 0 to 1 |
 | `smileBaseline` | Resting smile | 0 to 1 |
-| `prompt` | Optional words for the script LLM, for example "uses the hands a lot when counting" | Short text |
+| `prompt` | Optional words for the script LLM, for example "uses the hands a lot when counting" | At most 200 characters |
 
-Defaults: the Real presenter gets a calm teaching style, and the Cartoon avatar a livelier one.
-The persona's delivery layer names the style, and a beat may override it (for example a bigger
-style on the lesson's key point).
+A beat in the performance track may name another preset for that line only
+(`motionPreset`, for example `energetic` on the lesson's key point); the avatar's main hand is
+kept. The script prompt lists the presets and passes the movement note on.
 
 ### Text in, motion out
 
@@ -117,6 +124,50 @@ style on the lesson's key point).
 Everything runs on the Mac. The planner and TalkingHead run in the studio itself, and only the
 voice, Whisper and MuseTalk need the local media service.
 
+## What is built (phase 1)
+
+Phase 1 uses ready-made libraries and plain code, with no generative model:
+
+- **Arabic lip-sync** (`lib/avatars/arabicVisemes.ts`): letters to the 15 Oculus visemes. `ب`
+  and `م` close the lips, `ف` touches them, long vowels open the mouth, written short vowels and
+  shadda are used when present, and a short neutral vowel is put between two consonants when
+  they are not, so the mouth does not stay shut through undiacritized text. `ج` is read as /g/
+  in Egyptian Arabic and /j/ in MSA. English tech terms use simple letter rules, and digits are
+  spoken as Egyptian number words. Word shapes share the word's time by TalkingHead's measured
+  viseme lengths.
+- **Motion planner** (`lib/avatars/motionPlanner.ts`): from the track, word timings and the
+  style it makes keyframes for mouth, blinks (random, more at sentence starts, sometimes twice,
+  never while the lips close), moods (the beat's mood while speaking, the default mood while
+  listening), gestures (the beat's gesture 150 ms before its word, plus beat gestures on
+  stressed words and nods by the style), looks (camera, short glances away, the other avatar
+  while listening, the target while pointing) and breathing. The same seed gives the same plan;
+  **New take** changes the seed. Until the voice and Whisper exist, word times are estimated
+  from the text and the persona's pace.
+- **Motion preview** in each avatar's persona: type a line, press **Play**, and a flat figure
+  shows the mouth, blinks, face, hands, gaze and breathing, with a read-only performance lane
+  under it. **Rigged model (.glb)** loads a rigged model from the device (not saved) and plays
+  the same plan in **TalkingHead**, which is bundled from npm (`@met4citizen/talkinghead`, MIT).
+- **TalkingHead adapter** (`lib/avatars/talkingHead.ts`): the plan's visemes go into
+  `speakAudio` ready-made (TalkingHead's own lip-sync modules are not loaded), moods map to
+  TalkingHead moods, gestures to its templates (`index` for pointing, `handup`, `side`,
+  `thumbup`, `shrug`, a `yes` head move for nods), mirrored for a right-handed style, and
+  looks to `lookAt` and `lookAtCamera`. TalkingHead blinks and sways by itself; its eye contact
+  and head movement settings follow the style.
+
+Still to do in phase 1: the editable performance lane on the lesson timeline, the rigged
+Cartoon model, pointing at the real stage box position, real word timings from Whisper, and the
+Real presenter's gesture clips with MuseTalk.
+
+## Phase 2: full generation
+
+After phase 1, the avatars move by a generative model instead of templates: a model makes the
+body, hand and face motion (or the video frames) from the voice and the performance track. It
+must run on the Mac. Today's open models for this (EchoMimicV2, the co-speech gesture research
+models, Audio2Face) need NVIDIA GPUs, so phase 2 starts with a spike that measures what runs on
+the M4 Pro with MLX or PyTorch MPS: ports of those models, LivePortrait for the Real face, and
+any newer open model. The performance track and the motion styles stay the same, so the
+generated motion still follows the script's moods, gestures and pointing.
+
 ## Build steps
 
 | Step | Work | Size |
@@ -128,8 +179,8 @@ voice, Whisper and MuseTalk need the local media service.
 | 5. Performance lane | Timeline lane to see and edit visemes, blinks and gestures | 2 to 3 days |
 | 6. Real presenter | Gesture-clip library, clip picking per beat, stitching, MuseTalk re-sync at export | 5 to 7 days, plus recording the clips |
 
-Steps 1 to 3 can start before the voice and Whisper are ready, by using made-up word timings
-from the text's length.
+Steps 1 to 3 are built, with a flat preview and the TalkingHead adapter for step 4. They use
+word timings estimated from the text until the voice and Whisper are ready.
 
 ## What Mostafa needs to give
 
@@ -137,4 +188,4 @@ from the text's length.
   rig), made from the cartoon design. TalkingHead cannot play a flat image.
 - **Short studio clips** of the Real presenter: idle, point left, right and up, count on fingers,
   open hands, thumbs up, shrug.
-- Which motion styles he wants first, and their names.
+- Changes to the four built-in motion styles, or more styles.

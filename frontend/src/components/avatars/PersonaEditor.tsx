@@ -5,6 +5,16 @@ import { Plus, Trash2 } from "lucide-react";
 import type { AvatarKind } from "@/types/avatar";
 import type { AvatarPersona, VoiceModelVersion } from "@/types/persona";
 import { PERSONA_LIMITS, PERSONA_MOODS, normalizePersona } from "@/lib/avatars/persona";
+import {
+  MOTION_LIMITS,
+  MOTION_PRESET_IDS,
+  MOTION_PRESET_LABELS,
+  MOTION_UNIT_FIELDS,
+  motionStyleFromPreset,
+  updateMotionStyle,
+} from "@/lib/avatars/motionStyles";
+import type { MotionPresetId } from "@/types/avatarMotion";
+import { MotionPreview } from "./MotionPreview";
 import { VoicePreviewButton } from "./VoicePreviewButton";
 
 interface Props {
@@ -282,6 +292,75 @@ export function PersonaEditor({ kind, persona, voiceModels, canSeeVoices, onChan
           </label>
         </fieldset>
       </div>
+
+      <fieldset className="mt-4 space-y-2" aria-label="Motion style">
+        <legend className="mb-1 font-semibold text-ink">Motion style</legend>
+        <p className="text-ink-muted">
+          How it moves while it talks and listens: blinks, breathing, head, face, hands, eye contact and lips. A line in the
+          script can use another style for itself.
+        </p>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <label className="block">
+            <span className="text-ink-muted">Style</span>
+            <select
+              value={p.delivery.motion.preset}
+              onChange={(e) => {
+                const v = e.target.value as MotionPresetId | "custom";
+                if (v !== "custom") delivery({ motion: { ...motionStyleFromPreset(v), dominantHand: p.delivery.motion.dominantHand, prompt: p.delivery.motion.prompt } });
+              }}
+              className={field}
+            >
+              {MOTION_PRESET_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {MOTION_PRESET_LABELS[id]}
+                </option>
+              ))}
+              {p.delivery.motion.preset === "custom" && <option value="custom">{MOTION_PRESET_LABELS.custom}</option>}
+            </select>
+          </label>
+          <Range
+            label="Blinks per minute"
+            value={p.delivery.motion.blinkPerMinute}
+            min={MOTION_LIMITS.blinkPerMinute.min}
+            max={MOTION_LIMITS.blinkPerMinute.max}
+            step={1}
+            shown={String(p.delivery.motion.blinkPerMinute)}
+            onChange={(blinkPerMinute) => delivery({ motion: updateMotionStyle(p.delivery.motion, { blinkPerMinute }) })}
+          />
+          <Select
+            label="Main hand"
+            value={p.delivery.motion.dominantHand}
+            options={[
+              ["right", "Right"],
+              ["left", "Left"],
+            ]}
+            onChange={(dominantHand) => delivery({ motion: updateMotionStyle(p.delivery.motion, { dominantHand }) })}
+          />
+          {MOTION_UNIT_FIELDS.map(({ key, label }) => (
+            <Range
+              key={key}
+              label={label}
+              value={p.delivery.motion[key]}
+              min={0}
+              max={1}
+              step={0.05}
+              shown={`${Math.round(p.delivery.motion[key] * 100)}%`}
+              onChange={(v) => delivery({ motion: updateMotionStyle(p.delivery.motion, { [key]: v }) })}
+            />
+          ))}
+        </div>
+        <label className="block">
+          <span className="text-ink-muted">Movement note for the script writer (optional)</span>
+          <input
+            value={p.delivery.motion.prompt ?? ""}
+            maxLength={MOTION_LIMITS.maxPromptChars}
+            onChange={(e) => delivery({ motion: { ...p.delivery.motion, prompt: e.target.value || undefined } })}
+            placeholder="Uses the hands a lot when counting steps"
+            className={field}
+          />
+        </label>
+        <MotionPreview kind={kind} persona={p} />
+      </fieldset>
 
       <div className="mt-4">
         <div className="mb-1 flex items-center justify-between">

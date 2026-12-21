@@ -107,6 +107,7 @@ said.
 | `gesture` | `idle`, `point-at-target`, `count-on-fingers`, `open-hands`, `emphasis-beat`, `thinking`, `thumbs-up`, `shrug` |
 | `pointAt` | `diagram`, `drone` or `captions`; required for `point-at-target` |
 | `gestureOnWord` | The word in `text` the gesture lands on; Whisper's word timings give its time |
+| `motionPreset` | Optional: another motion style for this line only (`calm-teacher`, `lively-asker`, `formal`, `energetic`); see [Avatar Motion](Avatar-Motion.md#motion-styles) |
 | `pauseAfterMs` | 0 to 3000 |
 
 **Pointing at the panel** works because the target is a stage layer, not a guess from the audio.
@@ -131,8 +132,9 @@ writes is still saved as `مولّد بالذكاء الاصطناعي` until a 
 
 ## How the avatars will move
 
-The study of other tools and the proposed motion layers and motion styles are in
-[Avatar Motion](Avatar-Motion.md).
+Each persona has a **motion style** (blinks, breathing, head, face, gestures, eye contact, lips)
+and a **motion preview** that plays a line with it. The study of other tools, the motion layers,
+the Arabic lip-sync and the motion planner are in [Avatar Motion](Avatar-Motion.md).
 
 See [AI Media Plan → Avatar performance](AI-Media-Plan.md#avatar-performance) for the models,
 where they run and what they cost. In short:

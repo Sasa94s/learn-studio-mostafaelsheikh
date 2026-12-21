@@ -73,3 +73,15 @@ def test_voice_keeps_a_short_wav_preview_clip():
     assert res.json()[0]["previewSample"]["durationSec"] == 4.2
     for bad in ({"dataUrl": "data:audio/mpeg;base64,AAAA"}, {"durationSec": 30}):
         assert client.post("/api/voice-models", json=voice(previewSample={**sample, **bad}), headers=hdr("owner")).status_code == 422
+
+
+def test_avatar_keeps_its_motion_style():
+    motion = {"preset": "custom", "blinkPerMinute": 20, "gestureSize": 0.8, "dominantHand": "left", "prompt": "يشاور كتير"}
+    persona = {"delivery": {"motion": motion}}
+    res = client.post("/api/avatars", json=avatar(persona=persona), headers=hdr("owner"))
+    assert res.status_code == 200
+    saved = res.json()[0]["persona"]["delivery"]["motion"]
+    assert saved["blinkPerMinute"] == 20 and saved["dominantHand"] == "left" and saved["prompt"] == "يشاور كتير"
+    for bad in ({"blinkPerMinute": 60}, {"eyeContact": 1.5}, {"preset": "wild"}, {"prompt": "x" * 201}):
+        broken = {"delivery": {"motion": {**motion, **bad}}}
+        assert client.post("/api/avatars", json=avatar(persona=broken), headers=hdr("owner")).status_code == 422
