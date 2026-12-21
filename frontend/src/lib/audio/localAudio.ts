@@ -1,69 +1,24 @@
 /**
- * Audio files on this device. An imported file is hashed (SHA-256), kept in the browser's
- * private file storage (OPFS, also inside the Mac app) and decoded once per session. Nothing
- * is uploaded: the timeline only stores the file's id, hash and length.
- *
- * When OPFS is not available the file stays in memory for this session only, and the editor
- * says so; re-importing the same file later relinks it by its hash.
+ * Audio files on this device, through the shared local media store
+ * (`@/lib/media/localStore`: the Mac app's disk, else the browser's OPFS). Recordings, the
+ * media bin and the Audio panel all use the same store, so a recorded mic track and an imported
+ * narration are found the same way. Nothing is uploaded: the timeline only stores the file's
+ * id, hash and length. Decoded samples are kept in memory for the session.
  */
 import type { LocalMediaRef } from "@/types/timeline";
+import { getMediaStore } from "@/lib/media/localStore";
 import type { DecodedMedia } from "./render";
 
-const DIR = "learn-studio-audio";
 const decoded = new Map<string, DecodedMedia>();
-const memoryFiles = new Map<string, Uint8Array>();
+const pending = new Map<string, Promise<DecodedMedia | null>>();
 
-export const ACCEPTED_AUDIO = "audio/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.flac,.webm";
+export const ACCEPTED_AUDIO = "audio/*,.wav,.mp3,.m4a,.aac,.ogg,.oga,.flac,.webm,.weba";
 
-export async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
-  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/** The local id for a file: stable for the same bytes, so a re-import relinks. */
-export const mediaIdFor = (sha: string) => `aud_${sha.slice(0, 20)}`;
-
-async function opfsDir(): Promise<FileSystemDirectoryHandle | null> {
-  try {
-    if (typeof navigator === "undefined" || !navigator.storage?.getDirectory) return null;
-    const root = await navigator.storage.getDirectory();
-    return await root.getDirectoryHandle(DIR, { create: true });
-  } catch {
-    return null;
-  }
-}
-
-async function writeLocal(mediaId: string, bytes: Uint8Array): Promise<boolean> {
-  const dir = await opfsDir();
-  if (!dir) {
-    memoryFiles.set(mediaId, bytes);
-    return false;
-  }
-  const fh = await dir.getFileHandle(mediaId, { create: true });
-  const w = await fh.createWritable();
-  await w.write(bytes as BufferSource);
-  await w.close();
-  return true;
-}
-
-async function readLocal(mediaId: string): Promise<Uint8Array | null> {
-  const mem = memoryFiles.get(mediaId);
-  if (mem) return mem;
-  const dir = await opfsDir();
-  if (!dir) return null;
-  try {
-    const fh = await dir.getFileHandle(mediaId);
-    return new Uint8Array(await (await fh.getFile()).arrayBuffer());
-  } catch {
-    return null;
-  }
-}
-
-async function decode(bytes: Uint8Array): Promise<DecodedMedia> {
+async function decode(bytes: ArrayBuffer): Promise<DecodedMedia> {
   const Ctor = window.OfflineAudioContext || (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
   // decodeAudioData needs a context; an offline one does not touch the speakers.
   const ctx = new Ctor(1, 1, 48000);
-  const buf = await ctx.decodeAudioData(bytes.slice().buffer as ArrayBuffer);
+  const buf = await ctx.decodeAudioData(bytes);
   const channels = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, i) => buf.getChannelData(i).slice());
   return { channels, sampleRate: buf.sampleRate };
 }
@@ -71,30 +26,42 @@ async function decode(bytes: Uint8Array): Promise<DecodedMedia> {
 export interface ImportedAudio {
   ref: LocalMediaRef;
   name: string;
-  /** False when the file is only kept in memory for this session. */
+  /** False when the store only keeps files in memory (no OPFS and no Mac app). */
   persisted: boolean;
 }
 
 export async function importAudioFile(file: File): Promise<ImportedAudio> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const sha = await sha256Hex(bytes);
-  const mediaId = mediaIdFor(sha);
-  const media = await decode(bytes);
-  decoded.set(mediaId, media);
-  const persisted = await writeLocal(mediaId, bytes);
+  const media = await decode(await file.arrayBuffer());
   const durationMs = Math.round(((media.channels[0]?.length ?? 0) / media.sampleRate) * 1000);
-  return { ref: { mediaId, sha256: sha, durationMs, mimeType: file.type || "audio/wav" }, name: file.name, persisted };
+  const store = getMediaStore();
+  const rec = await store.putMedia(file, { name: file.name, source: "upload", mime: file.type || "audio/wav", durationMs });
+  decoded.set(rec.id, media);
+  return {
+    ref: { mediaId: rec.id, sha256: rec.sha256, durationMs, mimeType: rec.mime },
+    name: file.name,
+    persisted: store.kind !== "memory",
+  };
 }
 
 /** The decoded samples of a local file, or null when this device does not have it. */
-export async function loadLocalAudio(ref: Pick<LocalMediaRef, "mediaId">): Promise<DecodedMedia | null> {
+export function loadLocalAudio(ref: Pick<LocalMediaRef, "mediaId">): Promise<DecodedMedia | null> {
   const hit = decoded.get(ref.mediaId);
-  if (hit) return hit;
-  const bytes = await readLocal(ref.mediaId);
-  if (!bytes) return null;
-  const media = await decode(bytes);
-  decoded.set(ref.mediaId, media);
-  return media;
+  if (hit) return Promise.resolve(hit);
+  let p = pending.get(ref.mediaId);
+  if (!p) {
+    p = getMediaStore()
+      .getMedia(ref.mediaId)
+      .then(async (got) => {
+        if (!got) return null;
+        const m = await decode(await got.blob.arrayBuffer());
+        decoded.set(ref.mediaId, m);
+        return m;
+      })
+      .catch(() => null)
+      .finally(() => pending.delete(ref.mediaId));
+    pending.set(ref.mediaId, p);
+  }
+  return p;
 }
 
 /** Decoded media already in memory, for the mixer's synchronous lookup. */
@@ -104,4 +71,25 @@ export const cachedAudio = (mediaId: string) => decoded.get(mediaId);
 export function setDenoised(mediaId: string, channels: Float32Array[]): void {
   const m = decoded.get(mediaId);
   if (m) decoded.set(mediaId, { ...m, denoised: channels });
+}
+
+/** Cleans a file with RNNoise once per session (see denoise.ts); false when it is not loaded. */
+export async function ensureDenoised(mediaId: string): Promise<boolean> {
+  const m = decoded.get(mediaId);
+  if (!m) return false;
+  if (m.denoised) return true;
+  const { denoiseChannels, loadRnnoise } = await import("./denoise");
+  const make = await loadRnnoise();
+  // Let the page paint before the CPU work starts.
+  await new Promise((r) => setTimeout(r, 30));
+  setDenoised(mediaId, denoiseChannels(m.channels, m.sampleRate, make).channels);
+  return true;
+}
+
+/** Loads every audio clip's file of a project, cleaning the ones marked for noise removal. */
+export async function prepareProjectAudio(clips: { media: Pick<LocalMediaRef, "mediaId">; settings: { denoise: boolean } }[]): Promise<void> {
+  for (const c of clips) {
+    const m = await loadLocalAudio(c.media);
+    if (m && c.settings.denoise && !m.denoised) await ensureDenoised(c.media.mediaId);
+  }
 }

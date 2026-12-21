@@ -2,7 +2,8 @@
 
 /**
  * Draws a scene's recorded screen and camera clips on the stage at the playhead, in their layout
- * boxes, and plays the recorded mic and system audio with them. Files come from the local media
+ * boxes. Audio clips (recorded mic and system audio included) are played by the audio mixer
+ * (components/audio/AudioMixPlayer), with their levels, fades and effects. Files come from the local media
  * store; nothing is fetched from the network. Clips are drawn in track order, under the stage's
  * own layers (which stay in front), and never take pointer events.
  */
@@ -80,7 +81,7 @@ function Synced({ clip, track, sourceMs, playing }: { clip: Clip; track: Track; 
 
 export function RecordedMediaLayer() {
   const { scene, timeMs, playing } = useStudioScene();
-  const active = useMemo(() => (scene ? recordedClipsAt(scene.tracks, timeMs) : []), [scene, timeMs]);
+  const active = useMemo(() => (scene ? recordedClipsAt(scene.tracks, timeMs).filter((a) => a.clip.kind !== "audio") : []), [scene, timeMs]);
   if (active.length === 0) return null;
   return (
     <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden>
