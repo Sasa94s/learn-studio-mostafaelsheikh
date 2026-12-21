@@ -40,6 +40,10 @@ kits may break. Reviewers should check every pull request against the
   removed, and where the source image ends at the waist the bottom edge fades out instead of
   stopping in a hard line. Each kit avatar's `glassesAnchor` in `lib/avatars/library.ts` is
   measured on its cut-out, so a re-cut must update it.
+  The Concept AI avatar was cut off at the chest, the left shoulder and the right side by the
+  card it sits in. Its missing body (hoodie, pockets, second hand) was drawn in with Stable
+  Diffusion inpainting (`sd-legacy/stable-diffusion-inpainting`, run locally on CPU, so the image
+  never left the machine), and the original face and upper body were pasted back over it.
 - `drone-renders/`: the cream sphere drone per lens (`studio-drone-all`, `-technical-lead`,
   `-solution-architect`) and the Concept quadcopter (`concept-drone`).
 
