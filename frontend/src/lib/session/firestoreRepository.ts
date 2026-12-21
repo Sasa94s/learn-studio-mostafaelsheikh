@@ -28,9 +28,11 @@ import { mergeWithBuiltIns } from "@/lib/typography/fonts";
 import type { AvatarProfile } from "@/types/avatar";
 import { mergeWithKit } from "@/lib/avatars/library";
 import { applySignoffs, signoffsToWrite, type SignoffRecord } from "./signoffs";
+import type { MediaItem } from "@/types/media";
+import { applyMediaGovernance, assertSavableItem, sortItems } from "@/lib/media/bin";
 
 /**
- * Option A storage. Collections: presets, avatars, fonts, voice_models, courses, lesson_signoffs, submissions, studio_roles.
+ * Option A storage. Collections: presets, avatars, fonts, voice_models, media_items, courses, lesson_signoffs, submissions, studio_roles.
  * firestore.rules enforces the same RBAC as the UI; this class only avoids requests the
  * rules would refuse.
  */
@@ -61,6 +63,23 @@ export class FirestoreRepository implements StudioRepository {
   async deletePreset(id: string): Promise<BlueprintPreset[]> {
     await deleteDoc(doc(this.db, "presets", id));
     return this.listPresets();
+  }
+
+  async listMediaItems(): Promise<MediaItem[]> {
+    if (!hasPermission(this.user.role, "blueprint:read")) return [];
+    const snap = await getDocs(collection(this.db, "media_items"));
+    return sortItems(snap.docs.map((d) => d.data() as MediaItem), "recent");
+  }
+
+  async saveMediaItem(input: MediaItem): Promise<MediaItem[]> {
+    const item = assertSavableItem(applyMediaGovernance(input, this.user.role));
+    await setDoc(doc(this.db, "media_items", item.id), JSON.parse(JSON.stringify(item)));
+    return this.listMediaItems();
+  }
+
+  async deleteMediaItem(id: string): Promise<MediaItem[]> {
+    await deleteDoc(doc(this.db, "media_items", id));
+    return this.listMediaItems();
   }
 
   async listAvatars(): Promise<AvatarProfile[]> {
