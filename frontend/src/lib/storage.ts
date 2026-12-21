@@ -5,11 +5,14 @@ import { normalizePreset } from "./blueprint/schema";
 import type { StudioUser } from "@/types/auth";
 import type { AvatarProfile } from "@/types/avatar";
 import { mergeWithKit, normalizeAvatar, validateAvatar } from "./avatars/library";
+import type { FontAsset } from "@/types/typography";
+import { mergeWithBuiltIns, validateFont } from "./typography/fonts";
 
 const PRESETS_KEY = "me_learn_studio_presets_v1";
 const COURSES_KEY = "me_learn_studio_courses_v1";
 const SUBMISSIONS_KEY = "me_learn_studio_submissions_v1";
 const AVATARS_KEY = "me_learn_studio_avatars_v1";
+const FONTS_KEY = "me_learn_studio_fonts_v1";
 
 export interface StudioRepository {
   listPresets(): Promise<BlueprintPreset[]>;
@@ -23,6 +26,10 @@ export interface StudioRepository {
   listAvatars(): Promise<AvatarProfile[]>;
   saveAvatar(avatar: AvatarProfile): Promise<AvatarProfile[]>;
   deleteAvatar(id: string): Promise<AvatarProfile[]>;
+  /** Brand and catalog fonts (read-only) first, then fonts the team added. */
+  listFonts(): Promise<FontAsset[]>;
+  saveFont(font: FontAsset): Promise<FontAsset[]>;
+  deleteFont(id: string): Promise<FontAsset[]>;
   resetDemoData(): Promise<void>;
 }
 
@@ -30,6 +37,14 @@ export interface StudioRepository {
 export function assertSavableAvatar(avatar: AvatarProfile): AvatarProfile {
   const clean = normalizeAvatar(avatar);
   const problems = validateAvatar(clean);
+  if (problems.length) throw new Error(problems.join(" "));
+  return { ...clean, updatedAt: new Date().toISOString() };
+}
+
+/** Throws with the reasons a font can't be saved (built-in, link host not allowed, not a font file, ...). */
+export function assertSavableFont(font: FontAsset): FontAsset {
+  const clean = JSON.parse(JSON.stringify({ ...font, locked: false })) as FontAsset;
+  const problems = validateFont(clean);
   if (problems.length) throw new Error(problems.join(" "));
   return { ...clean, updatedAt: new Date().toISOString() };
 }
@@ -127,8 +142,32 @@ class LocalStorageRepository implements StudioRepository {
     return this.listAvatars();
   }
 
+  async listFonts(): Promise<FontAsset[]> {
+    return mergeWithBuiltIns(this.read<FontAsset[]>(FONTS_KEY, []));
+  }
+
+  async saveFont(input: FontAsset): Promise<FontAsset[]> {
+    const font = assertSavableFont(input);
+    const stored = this.read<FontAsset[]>(FONTS_KEY, []).filter((f) => f.id !== font.id);
+    try {
+      this.write(FONTS_KEY, [font, ...stored]);
+    } catch {
+      throw new Error("This browser's storage is full. Delete a font or link to it instead of uploading.");
+    }
+    return this.listFonts();
+  }
+
+  async deleteFont(id: string): Promise<FontAsset[]> {
+    this.write(
+      FONTS_KEY,
+      this.read<FontAsset[]>(FONTS_KEY, []).filter((f) => f.id !== id)
+    );
+    return this.listFonts();
+  }
+
   async resetDemoData(): Promise<void> {
     if (typeof window === "undefined") return;
+    window.localStorage.setItem(FONTS_KEY, JSON.stringify([]));
     window.localStorage.setItem(AVATARS_KEY, JSON.stringify([]));
     window.localStorage.setItem(PRESETS_KEY, JSON.stringify(DEFAULT_PRESETS));
     window.localStorage.setItem(COURSES_KEY, JSON.stringify(DEFAULT_COURSES));
@@ -192,6 +231,16 @@ export class FastApiRepository implements StudioRepository {
   }
   async deleteAvatar(id: string) {
     return mergeWithKit(await this.req<AvatarProfile[]>(`/api/avatars/${encodeURIComponent(id)}`, { method: "DELETE" }));
+  }
+  async listFonts() {
+    return mergeWithBuiltIns(await this.req<FontAsset[]>("/api/fonts"));
+  }
+  async saveFont(font: FontAsset) {
+    const clean = assertSavableFont(font);
+    return mergeWithBuiltIns(await this.req<FontAsset[]>("/api/fonts", { method: "POST", body: JSON.stringify(clean) }));
+  }
+  async deleteFont(id: string) {
+    return mergeWithBuiltIns(await this.req<FontAsset[]>(`/api/fonts/${encodeURIComponent(id)}`, { method: "DELETE" }));
   }
   async resetDemoData() {
     await this.req("/api/presets/reset", { method: "POST" });

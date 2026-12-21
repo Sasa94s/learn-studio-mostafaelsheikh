@@ -16,6 +16,7 @@ import {
   type StagePatch,
 } from "@/lib/stage/layout";
 import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
+import { textDirection, textLayerCss } from "@/lib/typography/style";
 
 interface Props {
   preset: BlueprintPreset;
@@ -317,7 +318,10 @@ export function StagePreview({
       />
 
       {/* Top chrome: compact lockup and content-source badge. Always on top, never draggable. */}
-      <div className="pointer-events-none absolute top-3 z-40 flex items-center gap-2 font-bold tracking-tight" style={{ ...lockupSide, fontSize: fs(12) }}>
+      <div
+        className="pointer-events-none absolute top-3 z-40 flex items-center gap-2 font-bold tracking-tight"
+        style={{ ...lockupSide, ...textLayerCss(preset, "lockup", { fontFamilies: [dlg.latinFont, dlg.arabicFont], baseSize: fs(12) }) }}
+      >
         <span>Mostafa ElSheikh</span>
         <span style={{ color: t.accent }}>|</span>
         <span style={{ color: t.accent }}>Learn</span>
@@ -328,8 +332,7 @@ export function StagePreview({
         title={dlg.showBadgeMetadataTooltip ? (isHuman ? p.badgeTextEn : s.badgeTextEn) : undefined}
         style={{
           ...badgeSide,
-          fontSize: fs(12),
-          fontFamily: `"${dlg.arabicFont}", sans-serif`,
+          ...textLayerCss(preset, "badge", { fontFamilies: [dlg.arabicFont], baseSize: fs(12) }),
           background: isHuman ? t.accent : t.raised,
           color: isHuman ? t["accent-ink"] : t.ink,
           border: `1.5px solid ${t.accent}`,
@@ -352,11 +355,12 @@ export function StagePreview({
             background: t.surface,
             borderColor: t.line,
             borderRadius: `${dlg.diagramCardRadiusPx}px`,
-            fontFamily: `"${dlg.monoFont}", monospace`,
+            ...textLayerCss(preset, "diagram", { fontFamilies: [dlg.monoFont], baseSize: fs(11) }),
           }}
+          dir={textDirection(preset, "diagram")}
         >
           <div key={animKey("diagram")} className={animClass("diagram")}>
-          <div className="flex items-center justify-between gap-2" style={{ fontSize: fs(11) }}>
+          <div className="flex items-center justify-between gap-2" style={{ fontSize: "1em" }}>
             <span className="rounded px-1.5 py-0.5 font-bold" style={{ background: isDark ? t.raised : t.ink, color: isDark ? t.ink : t.surface }}>
               POST
             </span>
@@ -366,7 +370,7 @@ export function StagePreview({
               ✓ 1x Charge
             </span>
           </div>
-          <div className="mt-2 opacity-80" style={{ fontSize: fs(10) }}>
+          <div className="mt-2 opacity-80" style={{ fontSize: "0.91em" }}>
             Idempotency-Key: pay_9481
           </div>
           </div>
@@ -445,7 +449,7 @@ export function StagePreview({
       {!hidden("captions") && (
         <div
           {...layerProps("captions")}
-          dir={dlg.defaultDirection}
+          dir={textDirection(preset, "captions") ?? dlg.defaultDirection}
           className={`absolute rounded-md px-3 py-1.5 leading-snug ${
             dlg.captionPosition === "bottom-center" ? "left-1/2 -translate-x-1/2 text-center" : "left-[4%] text-start"
           } ${layerProps("captions").className ?? ""}`}
@@ -456,8 +460,10 @@ export function StagePreview({
             maxWidth: `${layout.captionWidthPercent}%`,
             background: `rgba(14, 15, 12, ${dlg.captionBgOpacity})`,
             color: "#f2f3ee",
-            fontFamily: `"${dlg.arabicFont}", "${dlg.latinFont}", sans-serif`,
-            fontSize: `max(11px, ${(dlg.captionFontSizePx * 0.11).toFixed(2)}cqw)`,
+            ...textLayerCss(preset, "captions", {
+              fontFamilies: [dlg.arabicFont, dlg.latinFont],
+              baseSize: `max(11px, ${(dlg.captionFontSizePx * 0.11).toFixed(2)}cqw)`,
+            }),
           }}
         >
           <div key={animKey("captions")} className={animClass("captions")}>

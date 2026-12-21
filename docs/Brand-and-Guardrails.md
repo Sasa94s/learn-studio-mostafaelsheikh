@@ -88,6 +88,16 @@ These are enforced in code by the blueprint guardrails (see
 | Exact Role Lens SVG paths | `droneDesign.useExactBrandKitSvgPaths` | Lens geometry is Tier 1. |
 | Synced brand-kit motion | `droneDesign` motion fields and `brandKitCommitRef` (read-only) | They come from the brand kit, not the studio. |
 
+## Typography
+
+The brand fonts (IBM Plex Sans Arabic, Plus Jakarta Sans, JetBrains Mono) are read-only and
+stay the defaults of every preset. The studio's Typography tab may put another font first on a
+text layer, but the brand fonts always remain as fallback, and **Reset to brand** removes the
+override. The lockup and the content-source badge change only typeface, size and weight, never
+their colors. Text colors under 4.5:1 contrast and blue or purple text are flagged. Fonts load
+only from `https` font files or from `fonts.googleapis.com`, `fonts.bunny.net` and
+`api.fontshare.com` stylesheets. See [Blueprint Studio](Blueprint-Studio.md#typography-and-fonts).
+
 ## Presenters and governance
 
 - **Primary presenter:** human stylized 3D likeness, used only for lessons with the

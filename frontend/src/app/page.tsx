@@ -18,6 +18,8 @@ import { PresetVault } from "@/components/presets/PresetVault";
 import { GovernancePanel } from "@/components/governance/GovernancePanel";
 import type { AvatarProfile } from "@/types/avatar";
 import { KIT_AVATARS } from "@/lib/avatars/library";
+import type { FontAsset } from "@/types/typography";
+import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
 
 export default function StudioHomePage() {
   const session = useStudioSession();
@@ -37,6 +39,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(DEFAULT_COURSES[0].lessons[0]);
   const [submissions, setSubmissions] = useState<ProjectSubmissionRecord[]>([]);
   const [avatars, setAvatars] = useState<AvatarProfile[]>(KIT_AVATARS);
+  const [fonts, setFonts] = useState<FontAsset[]>(BUILT_IN_FONTS);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -44,13 +47,15 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
 
   useEffect(() => {
     (async () => {
-      const [p, c, s, a] = await Promise.all([
+      const [p, c, s, a, f] = await Promise.all([
         repo.listPresets(),
         repo.listCourses(),
         repo.listSubmissions(),
         repo.listAvatars(),
+        repo.listFonts(),
       ]);
       setAvatars(a);
+      setFonts(f);
       if (p.length) {
         setPresets(p);
         setActivePresetId(p[0].id);
@@ -122,6 +127,15 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setAvatars(await repo.deleteAvatar(id));
   });
 
+  /** Throws on refusal so the typography panel can show why. */
+  const handleSaveFont = async (font: FontAsset) => {
+    setFonts(await repo.saveFont(font));
+  };
+
+  const handleDeleteFont = guarded(async (id: string) => {
+    setFonts(await repo.deleteFont(id));
+  });
+
   const handleSaveCourse = guarded(async (course: Course) => {
     const next = await repo.saveCourse(course);
     setCourses(next);
@@ -140,6 +154,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setSelectedLesson(DEFAULT_COURSES[0].lessons[0]);
     setSubmissions([]);
     setAvatars(KIT_AVATARS);
+    setFonts(BUILT_IN_FONTS);
   });
 
   return (
@@ -179,6 +194,10 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             canManageAvatars={hasPermission(role, "avatar:manage")}
             onSaveAvatar={handleSaveAvatar}
             onDeleteAvatar={handleDeleteAvatar}
+            fonts={fonts}
+            canManageFonts={hasPermission(role, "preset:manage")}
+            onSaveFont={handleSaveFont}
+            onDeleteFont={handleDeleteFont}
           />
         )}
 

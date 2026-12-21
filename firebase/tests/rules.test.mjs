@@ -94,6 +94,52 @@ describe("avatar library", () => {
   });
 });
 
+describe("font library", () => {
+  const font = (id, over = {}) => ({
+    id,
+    family: "My Font",
+    source: "url-file",
+    script: "latin",
+    locked: false,
+    url: "https://cdn.example.test/fonts/my-font.woff2",
+    format: "woff2",
+    updatedAt: "2026-12-21T10:00:00Z",
+    ...over,
+  });
+  it("owner and authors add fonts; reviewers, the pipeline and learners do not", async () => {
+    await assertSucceeds(setDoc(doc(as(OWNER), "fonts", "f1"), font("f1")));
+    await assertSucceeds(setDoc(doc(as("author@example.test"), "fonts", "f2"), font("f2")));
+    for (const email of ["rev@example.test", "bot@example.test", "l1@example.test"]) {
+      await assertFails(setDoc(doc(as(email), "fonts", "f3"), font("f3")));
+    }
+    await assertFails(getDocs(collection(as("l1@example.test"), "fonts")));
+  });
+  it("brand and catalog fonts cannot be stored or overwritten", async () => {
+    await assertFails(setDoc(doc(as(OWNER), "fonts", "brand-ibm-plex-sans-arabic"), font("brand-ibm-plex-sans-arabic")));
+    await assertFails(setDoc(doc(as(OWNER), "fonts", "catalog-cairo"), font("catalog-cairo")));
+    await assertFails(setDoc(doc(as(OWNER), "fonts", "f4"), font("f4", { locked: true })));
+  });
+  it("links must be https font files or allowed font stylesheets", async () => {
+    await assertFails(setDoc(doc(as(OWNER), "fonts", "f5"), font("f5", { url: "http://cdn.example.test/a.woff2" })));
+    await assertFails(setDoc(doc(as(OWNER), "fonts", "f6"), font("f6", { url: "https://cdn.example.test/a.js" })));
+    await assertFails(
+      setDoc(doc(as(OWNER), "fonts", "f7"), font("f7", { source: "url-css", url: "https://evil.example.test/css?family=X" }))
+    );
+    await assertSucceeds(
+      setDoc(doc(as(OWNER), "fonts", "f8"), font("f8", { source: "url-css", url: "https://fonts.googleapis.com/css2?family=Cairo" }))
+    );
+  });
+  it("uploads must be font data URLs and family names stay CSS-safe", async () => {
+    const up = { source: "upload", url: undefined, dataUrl: "data:font/woff2;base64,d09GMgABAAA=" };
+    delete up.url;
+    const base = font("f9");
+    delete base.url;
+    await assertSucceeds(setDoc(doc(as(OWNER), "fonts", "f9"), { ...base, ...up }));
+    await assertFails(setDoc(doc(as(OWNER), "fonts", "f10"), { ...base, id: "f10", ...up, dataUrl: "data:text/css;base64,Ym9keXt9" }));
+    await assertFails(setDoc(doc(as(OWNER), "fonts", "f11"), font("f11", { family: 'X"; } body { color: red' })));
+  });
+});
+
 describe("human-supervised sign-offs", () => {
   const signoff = (by) => ({ lessonId: "l1", approvedBy: by, approvedAt: "2026-12-21T10:00:00Z", contentHash: HASH });
   it("owner and reviewer sign off in their own name", async () => {

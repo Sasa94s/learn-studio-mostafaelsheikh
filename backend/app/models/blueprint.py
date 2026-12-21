@@ -19,6 +19,8 @@ class BlueprintPresetModel(BaseModel):
     background: dict[str, Any]
     dialogueTheme: dict[str, Any]
     droneDesign: dict[str, Any]
-    # Outside the 5 domains: which library avatars are on stage, and dragged box positions.
+    # Outside the 5 domains: which library avatars are on stage, dragged box positions, and
+    # per-text-layer typography.
     avatars: dict[str, str] | None = None
     stageLayout: dict[str, Any] | None = None
+    typography: dict[str, Any] | None = None

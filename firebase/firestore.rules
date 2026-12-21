@@ -72,6 +72,39 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // Font library. Staff read it for the stage; owner and authors (preset:manage) add and
+    // delete fonts. Brand and catalog fonts live in the app ("brand-"/"catalog-" ids) and are
+    // never stored. Links must be https; stylesheet links only from the allowed font hosts.
+    function isValidFont(id) {
+      let f = request.resource.data;
+      return f.id == id
+        && !id.matches("^(brand|catalog)-.*")
+        && id.matches("^[A-Za-z0-9_-]{1,80}$")
+        && f.locked == false
+        && f.script in ["arabic", "latin", "mono"]
+        && isBoundedString(f.family, 64) && f.family.matches("^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$")
+        && (
+          (f.source == "upload"
+            && isBoundedString(f.dataUrl, 700000)
+            && f.dataUrl.matches("^data:font/(woff2|woff|ttf|otf);base64,[A-Za-z0-9+/=]+$")
+            && !("url" in f))
+          || (f.source == "url-file"
+            && isBoundedString(f.url, 2000)
+            && f.url.matches("^https://[^@/?#]+/[^?#]*[.](woff2|woff|ttf|otf)([?#].*)?$")
+            && !("dataUrl" in f))
+          || (f.source == "url-css"
+            && isBoundedString(f.url, 2000)
+            && f.url.matches("^https://(fonts[.]googleapis[.]com|fonts[.]bunny[.]net|api[.]fontshare[.]com)/.*")
+            && !("dataUrl" in f))
+        );
+    }
+
+    match /fonts/{fontId} {
+      allow read: if hasRole(["owner", "reviewer", "author", "ai_pipeline"]);
+      allow create, update: if hasRole(["owner", "author"]) && isValidFont(fontId);
+      allow delete: if hasRole(["owner", "author"]);
+    }
+
     // Courses are readable by every signed-in learner. The بإشراف مصطفى label is only trusted
     // when lesson_signoffs holds a matching record (checked on read in signoffs.ts).
     match /courses/{courseId} {
