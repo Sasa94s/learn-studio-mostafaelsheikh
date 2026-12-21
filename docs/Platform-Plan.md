@@ -98,7 +98,7 @@ replaced; do not delete it.
 | Voice preview (stored clip, pitch restyle in the browser) | Done; any-line preview waits for the voice worker |
 | Avatar performance (voice per avatar, lip-sync, gestures, pointing at the panel) | Planned; see [AI Media Plan](AI-Media-Plan.md#avatar-performance) |
 | AI media (scripts, audio, captions, lip-sync, stage preview) | Planned; see [AI Media Plan](AI-Media-Plan.md) |
-| Mac app (Electron) and Learn Studio Preview | Built; needs a Google desktop client for sign-in, and a first build on Mostafa's Mac. See [Mac App](Mac-App.md). |
+| Mac app (Electron) and Learn Studio Preview | Built and installed on Mostafa's Mac mini (2026-12-21). Sign-in needs a Google desktop client. Automatic rebuild after each merge is switched back on once the isolated web build is merged. See [Mac App](Mac-App.md). |
 
 ## Open items
 
@@ -124,7 +124,7 @@ replaced; do not delete it.
 | Portrait in the Video Generator Kit | The prompts name the portrait file, but the kit does not carry the image yet. Adding it changes both builders and the golden fixture. |
 | Avatars and fonts in FastAPI | `/api/avatars` and `/api/fonts` keep their data in memory, like the other Option B data. |
 | Mac app: Google desktop OAuth client | Create a **Desktop app** client in the Firebase project and put its ID and secret in `desktop/.env`. Sign-in in the Mac app needs it. |
-| Mac app: hook into the local preview job | Have the launchd job that rebuilds `localhost:3100` also run `desktop/scripts/mac-refresh.sh` after each pull, and do the first build. |
+| Mac app: hook into the local preview job | First build done. The sync job ran `mac-refresh.sh` once and broke `localhost:3100` (the build overwrote the preview's `.next`), so the hook was taken back out. With the build moved to `desktop/.web-build/`, turn it back on (`sync.sh.with-mac-hook` on the Mac). |
 | Mac app: update host | Choose a free public place for the zip and `latest.json` (a public releases repository, Cloudflare R2 or Pages). Until then the updater is off; Mostafa's Mac is kept current by the rebuild script. |
 | Panel presets and docking | Possible next steps for the canvas: saved panel arrangements per task (for example "Avatars" or "Typography"), docking panels side by side, and syncing the layout across devices. Waiting on Mostafa's feedback on the canvas. |
 | Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |

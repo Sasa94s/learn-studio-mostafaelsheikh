@@ -2,7 +2,10 @@
 # Rebuilds both Mac apps into ~/Applications after the local web preview has pulled main.
 # Call it from the same launchd job that keeps http://localhost:3100 up to date:
 #   desktop/scripts/mac-refresh.sh <repo folder> [<last built commit file>]
-# It does nothing when neither frontend/ nor desktop/ changed since the last build.
+# It does nothing when neither frontend/ nor desktop/ changed since the last build, and it tries a
+# failing commit only once (the next commit on main tries again), so a broken build cannot loop.
+# The web export is built in desktop/.web-build, never in frontend/, so the running preview's
+# .next folder is never touched.
 set -eu
 
 REPO="${1:-$HOME/workspace/lcms.mostafaelsheikh.com}"
@@ -13,6 +16,12 @@ LOG_PREFIX="[learn-studio-mac]"
 cd "$REPO"
 HEAD="$(git rev-parse HEAD)"
 LAST="$(cat "$STAMP" 2>/dev/null || true)"
+FAILED_STAMP="$STAMP.failed"
+
+if [ "$(cat "$FAILED_STAMP" 2>/dev/null || true)" = "$HEAD" ]; then
+  echo "$LOG_PREFIX $HEAD failed before; waiting for the next commit"
+  exit 0
+fi
 
 if [ -n "$LAST" ] && git cat-file -e "$LAST" 2>/dev/null && git diff --quiet "$LAST" "$HEAD" -- frontend desktop; then
   echo "$LOG_PREFIX no app changes since $LAST"
@@ -20,6 +29,8 @@ if [ -n "$LAST" ] && git cat-file -e "$LAST" 2>/dev/null && git diff --quiet "$L
 fi
 
 echo "$LOG_PREFIX building $HEAD"
+mkdir -p "$(dirname "$STAMP")"
+echo "$HEAD" > "$FAILED_STAMP"   # cleared below once the build succeeds
 cd "$REPO/desktop"
 npm ci --no-audit --no-fund
 if [ "$(uname -m)" = "arm64" ]; then ARCH="--arm64"; ARCH_DIR="mac-arm64"; else ARCH="--x64"; ARCH_DIR="mac"; fi
@@ -37,5 +48,5 @@ done
 
 # Put the bundled app's config back for the next manual build.
 npm run config
-mkdir -p "$(dirname "$STAMP")"
 echo "$HEAD" > "$STAMP"
+rm -f "$FAILED_STAMP"

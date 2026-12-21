@@ -46,6 +46,11 @@ notarized. Control-click it in Finder and choose **Open** once.
 **Learn Studio Preview shows "Waiting for the local preview".** Nothing answers on
 `localhost:3100`. The app reloads by itself when the web preview is back.
 
+**The local preview returns 500 after a Mac app build.** A `next build` ran inside `frontend/`
+while `next dev` was serving from it, and overwrote `.next`. `desktop/scripts/build-web.js`
+builds in `desktop/.web-build/` to avoid this; restart the preview server to recover. See
+[Mac App](Mac-App.md#preview-on-every-change).
+
 ## Data
 
 **"Not saved: Missing or insufficient permissions."** The Firestore rules refused the write.

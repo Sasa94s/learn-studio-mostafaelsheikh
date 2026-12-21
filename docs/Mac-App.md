@@ -137,6 +137,12 @@ follow it:
   preview. The script rebuilds **Learn Studio** and **Learn Studio Preview** into
   `~/Applications`, but only when `frontend/` or `desktop/` changed since the last build. It
   keeps the last built commit in `~/Library/Application Support/Learn Studio Build/last-commit`.
+- A commit whose build fails is tried only once (`last-commit.failed`); the next commit on
+  `main` tries again. The web preview keeps running whatever happens to the Mac build.
+- The web export is built in a private copy of `frontend/` (`desktop/.web-build/`), never in
+  `frontend/` itself. A `next build` in `frontend/` would overwrite the `.next` folder of the
+  running `next dev` and break `localhost:3100`; this happened once on 2026-12-21 and is why the
+  copy exists.
 
 The first run downloads Electron (about 100 MB) and takes a few minutes; later runs reuse the cache.
 
@@ -152,8 +158,9 @@ npm run dist:mac          # Learn Studio as a universal .zip in desktop/dist/app
 npm run dist:mac:preview  # Learn Studio Preview in desktop/dist/preview
 ```
 
-`npm run web` uses the same `NEXT_PUBLIC_*` values as the web build (from `frontend/.env*` or
-the environment). Build on a Mac; electron-builder cannot make macOS apps on Linux.
+`npm run web` builds the export in `desktop/.web-build/` (a copy of `frontend/`, `shared/` and
+`docs/`, using `frontend/node_modules`) and copies the result to `desktop/web/`. It uses the same
+`NEXT_PUBLIC_*` values as the web build (from `frontend/.env*` or the environment). Build on a Mac; electron-builder cannot make macOS apps on Linux.
 
 The **Mac app** workflow (`.github/workflows/mac-app.yml`) builds the zip and `latest.json` on a
 macOS runner when run by hand. See [Deployment](Deployment.md#6-mac-app).
