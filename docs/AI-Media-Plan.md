@@ -116,13 +116,17 @@ The samples are in the project files (`learn-studio/voice-samples/`).
 | Model | Dialect | Licence | Where it can run free | Whisper heard | Verdict |
 | --- | --- | --- | --- | --- | --- |
 | [VoiceTut-TTS](https://huggingface.co/mohammedaly22/VoiceTut-TTS) (OmniVoice, Qwen3-0.6B) | Egyptian, Arabic and English code-switching, 19 voices | Apache-2.0 | GPU: Modal free credits; too slow for the browser | Every word, including "API" | **Best quality. Recommended base voice.** |
-| [NAMAA-Egyptian-TTS](https://huggingface.co/NAMAA-Space/NAMAA-Egyptian-TTS) (Chatterbox) | Egyptian | MIT; Chatterbox adds an audio watermark | GPU only (5 minutes on CPU for 5 seconds of audio) | Several words wrong ("اكيف", "مردين") | Second choice. |
+| [NAMAA-Egyptian-TTS](https://huggingface.co/NAMAA-Space/NAMAA-Egyptian-TTS) (Chatterbox) | Egyptian | MIT; Chatterbox adds an audio watermark | GPU only (5 minutes on CPU for 5 seconds of audio) | Several words wrong ("اكيف", "مردين") | Second choice; Mostafa rated it very good by ear. |
 | [Nabra-82M Egyptian](https://huggingface.co/masterofaudio2077/Nabra-82M-Egyptian-da7ee7) (Kokoro) | Egyptian, one male voice, a little dull | Apache-2.0 (dataset licence not stated) | CPU, and the browser via ONNX like Kokoro.js | Many words wrong, "API" dropped | Browser fallback only after more work. |
 | [Piper `ar_JO-kareem`](https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/kareem) | Jordanian / MSA, not Egyptian | Piper MIT; voice dataset licence unclear (source repo gone) | Browser (WASM), any CPU | Almost all, "API" dropped | Quota-free emergency fallback. |
 | [Meta MMS-TTS `ara`](https://huggingface.co/facebook/mms-tts-ara) | MSA, robotic | CC BY-NC 4.0 (non-commercial) | CPU, browser | Many words wrong | Ruled out by licence. |
 
 Not sampled: an Egyptian XTTS fine-tune (Coqui licence is non-commercial) and MasriSwitch-TTS
 (experimental, and needs a reference voice of our own).
+
+**Mostafa's listening test (2026-12-21):** the VoiceTut male, VoiceTut female and NAMAA samples
+all sound very good to him. VoiceTut and NAMAA are therefore both acceptable base voices, with
+VoiceTut first because it handles English terms and needs one model for male and female voices.
 
 **Governance note.** VoiceTut's built-in voices are reference clips of real speakers from
 Egyptian podcasts. We do not publish lessons in those voices. They are used only as the input
