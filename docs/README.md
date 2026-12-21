@@ -68,6 +68,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 **Project**
 
 - [Platform Plan](Platform-Plan.md): vision, decisions, current status, open items and costs.
+- [AI Media Plan](AI-Media-Plan.md): proposed free-tier plan for AI scripts, audio, captions, lip-sync and stage previews (Phase 2).
 - [Roadmap](Roadmap.md): the phased feature plan, ticked off as work lands.
 - [Contributing](Contributing.md): workflow, checks, and the documentation rule.
 - [Documentation](Documentation.md): how this wiki is organized, kept in sync, and published.
