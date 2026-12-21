@@ -62,8 +62,9 @@ def test_kit_originals_stay_read_only():
 
 def test_guardrails_on_avatar_fields():
     for bad in (
-        {"noGlassesEnforced": False},
         {"garmentColorHex": "#5b3df5"},
+        {"imageUrl": "https://evil.example.test/x.webp"},
+        {"palette": "rainbow"},
         {"garmentColorHex": "blue"},
         {"framing": {"zoom": 9, "offsetXPercent": 0, "offsetYPercent": 0}},
     ):
@@ -97,3 +98,15 @@ def test_preset_keeps_avatar_selection_and_stage_layout():
     saved = client.post("/api/presets", json=preset, headers=hdr("owner")).json()
     stored = next(p for p in saved if p["id"] == preset["id"])
     assert "avatars" not in stored and "stageLayout" not in stored
+
+
+def test_glasses_and_neon_palette_are_settings():
+    res = client.post(
+        "/api/avatars",
+        json=avatar(noGlassesEnforced=False, palette="neon", garmentColorHex="#232A45",
+                    imageUrl="/brand-kit/derived/presenters/concept-cartoon.webp"),
+        headers=hdr("owner"),
+    )
+    assert res.status_code == 200
+    saved = res.json()[0]
+    assert saved["noGlassesEnforced"] is False and saved["palette"] == "neon"

@@ -27,11 +27,7 @@
             {
               "key": "noGlassesEnforced",
               "label": "No glasses (portrait lock)",
-              "kind": "toggle",
-              "guardrail": {
-                "equals": true,
-                "reason": "Presenter likeness is portrait-locked with no glasses."
-              }
+              "kind": "toggle"
             },
             {
               "key": "hairStyle",
@@ -332,11 +328,7 @@
             {
               "key": "noGlassesEnforced",
               "label": "No glasses",
-              "kind": "toggle",
-              "guardrail": {
-                "equals": true,
-                "reason": "Both presenters share the no-glasses portrait lock."
-              }
+              "kind": "toggle"
             }
           ]
         },
@@ -524,11 +516,7 @@
             {
               "key": "forbidBluePurpleNeon",
               "label": "Forbid blue/purple neon",
-              "kind": "toggle",
-              "guardrail": {
-                "equals": true,
-                "reason": "Blue or purple neon is off-brand."
-              }
+              "kind": "toggle"
             }
           ]
         },

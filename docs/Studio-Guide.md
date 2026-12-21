@@ -26,7 +26,8 @@ The Blueprint Studio, covered in depth on [Blueprint Studio](Blueprint-Studio.md
   presenter Primary 3D or Cartoon AI, motion animated or static, safe zones on or off) and a
   **full screen** button in its corner, the **Active Blueprint Preset** picker,
   **Save Preset**, **Clone Version**, **Download AI Video Generator Kit (.zip)**, and
-  **Export all pilot treatments (Primary/Secondary x Light/Dark)**. Click a box on the stage
+  **Export all pilot treatments (Primary/Secondary x Light/Dark)**. Above the stage, **Theme**
+  tries another theme and **Drone** picks the drone style for the preset. Click a box on the stage
   to select it, drag it to move it, and drag its corner to resize it.
 - **Right column:** a tab group. **Parameters** is the inspector, one tab per domain, with
   **Browse portrait…** on the Primary and Secondary tabs. **Layers** lists the stage layers
@@ -48,7 +49,9 @@ Course authoring and the learner experience, covered in [Course Authoring](Cours
 
 - **Curriculum (left):** the course picker, its lessons and each lesson's concepts, with move
   up, move down and delete actions, an **+ Add concept…** menu per lesson, and buttons to add a
-  standard or project lesson. A badge on each lesson shows its content source.
+  standard or project lesson. A badge on each lesson shows its content source. **Track theme**
+  picks the course's theme (presenters, drone, badges, palette); see
+  [Blueprint Studio](Blueprint-Studio.md#themes).
 - **Lesson panel (right):** an **Author** / **Learner view** switch for staff. Author view
   edits the lesson fields and the selected concept; Learner view shows exactly what a learner
   sees. Learners only get the learner view.

@@ -31,9 +31,12 @@ the repository, the project files or the local `mostafaelsheikh.com` checkout:
 | `88433858-F163-4683-85C2-78B6DB00058B.png` | The portrait reference that both master presets and both kit avatars name. Without it the stage shows **Portrait missing** and the prompts point at a file nobody has. |
 | Approved presenter designs (human-style 3D presenter, AI cartoon avatar) | The kit describes them only in words ("no glasses, dark slate crew-neck", "dark charcoal zip hoodie"). |
 
-When Mostafa sends them, upload them in the studio's avatar library (see
-[Blueprint Studio](Blueprint-Studio.md#avatar-library)); they are not committed to the
-repository.
+**Update 2026-12-21:** Mostafa sent the presenter sheet, the drone role variants, the four
+approved lesson frames, an older concept set and an ID-style portrait photo. Cut-outs are in
+`brand-kit/derived/presenters/` and `derived/drone-renders/`, and the kit avatars use them (see
+[Blueprint Studio](Blueprint-Studio.md#themes)). The full images are references in
+`shared/presenter-references/`. Whether the ID photo is the file the presets name
+(`88433858-...png`) is still open, so the presets keep that file name.
 
 ## How the studio replaces it
 

@@ -27,7 +27,7 @@ python3 scripts/docs/blueprint_reference.py --check && mkdocs build --strict
 ## Never
 
 - Change anything in `frontend/public/brand-kit/original/`, the 12 core tokens or the Role Lens paths.
-- Use blue or purple neon.
+- Use blue or purple neon in the default Studio theme. Other themes allow it only through the owner's palette setting (an avatar's or preset's `neon` palette).
 - Let anyone but owner or reviewer grant `بإشراف مصطفى`, or let the AI pipeline's content be anything but `مولّد بالذكاء الاصطناعي`.
 - Add a GitHub Actions job without `if: vars.CI_ENABLED == 'true' || github.event_name == 'workflow_dispatch'`, or a workflow without `workflow_dispatch:`.
 - Ship documentation content in the public build: `/docs` reads it from Firestore after owner sign-in.

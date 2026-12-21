@@ -31,6 +31,16 @@ kits may break. Reviewers should check every pull request against the
   `drone-motion.css`.
 - `tokens/`: `learn-tokens.css` and `learn-tokens.json`, the core tokens verbatim plus
   semantic extensions and a WCAG contrast report.
+- `presenters/`: cut-outs of Mostafa's approved presenter images, cropped and background-removed
+  from the images he sent on 2026-12-21: `studio-primary`, `studio-cartoon`, three head crops
+  (`studio-head-neutral`, `-smile`, `-serious`), and the Concept theme's `concept-primary` and
+  `concept-cartoon` (all `.webp`).
+- `drone-renders/`: the cream sphere drone per lens (`studio-drone-all`, `-technical-lead`,
+  `-solution-architect`) and the Concept quadcopter (`concept-drone`).
+
+The full images he sent, including the ID-style portrait reference photo, are kept as
+read-only references in `shared/presenter-references/`, outside the public build. On
+2026-12-21 he also resent `brand-kit.zip`; it is byte-for-byte identical to `original/`.
 
 ## The 12 core tokens
 
@@ -76,13 +86,11 @@ These are enforced in code by the blueprint guardrails (see
 
 | Rule | Field(s) | Why |
 | --- | --- | --- |
-| No glasses on either presenter | `primaryChar.noGlassesEnforced`, `secondaryChar.noGlassesEnforced` | The likeness is portrait-locked with no glasses. |
 | Primary presenter badge is human-supervised | `primaryChar.badgeTextAr` = `بإشراف مصطفى`, `badgeTextEn` = `Human-supervised` | The primary presenter stands for reviewed content. |
 | Secondary avatar badge is AI-generated | `secondaryChar.badgeTextAr` = `مولّد بالذكاء الاصطناعي`, `badgeTextEn` = `AI-generated` | The AI avatar stands for AI content. |
 | Synthesized narration is disclosed | `primaryChar.discloseSynthesizedAudioIfUsed` | Path B audio must always be disclosed. |
 | Cartoon exaggeration at most 0.25 | `secondaryChar.exaggerationCap` | Above 0.25 reads as a children's mascot. |
 | Brand tokens only | `background.enforceBrandTokensOnly` | Backgrounds use the 12 tokens. |
-| No blue or purple neon | `background.forbidBluePurpleNeon` | Off-brand. Also in every prompt's negative list. |
 | No unauthorized voice clone | `dialogueTheme.forbidUnauthorizedVoiceClone` | Voice cloning without consent is never allowed. |
 | Audio, captions and lip-sync stay separate | `dialogueTheme.separateAudioCaptionsLipsync` | Audio can be swapped without re-timing. |
 | Exact Role Lens SVG paths | `droneDesign.useExactBrandKitSvgPaths` | Lens geometry is Tier 1. |
@@ -97,6 +105,25 @@ override. The lockup and the content-source badge change only typeface, size and
 their colors. Text colors under 4.5:1 contrast and blue or purple text are flagged. Fonts load
 only from `https` font files or from `fonts.googleapis.com`, `fonts.bunny.net` and
 `api.fontshare.com` stylesheets. See [Blueprint Studio](Blueprint-Studio.md#typography-and-fonts).
+
+## Themes, glasses and neon
+
+Since 2026-12-21, glasses and the neon palette are **look settings**, not locks
+(Mostafa's decision: he may wear glasses in one shot and not in another, and the Concept
+theme uses neon accents).
+
+- The default **Studio** theme keeps the brand rules: no glasses, no blue or purple neon.
+  Both master presets ship with `noGlassesEnforced` and `forbidBluePurpleNeon` on.
+- Each avatar has **Wears glasses** and **Palette** (brand or neon) settings. Putting an avatar
+  on stage copies them into the preset (`noGlassesEnforced`, `forbidBluePurpleNeon`), where the
+  Parameters tab can change them for that preset.
+- The prompts follow the settings: with glasses on, the presenter prompt says so and
+  "glasses, eyewear" leaves the negative list; with neon allowed, "blue neon, purple neon,
+  cyberpunk lighting" leaves it too. With the defaults, prompts are unchanged.
+- A blue or purple wardrobe needs the neon palette; the stage flags blue or purple only while
+  the preset forbids neon.
+- Per-scene or per-paragraph overrides (glasses on in one shot, off in the next) come with
+  scenes (PR D).
 
 ## Presenters and governance
 
@@ -123,7 +150,7 @@ Before merging a change, confirm:
 - [ ] Nothing under `frontend/public/brand-kit/original/` changed.
 - [ ] The 12 core tokens and the 500 x 500 Role Lens SVG paths are untouched.
 - [ ] New or changed assets are in `derived/`.
-- [ ] No blue or purple neon in any UI, preview or prompt.
+- [ ] No blue or purple neon in the Studio theme's UI, preview or prompts (other themes only through the neon palette).
 - [ ] The 330 ms lens switch still matches `roleLens.motion.ts` in `mostafaelsheikh.com`.
 - [ ] Only owner and reviewer can grant `بإشراف مصطفى`; the AI pipeline stays `مولّد بالذكاء الاصطناعي`.
 - [ ] `forbidUnauthorizedVoiceClone` stays true and the audio, caption and lip-sync tracks stay separate.

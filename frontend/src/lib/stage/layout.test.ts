@@ -8,7 +8,7 @@ const preset = DEFAULT_PRESETS[0];
 describe("stage layout", () => {
   it("defaults keep the old preview positions", () => {
     const layout = resolveStageLayout(preset);
-    expect(layout.diagramTopPercent).toBe(28);
+    expect(layout.diagramTopPercent).toBe(36);
     expect(layout.captionBottomPercent).toBe(Math.max(2, preset.background.captionSafeBottomPercent - 12));
     expect(layout.layerOrder).toEqual(STAGE_LAYERS);
     expect(layout.hiddenLayers).toEqual([]);
@@ -50,14 +50,14 @@ describe("stage layout", () => {
   it("dragging the diagram and captions updates the stage layout", () => {
     const next = applyStagePatch(preset, dragPatch("diagram", "move", preset, 1, 10));
     expect(next.background.diagramZoneXPercent).toBe(preset.background.diagramZoneXPercent + 1);
-    expect(next.stageLayout?.diagramTopPercent).toBe(38);
+    expect(next.stageLayout?.diagramTopPercent).toBe(46);
     const caps = applyStagePatch(preset, dragPatch("captions", "resize", preset, -5, 0));
     expect(caps.stageLayout?.captionWidthPercent).toBe(72);
   });
 
   it("guardrails still win after a drag", () => {
-    const tampered = { ...preset, primaryChar: { ...preset.primaryChar, noGlassesEnforced: false } };
-    expect(applyStagePatch(tampered, {}).primaryChar.noGlassesEnforced).toBe(true);
+    const tampered = { ...preset, secondaryChar: { ...preset.secondaryChar, exaggerationCap: 0.9 } };
+    expect(applyStagePatch(tampered, {}).secondaryChar.exaggerationCap).toBe(0.25);
   });
 
   it("reorders layers one step at a time", () => {

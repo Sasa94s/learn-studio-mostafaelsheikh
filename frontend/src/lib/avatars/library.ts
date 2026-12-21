@@ -5,7 +5,7 @@
  * The owner creates, edits and clones custom avatars; a clone of a kit original is how
  * an original gets a new portrait or look without the original changing.
  */
-import type { AvatarFraming, AvatarKind, AvatarProfile, PresetAvatarSelection } from "@/types/avatar";
+import type { AvatarFraming, AvatarKind, AvatarMotionSource, AvatarProfile, PresetAvatarSelection } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 
@@ -26,6 +26,21 @@ export const FRAMING_LIMITS = {
 /** Largest stored portrait, as a data URL. Keeps one avatar well under Firestore's 1 MiB document limit. */
 export const MAX_PORTRAIT_DATA_URL_CHARS = 700_000;
 
+export const PRESENTER_IMAGE_DIR = "/brand-kit/derived/presenters";
+
+/** The library's two sections. Real avatars move like recorded studio video; cartoon ones are animated. */
+export const AVATAR_SECTIONS: { kind: AvatarKind; label: string; motion: AvatarMotionSource; motionLabel: string }[] = [
+  { kind: "primary-human-3d", label: "Real", motion: "recorded-video", motionLabel: "Real motion from recorded studio video" },
+  { kind: "secondary-cartoon-3d", label: "Cartoon", motion: "generated-animation", motionLabel: "Generated or rigged animation" },
+];
+
+export function motionSourceFor(kind: AvatarKind): AvatarMotionSource {
+  return AVATAR_SECTIONS.find((s) => s.kind === kind)!.motion;
+}
+
+export const KIT_CONCEPT_PRIMARY_ID = "kit-concept-host";
+export const KIT_CONCEPT_SECONDARY_ID = "kit-concept-ai-avatar";
+
 export const KIT_AVATARS: AvatarProfile[] = [
   {
     id: KIT_PRIMARY_AVATAR_ID,
@@ -39,6 +54,10 @@ export const KIT_AVATARS: AvatarProfile[] = [
     garmentLabel: "Dark slate crew-neck",
     garmentColorHex: "#2F3336",
     noGlassesEnforced: true,
+    palette: "brand",
+    imageUrl: `${PRESENTER_IMAGE_DIR}/studio-primary.webp`,
+    glassesAnchor: { xPercent: 54.8, yPercent: 20.5, widthPercent: 17 },
+    themeId: "kit-theme-studio",
     updatedAt: "2026-12-20T00:00:00Z",
   },
   {
@@ -50,10 +69,47 @@ export const KIT_AVATARS: AvatarProfile[] = [
     framing: DEFAULT_FRAMING,
     lookDescription:
       "Polished adult 3D cartoon avatar derived from the same portrait. No glasses. Same framing and tone across all 4 treatments.",
-    garmentLabel: "Dark charcoal zip hoodie",
+    garmentLabel: "Dark charcoal crew-neck",
     garmentColorHex: "#2B2D2F",
     noGlassesEnforced: true,
+    palette: "brand",
+    imageUrl: `${PRESENTER_IMAGE_DIR}/studio-cartoon.webp`,
+    glassesAnchor: { xPercent: 54.8, yPercent: 19.6, widthPercent: 17.5 },
+    themeId: "kit-theme-studio",
     updatedAt: "2026-12-20T00:00:00Z",
+  },
+  {
+    id: KIT_CONCEPT_PRIMARY_ID,
+    name: "Concept host (kit original)",
+    kind: "primary-human-3d",
+    locked: true,
+    portraitReferenceFile: KIT_PORTRAIT_FILE,
+    framing: DEFAULT_FRAMING,
+    lookDescription: "Mostafa as the expert host, filmed in the studio. No glasses, short beard, navy tee with the M mark.",
+    garmentLabel: "Navy tee with M mark",
+    garmentColorHex: "#1C2238",
+    noGlassesEnforced: true,
+    palette: "neon",
+    imageUrl: `${PRESENTER_IMAGE_DIR}/concept-primary.webp`,
+    glassesAnchor: { xPercent: 57, yPercent: 30.2, widthPercent: 19.5 },
+    themeId: "kit-theme-concept",
+    updatedAt: "2026-12-21T00:00:00Z",
+  },
+  {
+    id: KIT_CONCEPT_SECONDARY_ID,
+    name: "Concept AI avatar (kit original)",
+    kind: "secondary-cartoon-3d",
+    locked: true,
+    portraitReferenceFile: KIT_PORTRAIT_FILE,
+    framing: DEFAULT_FRAMING,
+    lookDescription: "3D cartoon of Mostafa with glasses, navy zip hoodie over a navy tee with the M mark.",
+    garmentLabel: "Navy zip hoodie",
+    garmentColorHex: "#232A45",
+    noGlassesEnforced: false,
+    palette: "neon",
+    imageUrl: `${PRESENTER_IMAGE_DIR}/concept-cartoon.webp`,
+    themeId: "kit-theme-concept",
+    updatedAt: "2026-12-21T00:00:00Z",
   },
 ];
 
@@ -79,6 +135,9 @@ export function clampFraming(f: Partial<AvatarFraming> | undefined): AvatarFrami
   };
 }
 
+/** Kit images an avatar may point at; anything else is uploaded as a portrait. */
+export const KIT_IMAGE_URL = /^\/brand-kit\/derived\/presenters\/[a-z0-9-]+\.webp$/;
+
 /** Problems that stop an avatar from being saved. Empty means it can be saved. */
 export function validateAvatar(avatar: AvatarProfile): string[] {
   const problems: string[] = [];
@@ -86,8 +145,11 @@ export function validateAvatar(avatar: AvatarProfile): string[] {
   if (!avatar.name.trim()) problems.push("Give the avatar a name.");
   if (!avatar.portraitReferenceFile.trim()) problems.push("Name the portrait reference file.");
   if (!/^#[0-9a-fA-F]{6}$/.test(avatar.garmentColorHex)) problems.push("Wardrobe color must be a hex color like #2F3336.");
-  else if (isBluePurple(avatar.garmentColorHex)) problems.push("Wardrobe color is blue or purple, which the brand forbids.");
-  if (avatar.noGlassesEnforced !== true) problems.push("The no-glasses portrait lock cannot be turned off.");
+  else if (avatar.palette !== "neon" && isBluePurple(avatar.garmentColorHex)) {
+    problems.push("Wardrobe color is blue or purple. Switch the palette to neon to allow it.");
+  }
+  if (typeof avatar.noGlassesEnforced !== "boolean") problems.push("Say whether the avatar wears glasses.");
+  if (avatar.imageUrl && !KIT_IMAGE_URL.test(avatar.imageUrl)) problems.push("The stage image must be a kit image.");
   if (avatar.portrait && avatar.portrait.dataUrl.length > MAX_PORTRAIT_DATA_URL_CHARS) {
     problems.push("The portrait is too large to store. Upload a smaller image.");
   }
@@ -102,7 +164,8 @@ export function normalizeAvatar(raw: AvatarProfile): AvatarProfile {
     framing: clampFraming(raw.framing),
     lookDescription: raw.lookDescription ?? "",
     garmentLabel: raw.garmentLabel ?? "",
-    noGlassesEnforced: true,
+    noGlassesEnforced: raw.noGlassesEnforced !== false,
+    palette: raw.palette === "neon" ? "neon" : "brand",
   };
 }
 
@@ -175,15 +238,18 @@ export function assignAvatar(preset: BlueprintPreset, avatar: AvatarProfile): Bl
         ...preset.primaryChar,
         portraitReferenceFile: avatar.portraitReferenceFile,
         garmentColorHex: avatar.garmentColorHex,
+        noGlassesEnforced: avatar.noGlassesEnforced,
       },
+      background: { ...preset.background, forbidBluePurpleNeon: avatar.palette !== "neon" },
     };
   }
+  const secondaryChar = preset.secondaryChar.syncWardrobeWithPrimary
+    ? preset.secondaryChar
+    : { ...preset.secondaryChar, garmentColorHex: avatar.garmentColorHex };
   return {
     ...preset,
     avatars: { ...sel, secondaryId: avatar.id },
-    secondaryChar: preset.secondaryChar.syncWardrobeWithPrimary
-      ? preset.secondaryChar
-      : { ...preset.secondaryChar, garmentColorHex: avatar.garmentColorHex },
+    secondaryChar: { ...secondaryChar, noGlassesEnforced: avatar.noGlassesEnforced },
   };
 }
 

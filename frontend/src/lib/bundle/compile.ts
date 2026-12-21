@@ -174,7 +174,12 @@ function paletteLine(theme: "light" | "dark"): string {
   return `Palette (${theme}, brand-kit tokens only): ground ${t.ground}, surface ${t.surface}, raised ${t.raised}, ink ${t.ink}, line ${t.line}, edge ${t.edge}, accent ${t.accent}, ok ${t.ok}, danger ${t.danger}.`;
 }
 
-const NEGATIVE_COMMON = "Negative: glasses, eyewear, blue neon, purple neon, cyberpunk lighting, off-palette accent colors, logos other than the supplied Role Lens.";
+/** Negative prompt. Glasses and neon drop out when the preset allows them (a look setting, not a lock). */
+function negativeLine(noGlasses: boolean, noNeon: boolean): string {
+  return `Negative: ${[noGlasses && "glasses, eyewear", noNeon && "blue neon, purple neon, cyberpunk lighting", "off-palette accent colors, logos other than the supplied Role Lens"]
+    .filter(Boolean)
+    .join(", ")}.`;
+}
 
 export function compilePrompts(preset: BlueprintPreset): Record<string, string> {
   const p = preset.primaryChar;
@@ -187,12 +192,12 @@ export function compilePrompts(preset: BlueprintPreset): Record<string, string> 
 
   out["prompts/primary-presenter.prompt.txt"] = lines(
     `Semi-realistic stylized 3D presenter modeled strictly after portrait ${p.portraitReferenceFile} (likeness lock ${p.likenessLockStrength}).`,
-    p.noGlassesEnforced && "STRICT: no glasses or eyewear of any kind.",
+    p.noGlassesEnforced ? "STRICT: no glasses or eyewear of any kind." : "Wears glasses, as set for this presenter.",
     `Wardrobe: ${p.garmentType} in ${p.garmentColorHex}, understated and dark.`,
     `Camera: ${p.aspectRatio}, ${p.shotType}, ${p.focalLengthMm}mm, subject center X ${p.subjectCenterXPercent}%, eye line Y ${p.eyeLineYPercent}%.`,
     `Render target: ${p.renderTarget}. Rig: ${p.rigStandard}, compatible with ${dlg.visemeStandard}.`,
     `Content-source badge: "${p.badgeTextAr}" / "${p.badgeTextEn}". Use only for reviewed lessons.`,
-    NEGATIVE_COMMON,
+    negativeLine(p.noGlassesEnforced, b.forbidBluePurpleNeon),
     "",
     "Parameter sheet:",
     parameterSheet("primaryChar", p as unknown as Record<string, unknown>)
@@ -202,13 +207,13 @@ export function compilePrompts(preset: BlueprintPreset): Record<string, string> 
   out["prompts/secondary-avatar.prompt.txt"] = lines(
     `Adult educator cartoon-styled 3D avatar derived from portrait ${p.portraitReferenceFile}; inherits facial proportions: ${formatValue(s.inheritProportionsFromPrimary)}.`,
     `Exaggeration capped at ${s.exaggerationCap} (max 0.25). Never a children's mascot.`,
-    s.noGlassesEnforced && "STRICT: no glasses or eyewear of any kind.",
+    s.noGlassesEnforced ? "STRICT: no glasses or eyewear of any kind." : "Wears glasses, as set for this avatar.",
     `Wardrobe: ${s.syncWardrobeWithPrimary ? `synced with primary (${p.garmentType})` : "independent"} in ${garment}.`,
     s.syncCameraWithPrimary &&
       `Camera synced with primary: ${p.aspectRatio}, ${p.shotType}, ${p.focalLengthMm}mm, X ${p.subjectCenterXPercent}%, eye line Y ${p.eyeLineYPercent}%.`,
     s.syncRigWithPrimary && `Rig synced with primary: ${p.rigStandard}, compatible with ${dlg.visemeStandard}.`,
     `Content-source badge: "${s.badgeTextAr}" / "${s.badgeTextEn}". Mandatory for AI pipeline output and unreviewed drafts.`,
-    NEGATIVE_COMMON,
+    negativeLine(s.noGlassesEnforced, b.forbidBluePurpleNeon),
     "",
     "Parameter sheet:",
     parameterSheet("secondaryChar", s as unknown as Record<string, unknown>)
@@ -222,7 +227,7 @@ export function compilePrompts(preset: BlueprintPreset): Record<string, string> 
       `Key light ${kelvin}K at ${b.keyLightAngleDeg} degrees, fill ratio ${b.fillLightRatio}, ambient occlusion ${b.ambientOcclusionStrength}, f/${b.apertureFStop}, blur ${b.backgroundBlurPx}px, vignette ${b.vignetteOpacity}.`,
       `Keep clear: diagram zone from X ${b.diagramZoneXPercent}% (width ${b.diagramZoneWidthPercent}%), bottom ${b.captionSafeBottomPercent}% for captions, top ${b.topChromeSafePercent}% for chrome.`,
       b.forbidBluePurpleNeon && "STRICT: zero blue or purple neon light anywhere in frame.",
-      NEGATIVE_COMMON,
+      negativeLine(p.noGlassesEnforced && s.noGlassesEnforced, b.forbidBluePurpleNeon),
       "",
       "Parameter sheet:",
       parameterSheet("background", b as unknown as Record<string, unknown>)
@@ -250,7 +255,7 @@ export function compilePrompts(preset: BlueprintPreset): Record<string, string> 
     `Lens switch ${d.switchTransitionMs}ms ${d.switchTransitionEasing} (${d.switchTransitionOrigin}).`,
     d.reducedMotionStaticLens && "Reduced motion: static lens, no hover.",
     d.exportStillFrameAlternative && "Also export a still-frame alternative.",
-    NEGATIVE_COMMON,
+    negativeLine(p.noGlassesEnforced && s.noGlassesEnforced, b.forbidBluePurpleNeon),
     "",
     "Parameter sheet:",
     parameterSheet("droneDesign", d as unknown as Record<string, unknown>)

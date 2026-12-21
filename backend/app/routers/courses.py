@@ -70,7 +70,7 @@ def upsert_course(
     previous = {l.get("id"): l for l in _COURSES_DB.get(course.id, {}).get("lessons", [])}
     for lesson in course.lessons:
         check_lesson_governance(principal, lesson, previous.get(lesson.get("id")))
-    _COURSES_DB[course.id] = course.model_dump()
+    _COURSES_DB[course.id] = course.model_dump(exclude={"themeId"} if course.themeId is None else None)
     return list(_COURSES_DB.values())
 
 

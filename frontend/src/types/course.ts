@@ -124,6 +124,8 @@ export interface Course {
   level: "Beginner" | "Intermediate" | "Senior";
   description: string;
   defaultPresetId: string;
+  /** Theme (presenters, drone, badges, palette) for this track. Missing means the Studio theme. */
+  themeId?: string;
   updatedAt: string;
   lessons: Lesson[];
 }

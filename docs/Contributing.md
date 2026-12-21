@@ -52,7 +52,7 @@ After a pull request that changes `docs/` merges, publish the docs to the studio
 
 - Nothing in `frontend/public/brand-kit/original/` changes. New assets go in `derived/`.
 - The 12 core tokens and the 500 x 500 Role Lens paths stay as they are.
-- No blue or purple neon.
+- No blue or purple neon in the default Studio theme; other themes only through the owner's neon palette setting.
 - Only owner and reviewer grant `بإشراف مصطفى`; the AI pipeline stays AI-generated.
 - `forbidUnauthorizedVoiceClone` stays on; audio, captions and lip-sync stay separate.
 - Demo sign-in never works on the real domains.

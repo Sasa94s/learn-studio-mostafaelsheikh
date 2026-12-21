@@ -14,6 +14,8 @@ class CourseModel(BaseModel):
     level: str
     description: str = ""
     defaultPresetId: str
+    # Theme for the track (presenters, drone, badges, palette); missing means the Studio theme.
+    themeId: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{1,80}$")
     updatedAt: str = ""
     lessons: list[dict[str, Any]] = Field(default_factory=list)
 

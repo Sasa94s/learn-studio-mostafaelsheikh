@@ -57,8 +57,7 @@ renderer never has to read `preset.json` to see a setting.
 2. **Voice synthesis disclosure:** `audioPath` distinguishes `path-a-human-recording` from
    `path-b-synthesized-script`; `synthesizedAudioDisclosed` is true whenever Path B is used.
    `forbidUnauthorizedVoiceClone` is always true: the guardrail forces it before building.
-3. **Guardrails before export:** no-glasses locks, exaggeration cap (<= 0.25), brand-token lock, no blue/purple
-   neon, decoupled tracks, exact Role Lens SVG and the synced 330ms lens timing are re-applied to the preset
+3. **Guardrails before export:** exaggeration cap (<= 0.25), brand-token lock, decoupled tracks, exact Role Lens SVG and the synced 330ms lens timing are re-applied to the preset
    before any file is written, in both builders.
 4. **SHA-256 verification:** every file except `manifest.json` is hashed (UTF-8 bytes) into `manifest.checksums`.
 

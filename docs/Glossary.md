@@ -17,10 +17,11 @@
 | Derived assets | Platform assets made for Learn Studio (wordmarks, drone, learn tokens), kept in `brand-kit/derived/`. |
 | Domain (blueprint) | One of the 5 parameter groups: primary character, secondary character, background, dialogue theme, drone design. |
 | Drone | The companion drone in the video, carrying the Role Lens mark. |
+| Drone style | A drone design with an image per Role Lens: the Studio sphere, the kit vector drone or the Concept quadcopter. |
 | Font library | The read-only brand and catalog fonts plus the fonts the owner and authors add from a link or an uploaded file, in the studio's **Typography** tab. |
 | Forced alignment | Matching recorded audio to the script to time captions and lip-sync (WhisperX, MFA or Rhubarb). |
 | Golden fixture | `shared/fixtures/bundle-golden.json`: the manifest both kit builders must produce for the test input. |
-| Guardrail | A schema rule that pins or caps a parameter (for example no glasses, exaggeration at most 0.25). |
+| Guardrail | A schema rule that pins or caps a parameter (for example exaggeration at most 0.25, or the human-supervised badge text). |
 | Hidden test | A criterion learners see only as "Hidden test N" with pass or fail. |
 | Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
 | Layer (stage) | A box on the stage preview that can be selected, dragged, resized, hidden and reordered: diagram card, presenter, drone or captions. |
@@ -39,6 +40,7 @@
 | Secondary presenter / avatar | The cartoon 3D adult educator with the same likeness, for AI-generated lessons. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
 | Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
+| Theme | A collection of presenters, drone style, badge style and palette. Each track picks one; Studio is the default. |
 | Text layer | A stage text box the Typography tab styles: captions, diagram card, lockup or content-source badge. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Treatment | One of the four pilot renders: primary or secondary presenter, in light or dark theme. |
