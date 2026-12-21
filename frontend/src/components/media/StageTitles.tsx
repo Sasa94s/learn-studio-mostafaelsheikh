@@ -25,7 +25,7 @@ export function StageTitles() {
 
   const titles = activeTitles(scene, timeMs);
   return (
-    <div ref={ref} className="pointer-events-none absolute inset-0" aria-hidden={titles.length === 0}>
+    <div ref={ref} className="pointer-events-none absolute inset-0 z-30" aria-hidden={titles.length === 0}>
       {titles.map(({ clipId, payload, enter, transition }) => {
         const tpl = titleTemplate(payload.templateId);
         if (!tpl) return null;
