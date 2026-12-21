@@ -35,5 +35,13 @@ if (process.env.LEARN_STUDIO_DEMO === "1") console.log("Building the demo app (r
 execSync("npm run build:static", { cwd: path.join(work, "frontend"), stdio: "inherit", env: { ...process.env, ...demo, STATIC_EXPORT: "1" } });
 fs.rmSync(target, { recursive: true, force: true });
 fs.cpSync(path.join(work, "frontend", "out"), target, { recursive: true });
+// Lets a running app notice that a newer build was installed (src/buildInfo.js).
+let commit = "unknown";
+try {
+  commit = execSync("git rev-parse HEAD", { cwd: repo }).toString().trim();
+} catch {
+  // Not a git checkout: keep "unknown"; builtAt still changes.
+}
+fs.writeFileSync(path.join(target, "build-info.json"), JSON.stringify({ commit, builtAt: new Date().toISOString() }) + "\n");
 fs.rmSync(work, { recursive: true, force: true });
 console.log(`Copied the static export to ${target}`);

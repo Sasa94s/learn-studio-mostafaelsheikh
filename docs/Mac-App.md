@@ -171,6 +171,14 @@ follow it:
   `frontend/` itself. A `next build` in `frontend/` would overwrite the `.next` folder of the
   running `next dev` and break `localhost:3100`; this happened once on 2026-12-21 and is why the
   copy exists.
+- The rebuild installs into `~/Applications`, the only copy on the Mac and the one the Dock
+  opens (checked 2026-12-21).
+- **Restart prompt:** if **Learn Studio** is open while a new build is installed, the window
+  keeps running the build it opened with. `build-web.js` writes `web/build-info.json`
+  (`commit`, `builtAt`); the app checks it every 30 seconds and, once per new build, asks
+  **"A new version of Learn Studio is ready" — Restart Now / Later**. It never restarts by
+  itself, so unsaved work is never lost (Mostafa's choice, 2026-12-21). **Learn Studio Preview**
+  does not need this: reload it with ⌘R.
 
 The first run downloads Electron (about 100 MB) and takes a few minutes; later runs reuse the cache.
 

@@ -76,6 +76,7 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `googleAuth.test.js` | The sign-in URL (PKCE, loopback, account chooser), the full loopback flow with a fake token endpoint, a forged `state`, a missing client ID. |
 | `cloudAuth.test.js` | Cloud sign-in URLs per provider (least access, PKCE, fixed loopback), Google Drive using the built-in desktop client or the one set in the studio, client id checks, the full loopback flow without a secret, a forged `state`, refresh with Google's secret and OneDrive's scopes. |
 | `secretStore.test.js` | Values written encrypted and read back, unknown keys refused, a missing keychain refused. |
+| `buildInfo.test.js` | Reading `build-info.json` (missing or broken file), and when a different build counts as new. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
 
 Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).

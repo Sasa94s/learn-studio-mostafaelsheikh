@@ -9,6 +9,7 @@ const { signInWithBrowser } = require("./googleAuth");
 const { cloudSignIn, cloudRefresh } = require("./cloudAuth");
 const { createSecretStore } = require("./secretStore");
 const { checkForUpdate, stageUpdate } = require("./updater");
+const { readBuildInfo, isNewBuild } = require("./buildInfo");
 const { createMediaFolder } = require("./media");
 const { CAPTURE_TYPES, describeSources, pickSource, displayFor, createCursorPoller } = require("./recording");
 
@@ -435,8 +436,39 @@ function setUpCapture() {
   });
 }
 
+/**
+ * Bundled mode: mac-refresh.sh can install a new build while the app is open. The window keeps
+ * running the old build, so offer a restart once per new build. The app never restarts by itself
+ * (Mostafa's choice, 2026-12-21): unsaved work in the window would be lost.
+ */
+function watchInstalledBuild() {
+  if (config.mode !== "bundled") return;
+  const launched = readBuildInfo(WEB_ROOT);
+  let offered = null;
+  setInterval(async () => {
+    const current = readBuildInfo(WEB_ROOT);
+    if (!isNewBuild(launched, current) || !mainWindow || mainWindow.isDestroyed()) return;
+    const key = `${current.commit}@${current.builtAt}`;
+    if (offered === key) return;
+    offered = key;
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: "info",
+      message: "A new version of Learn Studio is ready",
+      detail: `Built from ${current.commit.slice(0, 7)}. Restart to use it. Save your work first; until you restart, this window keeps the version it opened with.`,
+      buttons: ["Restart Now", "Later"],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response === 0) {
+      app.relaunch();
+      app.exit(0);
+    }
+  }, 30_000);
+}
+
 app.whenReady().then(() => {
   serveBundledExport();
+  watchInstalledBuild();
   setUpCapture();
   buildMenu();
   createWindow();

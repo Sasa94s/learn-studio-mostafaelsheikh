@@ -41,7 +41,8 @@ _Last reviewed: 2026-12-21._
 - [x] **Fonts offline:** the brand fonts and the font catalog ship inside the app; only fonts added by link need the network.
 - [ ] **Python problems offline:** bundle Pyodide in the app instead of loading it from jsDelivr.
 - [x] **Mac app first build** on Mostafa's Mac mini, both apps in `~/Applications`.
-- [ ] **Mac app setup:** Google desktop OAuth client, and `mac-refresh.sh` back in the local preview job (the web export now builds outside `frontend/`).
+- [x] **Mac app auto-rebuild:** `mac-refresh.sh` runs from the local preview job after every merge; the open app offers **Restart Now** when a new build is installed.
+- [ ] **Mac app setup:** Google desktop OAuth client.
 - [ ] **Mac app updates for other Macs:** publish the zip and `latest.json` on a free public host.
 - [x] **Save in cloud:** link your own OneDrive, Google Drive or Dropbox (OAuth, least access), any S3-compatible store or any WebDAV server; save media copies by SHA-256 with hash checks both ways; sign-ins kept on the device (macOS keychain in the Mac app); Cloud storage panel with connector settings (which connectors, OAuth client ids) in the app ([Cloud Storage](Cloud-Storage.md)).
 - [ ] **Cloud storage OAuth apps:** register the Microsoft, Google and Dropbox apps and paste their client ids in Cloud storage → Settings; Dropbox production approval.
