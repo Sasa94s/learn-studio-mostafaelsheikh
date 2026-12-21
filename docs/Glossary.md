@@ -4,10 +4,10 @@
 | --- | --- |
 | `بإشراف مصطفى` (human-supervised) | The badge for lesson content an owner or reviewer approved, exactly as it is. Shown with the primary presenter. |
 | `مولّد بالذكاء الاصطناعي` (AI-generated) | The badge for content without that approval: AI pipeline output, new drafts, and edited content awaiting review. Shown with the secondary avatar. |
-| Animation style | How a stage layer moves in the preview: idle (default), none, float, pulse, fade in or slide in. |
+| AI pipeline | The `ai_pipeline` role, for automated tools that draft content. Its lessons are always AI-generated. |
+| Animation style | How a stage layer moves in the preview: idle (default), none, float, pulse, fade in, slide in, or drone presents (the companion drone flies to a box and opens it). |
 | Avatar | A presenter look in the avatar library: a kind (primary or AI), a portrait, framing, look notes and wardrobe. |
 | Avatar library | The kit's two read-only avatars plus the owner's custom avatars, created, edited and cloned in the studio's **Avatars** panel. |
-| AI pipeline | The `ai_pipeline` role, for automated tools that draft content. Its lessons are always AI-generated. |
 | Blueprint | The full description of how a lesson's video looks and sounds, in 5 domains. |
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
@@ -19,6 +19,7 @@
 | Derived assets | Platform assets made for Learn Studio (wordmarks, drone, learn tokens), kept in `brand-kit/derived/`. |
 | Domain (blueprint) | One of the 5 parameter groups: primary character, secondary character, background, dialogue theme, drone design. |
 | Drone | The companion drone in the video, carrying the Role Lens mark. |
+| Drone link | The box the companion drone belongs to (`stageLayout.droneLink`): it moves with that box and presents it. |
 | Drone style | A drone design with an image per Role Lens: the Studio sphere, the kit vector drone or the Concept quadcopter. |
 | Font library | The read-only brand and catalog fonts plus the fonts the owner and authors add from a link or an uploaded file, in the studio's **Typography** tab. |
 | Forced alignment | Matching recorded audio to the script to time captions and lip-sync (WhisperX, MFA or Rhubarb). |
@@ -26,30 +27,36 @@
 | Guardrail | A schema rule that pins or caps a parameter (for example exaggeration at most 0.25, or the human-supervised badge text). |
 | Hand tool | Pans the canvas view: press **H**, or hold **Space**, then drag. |
 | Hidden test | A criterion learners see only as "Hidden test N" with pass or fail. |
-| Performance track | The script as JSON beats: speaker, text, mood, gesture, what to point at and pauses. Voice, captions, lip-sync and gestures are all made from it. See [Avatar Persona](Avatar-Persona.md#performance-track). |
-| Persona | How an avatar speaks, teaches and performs: rules, real examples of Mostafa's explanations, a voice version and a gesture style. Not a trained model. |
-| Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |
-| Voice version | One RVC model of Mostafa's own voice in the voice library, stored as names, hashes and consent only. |
+| Imported item | An image, SVG or video placed on the stage by drop, paste or Import; the file stays in the device's asset library. |
 | Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
 | Layer (stage) | A box on the stage preview that can be selected, dragged, resized, hidden and reordered: diagram card, presenter, drone or captions. |
 | Lesson | A unit of a course: `standard` or `project`. |
+| Lesson preview | Playing a lesson's video segments on the canvas with their subtitles and animations. |
 | Mac app | The Electron app in `desktop/` that wraps the static export. **Learn Studio Preview** is its twin that shows the local web preview. |
 | Option A | Firebase Auth and Firestore: the chosen sign-in and storage. |
 | Option B | FastAPI with Google OIDC and (later) PostgreSQL: the fallback. |
 | Owner | The single administrator, set by the configured owner email. |
 | Path A | Audio recorded by Mostafa. |
 | Path B | Synthesized narration from the script, always disclosed. |
-| Primary presenter | The human stylized 3D likeness of Mostafa, for human-supervised lessons. |
+| Performance track | The script as JSON beats: speaker, text, mood, gesture, what to point at and pauses. Voice, captions, lip-sync and gestures are all made from it. See [Avatar Persona](Avatar-Persona.md#performance-track). |
+| Persona | How an avatar speaks, teaches and performs: rules, real examples of Mostafa's explanations, a voice version and a gesture style. Not a trained model. |
 | Portrait reference file | The photo of Mostafa the 3D likeness is modeled on. Uploaded per avatar; named in the prompts. |
+| Primary presenter | The human stylized 3D likeness of Mostafa, for human-supervised lessons. |
+| Project file | One `.lstudio` file (a zip) with a preset, its template and its imported files. |
 | Pyodide | Python compiled to WebAssembly, used to run Python code problems in the browser. |
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
 | Secondary presenter / avatar | The cartoon 3D adult educator with the same likeness, for AI-generated lessons. |
+| Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
 | Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
-| Theme | A collection of presenters, drone style, badge style and palette. Each track picks one; Studio is the default. |
-| Text layer | A stage text box the Typography panel styles: captions, diagram card, lockup or content-source badge. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
+| Subtitle edge | The stage edge the subtitles sit on; they move only along it and never reach the centre. |
+| Template | A starting stage: which layers show, where they sit, and their zones. **Lesson frame**, **Blank**, or one saved with **Save as template**. |
+| Text layer | A stage text box the Typography panel styles: captions, diagram card, lockup or content-source badge. |
+| Theme | A collection of presenters, drone style, badge style and palette. Each track picks one; Studio is the default. |
 | Treatment | One of the four pilot renders: primary or secondary presenter, in light or dark theme. |
 | Video Generator Kit | The deterministic `.zip` exported for a preset and lesson. |
+| Voice version | One RVC model of Mostafa's own voice in the voice library, stored as names, hashes and consent only. |
 | Window menu | The top-bar menu (and the Mac app menu-bar menu) that shows and hides the canvas panels; Alt+1 to Alt+8 toggle panels, `Ctrl+\` or `⌘\` hides the whole interface. |
+| Zone | A named area of a template (portrait, text box, subtitles, drone, top chrome) where a layer belongs; drawn on the stage with **Zones on**. |

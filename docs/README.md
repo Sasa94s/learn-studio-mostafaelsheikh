@@ -43,6 +43,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Getting Started](Getting-Started.md): install, run, and try every role locally.
 - [Studio Guide](Studio-Guide.md): a tour of the four tabs, the canvas panels and the role switcher.
 - [Blueprint Studio](Blueprint-Studio.md): the 5 domains, guardrails, contrast checks, presets, versions and diffs.
+- [Templates, Import and Project Files](Templates-and-Projects.md): stage templates and zones, the drone and its box, subtitle edges, drag-and-drop import, `.lstudio` project files and the lesson preview.
 - [Blueprint Parameter Reference](Blueprint-Parameter-Reference.md): every parameter, generated from the schema.
 - [Course Authoring](Course-Authoring.md): courses, lessons, the six concept types, and the learner view.
 - [Code Evaluation](Code-Evaluation.md): completion criteria, hidden tests, and the JavaScript and Python runners.

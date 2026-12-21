@@ -50,6 +50,17 @@ applied (see [Blueprint Studio](Blueprint-Studio.md#guardrails)).
 | `me_learn_studio_voice_models_v1` | Voice versions (names, hashes, consent; never the model files) | Empty |
 | `me_learn_studio_fonts_v1` | Fonts added to the library, uploads included | Empty |
 
+The canvas also keeps view and device-only data in the browser, in every storage mode:
+
+| Where | Holds |
+| --- | --- |
+| `localStorage` `learn-studio.workspace.v1` | The panel layout |
+| `localStorage` `learn-studio.templates.v1` | Templates saved with **Save as template** |
+| IndexedDB `learn-studio-assets` | Imported images, SVGs and videos, by asset id; presets keep only the reference (`stageLayout.assets`) |
+
+These stay on the device. A `.lstudio` project file carries a preset with its template and files
+to another device; see [Templates, Import and Project Files](Templates-and-Projects.md).
+
 A key that is missing is written with its seed on first read. **Reset Local Prototype Data**
 rewrites all three. Data stays in that browser only.
 
