@@ -30,12 +30,20 @@ floating panel over it that you show and hide as you need. Covered in depth on
   corner to resize it. Click the empty canvas to deselect, or drag on it to draw a selection
   window over several layers (Shift-click adds a layer); dragging one selected layer moves them
   all. Right-click a layer for its options, such as **Change avatar…** on the presenter.
+- **Templates and import:** the stage starts from a template (**Lesson frame** or **Blank**, or your
+  own from **Save as template…**), with its zones drawn on the stage. Drop images, SVGs, videos,
+  fonts, preset `.json` or `.lstudio` files anywhere on the app, paste an image with `⌘V`, or use
+  **Import…** (`⌘⇧I`). **Save Project As…** (`⌘⇧S`) saves the project as one `.lstudio` file and
+  **Open Project…** (`⌘O`) opens one. See [Templates, Import and Project Files](Templates-and-Projects.md).
+- **Lesson preview:** **Preview** (or `K`) plays the selected lesson's video on the canvas with its
+  segments, subtitles and animations, with a timeline to jump between segments.
 - **Moving the view:** hold **Space** and drag (or the **Hand** tool, **H**) to pan; **⌘** or
   **Ctrl** + scroll, or a trackpad pinch, zooms toward the pointer; `⌘ 0` fits and `⌘ 1` shows
   100%. See [Canvas navigation](Blueprint-Studio.md#canvas-navigation).
 - **Stage toolbar (top):** the **Select** and **Hand** tools, then **Theme** tries another theme, **Drone** picks the drone style for
   the preset, then **Light**/**Dark**, **Primary 3D**/**Cartoon AI**, **Animated**/**Static**,
-  **Safe zones** and **full screen**.
+  **Zones** and **full screen**. Between them: the **template** button (New from template), **Import**
+  and **Preview**.
 - **Status bar (bottom):** hints and messages, and the zoom: **−**, the zoom level (click for
   100%), **+** and **Fit**.
 - **Panels:** **Preset & export** (preset picker, **Save Preset**, **Clone Version**,

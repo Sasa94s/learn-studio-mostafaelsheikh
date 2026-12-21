@@ -4,6 +4,7 @@
 - [Getting Started](Getting-Started.md)
 - [Studio Guide](Studio-Guide.md)
 - [Blueprint Studio](Blueprint-Studio.md)
+- [Templates, Import and Project Files](Templates-and-Projects.md)
 - [Parameter Reference](Blueprint-Parameter-Reference.md)
 - [Course Authoring](Course-Authoring.md)
 - [Code Evaluation](Code-Evaluation.md)

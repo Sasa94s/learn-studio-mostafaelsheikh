@@ -47,6 +47,12 @@ ignores anything else. Inside the app, the page leaves these keys to the menu so
 not toggle a panel twice. The panel list in `main.js` must match
 `frontend/src/lib/workspace/panels.ts`; a frontend test checks it.
 
+The **File** menu holds **New from Template…** (`⌘N`), **Open Project…** (`⌘O`), **Save Project
+As…** (`⌘⇧S`), **Save as Template…**, **Import…** (`⌘⇧I`) and **Play Preview** (`K`). They travel
+on the same channel as type `file` commands, checked against `FILE_COMMANDS` in `panels.ts` (a
+test checks the menu sends only those). Files dropped on the window are imported by the page; a
+file dropped anywhere else never replaces the app (the window refuses `file:` navigation).
+
 The **View** menu holds the canvas zoom: **Zoom In** (`⌘ =`), **Zoom Out** (`⌘ −`), **Zoom to
 Fit** (`⌘ 0`) and **Actual Size** (`⌘ 1`). They zoom the stage canvas, not the whole page, and
 travel on the same channel as the Window menu. Reload, developer tools and full screen are
@@ -106,7 +112,9 @@ The app supports the Firebase sign-in mode (Option A). Option B's HTTP-only cook
 Saving and opening files works through the Mac's own dialogs, with no extra permissions:
 
 - Downloads, such as the AI Video Generator Kit `.zip` and preset exports, open a **Save** dialog.
-- File pickers (portrait and audio uploads, imports) open the Mac's **Open** dialog.
+- File pickers (portrait and audio uploads, **Import…**, **Open Project…**) open the Mac's **Open** dialog.
+- **Save Project As…** opens a **Save** dialog for the `.lstudio` file.
+- Files dragged onto the window are imported (see [Templates, Import and Project Files](Templates-and-Projects.md#import)).
 
 The page never gets general disk access; it only sees the files you pick.
 

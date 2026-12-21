@@ -78,7 +78,8 @@ lockup and content-source badge. The stage toolbar switches:
 - **Theme:** light or dark brand tokens.
 - **Presenter:** Primary 3D (`بإشراف مصطفى`) or Cartoon AI (`مولّد بالذكاء الاصطناعي`).
 - **Motion:** animated, or the static reduced-motion frame.
-- **Safe zones:** outlines the diagram, caption and top-chrome zones.
+- **Zones:** outlines the template's zones (portrait, text box, subtitles, drone, top chrome); on by default. See [Templates, Import and Project Files](Templates-and-Projects.md#zones).
+- **Template**, **Import** and **Preview:** start the stage from a template, import files, and play the lesson on the canvas (see [Templates, Import and Project Files](Templates-and-Projects.md)).
 
 The toolbar's last button opens it **full screen**; text and boxes scale with the stage.
 
@@ -100,7 +101,7 @@ is missing.
 ### Selecting, dragging and resizing
 
 Owners and authors (`blueprint:write`) can edit the stage directly. Every box is a **layer**:
-diagram card, presenter, drone and captions.
+diagram card, presenter, drone, captions, and any imported image, SVG or video.
 
 - **Hover** a box to see its outline; **click** to select it. The Parameters panel opens the box's
   domain tab and rings the parameters that move it. Hovering one of those parameters in the
@@ -116,7 +117,10 @@ diagram card, presenter, drone and captions.
 | Presenter | `primaryChar.subjectCenterXPercent`, `eyeLineYPercent` | `primaryChar.focalLengthMm` |
 | Drone | `droneDesign.anchorXPercent`, `anchorYPercent` | `droneDesign.scalePercentOfFrame` |
 | Diagram card | `background.diagramZoneXPercent`, `stageLayout.diagramTopPercent` | `background.diagramZoneWidthPercent` |
-| Captions | `stageLayout.captionBottomPercent` | `stageLayout.captionWidthPercent` |
+| Captions | `stageLayout.captionAlongPercent` along their edge; dragged next to another edge, `captionEdge` | `stageLayout.captionWidthPercent` |
+| Imported item | `stageLayout.assets[].xPercent`, `yPercent` | `stageLayout.assets[].widthPercent` (grows from the centre) |
+
+Moving the box the drone belongs to (`stageLayout.droneLink`, the text box in the Lesson frame) moves the drone too. Subtitles stay on their edge and never reach the centre; see [Subtitles on an edge](Templates-and-Projects.md#subtitles-on-an-edge).
 
 Positions with no domain field live in `preset.stageLayout`, outside the 5 domains, so they
 do not change the prompts. The logic is in `frontend/src/lib/stage/layout.ts`.
@@ -205,11 +209,14 @@ opens a submenu, and Esc closes it.
 | Right-click on | Options |
 | --- | --- |
 | **Presenter** | **Change avatar…** (a picker with the Real and Cartoon avatars; a pick in the same section goes on stage at once, a pick in the other section first shows the confirmation that lists what changes), **Preview the Real/Cartoon avatar**, **Open avatar library** |
-| **Companion drone** | **Drone style** and **Role lens** submenus |
+| **Companion drone** | **Drone style**, **Presents** (the box it belongs to) and **Role lens** submenus |
+| **Captions** | **Subtitle edge** (bottom, top, left, right) |
 | **Diagram card**, **Captions** | **Text style…** (opens Typography for that layer) |
+| A layer with a template zone | **Fit to *template* zone** |
+| **Imported item** | **Use as background** / **Stop using as background**, **Animation…**, arrange, **Hide layer**, **Delete** (`⌫`) |
 | Every layer | **Edit parameters**, **Animation…**, **Bring to front** (`⇧]`), **Bring forward** (`]`), **Send backward** (`[`), **Send to back** (`⇧[`), **Hide layer** |
-| Several selected layers | Arrange the group, **Hide N layers**, **Select none** |
-| Empty canvas | Zoom in, out, to fit and to 100%; Select and Hand tools; **Select all layers**; **Show hidden layers**; dark preview, animated, safe zones and full screen; **Show all panels**, **Hide interface**, **Reset panel layout** |
+| Several selected layers | Arrange the group, **Hide N layers**, **Delete imported items**, **Select none** |
+| Empty canvas | **New from template…**, **Save as template…**, **Import…**, **Play preview**; zoom in, out, to fit and to 100%; Select and Hand tools; **Select all layers**; **Show hidden layers**; dark preview, animated, template zones, **Brand lockup** and full screen; **Show all panels**, **Hide interface**, **Reset panel layout** |
 
 Options that change the preset are disabled for roles that cannot edit it. The `[` and `]` keys
 arrange the selected layers without the menu.
@@ -217,7 +224,7 @@ arrange the selected layers without the menu.
 ### Animation styles
 
 Select a layer (in **Layers** or on the stage) and pick its animation style in the **Animation** panel: **Idle** (default), **None**,
-**Float**, **Pulse**, **Fade in** or **Slide in**. The stage plays the choice right away as a
+**Float**, **Pulse**, **Fade in**, **Slide in** or **Drone presents** (boxes and imported items: the companion drone flies to the box and opens it, see [Companion drone and its box](Templates-and-Projects.md#companion-drone-and-its-box)). The stage plays the choice right away as a
 preview; **Apply** keeps it (`stageLayout.animations`), **Revert** drops it and **Replay**
 plays one-shot styles again. Idle is each layer's own calm loop: the drone's hover from the
 drone domain, a slow breathe for the presenter, and still cards and captions. Static mode and
