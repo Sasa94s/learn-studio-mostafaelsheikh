@@ -30,6 +30,10 @@ floating panel over it that you show and hide as you need. Covered in depth on
   corner to resize it. Click the empty canvas to deselect, or drag on it to draw a selection
   window over several layers (Shift-click adds a layer); dragging one selected layer moves them
   all. Right-click a layer for its options, such as **Change avatar…** on the presenter.
+- **Lining up layers:** a dragged layer snaps to the stage centre and edges, other layers and
+  template zones, with red guides. Hold **Shift** to move on one axis, **Alt/Option** to see the
+  distances in pixels, and **⌘/Ctrl** to move freely. **Position** in Parameters sets exact **X**
+  and **Y** inside the layer's zone. See [Smart guides](Blueprint-Studio.md#smart-guides-distances-and-exact-positions).
 - **Templates and import:** the stage starts from a template (**Lesson frame** or **Blank**, or your
   own from **Save as template…**), with its zones drawn on the stage. Drop images, SVGs, videos,
   fonts, preset `.json` or `.lstudio` files anywhere on the app, paste an image with `⌘V`, or use

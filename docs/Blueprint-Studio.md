@@ -120,6 +120,28 @@ diagram card, presenter, drone, captions, and any imported image, SVG or video.
 | Captions | `stageLayout.captionAlongPercent` along their edge; dragged next to another edge, `captionEdge` | `stageLayout.captionWidthPercent` |
 | Imported item | `stageLayout.assets[].xPercent`, `yPercent` | `stageLayout.assets[].widthPercent` (grows from the centre) |
 
+### Smart guides, distances and exact positions
+
+Moving a layer follows the same keys as Figma, Adobe XD and Photoshop
+(`frontend/src/lib/stage/snap.ts`):
+
+| While dragging | What happens |
+| --- | --- |
+| Nothing held | **Smart guides**: the layer's left, centre and right (top, middle and bottom) snap to the stage's edges and centre, to the other layers and to the template's zones, and a red line shows each match. The stage's centre lines are drawn in the accent colour. |
+| **Shift** | Moves along one axis only, the one you moved more (X or Y). |
+| **⌘** (Mac) or **Ctrl** | Moves freely without snapping, and shows the distances. |
+| **Alt** / **Option** | Shows the distance in video pixels from the layer to the stage edges, or to the nearest layer in each direction. Holding Alt with one layer selected shows them without dragging. |
+
+Snapping is on by default; turn it off with **Snap to guides** in the empty-canvas right-click
+menu. Distances are in pixels of the exported video (1920 wide), whatever the zoom.
+
+With one layer selected, **Position** at the top of the Parameters panel shows its **X** and
+**Y** (the top-left corner, in video pixels) and its size. Type a value and press Enter, or use
+the arrow keys (1 px, Shift: 10 px). Values stay inside the layer's template zone (or the
+stage when there is no zone), and each layer also stops at its own parameter's range from the
+table above. Subtitles on the bottom or top edge only take X, and on a side only Y, so they stay
+on their edge.
+
 Moving the box the drone belongs to (`stageLayout.droneLink`, the text box in the Lesson frame) moves the drone too. Subtitles stay on their edge and never reach the centre; see [Subtitles on an edge](Templates-and-Projects.md#subtitles-on-an-edge).
 
 Positions with no domain field live in `preset.stageLayout`, outside the 5 domains, so they
@@ -216,7 +238,7 @@ opens a submenu, and Esc closes it.
 | **Imported item** | **Use as background** / **Stop using as background**, **Animation…**, arrange, **Hide layer**, **Delete** (`⌫`) |
 | Every layer | **Edit parameters**, **Animation…**, **Bring to front** (`⇧]`), **Bring forward** (`]`), **Send backward** (`[`), **Send to back** (`⇧[`), **Hide layer** |
 | Several selected layers | Arrange the group, **Hide N layers**, **Delete imported items**, **Select none** |
-| Empty canvas | **New from template…**, **Save as template…**, **Import…**, **Play preview**; zoom in, out, to fit and to 100%; Select and Hand tools; **Select all layers**; **Show hidden layers**; dark preview, animated, template zones, **Brand lockup** and full screen; **Show all panels**, **Hide interface**, **Reset panel layout** |
+| Empty canvas | **Snap to guides** (on or off), **New from template…**, **Save as template…**, **Import…**, **Play preview**; zoom in, out, to fit and to 100%; Select and Hand tools; **Select all layers**; **Show hidden layers**; dark preview, animated, template zones, **Brand lockup** and full screen; **Show all panels**, **Hide interface**, **Reset panel layout** |
 
 Options that change the preset are disabled for roles that cannot edit it. The `[` and `]` keys
 arrange the selected layers without the menu.
