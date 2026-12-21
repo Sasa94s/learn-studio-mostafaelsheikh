@@ -127,7 +127,7 @@ files) and the imported files under `assets/`.
   asset library, adds the template to your templates, and imports the preset (owner and author).
 
 `lib/stage/projectFile.ts` checks the format and version (a newer file asks to update the app)
-and only reads files under `assets/`. The extension is `PROJECT_EXT` in that file.
+and only reads files under `assets/`. The extension is `PROJECT_EXT` in that file; `.lstudio` is temporary and may change.
 
 ## Lesson preview
 
