@@ -1,0 +1,93 @@
+# Learn Studio Wiki
+
+**Mostafa ElSheikh | Learn Studio** is the course and AI video authoring platform for
+`learn.mostafaelsheikh.com` (learners) and `studio.learn.mostafaelsheikh.com` (authoring).
+This wiki is the full English documentation for the project. It lives in the repository's
+`docs/` folder and changes in the same pull request as the code it describes. The owner can
+read it inside the studio at `/docs`, and it can be published as a GitHub Wiki or a static
+site at any time (see [Documentation](Documentation.md)).
+
+## What the studio does
+
+The studio joins two systems under the `mostafaelsheikh.com` brand kit (commit `d328f34`):
+
+1. **AI Video Blueprint Studio and Preset Vault.** Tune 119 parameters across 5 domains
+   (primary presenter, secondary AI avatar, background, dialogue theme, companion drone),
+   preview a 16:9 stage in light and dark themes, save versioned presets, and download a
+   deterministic **AI Video Generator Kit** (`.zip`) with a SHA-256 manifest.
+2. **Course authoring and interactive learning.** Write courses made of lessons (`standard`
+   or `project`) and six kinds of concepts: reading, video with reading, exercise, quiz,
+   code problem and project overview. Learners study the same content, answer quizzes, run
+   JavaScript and Python code against completion criteria in the browser, and submit projects.
+
+Content-source governance runs through both: a lesson carries the `بإشراف مصطفى`
+(human-supervised) badge only with an owner or reviewer sign-off on its exact content.
+Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-generated).
+
+## Start here
+
+| If you want to | Read |
+| --- | --- |
+| Run the studio on your machine | [Getting Started](Getting-Started.md) |
+| Learn the screens and what each role can do | [Studio Guide](Studio-Guide.md) |
+| Understand how the pieces fit | [Architecture](Architecture.md) |
+| Ship it to the real domains | [Deployment](Deployment.md) |
+| See the plan, decisions and open items | [Platform Plan](Platform-Plan.md) |
+| Change code and keep the docs in sync | [Contributing](Contributing.md) |
+
+## All pages
+
+**Using the studio**
+
+- [Getting Started](Getting-Started.md): install, run, and try every role locally.
+- [Studio Guide](Studio-Guide.md): a tour of the four tabs and the role switcher.
+- [Blueprint Studio](Blueprint-Studio.md): the 5 domains, guardrails, contrast checks, presets, versions and diffs.
+- [Blueprint Parameter Reference](Blueprint-Parameter-Reference.md): every parameter, generated from the schema.
+- [Course Authoring](Course-Authoring.md): courses, lessons, the six concept types, and the learner view.
+- [Code Evaluation](Code-Evaluation.md): completion criteria, hidden tests, and the JavaScript and Python runners.
+- [Content Governance](Content-Governance.md): the two badges, sign-offs, and how each storage backend enforces them.
+- [Video Generator Kit](Video-Generator-Kit.md): the exported `.zip`, file by file.
+- [Production Kit](Production-Kit.md): the pilot lesson assets and how to produce lesson 2 and later.
+
+**How it works**
+
+- [Architecture](Architecture.md): components, data flow, and the main design decisions.
+- [Brand and Guardrails](Brand-and-Guardrails.md): brand tiers, tokens, Role Lens, and the rules no change may break.
+- [Authentication and Roles](Authentication-and-Roles.md): sign-in modes, the 5 roles and 10 permissions.
+- [Data and Storage](Data-and-Storage.md): the repository interface, localStorage, Firestore and FastAPI storage.
+- [Backend API](Backend-API.md): the optional FastAPI service, endpoint by endpoint.
+
+**Running it**
+
+- [Configuration](Configuration.md): every environment variable, front end and back end.
+- [Deployment](Deployment.md): Firebase, Cloudflare Pages, and the FastAPI fallback.
+- [Testing](Testing.md): every check, test suite and fixture.
+- [CI Switch](CI-Switch.md): GitHub Actions is off by default; how to turn it on ([Arabic](CI-Switch.ar.md)).
+- [Troubleshooting](Troubleshooting.md): common problems and their fixes.
+
+**Project**
+
+- [Platform Plan](Platform-Plan.md): vision, decisions, current status, open items and costs.
+- [Roadmap](Roadmap.md): the phased feature plan, ticked off as work lands.
+- [Contributing](Contributing.md): workflow, checks, and the documentation rule.
+- [Documentation](Documentation.md): how this wiki is organized, kept in sync, and published.
+- [Glossary](Glossary.md): the terms used across the project.
+
+## Repository layout
+
+```text
+learn-studio-mostafaelsheikh/
+├── frontend/            Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS
+│   ├── src/app/         The studio page and the /docs page
+│   ├── src/components/  Blueprint, course, presets, governance, auth and layout UI
+│   ├── src/lib/         Schema, guardrails, governance, storage, session, runners, bundle compiler
+│   ├── src/types/       Blueprint, course and auth types
+│   └── public/          brand-kit/ (original and derived), runners/, _headers
+├── backend/             Optional FastAPI service (Python 3.12)
+├── firebase/            Firestore rules, rules tests, deploy, emulator and docs publish scripts
+├── shared/              blueprint-schema.json and the bundle golden fixtures
+├── docs/                This wiki (and production-kit/ pilot assets)
+├── scripts/docs/        Documentation tooling (parameter reference, wiki publisher)
+├── mkdocs.yml           Static-site build of this wiki
+└── .github/             Workflows and the pull request template
+```

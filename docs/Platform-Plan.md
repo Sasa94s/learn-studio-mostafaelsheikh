@@ -1,0 +1,95 @@
+# Platform Plan
+
+This page is the living plan for the Learn Studio platform: where it is going, what has been
+decided and why, where it stands today, and what is still open. It changes in the same pull
+request as any change that affects it (see [Contributing](Contributing.md#keep-the-docs-and-the-plan-in-sync)).
+The phase-by-phase feature list is on the [Roadmap](Roadmap.md).
+
+_Last reviewed: 2026-12-21._
+
+## Vision
+
+A bilingual (Egyptian Arabic with English technical terms) engineering learning platform under
+the `mostafaelsheikh.com` brand, where:
+
+- Mostafa and invited staff author courses with interactive concepts, quizzes, in-browser code
+  problems and projects;
+- every lesson's video is produced from a versioned blueprint, by humans or AI tools, and
+  exported as a deterministic kit;
+- learners can always tell human-supervised content (`بإشراف مصطفى`) from AI-generated content
+  (`مولّد بالذكاء الاصطناعي`), and the label cannot be faked;
+- the platform runs at near-zero cost until usage justifies more.
+
+## Domains
+
+| Domain | Serves |
+| --- | --- |
+| `learn.mostafaelsheikh.com` | Learners: published courses and interactive lessons. |
+| `studio.learn.mostafaelsheikh.com` | Staff: authoring, Blueprint Studio, Preset Vault, role management, and the docs at `/docs` (owner only). |
+| `mostafaelsheikh.com` | The portfolio site and source of the brand kit and Role Lens motion. |
+
+## Decisions
+
+Each decision keeps its date. When one changes, add the new decision and mark the old one as
+replaced; do not delete it.
+
+| Date | Decision | Why | Status |
+| --- | --- | --- | --- |
+| 2026-12-20 | Keep the code in a new private GitHub repository, `Sasa94s/learn-studio-mostafaelsheikh`. | Separate from the portfolio repo; private until launch. | Done (2026-12-21) |
+| 2026-12-20 | **Option A first:** Firebase Auth (Google) and Cloud Firestore for sign-in and data. | Same pattern as the `mostafaelsheikh.com` admin; no server to run; Firestore rules are the security boundary; free Spark plan is enough. | Implemented |
+| 2026-12-20 | **Option B as fallback:** FastAPI with Google OIDC and an HTTP-only cookie, with PostgreSQL storage. | A path off Firebase if needed. | Auth implemented; PostgreSQL not yet |
+| 2026-12-21 | Use a **separate Firebase project** from the portfolio. | A project has one Firestore rules set; sharing it would let one site's deploy overwrite the other's rules. | Decided |
+| 2026-12-21 | Host the front end on **Cloudflare Pages (free tier)** as a static export. | All data loads in the browser, so plain files are enough. | Configured, not yet deployed |
+| 2026-12-21 | Demo sign-in only in development and allowlisted preview hosts, never on the real domains. | The role switcher would let anyone become owner. | Implemented |
+| 2026-12-21 | The lens switch (330 ms, `cubic-bezier(0.22, 1, 0.36, 1)`) is **synced** with `roleLens.motion.ts` at `d328f34`, no longer a proposal. | Confirmed against the site's source. | Done |
+| 2026-12-21 | GitHub Actions CI is **off by default** behind `CI_ENABLED`; every job carries the switch. | Save Actions minutes. See [CI Switch](CI-Switch.md). | Done |
+| 2026-12-21 | Full English documentation lives in `docs/` as a wiki, ready to publish, and is updated in the same pull request as every change. This plan and the roadmap are part of that. | Docs and plan are part of the development process. | In place |
+| 2026-12-21 | The docs are live in the web app at `/docs`, on the studio domain only, and readable only by the signed-in owner. Their content is published to Firestore (`docs_pages`), not shipped in the public build. | A static site cannot hide content that is in its files; Firestore rules can. | In place |
+| 2026-12-21 | All commits carry Mostafa as the only author. | Mostafa's rule for the repository. | Standing rule |
+
+## Where things stand
+
+| Area | Status |
+| --- | --- |
+| Blueprint Studio (119 parameters, guardrails, preview, versions, diff) | Done |
+| Video Generator Kit (browser and FastAPI builders, golden fixture) | Done |
+| Course engine (6 concept types, editors, learner views) | Done |
+| JavaScript and Python grading in the browser | Done |
+| Content governance with hashed sign-offs | Done |
+| Firebase sign-in, Firestore storage and rules (Option A) | Done, tested against emulators |
+| FastAPI Google OIDC (Option B) | Done; storage in memory |
+| Documentation wiki and owner-only `/docs` | Done |
+| Production deployment (Firebase project, Cloudflare Pages, domains) | Not yet; steps in [Deployment](Deployment.md) |
+
+## Open items
+
+| Item | Notes |
+| --- | --- |
+| Create the production Firebase project and deploy | Follow [Deployment](Deployment.md); needs Mostafa's accounts. |
+| PostgreSQL storage for Option B | Repository plus Alembic migrations; FastAPI is in memory until then. |
+| SQL grader | SQL code problems only check regex criteria today. |
+| TypeScript type syntax in code problems | TypeScript runs as JavaScript; type annotations fail. |
+| Brand kit sync CI | Check `original/` checksums against the `mostafaelsheikh.com` brand kit when it changes. |
+| One-click preset rollback | The diff viewer exists; rollback does not. |
+| Project file uploads | Submissions record the file name and size, not the file. |
+| Course create, rename and delete screens | The studio edits lessons within existing courses only. |
+| AI pipeline reading submissions in Firestore | The UI asks for all submissions; the rules refuse. See [Troubleshooting](Troubleshooting.md#known-issues). |
+| Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |
+
+## Cost plan
+
+| Piece | Plan | Expected cost |
+| --- | --- | --- |
+| Front end | Cloudflare Pages free tier | Free |
+| Auth and data | Firebase Spark plan | Free at current scale |
+| Python grading | Pyodide in the learner's browser, from jsDelivr | Free |
+| CI | GitHub Actions, off unless switched on | Free when off |
+| FastAPI (only if Option B is used) | Any container host | Paid; outside Cloudflare's free tier |
+
+## Next milestones
+
+1. Deploy Phase 1: Firebase project, rules, Cloudflare Pages on both domains.
+2. Phase 2: real audio, forced alignment and preview rendering.
+3. Phase 3: sandboxed multi-language grading and project review.
+
+Details for each phase are on the [Roadmap](Roadmap.md).

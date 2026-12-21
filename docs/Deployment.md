@@ -1,5 +1,8 @@
 # Deployment
 
+This page covers production. For local setup see [Getting Started](Getting-Started.md), and for
+every variable see [Configuration](Configuration.md).
+
 The studio front end is a fully static Next.js app: every page is prerendered and all data
 loads in the browser. It deploys as plain files, so Cloudflare Pages' free tier is enough.
 Vercel works the same way with the same variables.
@@ -26,8 +29,18 @@ The Spark (free) plan is enough.
 
 6. Sign in to the studio as the owner and assign staff roles under **Auth & RBAC**.
    Everyone else who signs in is a learner.
+7. Publish the documentation so the owner can read it at `/docs`:
+
+   ```bash
+   gcloud auth application-default login
+   FIREBASE_PROJECT=<project-id> npm run docs:publish
+   ```
+
+   To publish on every merge instead, give the **Publish docs** workflow a service account
+   (see [Documentation](Documentation.md#publishing-to-the-studio)).
 
 Test the rules locally (needs Java): `cd firebase && npm run test:rules` and `npm run test:app`.
+The rules themselves are described on [Data and Storage](Data-and-Storage.md#firestore-rules).
 
 ## 2. Cloudflare Pages (front end)
 
@@ -89,3 +102,32 @@ Backend (`backend/.env.example`):
 | `ROLE_ASSIGNMENTS` | JSON of email to `reviewer`/`author`/`ai_pipeline`/`learner` |
 | `CORS_ORIGINS` | the studio and learner origins; writes from any other origin are refused |
 | `COOKIE_DOMAIN` | `.mostafaelsheikh.com` |
+
+## 4. Release checklist
+
+Before pointing the real domains at a new build:
+
+- [ ] All checks pass locally or in CI ([Testing](Testing.md)); CI is off by default, so run
+      the **Check** workflow by hand or turn it on ([CI Switch](CI-Switch.md)).
+- [ ] `NEXT_PUBLIC_AUTH_MODE` is `firebase` (or `oidc`), never empty or `demo`.
+- [ ] `NEXT_PUBLIC_FIREBASE_USE_EMULATORS` and `NEXT_PUBLIC_ALLOW_DEMO_AUTH` are not set.
+- [ ] `NEXT_PUBLIC_OWNER_EMAIL` matches the `OWNER_EMAIL` the deployed rules were built with.
+- [ ] The latest `firebase/firestore.rules` is deployed (`npm run deploy:rules`).
+- [ ] Both custom domains are in Firebase **Authorized domains**.
+- [ ] Sign in as the owner, open **Auth & RBAC**, and check the staff roles.
+- [ ] Sign in as a non-staff account and confirm it is a learner.
+- [ ] The docs are published (`npm run docs:publish`), and `/docs` on the studio domain shows them
+      to the owner and to nobody else.
+- [ ] Optional: a Cloudflare Redirect Rule sends `learn.mostafaelsheikh.com/docs*` to
+      `https://studio.learn.mostafaelsheikh.com/docs` at the edge (the app also does this in
+      the browser).
+- [ ] The docs pages touched by this release are updated ([Contributing](Contributing.md)).
+
+## 5. Rolling back
+
+- **Front end:** in Cloudflare Pages, open the project's deployments and use **Rollback** on the
+  last good deployment. Static files switch at once.
+- **Firestore rules:** check out the last good commit and run `npm run deploy:rules` again, or
+  use the rules history in the Firebase console.
+- **Data:** Firestore has no undo. Before a risky data change, back up the database, for
+  example with a managed export (`gcloud firestore export`, which needs the paid Blaze plan).

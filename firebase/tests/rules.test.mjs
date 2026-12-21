@@ -91,3 +91,19 @@ describe("submissions", () => {
     await assertFails(updateDoc(doc(as("l1@example.test"), "submissions", "s1"), { status: "reviewed" }));
   });
 });
+
+describe("documentation pages", () => {
+  it("only the signed-in owner reads them, and nobody writes them from a client", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "docs_pages", "README"), { slug: "README", markdown: "# Docs" });
+    });
+    await assertSucceeds(getDoc(doc(as(OWNER), "docs_pages", "README")));
+    await assertSucceeds(getDocs(collection(as(OWNER), "docs_pages")));
+    await assertFails(getDoc(doc(as(OWNER, false), "docs_pages", "README")));
+    await assertFails(getDoc(doc(as("rev@example.test"), "docs_pages", "README")));
+    await assertFails(getDoc(doc(as("author@example.test"), "docs_pages", "README")));
+    await assertFails(getDoc(doc(as("l1@example.test"), "docs_pages", "README")));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "docs_pages", "README")));
+    await assertFails(setDoc(doc(as(OWNER), "docs_pages", "README"), { slug: "README", markdown: "x" }));
+  });
+});

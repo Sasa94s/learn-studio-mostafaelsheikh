@@ -12,6 +12,12 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  // Development only: /docs reads docs/*.md straight from the repository (src/lib/docs/devDocs.ts).
+  // Production builds never include the pages; they are published to Firestore instead.
+  webpack(config, { dev }) {
+    if (dev) config.module.rules.push({ test: /\.md$/, type: "asset/source" });
+    return config;
+  },
 };
 
 export default nextConfig;

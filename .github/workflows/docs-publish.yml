@@ -1,0 +1,46 @@
+name: Publish docs
+
+# Publishes docs/ to Firestore docs_pages, which the studio's owner-only /docs page reads.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (service account key JSON with the
+# Cloud Datastore User role) and the repository variable FIREBASE_PROJECT.
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: vars.CI_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+      - run: npm ci
+      - name: Publish
+        env:
+          FIREBASE_PROJECT: ${{ vars.FIREBASE_PROJECT }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_PROJECT" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "Set the FIREBASE_PROJECT variable and the FIREBASE_SERVICE_ACCOUNT secret first." >&2
+            exit 1
+          fi
+          KEY="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$KEY"
+          GOOGLE_APPLICATION_CREDENTIALS="$KEY" npm run docs:publish
+          rm -f "$KEY"

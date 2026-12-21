@@ -1,0 +1,71 @@
+# Contributing
+
+## Workflow
+
+1. Branch from `main` (`feature/<topic>` or similar). Do not push to `main` directly.
+2. Make the change **and** update the docs and the plan it affects (below).
+3. Run the checks for what you touched ([Testing](Testing.md)).
+4. Open a pull request into `main`. The pull request template has the docs checklist; fill it in.
+5. CI is off by default. Run the **Check** workflow by hand from the Actions tab, or rely on
+   local runs and say so in the pull request ([CI Switch](CI-Switch.md)).
+6. Merge after review.
+
+Commits are authored by Mostafa ElSheikh only, with no co-author or tool attribution lines.
+
+## Keep the docs and the plan in sync
+
+Documentation and the platform plan are part of the development process. **Every change that
+affects behavior, configuration, data, the API, the UI, the brand rules, the plan or the
+roadmap updates the matching pages in the same pull request.** A pull request that changes one
+without the other is not finished.
+
+| If you change | Update |
+| --- | --- |
+| Any decision, status, open item or cost | [Platform Plan](Platform-Plan.md) |
+| Anything that finishes or adds roadmap work | [Roadmap](Roadmap.md) |
+| `shared/blueprint-schema.json` | Run `python3 scripts/docs/blueprint_reference.py`; update [Blueprint Studio](Blueprint-Studio.md) if behavior changed |
+| Guardrails, brand assets, tokens, Role Lens timing | [Brand and Guardrails](Brand-and-Guardrails.md) |
+| Course, lesson or concept types and editors | [Course Authoring](Course-Authoring.md) |
+| Criteria, runners, timeouts, the grader | [Code Evaluation](Code-Evaluation.md) |
+| Governance or sign-off logic | [Content Governance](Content-Governance.md) |
+| Roles, permissions, sign-in | [Authentication and Roles](Authentication-and-Roles.md) and the matrix in all three places |
+| Storage, collections, `firestore.rules` | [Data and Storage](Data-and-Storage.md) |
+| FastAPI routes or settings | [Backend API](Backend-API.md) and [Configuration](Configuration.md) |
+| Any environment variable | [Configuration](Configuration.md) |
+| Kit files or their format | [Video Generator Kit](Video-Generator-Kit.md) and the golden fixture |
+| Build, hosting, headers, release steps | [Deployment](Deployment.md) |
+| Tests or checks | [Testing](Testing.md) |
+| Workflows | [CI Switch](CI-Switch.md) (and its [Arabic version](CI-Switch.ar.md)) |
+| A new screen or button | [Studio Guide](Studio-Guide.md) |
+| A new term | [Glossary](Glossary.md) |
+| A new page | Add it to `docs/README.md`, `docs/_Sidebar.md` and `mkdocs.yml` |
+
+The checks catch part of this automatically: the parameter reference must match the schema,
+and `mkdocs build --strict` fails on broken links. The rest is on the author and reviewer.
+
+After a pull request that changes `docs/` merges, publish the docs to the studio
+([Documentation](Documentation.md#publishing-to-the-studio)).
+
+## Rules that never bend
+
+- Nothing in `frontend/public/brand-kit/original/` changes. New assets go in `derived/`.
+- The 12 core tokens and the 500 x 500 Role Lens paths stay as they are.
+- No blue or purple neon.
+- Only owner and reviewer grant `بإشراف مصطفى`; the AI pipeline stays AI-generated.
+- `forbidUnauthorizedVoiceClone` stays on; audio, captions and lip-sync stay separate.
+- Demo sign-in never works on the real domains.
+- Every new workflow job carries the `CI_ENABLED` condition, and every workflow has
+  `workflow_dispatch:`.
+- No secrets in the repository. `NEXT_PUBLIC_*` values are public by design; the owner email
+  is filled into the Firestore rules at deploy time, never committed.
+
+See [Brand and Guardrails](Brand-and-Guardrails.md#review-checklist) for the review checklist.
+
+## Code style
+
+- TypeScript strict mode; `npm run typecheck` and `npm run lint` must pass.
+- Keep the RBAC table identical in `frontend/src/lib/auth.ts`, `backend/app/core/auth.py` and
+  `firebase/firestore.rules`.
+- Keep the two kit builders identical in output; the golden fixture proves it.
+- UI colors come from the brand tokens through Tailwind classes.
+- Prefer adding a test next to the code (`*.test.ts`, `backend/tests/test_*.py`).

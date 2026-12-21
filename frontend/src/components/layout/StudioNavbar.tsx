@@ -1,11 +1,13 @@
 "use client";
 
-import React from "react";
-import { Moon, Sun, ShieldCheck } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { BookOpen, Moon, Sun, ShieldCheck } from "lucide-react";
 import { RoleLensId } from "@/types/blueprint";
 import { StudioUser, UserRole } from "@/types/auth";
 import { DEMO_USERS, getRoleLabel } from "@/lib/auth";
 import { RoleLensMark } from "@/components/brand/RoleLensMark";
+import { showDocsLink } from "@/lib/docs/access";
 
 interface Props {
   activeTab: "blueprint" | "courses" | "presets" | "governance";
@@ -30,6 +32,9 @@ export function StudioNavbar({
   activeLens,
 }: Props) {
   const domain = process.env.NEXT_PUBLIC_APP_DOMAIN || "studio.learn.mostafaelsheikh.com";
+  // The docs link depends on the host (never on learn.mostafaelsheikh.com), so decide in the browser.
+  const [docsLink, setDocsLink] = useState(false);
+  useEffect(() => setDocsLink(showDocsLink(window.location.hostname, user)), [user]);
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-ground/90 backdrop-blur">
@@ -101,6 +106,16 @@ export function StudioNavbar({
                 Sign out
               </button>
             </div>
+          )}
+
+          {docsLink && (
+            <Link
+              href="/docs"
+              className="flex h-9 items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 text-xs font-medium text-ink hover:border-accent"
+              title="Documentation (owner only)"
+            >
+              <BookOpen className="h-4 w-4 text-accent" /> Docs
+            </Link>
           )}
 
           <button

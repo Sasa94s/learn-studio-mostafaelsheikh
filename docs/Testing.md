@@ -1,0 +1,76 @@
+# Testing
+
+## Run everything
+
+```bash
+cd frontend && npm ci && npm run typecheck && npm run lint && npm test && npm run build
+cd backend && pip install -r requirements.txt pytest httpx && pytest
+cd firebase && npm ci && npm run test:rules && npm run test:app   # needs Java
+python3 scripts/docs/blueprint_reference.py --check
+pip install -r docs/requirements.txt && mkdocs build --strict     # docs site and links
+```
+
+The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `firestore` and
+`docs` jobs), but only when CI is switched on or the workflow is run by hand. See
+[CI Switch](CI-Switch.md).
+
+## Front end (`frontend/`)
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | `tsc --noEmit` over the whole app. |
+| `npm run lint` | ESLint (flat config, `eslint-config-next`). |
+| `npm test` | Vitest, Node environment, every `src/**/*.test.ts`. |
+| `npm run test:golden` | Rewrites `shared/fixtures/bundle-golden.json` from the TypeScript builder. Only after an intended kit change. |
+| `npm run build` | Production build (`next start` capable). |
+| `npm run build:static` | Static export to `out/`, as deployed. |
+
+| Test file | Covers |
+| --- | --- |
+| `src/lib/blueprint/schema.test.ts` | Schema covers every preset field and nothing else; shipped presets fit their ranges and guardrails; guardrails win over edits; older presets are filled; version bumps and the v1.0.0 to v1.0.1 diff. |
+| `src/lib/bundle/compile.test.ts` | Every file in the kit spec is present; byte-for-byte determinism; correct SHA-256 per file; every parameter reaches the prompts; the golden checksums shared with Python; caption timing and wrapping; unsigned lessons labelled AI-generated. |
+| `src/lib/evaluator.test.ts` | Grading the shipped idempotency problem; io-case deep equality; weighted scores; invalid regexes; isolation between criteria; hidden-test redaction. |
+| `src/lib/runners/pythonHarness.test.ts` | The Pyodide harness under Node: io-case and py-assertion, a fresh namespace per criterion, errors in code and tests. |
+| `src/lib/governance.test.ts` | Approval rules, author edits sending content back for review, reviewer edits becoming sign-offs, AI pipeline locked to AI-generated. |
+| `src/lib/defaults.test.ts` | The seeded course: solutions pass, starters fail, quizzes answerable, scripts fit their videos. |
+| `src/lib/session/session.test.ts` | Auth mode resolution and the demo allowlist; account roles; sign-off verification and content hashing. |
+| `src/lib/docs/docs.test.ts` | Docs access (owner only, never on the learner domain); link and heading-id rendering; every page in `_Sidebar.md`; no broken links or anchors between pages. |
+| `src/lib/session/firestore.emulator.test.ts` | The Firestore repository against the emulators, for owner, reviewer, author and learner flows. Skipped unless `FIREBASE_EMULATORS=1`. |
+
+## Back end (`backend/`)
+
+`pytest` runs `backend/tests/`. Install `pytest` and `httpx` next to the requirements.
+
+| Test file | Covers |
+| --- | --- |
+| `test_bundle_builder.py` | The Python builder matches the TypeScript golden manifest; deterministic zip with valid checksums; guardrails applied before building; caption time rounding. |
+| `test_auth_rbac.py` | Anonymous requests are not the owner; `dev_header` refused in production; OIDC settings validation; learners cannot write courses; AI pipeline output stays AI-generated; learners submit as themselves; hidden criteria redacted; the bundle endpoint; Google sign-in cookie flags; refused tokens; forged and expired cookies; the origin check on writes. |
+
+## Firestore (`firebase/`)
+
+Both commands start the emulators for the duration of the run (Java required).
+
+| Command | What it does |
+| --- | --- |
+| `npm run test:rules` | `tests/rules.test.mjs` against the Firestore emulator: who may read and write each collection, role assignment, sign-offs in one's own name, submissions, and owner-only documentation pages. |
+| `npm run test:app` | Fills `owner@example.test` into the rules, starts Auth and Firestore emulators, and runs `firestore.emulator.test.ts` from the front end. |
+
+## The kit golden fixture
+
+Both kit builders must produce the manifest in `shared/fixtures/bundle-golden.json` for the
+input in `shared/fixtures/bundle-input.json`. When you change the kit output on purpose:
+
+1. Change the TypeScript builder (`frontend/src/lib/bundle/compile.ts`).
+2. Run `npm run test:golden` in `frontend/` to rewrite the golden fixture.
+3. Make the same change in `backend/app/services/bundle_builder.py` until `pytest` passes.
+4. Update [Video Generator Kit](Video-Generator-Kit.md).
+
+## Documentation checks
+
+| Command | What it does |
+| --- | --- |
+| `python3 scripts/docs/blueprint_reference.py --check` | Fails if [Blueprint Parameter Reference](Blueprint-Parameter-Reference.md) does not match the schema. Run without `--check` to regenerate it. |
+| `mkdocs build --strict` | Builds the wiki as a static site and fails on any broken link between pages. |
+| `npm run build` in `frontend/` | Also builds the `/docs` pages of the web app from `docs/`. |
+
+See [Documentation](Documentation.md).

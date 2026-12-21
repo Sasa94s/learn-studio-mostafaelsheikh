@@ -1,0 +1,35 @@
+# Working on Learn Studio
+
+Read `docs/README.md` first. The documentation wiki in `docs/` is the reference for how the
+project works, and `docs/Contributing.md` holds the rules.
+
+## Docs and plan are part of every change
+
+Every implementation or change request updates, in the same change:
+
+- the docs pages it affects (see the table in `docs/Contributing.md`);
+- `docs/Platform-Plan.md` when a decision, status, open item or cost changes;
+- `docs/Roadmap.md` when roadmap work is finished or created.
+
+A change that leaves the docs or the plan out of date is not finished. When the blueprint
+schema changes, run `python3 scripts/docs/blueprint_reference.py`. A new docs page goes into
+`docs/README.md`, `docs/_Sidebar.md` and `mkdocs.yml`.
+
+## Checks
+
+```bash
+cd frontend && npm run typecheck && npm run lint && npm test && npm run build
+cd backend && pytest
+cd firebase && npm run test:rules && npm run test:app
+python3 scripts/docs/blueprint_reference.py --check && mkdocs build --strict
+```
+
+## Never
+
+- Change anything in `frontend/public/brand-kit/original/`, the 12 core tokens or the Role Lens paths.
+- Use blue or purple neon.
+- Let anyone but owner or reviewer grant `بإشراف مصطفى`, or let the AI pipeline's content be anything but `مولّد بالذكاء الاصطناعي`.
+- Add a GitHub Actions job without `if: vars.CI_ENABLED == 'true' || github.event_name == 'workflow_dispatch'`, or a workflow without `workflow_dispatch:`.
+- Ship documentation content in the public build: `/docs` reads it from Firestore after owner sign-in.
+- Commit secrets or a real owner email in `firebase/firestore.rules`.
+- Add co-author or tool attribution lines to commits; Mostafa ElSheikh is the only author.
