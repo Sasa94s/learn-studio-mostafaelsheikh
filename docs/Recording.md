@@ -85,6 +85,12 @@ the same time and last as long as the take. Screen and camera clips carry
 | Camera focused | Small, top corner | Fills the stage |
 | Camera only | Hidden | Fills the stage |
 
+When the scene plays (or the playhead is moved) in the [Timeline](Timeline.md) panel, the stage
+shows the recorded screen and camera in their boxes, under the stage layers (presenter, drone,
+diagram card, captions and the badge stay in front; hide or trim a layer's clip to show the
+recording alone), and plays the mic and system audio with them. A hidden track is not shown and a muted track is not heard. The
+files are read from the device, so this works offline.
+
 *Mirror for an Arabic lesson* flips the layout left to right. `applyLayout` in
 `frontend/src/lib/recording/take.ts` changes the layout of a placed take.
 
@@ -151,7 +157,7 @@ use the camera, microphone or screen.
 | `frontend/src/lib/recording/cursorTrack.ts` | The cursor track type, recorder and helpers. |
 | `frontend/src/lib/recording/layouts.ts` | The layout presets. |
 | `frontend/src/lib/recording/take.ts` | Saving a take, placing it on a scene, changing its layout. |
-| `frontend/src/components/recording/` | The Recording panel, the red recording bar, the take preview and the controller that keeps a recording running when the panel closes. |
+| `frontend/src/components/recording/` | The Recording panel, the red recording bar, the take preview, the recorded clips on the stage (`RecordedMediaLayer`) and the controller that keeps a recording running when the panel closes. |
 | `desktop/src/media.js` | The Mac app's media folder. |
 | `desktop/src/recording.js` | The Mac app's source list and whole-screen cursor sampling. |
 

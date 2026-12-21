@@ -11,6 +11,7 @@ import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw,
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import { RecordingPanel } from "@/components/recording/RecordingPanel";
 import { RecordingBar } from "@/components/recording/RecordingBar";
+import { RecordedMediaLayer } from "@/components/recording/RecordedMediaLayer";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
 import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
@@ -1006,6 +1007,7 @@ export function BlueprintStudio({
                   />
                     )}
                   </SceneStage>
+                  <RecordedMediaLayer />
               {fullscreen && (
                 <button
                   type="button"

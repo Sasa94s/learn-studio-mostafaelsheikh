@@ -42,7 +42,7 @@ the reason).
 | System audio recording | **Have (PR F):** tab or screen audio where the browser shares it; system audio in the Mac app on macOS 14.2 or later (Electron audio loopback). | |
 | Multi-track screen recording (screen, camera and mic as separate tracks) | **Have (PR F):** each source on its own timeline track, grouped by take. | |
 | Mouse paths, clicks and keystrokes recorded as data | **Have (PR F):** the `cursor-v1` track. Positions, clicks and keys inside the studio window; in the Mac app also the pointer over the whole recorded screen. Keys only while the red recording bar shows; password and payment fields redacted. | Clicks and keys in other apps would need a native hook: left out. |
-| Rev looks and layouts (screen-focused, camera-focused, balanced) | **Have (PR F):** five layouts for screen and camera, mirrored for Arabic lessons. | Drawing them on the stage comes with stage playback (PR D + E). |
+| Rev looks and layouts (screen-focused, camera-focused, balanced) | **Have (PR F):** five layouts for screen and camera, mirrored for Arabic lessons, shown on the stage as the timeline plays. | |
 | Step capture to video (Snagit) | Step capture in the media bin | **Have (PR N):** screenshots become image clips on a new track, with a hold time, a transition and an opening title. |
 | Zoom cloud recording import | None | **Skip for now:** needs a Zoom app and OAuth; uploading the file works. |
 

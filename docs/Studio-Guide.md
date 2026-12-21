@@ -69,7 +69,7 @@ floating panel over it that you show and hide as you need. Covered in depth on
   **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
   server; **Settings** to choose the connectors and paste OAuth client ids; **Choose a file** to save a copy; **Download** and **Delete** per copy; see
   [Cloud Storage](Cloud-Storage.md)), **Motion** (keyframes,
-  behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)) and **Cursor effects**
+  behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)), **Cursor effects**
   (cursor look, smoothing, highlight, click effects and keystroke callouts of the scene's screen
   recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), **Review**
   (comments pinned to a time, review files, review links and the verdict; owner, reviewer,
