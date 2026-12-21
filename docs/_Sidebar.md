@@ -22,6 +22,7 @@
 - [Media Bin and Asset Library](Media-Library.md)
 - [Review and Collaboration](Review-and-Collaboration.md)
 - [Recording](Recording.md)
+- [Audio Editing](Audio-Editing.md)
 
 **How it works**
 - [Architecture](Architecture.md)

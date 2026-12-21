@@ -59,7 +59,7 @@ the reason).
 | Undo and redo | Planned on the canvas | **Planned, built in PR E** for the canvas and the timeline together. |
 | Group clips, lock tracks, hide tracks | Layer hide; lock planned | **Partly; lock and group in PR E.** |
 | Media bin and import media (video, audio, images) | Media bin panel | **Have (PR N):** a bin per project with search, folders, tags and favourites; files stay on the user's device, records in Firestore ([Media Bin and Asset Library](Media-Library.md)). |
-| Auto sync media (align camera tracks by their audio) | None | **New, PR J:** cross-correlate audio tracks in the browser. |
+| Auto sync media (align camera tracks by their audio) | Auto sync in the Audio panel | **Have (PR J):** cross-correlates the audio in the browser. |
 | Text-based video editing (cut the video by deleting words in the transcript) | None | **New, PR K:** needs word timings from Whisper (planned). |
 | Customizable workflows (tool layout) | Floating panels and the Window menu | **Have.** |
 
@@ -100,13 +100,13 @@ the reason).
 | Camtasia feature | Studio today | Plan |
 | --- | --- | --- |
 | AI voices (text to speech) | Voice library and voice preview; voice gateway planned | **Partly; any-line speech with the voice worker (Planned, Phase 2).** |
-| Audio tracks, volume points, fade in and out, mute | None | **New, PR J.** |
-| Audio leveling and normalization (loudness to a target) | None | **New, PR J:** EBU R128 loudness measured and fixed in the browser. |
-| AI background noise removal | None | **New, PR J:** RNNoise in WebAssembly in the browser, free. |
-| Emphasize audio (ducking music under the voice) | None | **New, PR J.** |
-| Professional audio effects (compressor, EQ, noise gate, pitch, clip speed) | Pitch restyle for voice preview | **Partly; Web Audio effects in PR J.** |
+| Audio tracks, volume points, fade in and out, mute | Audio panel | **Have (PR J)**, see [Audio Editing](Audio-Editing.md). |
+| Audio leveling and normalization (loudness to a target) | Level per clip and the mix | **Have (PR J):** EBU R128 loudness measured and fixed in the browser. |
+| AI background noise removal | Remove noise | **Have (PR J):** RNNoise in WebAssembly in the browser, offline. |
+| Emphasize audio (ducking music under the voice) | Duck music under the voice | **Have (PR J)**, as editable points. |
+| Professional audio effects (compressor, EQ, noise gate, pitch, clip speed) | EQ, compressor, noise gate, pitch, clip speed | **Have (PR J)**, in plain TypeScript so renders match in every browser. |
 | Filler word and hesitation detection and removal | None | **New, PR K:** from the Whisper words (Arabic and English fillers such as "يعني", "اممم", "um"). |
-| Audio visualizers | None | **New, PR J:** a waveform or bars layer driven by the audio. |
+| Audio visualizers | Bars in the Audio panel while playing | **Partly (PR J); a stage layer comes with PR M.** |
 | Sound effects and music library | Music & sound in the media bin | **Have (PR N):** files from Pixabay or Freesound (CC0 or CC BY) with the licence and source kept on each item; none ship with the app. |
 | Audio transcription | Planned (Whisper) | **Planned, Phase 2; editor in PR K.** |
 

@@ -66,6 +66,9 @@ floating panel over it that you show and hide as you need. Covered in depth on
   the stage. See [Annotations](Annotations.md)), **Media bin** (import video,
   audio and images, **New title**, **Music & sound**, **Step capture**, **Export package** and
   **Import package**; see [Media Bin and Asset Library](Media-Library.md)),
+  **Audio** (**Add audio**, **Play**, **Export WAV**, tracks with mute and solo, ducking,
+  loudness target, and per clip **Level**, **Remove noise**, **Voice clarity**, **Auto sync**,
+  fades, volume points and effects; see [Audio Editing](Audio-Editing.md)),
   **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
   server; **Settings** to choose the connectors and paste OAuth client ids; **Choose a file** to save a copy; **Download** and **Delete** per copy; see
   [Cloud Storage](Cloud-Storage.md)), **Motion** (keyframes,

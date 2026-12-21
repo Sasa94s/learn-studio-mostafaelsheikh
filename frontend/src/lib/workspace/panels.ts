@@ -26,7 +26,8 @@ export type PanelId =
   | "interactions"
   | "media"
   | "review"
-  | "recording";
+  | "recording"
+  | "audio";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -208,6 +209,13 @@ export const PANELS: PanelDef[] = [
     hint: "Record the screen, camera, microphone and cursor",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 380, h: null },
+  },
+  {
+    id: "audio",
+    title: "Audio",
+    hint: "Audio tracks: waveforms, fades, levelling, noise removal, ducking",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
   },
 ];
 

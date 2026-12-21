@@ -179,21 +179,20 @@ describe("analysis", () => {
 });
 
 describe("noise removal plumbing", () => {
-  /** A stand-in for RNNoise: delays by one frame, like the real one, and halves the level. */
+  /** A stand-in for RNNoise: delays by two frames, like the real one, and halves the level. */
   function fakeState(): FrameDenoiser {
-    let prev = new Float32Array(RNNOISE_FRAME);
+    const queue = [new Float32Array(RNNOISE_FRAME), new Float32Array(RNNOISE_FRAME)];
     return {
       processFrame(frame) {
-        const cur = frame.slice();
-        frame.set(prev.map((v) => v * 0.5));
-        prev = cur;
+        queue.push(frame.slice());
+        frame.set(queue.shift()!.map((v) => v * 0.5));
         return 0.9;
       },
       destroy() {},
     };
   }
 
-  it("frames at 48 kHz, undoes the frame delay and keeps the length", () => {
+  it("frames at 48 kHz, undoes the two-frame delay and keeps the length", () => {
     const x = sine(440, 0.5, 0.5);
     const r = denoiseChannels([x], FS, fakeState);
     expect(r.channels[0].length).toBe(x.length);

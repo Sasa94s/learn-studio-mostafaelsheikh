@@ -13,12 +13,16 @@
  * `withTrackAudio` write edits back. Where both could hold a value, the timeline's field wins.
  */
 import type { Clip, Scene, Track } from "@/types/timeline";
+import { registerClipEditHook } from "@/lib/timeline/registry";
 import {
   dbToGain,
   defaultTrackSettings,
   emptyProject,
   gainToDb,
   sanitizeClipSettings,
+  setVolumePoint,
+  volumeDbAt,
+  type VolumePoint,
   AUDIO_ROLES,
   type AudioClip,
   type AudioClipSettings,
@@ -133,3 +137,33 @@ export function updateSceneClipAudio(scene: Scene, clipId: string, fn: (s: Audio
     })),
   };
 }
+
+/** Volume points of the part of a clip from `fromS` to `toS` (clip seconds), re-based to `fromS`. */
+export function sliceVolume(points: VolumePoint[], fromS: number, toS = Infinity): VolumePoint[] {
+  if (points.length === 0) return points;
+  let out = points.filter((p) => p.t > fromS && p.t < toS).map((p) => ({ t: p.t - fromS, gainDb: p.gainDb }));
+  out = setVolumePoint(out, { t: 0, gainDb: volumeDbAt(points, fromS) });
+  if (Number.isFinite(toS)) out = setVolumePoint(out, { t: toS - fromS, gainDb: volumeDbAt(points, toS) });
+  return out;
+}
+
+// Volume points are in clip time, so they follow splits and front trims.
+registerClipEditHook("audio-volume-points", {
+  split(left, right, offsetMs) {
+    const pts = left.audio?.volume;
+    if (!pts?.length) return [left, right];
+    const at = offsetMs / 1000;
+    return [
+      { ...left, audio: { ...left.audio!, volume: sliceVolume(pts, 0, at) } },
+      { ...right, audio: { ...right.audio!, volume: sliceVolume(pts, at) } },
+    ];
+  },
+  trimStart(clip, deltaMs) {
+    const pts = clip.audio?.volume;
+    if (!pts?.length) return clip;
+    const d = deltaMs / 1000;
+    // A trim back past the old start keeps the first point's level for the new part.
+    const volume = d >= 0 ? sliceVolume(pts, d) : pts.map((p) => ({ ...p, t: p.t - d }));
+    return { ...clip, audio: { ...clip.audio!, volume } };
+  },
+});
