@@ -71,7 +71,7 @@ flowchart LR
   Ed -->|"Path A: upload WAV"| Auth
   Ed -->|"Path B: synthesize"| Auth
   Router --> LLMs[Free LLM tiers]
-  Router --> TTS[Azure Speech F0<br/>ar-EG stock voices]
+  Router --> TTS[Voice gateway:<br/>open-source voices on Modal,<br/>Azure Speech F0]
   Router --> STT[Workers AI Whisper<br/>word timestamps]
   Router --> Cache
   Cache --> Prev --> Exp
@@ -80,9 +80,10 @@ flowchart LR
 1. **Script.** Written by Mostafa, or drafted by a free LLM through the gateway. Stored as
    today in the lesson (`script.ar.md`).
 2. **Audio.** Path A: Mostafa uploads his own WAV (Logic Pro / Shure SV200), stored in R2.
-   Path B: the gateway calls Azure Speech with an **Egyptian Arabic stock voice**
-   (`ar-EG-SalmaNeural` or `ar-EG-ShakirNeural`). Path B sets `synthesizedAudioDisclosed: true`.
-   No custom or cloned voice is ever requested.
+   Path B: the [voice gateway](#voice-gateway) synthesizes the script, by default with an
+   open-source Egyptian Arabic model converted to Mostafa's own voice. Path B sets
+   `synthesizedAudioDisclosed: true`. No voice except Mostafa's own (with his recorded
+   consent) or a provider's stock voice is ever used.
 3. **Captions (alignment).** The gateway runs Whisper large-v3-turbo on Workers AI to get word
    timings, then matches them to the known script words (we know the text, so this is a light
    alignment, not open transcription). Output: `captions.ar.vtt` and `.srt`, wrapped at
@@ -98,11 +99,71 @@ flowchart LR
 7. **Kit.** The Video Generator Kit gains the audio file and the real captions and cues. Each
    track keeps its own SHA-256 in the manifest, so changing one never silently changes another.
 
+## Voice gateway
+
+Mostafa decided on 2026-12-21 that voices go through **our own gateway**, which routes either
+to open-source voices we host for free or to free-tier services, and that open-source voices
+come first. Building a speech engine from scratch was ruled out: a natural Egyptian voice needs
+hundreds of hours of recordings and weeks of GPU training.
+
+### Open-source candidates
+
+Each model read the same line, generated in a cloud container (not on Mostafa's Mac), and
+Whisper large-v3-turbo transcribed the result as a rough check of how understandable it is.
+The line: `أهلاً بيكم! النهارده هنتعلم إزاي نخلّي الـ API بتاعة الدفع ما تنفّذش نفس الطلب مرتين.`
+The samples are in the project files (`learn-studio/voice-samples/`).
+
+| Model | Dialect | Licence | Where it can run free | Whisper heard | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| [VoiceTut-TTS](https://huggingface.co/mohammedaly22/VoiceTut-TTS) (OmniVoice, Qwen3-0.6B) | Egyptian, Arabic and English code-switching, 19 voices | Apache-2.0 | GPU: Modal free credits; too slow for the browser | Every word, including "API" | **Best quality. Recommended base voice.** |
+| [NAMAA-Egyptian-TTS](https://huggingface.co/NAMAA-Space/NAMAA-Egyptian-TTS) (Chatterbox) | Egyptian | MIT; Chatterbox adds an audio watermark | GPU only (5 minutes on CPU for 5 seconds of audio) | Several words wrong ("اكيف", "مردين") | Second choice. |
+| [Nabra-82M Egyptian](https://huggingface.co/masterofaudio2077/Nabra-82M-Egyptian-da7ee7) (Kokoro) | Egyptian, one male voice, a little dull | Apache-2.0 (dataset licence not stated) | CPU, and the browser via ONNX like Kokoro.js | Many words wrong, "API" dropped | Browser fallback only after more work. |
+| [Piper `ar_JO-kareem`](https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/kareem) | Jordanian / MSA, not Egyptian | Piper MIT; voice dataset licence unclear (source repo gone) | Browser (WASM), any CPU | Almost all, "API" dropped | Quota-free emergency fallback. |
+| [Meta MMS-TTS `ara`](https://huggingface.co/facebook/mms-tts-ara) | MSA, robotic | CC BY-NC 4.0 (non-commercial) | CPU, browser | Many words wrong | Ruled out by licence. |
+
+Not sampled: an Egyptian XTTS fine-tune (Coqui licence is non-commercial) and MasriSwitch-TTS
+(experimental, and needs a reference voice of our own).
+
+**Governance note.** VoiceTut's built-in voices are reference clips of real speakers from
+Egyptian podcasts. We do not publish lessons in those voices. They are used only as the input
+to the voice conversion step below, so what learners hear is Mostafa's own voice.
+
+### Mostafa's own voice (Applio / RVC)
+
+Mostafa has an RVC voice model of his own voice, trained in Applio (a `.pth` model and an
+`.index` file). Voice conversion runs after the base TTS:
+
+```mermaid
+flowchart LR
+  S[Script] --> T[VoiceTut-TTS<br/>Egyptian base voice] --> C[RVC conversion<br/>Mostafa's .pth + .index] --> A[audio.wav<br/>in Mostafa's voice]
+```
+
+- This is an **authorized** voice clone: it is Mostafa's own voice, so it fits
+  `forbidUnauthorizedVoiceClone: true` as long as the consent is recorded. The gateway keeps a
+  consent record (owner, model file SHA-256, date) and refuses any RVC model that has none.
+- Only `owner` can upload or replace a voice model. The model files live in private storage,
+  never in the public build or the kit.
+- The audio is still synthetic: `audioPath` stays `path-b-synthesized-script`,
+  `synthesizedAudioDisclosed: true`, and `lesson-metadata.json` records the base model and that
+  the voice was converted to Mostafa's.
+- RVC (Applio, MIT) runs on the same GPU worker; it is light, and it can also run on CPU.
+- Next step: test with Mostafa's model files once he shares them.
+
+### Routing
+
+1. **Default:** VoiceTut-TTS plus Mostafa's RVC voice on a Modal GPU worker that scales to zero.
+2. **If the Modal credits for the month run out:** Azure Speech F0 `ar-EG` stock voice, still
+   labelled synthesized.
+3. **If everything is out:** Piper in the browser, marked as a draft voice that cannot be
+   exported as final audio.
+
 ## Free-tier budget
 
 | Piece | Free allowance | What it covers |
 | --- | --- | --- |
-| Azure Speech F0 (TTS) | 500,000 neural characters a month | A 10-minute lesson is about 7,000 characters, so roughly 70 lessons a month. |
+| Modal Starter (open-source voices + RVC) | 30 USD of compute credits a month | A T4 costs about 0.54 USD an hour, so about 55 GPU hours. VoiceTut runs near real time on a T4, so roughly 50 hours of audio a month. Scales to zero when idle. |
+| Hugging Face ZeroGPU (not used) | 5 GPU minutes a day on a free account | Too small for lessons; fine for a public demo only. |
+| Azure Speech F0 (TTS fallback) | 500,000 neural characters a month | A 10-minute lesson is about 7,000 characters, so roughly 70 lessons a month. |
 | Workers AI Whisper turbo | About 46 neurons per audio minute | About 200 minutes of alignment a day if nothing else uses the 10,000 neurons. |
 | Workers AI LLMs | Remainder of the 10,000 neurons | Script drafts; overflow goes to the other providers. |
 | Cloudflare Workers | Free plan request and CPU limits | The gateway only waits on providers, which does not count as CPU time. |
@@ -127,16 +188,19 @@ fallback), Cloudflare MeloTTS and Deepgram Aura (no Arabic).
 - Provider keys are Worker secrets. The static site never sees them.
 - Every generated artifact records `provider`, `model`, `voice`, and the input hash in
   `lesson-metadata.json`, so provenance survives export.
-- The voice list is an allowlist of stock voices; any request naming another voice is refused.
+- The voice list is an allowlist: Mostafa's own RVC voice (with a consent record) and provider
+  stock voices. Any request naming another voice, or uploading another person's voice model, is
+  refused.
 
 ## Delivery steps
 
 | Step | Work | Size |
 | --- | --- | --- |
-| 0. Spike | Check Azure `ar-EG` voices on a real script; check Whisper word timings on Egyptian Arabic; render Arabic RTL text and the drone pass in Remotion's web renderer; re-check every free limit above. | 1 to 2 days |
+| 0. Spike | Test Mostafa's Applio model on VoiceTut output; check Azure `ar-EG` voices on a real script; check Whisper word timings on Egyptian Arabic; render Arabic RTL text and the drone pass in Remotion's web renderer; re-check every free limit above. | 1 to 2 days |
 | 1. `media-gateway` Worker | Auth, role checks, provider router with queue and ledger, R2 cache, secrets. Gated by `CI_ENABLED` like every workflow. | 3 days |
 | 2. Script drafting | "Draft script" in the `video-reading` editor, saved as `ai-generated`. | 1 day |
-| 3. Audio Studio | Path A upload and Path B synthesis in the editor, with the disclosure flag. | 2 days |
+| 3. Voice worker | VoiceTut-TTS and RVC conversion on Modal, consent record, routing and fallbacks in the gateway. | 3 days |
+| 3b. Audio Studio | Path A upload and Path B synthesis in the editor, with the disclosure flag. | 2 days |
 | 4. Captions and cues | Alignment to VTT and SRT, viseme cues, kit integration, golden fixture update in both builders. | 3 days |
 | 5. Stage preview | Remotion Player composition for the four pilot treatments. | 3 days |
 | 6. Optional MP4 export | Web renderer, behind a "Render MP4" button. | 1 to 2 days |
@@ -146,7 +210,8 @@ fallback), Cloudflare MeloTTS and Deepgram Aura (no Arabic).
 | Question | Recommendation |
 | --- | --- |
 | Accept "free within daily quotas across several providers" instead of a paid key? | Yes. At current volume the quotas are far above use. |
-| TTS for Path B | Azure Speech F0 with `ar-EG` stock voices. Signing up needs an Azure account. |
+| TTS for Path B | **Decided 2026-12-21:** our own voice gateway, open-source voices first. Recommended: VoiceTut-TTS converted to Mostafa's voice with his Applio model, on Modal's free credits; Azure F0 and Piper as fallbacks. |
+| Modal account | Needed for the GPU worker. Check at sign-up whether the Starter plan asks for a card. |
 | Where the gateway runs | A Cloudflare Worker on the free plan, next to Pages. FastAPI stays optional. |
 | Renderer | Remotion Player for preview and its web renderer for MP4 (free for Mostafa as an individual). Alternative: our own canvas player with Mediabunny, more work but no telemetry. |
 | Which LLM providers to sign up for | Start with Workers AI and Gemini; add Groq and Cerebras as fallbacks. |

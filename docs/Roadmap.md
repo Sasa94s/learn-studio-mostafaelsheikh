@@ -31,7 +31,8 @@ Free tiers only, no local machines. Full plan, budget and open decisions: [AI Me
 - [ ] **Spike:** check Azure `ar-EG` voices, Whisper word timings on Egyptian Arabic, Arabic RTL in Remotion's web renderer, and every free limit.
 - [ ] **`media-gateway` Worker:** Firebase token and role checks, free-LLM router with queue, daily quota ledger and R2 cache; keys only in Worker secrets.
 - [ ] **AI script drafting** in the `video-reading` editor, always saved as `ai-generated`.
-- [ ] **Decoupled Audio Studio:** Path A upload of Mostafa's WAV (Logic Pro / Shure SV200) or Path B Azure Speech `ar-EG` stock voice, with `synthesizedAudioDisclosed`; no voice cloning.
+- [ ] **Voice gateway:** VoiceTut-TTS (Egyptian) converted to Mostafa's own voice with his Applio (RVC) model on a Modal GPU worker, with a consent record; Azure Speech F0 and in-browser Piper as fallbacks.
+- [ ] **Decoupled Audio Studio:** Path A upload of Mostafa's WAV (Logic Pro / Shure SV200) or Path B through the voice gateway, with `synthesizedAudioDisclosed`; no voice except Mostafa's own or a stock voice.
 - [ ] **Alignment:** Workers AI Whisper word timings matched to the script into `captions.ar.vtt` / `.srt` and `lipsync-cues.json` (ARKit-52 visemes from an Arabic letter table). WhisperX / MFA / Rhubarb on the Mac mini stay an optional higher-quality path.
 - [ ] **Stage preview:** Remotion Player in the studio compositing:
   - Light & Dark video treatments
