@@ -487,6 +487,73 @@ export const DEFAULT_COURSES: Course[] = [
               ],
             },
           },
+          {
+            id: "concept_idemp_python",
+            title: "تمرين Python: مفتاح الـ idempotency",
+            type: "code-problem",
+            estimatedMinutes: 8,
+            readingMarkdown:
+              "نفس الفكرة بس في **Python**. الكود بيشتغل في المتصفح عندك (Pyodide)، من غير أي server.",
+            codeProblem: {
+              language: "python",
+              instructions:
+                "اكتب `charge(store, key, amount)`:\n\n1. لو `key` فاضي ارمي `ValueError`.\n2. لو `key` موجود في `store` رجّع نفس الإيصال مع `replayed = True`.\n3. غير كده خزّن `{\"key\": key, \"amount\": amount, \"replayed\": False}` ورجّعه.\n\nالـ `store` هنا `dict`.",
+              starterCode: `def charge(store, key, amount):
+    if not key:
+        raise ValueError("Idempotency-Key is required")
+    # TODO: return the stored receipt with replayed=True when the key repeats
+    receipt = {"key": key, "amount": amount, "replayed": False}
+    store[key] = receipt
+    return receipt
+`,
+              solutionCode: `def charge(store, key, amount):
+    if not key:
+        raise ValueError("Idempotency-Key is required")
+    if key in store:
+        return {**store[key], "replayed": True}
+    receipt = {"key": key, "amount": amount, "replayed": False}
+    store[key] = receipt
+    return receipt
+`,
+              criteria: [
+                {
+                  id: "py_crit_1",
+                  label: "First call charges and is not a replay",
+                  kind: "io-case",
+                  expression: "",
+                  functionName: "charge",
+                  argsJson: '[{}, "pay_1", 250]',
+                  expectedJson: '{"key": "pay_1", "amount": 250, "replayed": false}',
+                  weight: 30,
+                },
+                {
+                  id: "py_crit_2",
+                  label: "A repeated key returns the stored receipt as a replay",
+                  kind: "py-assertion",
+                  expression:
+                    "store = {}\ncharge(store, 'pay_2', 100)\nsecond = charge(store, 'pay_2', 100)\nreturn second['replayed'] is True and len(store) == 1",
+                  weight: 40,
+                },
+                {
+                  id: "py_crit_3",
+                  label: "Replay keeps the original amount even if a different amount is sent",
+                  kind: "py-assertion",
+                  expression:
+                    "store = {}\ncharge(store, 'pay_3', 100)\nreturn charge(store, 'pay_3', 999)['amount'] == 100",
+                  weight: 20,
+                  hidden: true,
+                },
+                {
+                  id: "py_crit_4",
+                  label: "Empty key raises ValueError",
+                  kind: "py-assertion",
+                  expression: "try:\n    charge({}, '', 1)\nexcept ValueError:\n    return True\nreturn False",
+                  weight: 10,
+                  hidden: true,
+                },
+              ],
+            },
+          },
         ],
       },
       {

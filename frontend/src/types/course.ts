@@ -29,13 +29,28 @@ export interface QuizQuestion {
   multiSelect: boolean;
 }
 
+export type CriterionKind =
+  | "io-case" // call functionName(...args) and compare with expected (JS and Python)
+  | "js-assertion" // JS function body that returns a boolean
+  | "py-assertion" // Python function body that returns a boolean
+  | "regex-required"
+  | "regex-forbidden";
+
 export interface CompletionCriterion {
   id: string;
   label: string;
-  kind: "js-assertion" | "regex-required" | "regex-forbidden";
-  expression: string; // JS boolean expression against user export or regex pattern
+  kind: CriterionKind;
+  /** Assertion body or regex pattern. Unused for io-case. */
+  expression: string;
   weight: number;
+  /** Hidden test: learners see that it passed or failed, never its label, input or message. */
   hidden?: boolean;
+  /** io-case only. */
+  functionName?: string;
+  /** io-case only: JSON array of positional arguments. */
+  argsJson?: string;
+  /** io-case only: JSON of the expected return value. */
+  expectedJson?: string;
 }
 
 export interface CodeProblemSpec {

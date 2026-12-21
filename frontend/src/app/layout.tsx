@@ -5,6 +5,8 @@ export const metadata: Metadata = {
   title: "Mostafa ElSheikh | Learn Studio",
   description:
     "Course Content Generator & 5-Domain AI Video Blueprint Studio for learn.mostafaelsheikh.com",
+  // Points at the untouched brand-kit original; no copy or variant is made.
+  icons: { icon: "/brand-kit/original/logos/complete-experience.svg" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
