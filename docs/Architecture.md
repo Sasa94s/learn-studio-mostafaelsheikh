@@ -39,7 +39,8 @@ flowchart TB
 
 | Part | Where | Responsibility |
 | --- | --- | --- |
-| Studio page | `frontend/src/app/page.tsx` | Resolves the session, loads data, and renders the four tabs. Remounts when the user or role changes. |
+| Studio page | `frontend/src/app/page.tsx` | Resolves the session, loads data, and renders the four tabs; Stage Canvas fills the window. Remounts when the user or role changes. |
+| Canvas workspace | `frontend/src/lib/workspace/panels.ts`, `frontend/src/components/workspace/` | The floating panels over the stage, the Window menu and its shortcuts, and the saved panel layout. |
 | Docs pages | `frontend/src/app/docs/`, `components/docs/`, `lib/docs/` | Shows this wiki to the signed-in owner, loaded from Firestore `docs_pages` (never part of the static build). See [Documentation](Documentation.md#the-docs-in-the-studio). |
 | Components | `frontend/src/components/` | `blueprint/` (inspector, stage preview, diff), `course/` (workspace, editors, learner views), `presets/`, `governance/`, `auth/`, `layout/`, `brand/`. |
 | Blueprint schema and guardrails | `shared/blueprint-schema.json`, `frontend/src/lib/blueprint/` | Field definitions, guardrails, normalization, contrast math. |

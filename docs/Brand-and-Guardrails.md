@@ -108,7 +108,7 @@ These are enforced in code by the blueprint guardrails (see
 ## Typography
 
 The brand fonts (IBM Plex Sans Arabic, Plus Jakarta Sans, JetBrains Mono) are read-only and
-stay the defaults of every preset. The studio's Typography tab may put another font first on a
+stay the defaults of every preset. The studio's Typography panel may put another font first on a
 text layer, but the brand fonts always remain as fallback, and **Reset to brand** removes the
 override. The lockup and the content-source badge change only typeface, size and weight, never
 their colors. Text colors under 4.5:1 contrast and blue or purple text are flagged. Fonts load
@@ -125,7 +125,7 @@ theme uses neon accents).
   Both master presets ship with `noGlassesEnforced` and `forbidBluePurpleNeon` on.
 - Each avatar has **Wears glasses** and **Palette** (brand or neon) settings. Putting an avatar
   on stage copies them into the preset (`noGlassesEnforced`, `forbidBluePurpleNeon`), where the
-  Parameters tab can change them for that preset.
+  Parameters panel can change them for that preset.
 - The prompts follow the settings: with glasses on, the presenter prompt says so and
   "glasses, eyewear" leaves the negative list; with neon allowed, "blue neon, purple neon,
   cyberpunk lighting" leaves it too. With the defaults, prompts are unchanged.

@@ -43,7 +43,7 @@ or `Learner`. The tabs, buttons and editors change with the role's permissions (
   ([Content Governance](Content-Governance.md)).
 - As **Learner**, open the code problems in the pilot lesson and run them. The Python one
   downloads Pyodide on first run ([Code Evaluation](Code-Evaluation.md)).
-- In the **5-Domain Blueprint** tab, change any parameter and click **Download AI Video Generator Kit
+- In the **Stage Canvas** tab, change any parameter in the **Parameters** panel and click **Download AI Video Generator Kit
   (.zip)** ([Video Generator Kit](Video-Generator-Kit.md)).
 
 To start over, open **Auth & RBAC** and click **Reset Local Prototype Data**, which restores

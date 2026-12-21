@@ -6,11 +6,12 @@
 | `مولّد بالذكاء الاصطناعي` (AI-generated) | The badge for content without that approval: AI pipeline output, new drafts, and edited content awaiting review. Shown with the secondary avatar. |
 | Animation style | How a stage layer moves in the preview: idle (default), none, float, pulse, fade in or slide in. |
 | Avatar | A presenter look in the avatar library: a kind (primary or AI), a portrait, framing, look notes and wardrobe. |
-| Avatar library | The kit's two read-only avatars plus the owner's custom avatars, created, edited and cloned in the studio's **Avatars** tab. |
+| Avatar library | The kit's two read-only avatars plus the owner's custom avatars, created, edited and cloned in the studio's **Avatars** panel. |
 | AI pipeline | The `ai_pipeline` role, for automated tools that draft content. Its lessons are always AI-generated. |
 | Blueprint | The full description of how a lesson's video looks and sounds, in 5 domains. |
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
+| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Avatars, Voices, Versions). Moved, resized, collapsed and hidden from the **Window** menu. |
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
 | Concept | One unit inside a lesson: reading, video with reading, exercise, quiz, code problem or project overview. |
 | Content source | A lesson's `contentSource`: `human-supervised` or `ai-generated`. |
@@ -44,7 +45,8 @@
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
 | Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
 | Theme | A collection of presenters, drone style, badge style and palette. Each track picks one; Studio is the default. |
-| Text layer | A stage text box the Typography tab styles: captions, diagram card, lockup or content-source badge. |
+| Text layer | A stage text box the Typography panel styles: captions, diagram card, lockup or content-source badge. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Treatment | One of the four pilot renders: primary or secondary presenter, in light or dark theme. |
 | Video Generator Kit | The deterministic `.zip` exported for a preset and lesson. |
+| Window menu | The top-bar menu (and the Mac app menu-bar menu) that shows and hides the canvas panels; Alt+1 to Alt+8 toggle panels, `Ctrl+\` or `⌘\` hides the whole interface. |

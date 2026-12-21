@@ -13,6 +13,11 @@ export interface DesktopBridge {
   info(): Promise<{ version: string; mode: "bundled" | "preview"; platform: string }>;
   googleSignIn(): Promise<DesktopGoogleTokens>;
   checkForUpdates(): Promise<unknown>;
+  /**
+   * The native Window menu's panel commands (toggle a panel, hide all, show all, reset). Returns
+   * a function that stops listening. Older app builds do not have it.
+   */
+  onPanelCommand?(listener: (command: unknown) => void): () => void;
 }
 
 declare global {
