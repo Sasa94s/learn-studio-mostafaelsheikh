@@ -25,6 +25,9 @@ _Last reviewed: 2026-12-21._
 - [ ] **Portrait image in the Video Generator Kit** (both builders and the golden fixture).
 - [ ] **Graphic editing (PR C):** crop, annotate, text, shapes and colors on the panels and snapshots in the video.
 - [ ] **Scenes and transitions (PR D):** several previews per lesson, each explaining one reading or concept with its video segments; transitions such as fade and slide between snapshots and previews, for a whole preview or for selected components that carry into the next one.
+- [x] **Mac app:** Electron app from the same static export, with browser-based Google sign-in, an offline Firestore cache, native file dialogs, a free self-updater, and **Learn Studio Preview** for `localhost:3100` ([Mac App](Mac-App.md)).
+- [ ] **Mac app setup:** Google desktop OAuth client, first build on Mostafa's Mac, and `mac-refresh.sh` in the local preview job.
+- [ ] **Mac app updates for other Macs:** publish the zip and `latest.json` on a free public host.
 - [ ] **Option B storage:** PostgreSQL repository with Alembic migrations (backend stores data in memory today).
 - [ ] **Deploy studio subdomain:** Cloudflare Pages (free tier) at `studio.learn.mostafaelsheikh.com` and `learn.mostafaelsheikh.com`; steps in [Deployment](Deployment.md).
 - [ ] **Brand Kit Sync CI:** GitHub Action that checks `original/` checksums against the `mostafaelsheikh.com` brand kit when it changes.

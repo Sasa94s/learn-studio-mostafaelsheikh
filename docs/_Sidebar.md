@@ -21,6 +21,7 @@
 **Running it**
 - [Configuration](Configuration.md)
 - [Deployment](Deployment.md)
+- [Mac App](Mac-App.md)
 - [Testing](Testing.md)
 - [CI Switch](CI-Switch.md)
 - [CI Switch (Arabic)](CI-Switch.ar.md)

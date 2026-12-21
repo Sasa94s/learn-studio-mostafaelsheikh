@@ -78,6 +78,11 @@ Google sign-in through Firebase Auth, set up the same way as the `mostafaelsheik
 The SDK is loaded only in this mode. Sign-in uses a popup, which is why the site sends
 `Cross-Origin-Opener-Policy: same-origin-allow-popups` (see [Deployment](Deployment.md)).
 
+In the [Mac App](Mac-App.md#sign-in), Google refuses sign-in inside the app window, so the app
+opens Google's page in the system browser, receives the Google ID token on a one-time
+`127.0.0.1` loopback address (OAuth 2.0 with PKCE), and the page signs in with
+`signInWithCredential`. Roles and rules are the same. The Mac app supports this mode only.
+
 ### OIDC (`oidc`): Option B, the fallback
 
 1. Google Identity Services gives the browser a Google ID token for `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.

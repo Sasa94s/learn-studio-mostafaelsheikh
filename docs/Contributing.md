@@ -35,6 +35,7 @@ without the other is not finished.
 | Any environment variable | [Configuration](Configuration.md) |
 | Kit files or their format | [Video Generator Kit](Video-Generator-Kit.md) and the golden fixture |
 | Build, hosting, headers, release steps | [Deployment](Deployment.md) |
+| `desktop/` or `frontend/src/lib/desktop.ts` | [Mac App](Mac-App.md) |
 | Tests or checks | [Testing](Testing.md) |
 | Workflows | [CI Switch](CI-Switch.md) (and its [Arabic version](CI-Switch.ar.md)) |
 | A new screen or button | [Studio Guide](Studio-Guide.md) |

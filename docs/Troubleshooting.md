@@ -36,6 +36,16 @@ exact email they sign in with. They must sign out and in again (roles are read o
 production, and `google_oidc` without `GOOGLE_CLIENT_ID`, `OWNER_EMAIL` and a 32+ character
 `SESSION_SECRET`.
 
+**Mac app: "Google sign-in is not set up for the Mac app."** The build has no
+`LEARN_STUDIO_GOOGLE_CLIENT_ID`. Set it in `desktop/.env`, then `npm run config` and rebuild. See
+[Mac App](Mac-App.md#one-time-google-setup).
+
+**Mac app: "Learn Studio can't be opened because Apple cannot check it."** The app is not
+notarized. Control-click it in Finder and choose **Open** once.
+
+**Learn Studio Preview shows "Waiting for the local preview".** Nothing answers on
+`localhost:3100`. The app reloads by itself when the web preview is back.
+
 ## Data
 
 **"Not saved: Missing or insufficient permissions."** The Firestore rules refused the write.

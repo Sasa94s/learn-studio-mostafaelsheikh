@@ -66,6 +66,7 @@ gh workflow run <ملف أو اسم الـ workflow> --ref <الفرع>
 | --- | --- | --- |
 | Check | `check.yml` | `frontend` و`backend` و`firestore` و`docs` |
 | Publish docs | `docs-publish.yml` | `publish` (عند الـ push إلى `main` بتغييرات في `docs/`) |
+| Mac app | `mac-app.yml` | `build` (يدويًا فقط، على جهاز macOS) |
 
 أثناء إيقاف CI تظهر هذه الوظائف متخطّاة (skipped) في طلبات الدمج وعند الـ push إلى `main`.
 

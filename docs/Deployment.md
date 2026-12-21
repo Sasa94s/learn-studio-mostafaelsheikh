@@ -131,3 +131,18 @@ Before pointing the real domains at a new build:
   use the rules history in the Firebase console.
 - **Data:** Firestore has no undo. Before a risky data change, back up the database, for
   example with a managed export (`gcloud firestore export`, which needs the paid Blaze plan).
+- **Mac app:** put the last good zip and its `latest.json` back on the update host. Apps that
+  already updated stay on the newer version until a higher version number is published.
+
+## 6. Mac app
+
+The Mac app is built from the same static export. Full details are on [Mac App](Mac-App.md).
+
+1. Create the Google OAuth **Desktop app** client in the Firebase project and set
+   `LEARN_STUDIO_GOOGLE_CLIENT_ID` and `LEARN_STUDIO_GOOGLE_CLIENT_SECRET`.
+2. Raise `version` in `desktop/package.json`; the updater only installs a higher version.
+3. Build on a Mac with `cd desktop && npm ci && npm run dist:mac`, or run the **Mac app**
+   workflow by hand (macOS runner minutes count ten times on a private repository).
+4. Upload the zip and `latest.json` to a public host, the same one `LEARN_STUDIO_UPDATE_FEED_URL`
+   points to.
+5. Open the app and use **Learn Studio > Check for Updates…** to confirm it finds the release.

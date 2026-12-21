@@ -62,10 +62,27 @@ Set these in `backend/.env` or the container environment. See `backend/.env.exam
 | `GOOGLE_APPLICATION_CREDENTIALS` | `npm run docs:publish` | Path to a service account key, when not using `gcloud auth application-default login`. Secret. |
 | `FIRESTORE_EMULATOR_HOST` | `npm run docs:publish` | For example `127.0.0.1:8080`, to publish to the local emulator instead. |
 
+## Mac app (`desktop/`)
+
+Set these in `desktop/.env` (ignored by git) or the environment. `npm run config` writes them to
+`desktop/app-config.json`, which is bundled into the app. The app also reads them from the
+environment at launch, which overrides the file. See [Mac App](Mac-App.md).
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `LEARN_STUDIO_MODE` | `bundled` | `bundled` serves the built-in export at `app://studio/`; `preview` builds and runs **Learn Studio Preview**. |
+| `LEARN_STUDIO_PREVIEW_URL` | `http://localhost:3100` | What the preview app shows. Must be http or https. |
+| `LEARN_STUDIO_GOOGLE_CLIENT_ID` | empty | Google OAuth client of type **Desktop app**, in the Firebase project. Needed for sign-in in the app. |
+| `LEARN_STUDIO_GOOGLE_CLIENT_SECRET` | empty | That desktop client's secret. Not confidential to Google, but never committed. |
+| `LEARN_STUDIO_UPDATE_FEED_URL` | empty (updates off) | Public HTTPS URL of `latest.json`. Ignored by the preview app. |
+| `LEARN_STUDIO_RELEASE_BASE_URL` | empty | Used only by the **Mac app** workflow to write the zip's URL into `latest.json`. |
+
 ## GitHub Actions
 
 | Variable | Purpose |
 | --- | --- |
 | `CI_ENABLED` | Repository variable. `true` runs the checks on pushes and pull requests; anything else skips them. See [CI Switch](CI-Switch.md). |
 | `FIREBASE_PROJECT` | Repository variable. The project the **Publish docs** workflow publishes to. |
+| `NEXT_PUBLIC_*`, `LEARN_STUDIO_GOOGLE_CLIENT_ID`, `LEARN_STUDIO_UPDATE_FEED_URL`, `LEARN_STUDIO_RELEASE_BASE_URL` | Repository variables for the **Mac app** workflow, with the meanings above. |
+| `LEARN_STUDIO_GOOGLE_CLIENT_SECRET` | Repository **secret** for the **Mac app** workflow. |
 | `FIREBASE_SERVICE_ACCOUNT` | Repository **secret**. Service account key JSON with the Cloud Datastore User role, for **Publish docs**. |

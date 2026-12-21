@@ -27,6 +27,7 @@ the `mostafaelsheikh.com` brand, where:
 | `learn.mostafaelsheikh.com` | Learners: published courses and interactive lessons. |
 | `studio.learn.mostafaelsheikh.com` | Staff: authoring, Blueprint Studio, Preset Vault, role management, and the docs at `/docs` (owner only). |
 | `mostafaelsheikh.com` | The portfolio site and source of the brand kit and Role Lens motion. |
+| Mac app (no domain) | **Learn Studio** for macOS, the same studio as the web app with offline use; **Learn Studio Preview** shows the local web preview. See [Mac App](Mac-App.md). |
 
 ## Decisions
 
@@ -48,6 +49,7 @@ replaced; do not delete it.
 | 2026-12-21 | All commits carry Mostafa as the only author. | Mostafa's rule for the repository. | Standing rule |
 | 2026-12-21 | Phase 2 media (AI scripts, Path B audio, captions, lip-sync cues, stage preview) runs on **free tiers only and without local machines**: a `media-gateway` Cloudflare Worker routes across several free LLM tiers with a queue, quota ledger and cache; Azure Speech F0 `ar-EG` stock voices for Path B; Workers AI Whisper for alignment; Remotion Player in the studio for previews. Replaces the FastAPI + WhisperX/MFA/Rhubarb + Mac mini worker plan, which stays optional. See [AI Media Plan](AI-Media-Plan.md). | Mostafa wants a free tier and no local resources used up. No single LLM is free and unlimited, so we spread load across providers and cache. | Proposed, waiting for Mostafa's review |
 | 2026-12-21 | Path B voices go through **our own voice gateway**, which routes to open-source voices we host for free or to free-tier services; **open-source voices first**. Building a speech engine from scratch is ruled out. Recommended voice: VoiceTut-TTS (Apache-2.0) converted to Mostafa's own voice with his Applio (RVC) model, on Modal's free monthly credits. See [AI Media Plan](AI-Media-Plan.md#voice-gateway). | Mostafa wants both his own gateway and open-source voices. VoiceTut was the clearest of five sampled models. Using Mostafa's own voice is an authorized clone, so it keeps `forbidUnauthorizedVoiceClone` with a consent record. | Gateway decided; model choice proposed |
+| 2026-12-21 | A **Mac app** next to the web app, built with **Electron** from the same static export (`desktop/`). Google sign-in goes through the system browser; Firestore keeps an offline cache in the app; native Save and Open dialogs; free self-update from a JSON feed with SHA-256 checks; no paid Apple signing. A second app, **Learn Studio Preview**, shows `localhost:3100`, and both are rebuilt on Mostafa's Mac after every merge to `main`. See [Mac App](Mac-App.md). | Mostafa asked for a Mac app and to see every change in both the web preview and the Mac app. He chose Electron over Tauri (smaller) and a plain website wrapper (no offline use). | Implemented; Google desktop client and update host still to set up |
 
 | 2026-12-21 | Presenters come from an **avatar library**. The production kit's two presenters are read-only kit originals; the owner creates, edits and clones custom avatars, and a new portrait for a kit original always goes on a clone. Only the owner (`avatar:manage`) changes avatars. | Mostafa asked to browse and replace the portrait reference file and to create, edit and clone avatars, while the original designs stay locked. Portraits are Mostafa's likeness, so only he manages them. | Implemented |
 | 2026-12-21 | Portraits are scaled down in the browser (768 px, at most 700,000 characters as a data URL) and stored **inside the avatar document**, not in Firebase Cloud Storage. | Cloud Storage needs the paid Blaze plan; a small image fits in a Firestore document on the free Spark plan. | Implemented |
@@ -76,6 +78,7 @@ replaced; do not delete it.
 | Documentation wiki and owner-only `/docs` | Done |
 | Production deployment (Firebase project, Cloudflare Pages, domains) | Not yet; steps in [Deployment](Deployment.md) |
 | AI media (scripts, audio, captions, lip-sync, stage preview) | Planned; see [AI Media Plan](AI-Media-Plan.md) |
+| Mac app (Electron) and Learn Studio Preview | Built; needs a Google desktop client for sign-in, and a first build on Mostafa's Mac. See [Mac App](Mac-App.md). |
 
 ## Open items
 
@@ -96,6 +99,9 @@ replaced; do not delete it.
 | Portrait and presenter images | `88433858-F163-4683-85C2-78B6DB00058B.png` and the approved presenter and AI avatar designs were not in the uploaded zips. Mostafa to resend them, then upload them in the avatar library. See [Production Kit](Production-Kit.md#missing-files). |
 | Portrait in the Video Generator Kit | The prompts name the portrait file, but the kit does not carry the image yet. Adding it changes both builders and the golden fixture. |
 | Avatars and fonts in FastAPI | `/api/avatars` and `/api/fonts` keep their data in memory, like the other Option B data. |
+| Mac app: Google desktop OAuth client | Create a **Desktop app** client in the Firebase project and put its ID and secret in `desktop/.env`. Sign-in in the Mac app needs it. |
+| Mac app: hook into the local preview job | Have the launchd job that rebuilds `localhost:3100` also run `desktop/scripts/mac-refresh.sh` after each pull, and do the first build. |
+| Mac app: update host | Choose a free public place for the zip and `latest.json` (a public releases repository, Cloudflare R2 or Pages). Until then the updater is off; Mostafa's Mac is kept current by the rebuild script. |
 | Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |
 
 ## Cost plan
@@ -106,6 +112,8 @@ replaced; do not delete it.
 | Auth and data | Firebase Spark plan | Free at current scale |
 | Python grading | Pyodide in the learner's browser, from jsDelivr | Free |
 | CI | GitHub Actions, off unless switched on | Free when off |
+| Mac app | Electron and electron-builder (open source), ad-hoc signature, own update feed | Free; Apple notarization would need the paid Developer Program (not planned) |
+| Mac app builds in CI | macOS runner, by hand only | Counts 10x against the free Actions minutes on a private repository; building on the Mac is free |
 | FastAPI (only if Option B is used) | Any container host | Paid; outside Cloudflare's free tier |
 | AI text (planned) | Workers AI, Gemini, Groq, Cerebras free tiers behind one router | Free within daily quotas |
 | Path B speech (planned) | VoiceTut-TTS + Mostafa's RVC voice on Modal Starter credits (30 USD a month) | Free (roughly 50 hours of audio a month) |

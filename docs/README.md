@@ -32,6 +32,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 | Learn the screens and what each role can do | [Studio Guide](Studio-Guide.md) |
 | Understand how the pieces fit | [Architecture](Architecture.md) |
 | Ship it to the real domains | [Deployment](Deployment.md) |
+| Use the studio as a Mac app | [Mac App](Mac-App.md) |
 | See the plan, decisions and open items | [Platform Plan](Platform-Plan.md) |
 | Change code and keep the docs in sync | [Contributing](Contributing.md) |
 
@@ -61,6 +62,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 
 - [Configuration](Configuration.md): every environment variable, front end and back end.
 - [Deployment](Deployment.md): Firebase, Cloudflare Pages, and the FastAPI fallback.
+- [Mac App](Mac-App.md): the Electron app, browser sign-in, offline use, updates and the live preview app.
 - [Testing](Testing.md): every check, test suite and fixture.
 - [CI Switch](CI-Switch.md): GitHub Actions is off by default; how to turn it on ([Arabic](CI-Switch.ar.md)).
 - [Troubleshooting](Troubleshooting.md): common problems and their fixes.
@@ -85,6 +87,7 @@ learn-studio-mostafaelsheikh/
 │   ├── src/types/       Blueprint, course and auth types
 │   └── public/          brand-kit/ (original and derived), runners/, _headers
 ├── backend/             Optional FastAPI service (Python 3.12)
+├── desktop/             The Mac app: Electron shell around the static export
 ├── firebase/            Firestore rules, rules tests, deploy, emulator and docs publish scripts
 ├── shared/              blueprint-schema.json and the bundle golden fixtures
 ├── docs/                This wiki (and production-kit/ pilot assets)

@@ -4,6 +4,7 @@ import {
   connectAuthEmulator,
   getAuth,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithPopup,
   signOut,
   type Auth,
@@ -14,8 +15,11 @@ import {
   doc,
   getDoc,
   initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   type Firestore,
 } from "firebase/firestore";
+import { getDesktopBridge, isDesktopApp } from "@/lib/desktop";
 import type { StudioUser } from "@/types/auth";
 import { roleForAccount, toStudioUser } from "./roles";
 
@@ -58,7 +62,11 @@ export function getFirebaseServices(): FirebaseServices | null {
   const app = getApps().length ? getApp() : initializeApp(readConfig());
   const auth = getAuth(app);
   // Lessons carry optional fields; Firestore rejects undefined unless told to drop it.
-  const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+  // The Mac app also keeps a persistent cache, so courses open and edits queue while offline.
+  const db = initializeFirestore(app, {
+    ignoreUndefinedProperties: true,
+    ...(isDesktopApp() ? { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) } : {}),
+  });
   if (process.env.NEXT_PUBLIC_FIREBASE_USE_EMULATORS === "1") {
     if (typeof window !== "undefined" && !["localhost", "127.0.0.1"].includes(window.location.hostname)) {
       throw new Error("Firebase emulators may only be used on localhost.");
@@ -104,6 +112,14 @@ export function watchStudioUser(
 export async function signInWithGoogle(): Promise<void> {
   const s = getFirebaseServices();
   if (!s) throw new Error("Firebase is not configured.");
+  // Google blocks sign-in inside app windows: the Mac app signs in through the system browser
+  // and hands back the Google ID token (desktop/src/googleAuth.js).
+  const desktop = getDesktopBridge();
+  if (desktop) {
+    const { idToken, accessToken } = await desktop.googleSignIn();
+    await signInWithCredential(s.auth, GoogleAuthProvider.credential(idToken, accessToken ?? undefined));
+    return;
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
   await signInWithPopup(s.auth, provider);

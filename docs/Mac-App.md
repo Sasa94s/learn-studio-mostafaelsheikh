@@ -1,0 +1,158 @@
+# Mac App
+
+Learn Studio also runs as a macOS app, next to the web app. The app is an
+[Electron](https://www.electronjs.org/) shell in `desktop/` around the same static export that
+Cloudflare Pages serves, so the web app and the Mac app are one codebase: every change to
+`frontend/` reaches both. Everything here is free. There is no paid Apple Developer account,
+code signing certificate or update service.
+
+_Decided 2026-12-21: Mostafa chose Electron over Tauri and a plain website wrapper._
+
+## Two apps
+
+| App | What it shows | Use it for |
+| --- | --- | --- |
+| **Learn Studio** | The static export bundled inside the app, served at `app://studio/` | Daily work. Opens and edits courses offline. |
+| **Learn Studio Preview** | The local web preview at `http://localhost:3100` | Checking every change in the Mac app the moment the web preview has it. |
+
+Both are built from the same code. `LEARN_STUDIO_MODE=preview` selects the preview app (its own
+name, bundle id `com.mostafaelsheikh.learnstudio.preview`, and no bundled web build).
+
+## How it works
+
+```mermaid
+flowchart LR
+  F[frontend/ static export] -->|npm run web| W[desktop/web]
+  W -->|app://studio/| R[Window: the studio UI]
+  R -- preload bridge --> M[Electron main process]
+  M -->|system browser + 127.0.0.1 loopback| G[Google sign-in]
+  M -->|token| R
+  R -->|signInWithCredential| FA[Firebase Auth + Firestore]
+```
+
+| File | Role |
+| --- | --- |
+| `desktop/src/main.js` | Creates the window, serves `app://studio/`, guards navigation, builds the menu, answers the bridge. |
+| `desktop/src/preload.js` | Exposes `window.learnStudioDesktop` (`info`, `googleSignIn`, `checkForUpdates`) to the page. |
+| `desktop/src/staticFiles.js` | Maps URLs to export files the way the static host does (`/docs` to `docs.html`, unknown paths to `404.html`); refuses paths outside the export. |
+| `desktop/src/googleAuth.js` | Google sign-in through the system browser (OAuth 2.0 with PKCE and a loopback redirect). |
+| `desktop/src/updater.js` | Checks the update feed, verifies the download's SHA-256 and swaps the app bundle. |
+| `desktop/src/config.js` | Reads `app-config.json` and environment overrides; decides the mode. |
+| `frontend/src/lib/desktop.ts` | The web side of the bridge. The web app uses it only when it runs inside the Mac app. |
+
+Security settings: context isolation and the renderer sandbox are on, Node integration is off.
+Only the app's own origin loads in the window; any other link opens in the default browser.
+The main process refuses bridge calls that do not come from the app's own page.
+
+## Sign-in
+
+Google refuses sign-in inside embedded app windows, so the popup the website uses cannot work in
+the Mac app. Instead:
+
+1. **Sign in with Google** in the app calls the bridge.
+2. The app opens Google's sign-in page in Safari or Chrome and listens once on
+   `http://127.0.0.1:<random port>/callback`.
+3. After the account is chosen, the app exchanges the code (with PKCE) for a Google ID token.
+4. The page signs in to Firebase with `signInWithCredential`. Roles, `studio_roles`, the owner
+   check and the Firestore rules are exactly the same as on the web.
+
+The app supports the Firebase sign-in mode (Option A). Option B's HTTP-only cookie is tied to
+`.mostafaelsheikh.com` and does not reach an `app://` page.
+
+### One-time Google setup
+
+1. In the Google Cloud console of the **same project as Firebase**, create an OAuth client of
+   type **Desktop app**. Firebase accepts ID tokens from clients in its own project.
+2. Put its client ID and secret in `desktop/.env` (ignored by git):
+
+   ```bash
+   LEARN_STUDIO_GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com
+   LEARN_STUDIO_GOOGLE_CLIENT_SECRET=<desktop client secret>
+   ```
+
+   Google treats a desktop client's secret as non-confidential, but it still stays out of the
+   repository.
+3. If the Firebase API key has HTTP referrer restrictions, it must also allow requests without
+   a web referrer, or use a separate key for the Mac build.
+
+## Offline use
+
+- The whole UI ships inside the app, so it opens with no network.
+- In the Mac app, Firestore uses a **persistent local cache** (IndexedDB). Courses that were
+  opened once stay readable offline, and edits are queued and synced when the Mac is back online.
+- Firebase keeps the sign-in between launches, so an offline launch stays signed in.
+- Python code problems load Pyodide from jsDelivr, so they need the network the first time.
+
+## Local files
+
+Saving and opening files works through the Mac's own dialogs, with no extra permissions:
+
+- Downloads, such as the AI Video Generator Kit `.zip` and preset exports, open a **Save** dialog.
+- File pickers (portrait and audio uploads, imports) open the Mac's **Open** dialog.
+
+The page never gets general disk access; it only sees the files you pick.
+
+## Updates
+
+| Where | How it stays current |
+| --- | --- |
+| Mostafa's Mac | `desktop/scripts/mac-refresh.sh` rebuilds both apps into `~/Applications` after the local preview pulls `main` (see below). |
+| Any other Mac | The app reads a JSON feed (`LEARN_STUDIO_UPDATE_FEED_URL`) on launch and every 6 hours, and from **Learn Studio > Check for Updates…**. |
+
+The feed looks like this:
+
+```json
+{ "version": "0.2.0", "url": "https://…/Learn Studio-0.2.0-universal-mac.zip", "sha256": "<64 hex>" }
+```
+
+The app downloads the zip over HTTPS, refuses it if the SHA-256 does not match, unpacks it with
+`ditto`, and replaces itself after it quits. Electron's built-in updater (Squirrel.Mac) is not
+used because it requires a paid Developer ID signature.
+
+The feed and zip must be reachable without a GitHub login, because the repository is private.
+Any free public host works (a public releases repository, Cloudflare R2 or Pages). With no feed
+configured, the updater is off.
+
+## Preview on every change
+
+The local web preview on Mostafa's Mac (`~/workspace/lcms.mostafaelsheikh.com`,
+`http://localhost:3100`) already pulls and rebuilds after every merge to `main`. The Mac apps
+follow it:
+
+- **Learn Studio Preview** shows `localhost:3100` directly. While the preview restarts it shows
+  a "Waiting for the local preview" page and reloads by itself when the server is back.
+- The same launchd job runs `desktop/scripts/mac-refresh.sh` after it rebuilds the web
+  preview. The script rebuilds **Learn Studio** and **Learn Studio Preview** into
+  `~/Applications`, but only when `frontend/` or `desktop/` changed since the last build. It
+  keeps the last built commit in `~/Library/Application Support/Learn Studio Build/last-commit`.
+
+The first run downloads Electron (about 100 MB) and takes a few minutes; later runs reuse the cache.
+
+## Build and run
+
+```bash
+cd desktop
+npm ci
+npm start                 # builds the web export, writes app-config.json, opens the app
+npm run preview           # the preview app against http://localhost:3100
+npm test                  # unit tests (config, static files, sign-in flow, updater)
+npm run dist:mac          # Learn Studio as a universal .zip in desktop/dist/app
+npm run dist:mac:preview  # Learn Studio Preview in desktop/dist/preview
+```
+
+`npm run web` uses the same `NEXT_PUBLIC_*` values as the web build (from `frontend/.env*` or
+the environment). Build on a Mac; electron-builder cannot make macOS apps on Linux.
+
+The **Mac app** workflow (`.github/workflows/mac-app.yml`) builds the zip and `latest.json` on a
+macOS runner when run by hand. See [Deployment](Deployment.md#6-mac-app).
+
+## First launch
+
+The app has a free ad-hoc signature but is not notarized by Apple, so macOS asks once:
+
+1. Open **~/Applications** (or wherever you put the app) in Finder.
+2. Control-click **Learn Studio** and choose **Open**, then **Open** again.
+
+After that it opens normally. Apps built on the same Mac by `mac-refresh.sh` are not
+quarantined and open straight away. Notarization would remove this step but needs the paid
+Apple Developer Program, which is not planned.

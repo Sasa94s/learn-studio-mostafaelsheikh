@@ -1,0 +1,230 @@
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, shell } = require("electron");
+const { resolveConfig, isAppUrl } = require("./config");
+const { resolveStaticPath, mimeType } = require("./staticFiles");
+const { signInWithBrowser } = require("./googleAuth");
+const { checkForUpdate, stageUpdate } = require("./updater");
+
+const APP_DIR = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..");
+const WEB_ROOT = path.join(APP_DIR, "web");
+
+function readFileConfig() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(APP_DIR, "app-config.json"), "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+const config = resolveConfig(readFileConfig(), process.env);
+if (config.mode === "preview") app.setName("Learn Studio Preview");
+
+// app://studio/ is a secure, standard origin, so IndexedDB (Firestore's offline cache and the
+// Firebase sign-in state), fetch and service APIs behave as they do on https.
+protocol.registerSchemesAsPrivileged([
+  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } },
+]);
+
+let mainWindow = null;
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+}
+
+app.on("second-instance", () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
+
+function serveBundledExport() {
+  protocol.handle("app", async (request) => {
+    const url = new URL(request.url);
+    if (url.host !== "studio") return new Response("Not found", { status: 404 });
+    const { file, status } = resolveStaticPath(WEB_ROOT, url.pathname);
+    try {
+      const body = await fs.promises.readFile(file);
+      return new Response(body, { status, headers: { "content-type": mimeType(file) } });
+    } catch {
+      return new Response("The web build is missing. Run `npm run web` in desktop/.", { status: 500 });
+    }
+  });
+}
+
+function openOutside(url) {
+  if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url);
+}
+
+function waitingPage(url) {
+  const html = `<!doctype html><meta charset="utf-8"><title>Learn Studio Preview</title>
+<body style="font-family:-apple-system,system-ui,sans-serif;padding:3rem;text-align:center">
+<h1>Waiting for the local preview</h1><p>Learn Studio Preview shows ${url}.<br>
+It reloads by itself as soon as the preview is up again.</p></body>`;
+  return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+}
+
+/** Preview mode: reload when localhost:3100 comes back after a rebuild or restart. */
+function watchPreview(win) {
+  let up = true;
+  const timer = setInterval(async () => {
+    let nowUp = false;
+    try {
+      const res = await fetch(config.previewUrl, { method: "HEAD", cache: "no-store" });
+      nowUp = res.status < 500;
+    } catch {
+      nowUp = false;
+    }
+    if (nowUp && !up && !win.isDestroyed()) win.loadURL(config.startUrl);
+    if (!nowUp && up && !win.isDestroyed()) win.loadURL(waitingPage(config.previewUrl));
+    up = nowUp;
+  }, 3000);
+  win.on("closed", () => clearInterval(timer));
+}
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1024,
+    minHeight: 640,
+    title: app.getName(),
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: true,
+    },
+  });
+  mainWindow.once("ready-to-show", () => mainWindow.show());
+
+  // Only the app's own pages load in the window; every other link opens in the browser.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    openOutside(url);
+    return { action: "deny" };
+  });
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (isAppUrl(url, config)) return;
+    event.preventDefault();
+    openOutside(url);
+  });
+
+  if (config.mode === "preview") {
+    mainWindow.webContents.on("did-fail-load", (_e, _code, _desc, url, isMainFrame) => {
+      if (isMainFrame && isAppUrl(url, config)) mainWindow.loadURL(waitingPage(config.previewUrl));
+    });
+    watchPreview(mainWindow);
+  }
+
+  mainWindow.loadURL(config.startUrl);
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+}
+
+function assertAppSender(event) {
+  const url = event.senderFrame ? event.senderFrame.url : "";
+  if (!isAppUrl(url, config)) throw new Error("Refused: the request did not come from Learn Studio.");
+}
+
+async function runUpdateCheck({ quiet }) {
+  if (!config.updateFeedUrl) {
+    if (!quiet) {
+      await dialog.showMessageBox({
+        message: "Updates are not set up",
+        detail:
+          config.mode === "preview"
+            ? "Learn Studio Preview always shows the local web preview, so it never needs updating."
+            : "This build has no update feed. It is rebuilt on this Mac after every merge to main.",
+      });
+    }
+    return { available: false };
+  }
+  try {
+    const feed = await checkForUpdate({ feedUrl: config.updateFeedUrl, currentVersion: app.getVersion() });
+    if (!feed) {
+      if (!quiet) await dialog.showMessageBox({ message: `Learn Studio ${app.getVersion()} is up to date.` });
+      return { available: false };
+    }
+    const { response } = await dialog.showMessageBox({
+      message: `Learn Studio ${feed.version} is available`,
+      detail: feed.notes || "Install it now? The app restarts.",
+      buttons: ["Install and Restart", "Later"],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response === 0) {
+      await stageUpdate({ feed, execPath: process.execPath, pid: process.pid });
+      app.quit();
+    }
+    return { available: true, version: feed.version };
+  } catch (err) {
+    if (!quiet) dialog.showErrorBox("Update failed", String(err && err.message ? err.message : err));
+    return { available: false, error: String(err && err.message ? err.message : err) };
+  }
+}
+
+function buildMenu() {
+  const template = [
+    {
+      label: app.getName(),
+      submenu: [
+        { role: "about" },
+        { label: "Check for Updates…", click: () => runUpdateCheck({ quiet: false }) },
+        { type: "separator" },
+        { role: "services" },
+        { type: "separator" },
+        { role: "hide" },
+        { role: "hideOthers" },
+        { role: "unhide" },
+        { type: "separator" },
+        { role: "quit" },
+      ],
+    },
+    { role: "fileMenu" },
+    { role: "editMenu" },
+    { role: "viewMenu" },
+    { role: "windowMenu" },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+ipcMain.handle("desktop:info", (event) => {
+  assertAppSender(event);
+  return { version: app.getVersion(), mode: config.mode, platform: process.platform };
+});
+
+ipcMain.handle("desktop:google-sign-in", (event) => {
+  assertAppSender(event);
+  return signInWithBrowser({
+    clientId: config.googleClientId,
+    clientSecret: config.googleClientSecret,
+    openExternal: (url) => shell.openExternal(url),
+  });
+});
+
+ipcMain.handle("desktop:check-for-updates", (event) => {
+  assertAppSender(event);
+  return runUpdateCheck({ quiet: false });
+});
+
+app.whenReady().then(() => {
+  serveBundledExport();
+  buildMenu();
+  createWindow();
+  if (config.updateFeedUrl) {
+    setTimeout(() => runUpdateCheck({ quiet: true }), 10_000);
+    setInterval(() => runUpdateCheck({ quiet: true }), 6 * 60 * 60 * 1000);
+  }
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});

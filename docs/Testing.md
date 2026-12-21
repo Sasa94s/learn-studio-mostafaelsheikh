@@ -6,6 +6,7 @@
 cd frontend && npm ci && npm run typecheck && npm run lint && npm test && npm run build
 cd backend && pip install -r requirements.txt pytest httpx && pytest
 cd firebase && npm ci && npm run test:rules && npm run test:app   # needs Java
+cd desktop && npm ci && npm test                                  # Mac app
 python3 scripts/docs/blueprint_reference.py --check
 pip install -r docs/requirements.txt && mkdocs build --strict     # docs site and links
 ```
@@ -39,7 +40,21 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `src/lib/typography/fonts.test.ts` | Brand fonts locked and first; stored copies of built-in fonts ignored; https font files and allowed stylesheet hosts only; CSS-safe family names; uploads checked by their bytes and data URL. |
 | `src/lib/typography/style.test.ts` | Brand defaults when unstyled; clamped values; the chosen font first in the stack; lockup and badge limited to typeface, size and weight; reset; contrast and blue/purple warnings. |
 | `src/lib/stage/layout.test.ts` | Stage layout defaults and repair; dragging writes domain fields clamped to schema ranges; guardrails after a drag; layer reordering. |
+| `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
 | `src/lib/session/firestore.emulator.test.ts` | The Firestore repository against the emulators, for owner, reviewer, author and learner flows. Skipped unless `FIREBASE_EMULATORS=1`. |
+
+## Mac app (`desktop/`)
+
+`npm test` runs Node's built-in test runner over `desktop/test/*.test.js`:
+
+| Test file | Covers |
+| --- | --- |
+| `config.test.js` | Bundled and preview modes, environment overrides, refused preview URLs, which URLs count as the app's own. |
+| `staticFiles.test.js` | URL to export file mapping, the 404 fallback, and paths that try to leave the export folder. |
+| `googleAuth.test.js` | The sign-in URL (PKCE, loopback, account chooser), the full loopback flow with a fake token endpoint, a forged `state`, a missing client ID. |
+| `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
+
+Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).
 
 ## Back end (`backend/`)
 

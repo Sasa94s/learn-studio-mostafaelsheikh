@@ -51,6 +51,10 @@ rewrites all three. Data stays in that browser only.
 
 ## Firestore (Option A)
 
+In the [Mac App](Mac-App.md#offline-use), Firestore also uses a persistent local cache
+(`persistentLocalCache`), so opened courses stay readable offline and edits sync when the
+network is back. The website keeps the default in-memory cache.
+
 ### Collections
 
 | Collection | Document id | Contents |

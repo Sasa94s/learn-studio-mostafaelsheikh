@@ -25,6 +25,7 @@
 | Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
 | Layer (stage) | A box on the stage preview that can be selected, dragged, resized, hidden and reordered: diagram card, presenter, drone or captions. |
 | Lesson | A unit of a course: `standard` or `project`. |
+| Mac app | The Electron app in `desktop/` that wraps the static export. **Learn Studio Preview** is its twin that shows the local web preview. |
 | Option A | Firebase Auth and Firestore: the chosen sign-in and storage. |
 | Option B | FastAPI with Google OIDC and (later) PostgreSQL: the fallback. |
 | Owner | The single administrator, set by the configured owner email. |

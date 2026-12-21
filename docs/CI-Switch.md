@@ -66,6 +66,7 @@ or **Actions → (workflow) → Run workflow**.
 | --- | --- | --- |
 | Check | `check.yml` | `frontend`, `backend`, `firestore`, `docs` |
 | Publish docs | `docs-publish.yml` | `publish` (pushes to `main` that change `docs/`) |
+| Mac app | `mac-app.yml` | `build` (by hand only; macOS runner) |
 
 While CI is off, pull requests and pushes to `main` show these jobs as skipped.
 

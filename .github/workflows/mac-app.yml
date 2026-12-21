@@ -1,0 +1,61 @@
+name: Mac app
+
+# Builds the Learn Studio Mac app (desktop/) as a universal zip plus the latest.json update feed,
+# and keeps both as workflow artifacts. Run it by hand; it never runs on push.
+# macOS runners bill 10x minutes on private repositories, so it also respects the CI switch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: vars.CI_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    env:
+      NEXT_PUBLIC_AUTH_MODE: ${{ vars.NEXT_PUBLIC_AUTH_MODE }}
+      NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+      NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+      NEXT_PUBLIC_OWNER_EMAIL: ${{ vars.NEXT_PUBLIC_OWNER_EMAIL }}
+      LEARN_STUDIO_GOOGLE_CLIENT_ID: ${{ vars.LEARN_STUDIO_GOOGLE_CLIENT_ID }}
+      LEARN_STUDIO_GOOGLE_CLIENT_SECRET: ${{ secrets.LEARN_STUDIO_GOOGLE_CLIENT_SECRET }}
+      LEARN_STUDIO_UPDATE_FEED_URL: ${{ vars.LEARN_STUDIO_UPDATE_FEED_URL }}
+      LEARN_STUDIO_RELEASE_BASE_URL: ${{ vars.LEARN_STUDIO_RELEASE_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm ci
+        working-directory: desktop
+      - run: npm test
+        working-directory: desktop
+      - run: npm run dist:mac
+        working-directory: desktop
+      - name: Write the update feed
+        working-directory: desktop
+        run: |
+          ZIP="$(ls dist/app/*.zip | head -1)"
+          NAME="$(basename "$ZIP")"
+          VERSION="$(node -p "require('./package.json').version")"
+          SHA="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
+          node -e 'const [v,u,s]=process.argv.slice(1);require("fs").writeFileSync("dist/app/latest.json",JSON.stringify({version:v,url:u,sha256:s},null,2)+"\n")' \
+            "$VERSION" "${LEARN_STUDIO_RELEASE_BASE_URL%/}/$NAME" "$SHA"
+          cat dist/app/latest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: learn-studio-mac
+          path: |
+            desktop/dist/app/*.zip
+            desktop/dist/app/latest.json

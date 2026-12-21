@@ -91,6 +91,7 @@ Markdown, and sanitizes it. See [Documentation](Documentation.md#the-docs-in-the
 | Two identical kit builders with a golden fixture | Kits can be built in the browser for free or on a server for pipelines, with proof that they match. |
 | Grading in browser workers | No server cost and no server-side code execution risk; timeouts stop runaway code. |
 | Demo mode refused in production | The role switcher is for development and previews only, never on the real domains. |
+| A Mac app from the same static export (Electron) | One codebase for web and Mac; the app adds browser sign-in, an offline cache and native file dialogs. See [Mac App](Mac-App.md). |
 | Docs content in Firestore, not in the build | A static site cannot hide its own files; owner-only rules can. |
 
 ## Security summary
