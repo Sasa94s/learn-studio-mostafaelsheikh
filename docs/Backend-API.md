@@ -78,7 +78,18 @@ Custom avatars only; the kit originals live in the front end. Validated by
 | `POST /api/avatars` | `avatar:manage` | Body: an avatar. 422 for a `kit-` id, `locked: true`, `noGlassesEnforced: false`, blue or purple wardrobe, out-of-range framing, or a portrait that is not a PNG, JPEG or WebP data URL. Returns all custom avatars. |
 | `DELETE /api/avatars/{avatar_id}` | `avatar:manage` | Returns all custom avatars. |
 
-Presets keep their optional `avatars` and `stageLayout` objects; empty ones are left out.
+### Fonts (`/api/fonts`)
+
+Fonts added to the library; brand and catalog fonts live in the front end. Validated by
+`app/models/font.py` with the same rules as `firestore.rules`.
+
+| Endpoint | Permission | Notes |
+| --- | --- | --- |
+| `GET /api/fonts` | `blueprint:read` | Added fonts, by family name. |
+| `POST /api/fonts` | `preset:manage` | Body: a font. 422 for a `brand-` or `catalog-` id, `locked: true`, an unsafe family name, a link that is not `https` or not a font file or allowed font stylesheet, or an upload that is not a font data URL. Returns all added fonts. |
+| `DELETE /api/fonts/{font_id}` | `preset:manage` | Returns all added fonts. |
+
+Presets keep their optional `avatars`, `stageLayout` and `typography` objects; empty ones are left out.
 
 ### Courses (`/api/courses`)
 

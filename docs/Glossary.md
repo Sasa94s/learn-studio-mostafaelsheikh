@@ -17,6 +17,7 @@
 | Derived assets | Platform assets made for Learn Studio (wordmarks, drone, learn tokens), kept in `brand-kit/derived/`. |
 | Domain (blueprint) | One of the 5 parameter groups: primary character, secondary character, background, dialogue theme, drone design. |
 | Drone | The companion drone in the video, carrying the Role Lens mark. |
+| Font library | The read-only brand and catalog fonts plus the fonts the owner and authors add from a link or an uploaded file, in the studio's **Typography** tab. |
 | Forced alignment | Matching recorded audio to the script to time captions and lip-sync (WhisperX, MFA or Rhubarb). |
 | Golden fixture | `shared/fixtures/bundle-golden.json`: the manifest both kit builders must produce for the test input. |
 | Guardrail | A schema rule that pins or caps a parameter (for example no glasses, exaggeration at most 0.25). |
@@ -37,6 +38,7 @@
 | Secondary presenter / avatar | The cartoon 3D adult educator with the same likeness, for AI-generated lessons. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
 | Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
+| Text layer | A stage text box the Typography tab styles: captions, diagram card, lockup or content-source badge. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Treatment | One of the four pilot renders: primary or secondary presenter, in light or dark theme. |
 | Video Generator Kit | The deterministic `.zip` exported for a preset and lesson. |

@@ -36,6 +36,8 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `src/lib/session/session.test.ts` | Auth mode resolution and the demo allowlist; account roles; sign-off verification and content hashing. |
 | `src/lib/docs/docs.test.ts` | Docs access (owner only, never on the learner domain); link and heading-id rendering; every page in `_Sidebar.md`; no broken links or anchors between pages. |
 | `src/lib/avatars/library.test.ts` | Kit avatars are read-only and never replaced by stored copies; create, clone, assign and fall back; no-glasses and wardrobe color rules; portrait file type, size, scaling and safe names. |
+| `src/lib/typography/fonts.test.ts` | Brand fonts locked and first; stored copies of built-in fonts ignored; https font files and allowed stylesheet hosts only; CSS-safe family names; uploads checked by their bytes and data URL. |
+| `src/lib/typography/style.test.ts` | Brand defaults when unstyled; clamped values; the chosen font first in the stack; lockup and badge limited to typeface, size and weight; reset; contrast and blue/purple warnings. |
 | `src/lib/stage/layout.test.ts` | Stage layout defaults and repair; dragging writes domain fields clamped to schema ranges; guardrails after a drag; layer reordering. |
 | `src/lib/session/firestore.emulator.test.ts` | The Firestore repository against the emulators, for owner, reviewer, author and learner flows. Skipped unless `FIREBASE_EMULATORS=1`. |
 
@@ -47,6 +49,7 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | --- | --- |
 | `test_bundle_builder.py` | The Python builder matches the TypeScript golden manifest; deterministic zip with valid checksums; guardrails applied before building; caption time rounding. |
 | `test_avatars.py` | Only the owner writes avatars; kit ids and `locked` refused; no-glasses, wardrobe color, framing and portrait data URL rules; the blue/purple rule matches the front end; presets keep `avatars` and `stageLayout`. |
+| `test_fonts.py` | Owner and author write fonts, others cannot; built-in ids and `locked` refused; link and upload rules; presets keep `typography`. |
 | `test_auth_rbac.py` | Anonymous requests are not the owner; `dev_header` refused in production; OIDC settings validation; learners cannot write courses; AI pipeline output stays AI-generated; learners submit as themselves; hidden criteria redacted; the bundle endpoint; Google sign-in cookie flags; refused tokens; forged and expired cookies; the origin check on writes. |
 
 ## Firestore (`firebase/`)
@@ -55,7 +58,7 @@ Both commands start the emulators for the duration of the run (Java required).
 
 | Command | What it does |
 | --- | --- |
-| `npm run test:rules` | `tests/rules.test.mjs` against the Firestore emulator: who may read and write each collection, role assignment, sign-offs in one's own name, submissions, owner-only documentation pages, and the owner-only avatar library. |
+| `npm run test:rules` | `tests/rules.test.mjs` against the Firestore emulator: who may read and write each collection, role assignment, sign-offs in one's own name, submissions, owner-only documentation pages, the owner-only avatar library, and the font library. |
 | `npm run test:app` | Fills `owner@example.test` into the rules, starts Auth and Firestore emulators, and runs `firestore.emulator.test.ts` from the front end. |
 
 ## The kit golden fixture

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound } from "lucide-react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type } from "lucide-react";
 import { BlueprintPreset, ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
@@ -12,6 +12,11 @@ import { PresetDiffViewer } from "./PresetDiffViewer";
 import { DOMAINS, DomainKey, DomainTab, applyGuardrails, compareVersions } from "@/lib/blueprint/schema";
 import { DEFAULT_PRESETS } from "@/lib/defaults";
 import { LayersPanel } from "./LayersPanel";
+import { TypographyPanel } from "./TypographyPanel";
+import type { FontAsset } from "@/types/typography";
+import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
+import { ensureFontLoaded } from "@/lib/typography/fontLoader";
+import { usedFontFamilies } from "@/lib/typography/style";
 import { AvatarLibrary, PortraitPicker } from "@/components/avatars/AvatarLibrary";
 import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
 import { KIT_AVATARS, assignAvatar, cloneAvatar, resolveAvatar } from "@/lib/avatars/library";
@@ -26,7 +31,7 @@ import {
   type StagePatch,
 } from "@/lib/stage/layout";
 
-type SideTab = "parameters" | "layers" | "avatars";
+type SideTab = "parameters" | "layers" | "typography" | "avatars";
 
 /** Which stage layer a parameter moves, for hover highlighting from the inspector. */
 const FIELD_LAYER: Record<string, StageLayerId> = Object.fromEntries(
@@ -50,6 +55,10 @@ interface Props {
   canManageAvatars?: boolean;
   onSaveAvatar?: (avatar: AvatarProfile) => Promise<void>;
   onDeleteAvatar?: (id: string) => Promise<void>;
+  fonts?: FontAsset[];
+  canManageFonts?: boolean;
+  onSaveFont?: (font: FontAsset) => Promise<void>;
+  onDeleteFont?: (id: string) => Promise<void>;
 }
 
 export function BlueprintStudio({
@@ -66,6 +75,10 @@ export function BlueprintStudio({
   canManageAvatars = false,
   onSaveAvatar = async () => {},
   onDeleteAvatar = async () => {},
+  fonts = BUILT_IN_FONTS,
+  canManageFonts = false,
+  onSaveFont = async () => {},
+  onDeleteFont = async () => {},
 }: Props) {
   const [domain, setDomain] = useState<DomainTab>("primary");
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
@@ -93,6 +106,15 @@ export function BlueprintStudio({
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
+
+  // Load the library fonts this preset's text layers use, so the stage draws with them.
+  const usedFamilies = usedFontFamilies(preset).join("|");
+  useEffect(() => {
+    const wanted = new Set(usedFamilies.split("|").filter(Boolean));
+    for (const f of fonts) {
+      if (wanted.has(f.family)) ensureFontLoaded(f).catch(() => setStatusMsg(`Could not load the font ${f.family}; the stage uses the brand fonts.`));
+    }
+  }, [usedFamilies, fonts]);
 
   // Bring the selected layer's first parameter into view.
   useEffect(() => {
@@ -348,6 +370,7 @@ export function BlueprintStudio({
             [
               ["parameters", "Parameters", Sliders],
               ["layers", "Layers", Layers],
+              ["typography", "Typography", Type],
               ["avatars", "Avatars", UserRound],
             ] as const
           ).map(([id, label, Icon]) => (
@@ -440,6 +463,19 @@ export function BlueprintStudio({
               <p className="text-xs text-ink-muted">Select a layer to choose its animation style.</p>
             )}
           </div>
+        )}
+
+        {sideTab === "typography" && (
+          <TypographyPanel
+            preset={preset}
+            fonts={fonts}
+            canWrite={canWrite}
+            canManageFonts={canManageFonts}
+            selectedLayer={selectedLayer}
+            onChangePreset={onChangePreset}
+            onSaveFont={onSaveFont}
+            onDeleteFont={onDeleteFont}
+          />
         )}
 
         {sideTab === "avatars" && (

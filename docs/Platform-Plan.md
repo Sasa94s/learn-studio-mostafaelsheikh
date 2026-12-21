@@ -55,6 +55,8 @@ replaced; do not delete it.
 | 2026-12-21 | The stage shows the production kit's drone SVGs (`brand-kit/derived/drone/`) instead of a hand-drawn drone. | The preview should match the designs Mostafa sent. | Implemented |
 | 2026-12-21 | Mostafa's further stage requests ship as separate pull requests: **B** typography panel and font library (pick, upload, or load fonts from a URL; brand fonts stay the locked defaults), **C** graphic editing of panels and snapshots, **D** several previews (scenes) per lesson with transitions between snapshots and previews, for a whole preview or for selected components that carry into the next one. | Each is large enough to review on its own. | Planned |
 
+| 2026-12-21 | **Typography and font library (PR B):** per-text-layer styles saved in `preset.typography`, outside the 5 domains. Brand fonts stay locked as defaults and fallback; the lockup and badge keep their brand colors. Fonts come from a read-only catalog, `https` font file links, stylesheets from Google Fonts, Bunny Fonts or Fontshare, or uploads up to 520 KB stored in the font document. Owner and authors (`preset:manage`) manage the library. | Mostafa asked to choose fonts, add new fonts and load fonts from direct URLs. Allowing only font files and known font hosts keeps arbitrary stylesheets out of the studio; storing uploads in Firestore avoids paid Cloud Storage. | Implemented |
+
 ## Where things stand
 
 | Area | Status |
@@ -62,7 +64,7 @@ replaced; do not delete it.
 | Blueprint Studio (119 parameters, guardrails, preview, versions, diff) | Done |
 | Avatar library and portrait upload | Done; waiting for Mostafa's portrait and presenter images |
 | Stage editor (select, drag, resize, layers, animation styles, full screen) | Done |
-| Typography panel and font library (PR B) | Planned |
+| Typography panel and font library (PR B) | Done |
 | Graphic editing of panels and snapshots (PR C) | Planned |
 | Scenes per lesson and transitions (PR D) | Planned |
 | Video Generator Kit (browser and FastAPI builders, golden fixture) | Done |
@@ -93,7 +95,7 @@ replaced; do not delete it.
 | Mostafa's Applio voice model | Share the `.pth` and `.index` files so the RVC step can be tested on VoiceTut output. |
 | Portrait and presenter images | `88433858-F163-4683-85C2-78B6DB00058B.png` and the approved presenter and AI avatar designs were not in the uploaded zips. Mostafa to resend them, then upload them in the avatar library. See [Production Kit](Production-Kit.md#missing-files). |
 | Portrait in the Video Generator Kit | The prompts name the portrait file, but the kit does not carry the image yet. Adding it changes both builders and the golden fixture. |
-| Avatars in FastAPI | `/api/avatars` keeps avatars in memory, like the other Option B data. |
+| Avatars and fonts in FastAPI | `/api/avatars` and `/api/fonts` keep their data in memory, like the other Option B data. |
 | Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |
 
 ## Cost plan

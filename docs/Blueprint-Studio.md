@@ -120,7 +120,7 @@ diagram card, presenter, drone and captions.
 Positions with no domain field live in `preset.stageLayout`, outside the 5 domains, so they
 do not change the prompts. The logic is in `frontend/src/lib/stage/layout.ts`.
 
-### Side panels: Parameters, Layers, Avatars
+### Side panels: Parameters, Layers, Typography, Avatars
 
 The right column is a tab group:
 
@@ -129,6 +129,7 @@ The right column is a tab group:
 - **Layers:** the stage layers, front first. Show or hide a layer, bring it forward or send it
   backward (`stageLayout.layerOrder`, `stageLayout.hiddenLayers`). The lockup and badge are
   always on top and cannot be moved or hidden.
+- **Typography:** text styles per text layer and the font library (see [Typography and fonts](#typography-and-fonts)).
 - **Avatars:** the [avatar library](#avatar-library).
 
 ### Animation styles
@@ -139,6 +140,42 @@ preview; **Apply** keeps it (`stageLayout.animations`), **Revert** drops it and 
 plays one-shot styles again. Idle is each layer's own calm loop: the drone's hover from the
 drone domain, a slow breathe for the presenter, and still cards and captions. Static mode and
 the system's reduced-motion setting turn all of them off.
+
+## Typography and fonts
+
+The **Typography** tab (`frontend/src/components/blueprint/TypographyPanel.tsx`,
+`frontend/src/lib/typography/`) styles the four text layers on the stage: **Captions**,
+**Diagram card**, the **Lockup** (Mostafa ElSheikh | Learn) and the **Content-source badge**.
+Selecting the diagram or captions box on the stage opens its style.
+
+- **Typeface:** _Preset default_ uses the dialogue theme's brand fonts. Otherwise pick a font
+  from the library, grouped as Arabic, Latin and Monospace, each with a sample line. The
+  chosen font goes first in the layer's font stack, with the brand fonts after it as fallback.
+- **Style:** size (0.6x to 2x the layer's default), weight (400 to 800), line height (1 to 2.2),
+  letter spacing (-0.05em to 0.2em), alignment, direction and text color. **Reset to brand**
+  drops the layer's overrides.
+- **Brand layers:** the lockup and badge change only typeface, size and weight; their colors
+  stay on brand.
+- **Warnings:** a text color under 4.5:1 contrast on the caption box or on the light or dark
+  card, and blue or purple text, are flagged.
+- Overrides are saved in `preset.typography`, outside the 5 domains, so prompts and the golden
+  fixture do not change. An empty style removes the layer's entry.
+
+### Font library
+
+- **Brand fonts:** IBM Plex Sans Arabic, Plus Jakarta Sans and JetBrains Mono. Read-only, the
+  defaults, and loaded by the app layout.
+- **Catalog:** Cairo, Readex Pro, Tajawal, Almarai, Noto Kufi Arabic, Noto Naskh Arabic,
+  IBM Plex Sans, Inter, Manrope, IBM Plex Mono and Fira Code, read-only, loaded from Google
+  Fonts when first used.
+- **Add from link:** a direct `https` link to a `.woff2`, `.woff`, `.ttf` or `.otf` file, or a
+  stylesheet link from `fonts.googleapis.com`, `fonts.bunny.net` or `api.fontshare.com`. The
+  family name comes from the stylesheet link when left empty.
+- **Upload font file:** `.woff2`, `.woff`, `.ttf` or `.otf` up to 520 KB. The browser checks the
+  file's first bytes and stores it as a `data:font/...` URL with the font entry.
+- The studio loads a font before adding it, so a link that does not work is refused. Owner and
+  authors (`preset:manage`) add and delete fonts; everyone on staff can use them. Family names
+  are limited to letters, digits, spaces, dashes and underscores so they are safe in CSS.
 
 ## Avatar library
 
@@ -171,8 +208,8 @@ Adding it is an open item on the [Platform Plan](Platform-Plan.md#open-items).
 
 A preset has an `id`, `name`, `slug`, semantic `version`, `description`, `tags`, `createdBy`,
 `updatedAt` and the five domain objects, plus two optional objects outside the domains:
-`avatars` (which library avatars are on stage) and `stageLayout` (dragged positions, layer
-order, hidden layers and animation styles). Two master presets ship in `defaults.ts`:
+`avatars` (which library avatars are on stage), `stageLayout` (dragged positions, layer
+order, hidden layers and animation styles) and `typography` (text styles per text layer). Two master presets ship in `defaults.ts`:
 
 | Preset | Slug | Use |
 | --- | --- | --- |

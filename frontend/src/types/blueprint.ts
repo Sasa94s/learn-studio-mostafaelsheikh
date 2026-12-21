@@ -1,4 +1,5 @@
 import type { PresetAvatarSelection } from "./avatar";
+import type { PresetTypography } from "./typography";
 
 export type RoleLensId = "all" | "technical-lead" | "solution-architect";
 
@@ -168,6 +169,8 @@ export interface BlueprintPreset {
   avatars?: PresetAvatarSelection;
   /** Stage positions set by dragging boxes that have no field in the 5 domains. */
   stageLayout?: StageLayout;
+  /** Per-text-layer typography from the Typography panel. Missing means the brand defaults. */
+  typography?: PresetTypography;
 }
 
 /**

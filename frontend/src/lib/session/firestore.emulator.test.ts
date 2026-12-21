@@ -9,6 +9,7 @@ import { doc, setDoc } from "firebase/firestore";
 import { DEFAULT_COURSES } from "@/lib/defaults";
 import { applyLessonGovernance } from "@/lib/governance";
 import { KIT_AVATARS, cloneAvatar } from "@/lib/avatars/library";
+import { BRAND_FONTS, fontFromUrl } from "@/lib/typography/fonts";
 import type { StudioUser } from "@/types/auth";
 import type { Course, ProjectSubmissionRecord } from "@/types/course";
 
@@ -96,6 +97,12 @@ describe.skipIf(!RUN)("Firestore repository with emulators", () => {
     expect((await authorRepo.listAvatars()).some((a) => a.id === `avatar_${suffix}`)).toBe(true);
     await expect(authorRepo.saveAvatar({ ...cloneAvatar(KIT_AVATARS[0]), id: `avatar_author_${suffix}` })).rejects.toThrow();
     await expect(authorRepo.deleteAvatar(`avatar_${suffix}`)).rejects.toThrow();
+    // Authors add and remove library fonts; brand fonts stay read-only.
+    const linked = { ...fontFromUrl("https://fonts.googleapis.com/css2?family=Cairo", "Cairo Link", "arabic"), id: `font_${suffix}` };
+    expect((await authorRepo.saveFont(linked)).some((f) => f.id === linked.id)).toBe(true);
+    expect((await ownerRepo.listFonts())[0]).toBe(BRAND_FONTS[0]);
+    await expect(authorRepo.saveFont({ ...BRAND_FONTS[0], locked: false })).rejects.toThrow();
+    expect((await authorRepo.deleteFont(linked.id)).some((f) => f.id === linked.id)).toBe(false);
     // Authors cannot record a sign-off themselves.
     await expect(
       setDoc(doc(db, "lesson_signoffs", course.lessons[0].id), {
