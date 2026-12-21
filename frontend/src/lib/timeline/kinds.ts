@@ -3,3 +3,4 @@
  * wherever it is opened. A feature that adds a clip kind adds one import line here.
  */
 import "./registry";
+import "@/lib/annotations/timeline";

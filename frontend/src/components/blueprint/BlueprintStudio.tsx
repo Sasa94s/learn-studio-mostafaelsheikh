@@ -5,7 +5,7 @@ import type { LessonVideo } from "@/types/timeline";
 import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { SceneStage } from "@/components/timeline/SceneStage";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film } from "lucide-react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
@@ -35,6 +35,8 @@ import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
 import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
 import { ChangeAvatarDialog } from "@/components/avatars/ChangeAvatarDialog";
+import { SceneAnnotationsPanel, StageAnnotations } from "@/components/annotations/SceneAnnotations";
+import { BRAND_TOKENS } from "@/lib/bundle/compile";
 import {
   CAPTION_EDGES,
   DOMAIN_TAB,
@@ -181,6 +183,8 @@ export function BlueprintStudio({
   const [replayKey, setReplayKey] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const stageBox = useRef<HTMLDivElement>(null);
+  /** The selected annotation (a clip id); selecting a layer clears it and the other way round. */
+  const [selectedAnnotation, setSelectedAnnotation] = useState<string | null>(null);
 
   // The stage shows the track's theme; the picker tries another without changing the track.
   const [themeOverride, setThemeOverride] = useState<string | null>(null);
@@ -288,8 +292,14 @@ export function BlueprintStudio({
     }
   };
 
+  const selectAnnotation = (id: string | null) => {
+    setSelectedAnnotation(id);
+    if (id) setSelection([]);
+  };
+
   const selectLayer = (layer: StageLayerId | null) => {
     setSelection(layer ? [layer] : []);
+    setSelectedAnnotation(null);
     if (animDraft && animDraft.layer !== layer) setAnimDraft(null);
     if (!layer) return;
     const fields = layerFields(layer);
@@ -920,6 +930,16 @@ export function BlueprintStudio({
                     templates={customTemplates}
                     playback={playback}
                     sampleCaption={segment?.spokenText}
+                    overlay={
+                      <StageAnnotations
+                        tokens={BRAND_TOKENS[previewTheme]}
+                        aspect={{ "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1 }[preset.primaryChar.aspectRatio] ?? 16 / 9}
+                        still={reducedMotion}
+                        interactive={canWrite}
+                        selectedId={selectedAnnotation}
+                        onSelect={selectAnnotation}
+                      />
+                    }
                   />
                     )}
                   </SceneStage>
@@ -1156,6 +1176,11 @@ export function BlueprintStudio({
               }}
               onNewFromTemplate={() => setPickerOpen(true)}
             />
+          )}
+          {panel(
+            "annotations",
+            <PenTool className="h-3.5 w-3.5 text-accent" />,
+            <SceneAnnotationsPanel selectedId={selectedAnnotation} onSelect={selectAnnotation} />
           )}
           {panel(
             "animation",

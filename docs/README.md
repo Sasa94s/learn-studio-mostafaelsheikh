@@ -74,6 +74,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Platform Plan](Platform-Plan.md): vision, decisions, current status, open items and costs.
 - [Avatar Persona](Avatar-Persona.md): how each avatar speaks, teaches and performs, the library of Mostafa's voice versions, and the performance track that drives voice, lip-sync, gestures and pointing at the panel.
 - [Timeline](Timeline.md): the lesson video timeline (scenes, tracks, clips, markers, transitions), its edits and how features extend it.
+- [Annotations](Annotations.md): callouts, arrows, shapes, highlights, spotlights and blur or pixelate boxes over the stage, on the timeline.
 - [Camtasia Feature Parity](Camtasia-Parity.md): every Camtasia feature, what the studio has, and the pull request that adds the rest.
 - [AI Media Plan](AI-Media-Plan.md): proposed free-tier plan for AI scripts, audio, captions, lip-sync and stage previews (Phase 2).
 - [Roadmap](Roadmap.md): the phased feature plan, ticked off as work lands.

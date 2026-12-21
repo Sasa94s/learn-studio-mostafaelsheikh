@@ -58,6 +58,11 @@ interface Props {
   /** The owner's saved templates, for their zones. */
   templates?: CustomTemplate[];
   playback?: { styles: Partial<Record<StageLayerId, StageAnimationStyle>>; timeSec: number; playing: boolean } | null;
+  /**
+   * Drawn over the stage layers and under the safe zones, filling the stage: time-based layers
+   * such as annotations, which read the timeline themselves.
+   */
+  overlay?: React.ReactNode;
 }
 
 /** An imported image, SVG or video, from this device's asset library. */
@@ -192,6 +197,7 @@ export function StagePreview({
   theme = THEMES[0],
   playback = null,
   templates = [],
+  overlay,
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{
@@ -679,6 +685,8 @@ export function StagePreview({
         className="pointer-events-none absolute inset-0 z-30"
         style={{ background: `radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,${bg.vignetteOpacity}) 100%)` }}
       />
+
+      {overlay}
 
       {/* The template's zones: where the portrait, the text box, the subtitles and the drone belong. */}
       {zones.length > 0 && (

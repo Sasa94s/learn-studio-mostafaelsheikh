@@ -6,6 +6,7 @@
 | `مولّد بالذكاء الاصطناعي` (AI-generated) | The badge for content without that approval: AI pipeline output, new drafts, and edited content awaiting review. Shown with the secondary avatar. |
 | AI pipeline | The `ai_pipeline` role, for automated tools that draft content. Its lessons are always AI-generated. |
 | Animation style | How a stage layer moves in the preview: idle (default), none, float, pulse, fade in, slide in, or drone presents (the companion drone flies to a box and opens it). |
+| Annotation | A callout, arrow, line, shape, highlight, spotlight, blur or pixelate box drawn over the stage for a time in a scene; a clip on an annotation track. See [Annotations](Annotations.md). |
 | Avatar | A presenter look in the avatar library: a kind (primary or AI), a portrait, framing, look notes and wardrobe. |
 | Avatar library | The kit's two read-only avatars plus the owner's custom avatars, created, edited and cloned in the studio's **Avatars** panel. |
 | Blueprint | The full description of how a lesson's video looks and sounds, in 5 domains. |
@@ -51,6 +52,7 @@
 | Secondary presenter / avatar | The cartoon 3D adult educator with the same likeness, for AI-generated lessons. |
 | Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
+| Sketch motion | An annotation outline that draws itself in, hand-drawn, when it appears. |
 | Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Subtitle edge | The stage edge the subtitles sit on; they move only along it and never reach the centre. |
