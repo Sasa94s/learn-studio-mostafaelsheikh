@@ -80,7 +80,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Visual Effects](Visual-Effects.md): color, filters, background removal, device frames, shadows and animated backgrounds, per layer and per clip.
 - [Cursor Effects](Cursor-Effects.md): cursor highlight, spotlight, magnify, click effects, smoothing, path edits and keystroke callouts for screen recordings.
 - [Camtasia Feature Parity](Camtasia-Parity.md): every Camtasia feature, what the studio has, and the pull request that adds the rest.
-- [AI Media Plan](AI-Media-Plan.md): proposed free-tier plan for AI scripts, audio, captions, lip-sync and stage previews (Phase 2).
+- [AI Media Plan](AI-Media-Plan.md): proposed offline plan (open models on the Mac) for AI scripts, audio, captions, lip-sync, avatar animation and stage previews (Phase 2).
 - [Roadmap](Roadmap.md): the phased feature plan, ticked off as work lands.
 - [Contributing](Contributing.md): workflow, checks, and the documentation rule.
 - [Documentation](Documentation.md): how this wiki is organized, kept in sync, and published.

@@ -1,27 +1,100 @@
 # AI Media Plan
 
-**Status: proposed, waiting for Mostafa's review. Nothing on this page is built yet.**
+**Status: offline plan proposed 2026-12-21, waiting for Mostafa's review. Nothing on this page
+is built yet, except the persona, the voice library and the voice preview.**
 
-This is the plan for Phase 2 of the [Roadmap](Roadmap.md): real audio, captions, lip-sync cues
-and a stage preview for `video-reading` concepts, plus AI drafting of scripts, all on free
-tiers and without running heavy work on Mostafa's own machines. Decisions it asks for are listed
-in [Decisions to make](#decisions-to-make) and on the [Platform Plan](Platform-Plan.md).
+This is the plan for Phase 2 of the [Roadmap](Roadmap.md): AI drafting of scripts, real audio,
+captions, lip-sync and avatar animation for `video-reading` concepts, and a stage preview.
+
+**Mostafa decided on 2026-12-21 that the application must run totally offline on his own Mac.**
+That replaces the earlier plan, which used free cloud tiers and no local machines. The
+[offline plan](#offline-plan) below is the current one. The sections after it describe the
+earlier cloud plan and are kept for reference; where they differ, the offline plan wins.
 
 _Last reviewed: 2026-12-21._
 
-> **Changed 2026-12-21:** Mostafa wants the app to work fully offline on the local machine. The cloud and free-tier parts of this plan are now optional; local tools (Whisper, `ffmpeg`, local models) come first. See the [Platform Plan](Platform-Plan.md#decisions).
+## Offline plan
 
-## Goals and limits
+### Goals and limits
 
-- **Free to run.** Every piece runs inside a provider's free tier at Learn Studio's expected
-  volume (one author, a few lessons a week).
-- **No local resources.** Nothing needs the Mac mini, a GPU, or a long-running server. Heavy
-  work goes to hosted free tiers; light work (preview playback) runs in the studio tab.
+- **Offline.** After a one-time setup (installing the tools and downloading the models), no
+  step needs the internet: no LLM API, no cloud GPU, no Cloudflare Worker, no R2.
+- **Free.** Only open-source tools and open-weight models with licences that allow publishing
+  the lessons. No accounts or keys at run time.
+- **Runs on the Mac mini.** Heavy steps run on the Mac's GPU through MLX or PyTorch MPS. They
+  run when Mostafa asks (draft a script, synthesize, render), one at a time, so the preview on
+  `localhost:3100` stays usable.
 - **Guardrails unchanged.** Script, audio, captions and lip-sync stay four separate, separately
-  hashed tracks. `forbidUnauthorizedVoiceClone` stays `true`. Anything an AI produced, or
-  anything `ai_pipeline` touches, is labelled `ai-generated` until a reviewer signs it off (see
-  [Content Governance](Content-Governance.md)).
-- **No secrets in the browser.** API keys live only in a Cloudflare Worker.
+  hashed tracks. `forbidUnauthorizedVoiceClone` stays `true`: the only voices are Mostafa's own
+  versions in the [voice library](Avatar-Persona.md#voice-library). Anything an AI produced is
+  labelled `مولّد بالذكاء الاصطناعي` until a reviewer signs it off.
+
+### How it runs
+
+A **local media service** (Python, FastAPI, bound to `127.0.0.1` only) runs on the Mac next to
+the studio. The Mac app starts it; the web preview on `localhost:3100` talks to it too. It
+holds the models and does every heavy step. Files go to a local folder, not to cloud storage.
+
+```mermaid
+flowchart LR
+  subgraph Studio["Studio (Mac app or localhost:3100)"]
+    Ed[video-reading editor<br/>persona, voice library]
+    Prev[Stage preview<br/>TalkingHead + clip player]
+  end
+  subgraph Local["Local media service on 127.0.0.1"]
+    LLM[Local LLM<br/>Ollama / MLX-LM]
+    TTS[VoiceTut-TTS on MPS]
+    RVC[Applio RVC<br/>voice version + pitch]
+    ASR[Whisper on MLX<br/>word timings]
+    LIP[MuseTalk 1.5 on MLX<br/>Real lip re-sync]
+    FF[ffmpeg<br/>MP4 export]
+  end
+  Ed --> LLM --> Ed
+  Ed --> TTS --> RVC --> ASR --> Prev
+  ASR --> LIP --> FF
+  Prev --> FF
+```
+
+| Step | Tool or model | Licence | Runs on | Notes |
+| --- | --- | --- | --- | --- |
+| Script and performance track | [Ollama](https://github.com/ollama/ollama) or MLX-LM with a 7B to 14B open model (Qwen3 or Gemma 3, 4-bit) | MIT; Apache-2.0 / Gemma terms | Mac GPU | Egyptian Arabic quality must be tested; the persona's examples help most here. A 14B model at 4 bits needs about 9 GB of memory. |
+| Base voice | [VoiceTut-TTS](https://huggingface.co/mohammedaly22/VoiceTut-TTS) | Apache-2.0 | PyTorch MPS | Speed on the Mac is unknown and is the first thing to measure. Fallbacks: NAMAA (Chatterbox) on MPS, then Piper on CPU as a draft voice only. |
+| Mostafa's voice | Applio (RVC), each [voice version](Avatar-Persona.md#voice-library) and its pitch restyle | MIT | Mac, already in use | The `.pth` and `.index` files stay on the Mac; the voice library keeps their hashes. |
+| Word timings and captions | Whisper large-v3-turbo on MLX ([whispermlx](https://github.com/kalebjs/whispermlx) adds wav2vec2 forced alignment) | MIT (Whisper) | Mac GPU | We know the script, so this is alignment, not open transcription. |
+| Lip-sync cues | Arabic letter-to-viseme table, Rhubarb as an option | Ours; MIT | CPU | Light. |
+| Cartoon animation | [TalkingHead](https://github.com/met4citizen/TalkingHead), bundled with the app (no CDN) | MIT | The studio | Moods, gestures, pointing at the panel. |
+| Real lip and face re-sync | [MuseTalk 1.5 for MLX](https://huggingface.co/mlx-community/MuseTalk-1.5-q8) | MIT | Mac GPU | Its page reports real time on M-series chips (about 34 faces a second, about 7 GB peak). Runs on the stitched gesture clips. |
+| MP4 export | ffmpeg, or the studio's own canvas renderer | LGPL / GPL builds; ours | Mac | Remotion's in-browser renderer sends telemetry, which does not fit offline use. |
+
+Dropped for offline use: InfiniteTalk, OmniAvatar and Kandinsky S2V (14B-class video models,
+far too slow on a Mac), LatentSync (needs CUDA), Azure Speech, Workers AI, Gemini, Groq,
+Cerebras, Modal and the `media-gateway` Worker.
+
+### What it needs from the Mac
+
+- **Memory:** the LLM (up to about 9 GB), MuseTalk (about 7 GB) and the TTS model are loaded one
+  at a time, so 16 GB works for a 7B to 8B LLM and 24 GB or more for a 14B one.
+- **Disk:** roughly 20 to 30 GB for all models.
+- **One-time download:** the models come from Hugging Face and Ollama once, at setup. Gated
+  models need a Hugging Face token then, and never after.
+
+### Offline delivery steps
+
+| Step | Work | Size |
+| --- | --- | --- |
+| 0. Spike on the Mac | Measure VoiceTut on MPS, Applio with each voice version and +3 semitones, Whisper MLX timings on Egyptian Arabic, MuseTalk MLX on a studio clip, and 2 or 3 local LLMs on a real lesson with the persona prompt. | 1 to 2 days |
+| 1. Local media service | FastAPI on `127.0.0.1`, started by the Mac app; model download and setup script; local file store; one job at a time with progress. | 3 days |
+| 2. Script drafting | "Draft script" with the local LLM, returning a performance track, saved as `مولّد بالذكاء الاصطناعي`. | 1 to 2 days |
+| 3. Voice | VoiceTut, then Applio with the avatar's voice version and pitch; Preview says any line. | 2 to 3 days |
+| 4. Captions and cues | Whisper MLX alignment to VTT and SRT, viseme cues, kit integration. | 2 to 3 days |
+| 5. Avatar performance | TalkingHead with Arabic visemes and aiming for the Cartoon; gesture-clip library, stitcher and MuseTalk re-sync for the Real presenter. | 5 to 7 days, plus recording the clips |
+| 6. Stage preview and MP4 | Preview of the four tracks; MP4 export with ffmpeg. | 3 to 4 days |
+
+## Earlier cloud plan (superseded)
+
+The sections from here to [Decisions to make](#decisions-to-make) are the cloud plan from
+before the offline decision. The research in them (voice samples, model licences, the
+performance track) still holds; the hosting does not.
 
 ## The honest answer on "unlimited free LLMs"
 
@@ -165,6 +238,10 @@ flowchart LR
 
 ## Avatar performance
 
+> **Offline update (2026-12-21):** the Cartoon row is unchanged (TalkingHead in the studio).
+> For the Real presenter, MuseTalk 1.5 on MLX runs on the Mac and replaces LatentSync and
+> InfiniteTalk; the generated-video models are dropped. See the [offline plan](#offline-plan).
+
 Mostafa asked (2026-12-21) for a model that fits the voice onto the avatar: the avatar should
 follow what is being said, its feeling and how he explains, and point with its hand at what is
 on the panel. The design, decided with him, is in [Avatar Persona](Avatar-Persona.md); this
@@ -238,7 +315,9 @@ fallback), Cloudflare MeloTTS and Deepgram Aura (no Arabic).
   stock voices. Any request naming another voice, or uploading another person's voice model, is
   refused.
 
-## Delivery steps
+## Cloud delivery steps (superseded)
+
+See [Offline delivery steps](#offline-delivery-steps) for the current plan.
 
 | Step | Work | Size |
 | --- | --- | --- |
@@ -256,6 +335,10 @@ fallback), Cloudflare MeloTTS and Deepgram Aura (no Arabic).
 
 | Question | Recommendation |
 | --- | --- |
+| Run everything offline on the Mac? | **Decided 2026-12-21 by Mostafa:** yes. The [offline plan](#offline-plan) replaces the cloud routing, the Worker and Modal below. |
+| Which Mac, how much memory? | Needed to pick the LLM size (7B to 8B on 16 GB, 14B on 24 GB or more). |
+| One-time model download | Models are downloaded once at setup (Hugging Face, Ollama); after that nothing goes online. |
+| Real presenter lip re-sync | MuseTalk 1.5 on MLX, after the spike confirms quality on a studio clip; recording the Real lines on camera (Path A) stays the fallback. |
 | Accept "free within daily quotas across several providers" instead of a paid key? | Yes. At current volume the quotas are far above use. |
 | TTS for Path B | **Decided 2026-12-21:** our own voice gateway, open-source voices first. Recommended: VoiceTut-TTS converted to Mostafa's voice with his Applio model, on Modal's free credits; Azure F0 and Piper as fallbacks. |
 | Modal account | Needed for the GPU worker. Check at sign-up whether the Starter plan asks for a card. |

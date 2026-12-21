@@ -76,13 +76,13 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [ ] **Mac app update channels:** stable and early updates, with the update host.
 
 ## Phase 2: Real Audio, Forced Alignment & Interactive Video Rendering (weeks 3 to 6)
-Free tiers only, no local machines. Full plan, budget and open decisions: [AI Media Plan](AI-Media-Plan.md) (proposed).
-- [ ] **Spike:** check Azure `ar-EG` voices, Whisper word timings on Egyptian Arabic, Arabic RTL in Remotion's web renderer, and every free limit.
-- [ ] **`media-gateway` Worker:** Firebase token and role checks, free-LLM router with queue, daily quota ledger and R2 cache; keys only in Worker secrets.
-- [ ] **AI script drafting** in the `video-reading` editor, always saved as `ai-generated`.
-- [ ] **Voice gateway:** VoiceTut-TTS (Egyptian) converted to Mostafa's own voice with his Applio (RVC) model on a Modal GPU worker, with a consent record; Azure Speech F0 and in-browser Piper as fallbacks.
-- [ ] **Decoupled Audio Studio:** Path A upload of Mostafa's WAV (Logic Pro / Shure SV200) or Path B through the voice gateway, with `synthesizedAudioDisclosed`; no voice except Mostafa's own or a stock voice.
-- [ ] **Alignment:** Workers AI Whisper word timings matched to the script into `captions.ar.vtt` / `.srt` and `lipsync-cues.json` (ARKit-52 visemes from an Arabic letter table). WhisperX / MFA / Rhubarb on the Mac mini stay an optional higher-quality path.
+Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [AI Media Plan → Offline plan](AI-Media-Plan.md#offline-plan) (proposed).
+- [ ] **Spike on the Mac:** VoiceTut on MPS, Applio with each voice version and +3 semitones, Whisper MLX timings on Egyptian Arabic, MuseTalk MLX on a studio clip, and 2 or 3 local LLMs on a real lesson.
+- [ ] **Local media service:** FastAPI on `127.0.0.1`, started by the Mac app; one-time model setup; local file store.
+- [ ] **AI script drafting** with the local LLM, returning a performance track, always saved as `ai-generated`.
+- [ ] **Voice:** VoiceTut-TTS (Egyptian) converted to Mostafa's own voice with Applio, per avatar voice version and pitch; Piper on CPU as a draft-only fallback.
+- [ ] **Decoupled Audio Studio:** Path A upload of Mostafa's WAV (Logic Pro / Shure SV200) or Path B through the local voice, with `synthesizedAudioDisclosed`; no voice except Mostafa's own.
+- [ ] **Alignment:** Whisper on MLX word timings matched to the script into `captions.ar.vtt` / `.srt` and `lipsync-cues.json` (ARKit-52 visemes from an Arabic letter table); Rhubarb optional.
 - [ ] **Stage preview:** Remotion Player in the studio compositing:
   - Light & Dark video treatments
   - Role Lens companion drone animation pass + reduced-motion static pass
@@ -90,8 +90,8 @@ Free tiers only, no local machines. Full plan, budget and open decisions: [AI Me
   - Persistent content-source badge (`بإشراف مصطفى` / `مولّد بالذكاء الاصطناعي`)
 - [x] **Avatar persona and voice library:** per-avatar speaking and teaching style, real examples, voice version and restyle, performance track format and style check ([Avatar Persona](Avatar-Persona.md)).
 - [x] **Voice preview:** a short clip per voice version, played in the voice library and in each persona with the avatar's pitch restyle, in the browser.
-- [ ] **Voice preview of any line** through the voice worker once it exists.
-- [ ] **Avatar performance:** the script LLM returns a performance track; Cartoon played with TalkingHead (Arabic visemes, moods, gestures, aiming at the panel); Real from a recorded gesture-clip library with lip and face re-sync on the GPU worker ([AI Media Plan](AI-Media-Plan.md#avatar-performance)).
+- [ ] **Voice preview of any line** through the local media service.
+- [ ] **Avatar performance:** the script LLM returns a performance track; Cartoon played with TalkingHead (Arabic visemes, moods, gestures, aiming at the panel); Real from a recorded gesture-clip library with lip re-sync by MuseTalk 1.5 on the Mac ([AI Media Plan](AI-Media-Plan.md#avatar-performance)).
 - [x] **MP4 export in the browser:** done with WebCodecs and Mediabunny instead of Remotion's web renderer ([Video Export](Video-Export.md)).
 - [ ] **Kit:** audio, real captions and cues in the Video Generator Kit, each track hashed separately; golden fixture updated in both builders.
 

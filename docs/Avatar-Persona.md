@@ -4,7 +4,7 @@
 synthesis, lip-sync and gesture playback are planned in the [AI Media Plan](AI-Media-Plan.md#avatar-performance).**
 
 Each avatar has a **persona**: how it speaks, how it teaches, and how it performs a script. The
-persona is what lets the script writer (a free LLM through the media gateway), the voice, and
+persona is what lets the script writer (a local LLM on Mac, see the [offline plan](AI-Media-Plan.md#offline-plan)), the voice, and
 the avatar's animation all follow the same model of Mostafa's way of explaining.
 
 A persona is **not a trained model**. It is a set of rules, a few real examples of Mostafa's own
@@ -20,7 +20,7 @@ _Last reviewed: 2026-12-21._
 | --- | --- | --- |
 | **Speaking** | Dialect, share of English terms, sentence length, pace (words a minute), humor, phrases it says often, phrases it never says | Script prompt; the style check |
 | **Teaching** | Role in the dialogue (expert, curious learner, summarizer), structure (problem, why, example, result; or concept, demo, pitfalls), analogies, how technical terms are introduced, how often it checks understanding | Script prompt |
-| **Delivery** | Voice version from the [voice library](#voice-library), pitch restyle in semitones, default mood, gesture intensity, whether it points at the panel | Voice worker; lip-sync; gestures |
+| **Delivery** | Voice version from the [voice library](#voice-library), pitch restyle in semitones, default mood, gesture intensity, whether it points at the panel | Local voice service; lip-sync; gestures |
 | **Examples** | Up to 10 short transcripts of Mostafa's own explanations, each with a source | Script prompt (few-shot: copy the voice, not the content) |
 
 Defaults follow the avatar's section. A **Real** avatar is the expert: medium sentences, 138
@@ -47,7 +47,7 @@ speaks with in its persona.
 - A version stores its name, version label, the `.pth` file name and SHA-256, the optional
   `.index` file name and SHA-256, notes, and the owner's consent that the model was trained only
   on his own voice. The hashes are computed in the browser; **the model files are not
-  uploaded**. They go to the voice worker's private storage when that is built.
+  uploaded**. They stay on Mostafa's Mac, where the local media service uses them.
 - A version without own-voice consent cannot be saved (Firestore rules, FastAPI and the app all
   check it). This is how `forbidUnauthorizedVoiceClone: true` holds: the only voices are
   Mostafa's own, with a recorded consent per model file.
@@ -69,12 +69,11 @@ characters as a data URL, with its SHA-256), and shifted with a WSOLA time stret
 resampling, which changes the pitch and keeps the length
 (`frontend/src/lib/audio/voicePreview.ts`).
 
-The clip is fixed: Preview cannot say a new line yet. Saying any line in a voice version needs
-the voice worker from the [AI Media Plan](AI-Media-Plan.md#voice-gateway): a Modal account,
-a Hugging Face token for the base model's download, the version's `.pth` and `.index` files in
-the worker's private storage, and the `media-gateway` Worker. Preview will then call the
-gateway with the line, the voice version and the pitch, and fall back to the clip when the
-worker is out of credits.
+The clip is fixed: Preview cannot say a new line yet. Saying any line needs the local media
+service from the [offline plan](AI-Media-Plan.md#offline-plan): VoiceTut on the Mac, then
+Applio with the version's `.pth` and `.index` files and the pitch. Preview will then send the
+line, the voice version and the pitch to `127.0.0.1`, and fall back to the clip when the
+service is not running.
 
 ## Performance track
 
@@ -141,7 +140,7 @@ where they run and what they cost. In short:
   letter-to-viseme module and an arm aim toward the target box. Free, no GPU.
 - **Real:** a library of short gesture clips recorded in the studio (idle, point left, right and
   up, count on fingers, open hands) stitched per beat, then lips and face re-synced to the new
-  audio by an open model on the GPU worker, only at export.
+  audio by MuseTalk 1.5 on the Mac (MLX), only at export.
 
 ## Where it is stored
 
