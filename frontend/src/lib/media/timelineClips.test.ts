@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createScene, normalizeScene } from "@/lib/timeline";
-import { appendItem, applyStepPlan, clipForItem, mediaRefFor } from "./timelineClips";
+import { activeTitles, appendItem, applyStepPlan, clipForItem, dropItem, mediaRefFor, transitionInStyle } from "./timelineClips";
 import { itemFromStoredFile, titleItem } from "./bin";
 import { planStepCapture } from "./stepCapture";
 import type { MediaItem } from "@/types/media";
@@ -49,5 +49,31 @@ describe("media bin items on the timeline", () => {
     const bad = JSON.parse(JSON.stringify(scene));
     bad.tracks.find((t: { kind: string }) => t.kind === "title").clips[0].payload.templateId = "nope";
     expect(normalizeScene(bad)!.tracks.find((t) => t.kind === "title")!.clips).toHaveLength(0);
+  });
+
+  it("drops an item where it lands, or on a matching track when that track cannot take it", () => {
+    let scene = createScene({ durationMs: 1000 });
+    const layerTrack = scene.tracks[0].id;
+    const shot = img("9", "Step 9");
+    scene = dropItem(scene, layerTrack, shot, 1200);
+    const media = scene.tracks.find((t) => t.kind === "video")!;
+    expect(media.clips[0]).toMatchObject({ startMs: 1200, kind: "media" });
+    scene = dropItem(scene, media.id, shot, 2000); // taken: goes to another video track
+    expect(scene.tracks.filter((t) => t.kind === "video")).toHaveLength(2);
+    scene = dropItem(scene, media.id, shot, 7000);
+    expect(scene.tracks.find((t) => t.id === media.id)!.clips.map((c) => c.startMs)).toEqual([1200, 7000]);
+  });
+
+  it("finds the titles playing at a time and eases their transition in", () => {
+    const title = titleItem("lower-third", "مصطفى", { projectId: "p1", id: "title-lt", now: NOW });
+    let scene = appendItem(createScene({ durationMs: 1000 }), title);
+    const track = scene.tracks.find((t) => t.kind === "title")!;
+    scene = { ...scene, tracks: scene.tracks.map((t) => (t.id === track.id ? { ...t, clips: [{ ...t.clips[0], transitionIn: { type: "slide", durationMs: 1000 } }] } : t)) };
+    expect(activeTitles(scene, 500)[0]).toMatchObject({ enter: 0.5, payload: { heading: "مصطفى" } });
+    expect(activeTitles(scene, 5000)).toEqual([]);
+    expect(activeTitles({ ...scene, tracks: scene.tracks.map((t) => ({ ...t, hidden: true })) }, 500)).toEqual([]);
+    expect(transitionInStyle({ type: "fade", durationMs: 400 }, 0).opacity).toBe(0);
+    expect(transitionInStyle({ type: "zoom", durationMs: 400 }, 1)).toEqual({ opacity: 1 });
+    expect(transitionInStyle({ type: "slide", durationMs: 400 }, 0).transform).toBe("translateX(8.00%)");
   });
 });

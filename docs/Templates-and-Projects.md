@@ -114,8 +114,10 @@ animate, delete (`⌫` or **Delete** in the menu and the Layers panel). They are
 `stageLayout.assets` (id, kind, name, position and width in stage percent, aspect) and in
 `layerOrder` as `asset:<id>`.
 
-The files themselves stay **on this device** in the asset library (IndexedDB database
-`learn-studio-assets`, `lib/stage/assetStore.ts`); presets only keep the reference, so they
+The files themselves stay **on this device** in the local media store (the Mac app's disk or
+the browser's OPFS, by SHA-256, shared with the [media bin](Media-Library.md);
+`lib/stage/assetStore.ts` maps asset ids to hashes and moves files an older build kept in
+IndexedDB); presets only keep the reference, so they
 stay small and no paid storage is used. A preset opened on another device shows a placeholder
 until the project file brings the files along.
 

@@ -6,6 +6,8 @@
  * to clip edges, markers and the playhead, and each one is a single undo step.
  */
 import React, { useEffect, useRef, useState } from "react";
+import type { MediaItem } from "@/types/media";
+import { MEDIA_DRAG_TYPE, dropItem } from "@/lib/media/timelineClips";
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Flag, Lock, Pause, Play, Plus, Redo2, Scissors, Snowflake, Trash2, Undo2, Unlock, Volume2, VolumeX } from "lucide-react";
 import type { Clip, Marker, Scene, Track, TransitionType } from "@/types/timeline";
 import {
@@ -46,7 +48,7 @@ function clipLabel(clip: Clip): string {
 
 type Drag = { clipId: string; mode: "move" | "start" | "end"; x0: number; startMs: number; endMs: number; trackId: string; dx: number };
 
-export function TimelinePanel() {
+export function TimelinePanel({ mediaItems = [] }: { mediaItems?: MediaItem[] } = {}) {
   const st = useStudioScene();
   const { scene, video, timeMs, canEdit } = st;
   const [pxPerSec, setPxPerSec] = useState(80);
@@ -334,7 +336,23 @@ export function TimelinePanel() {
                   </button>
                 ) : null}
               </div>
-              <div className="relative flex-1" onPointerDown={() => setSelected(null)}>
+              <div
+                className="relative flex-1"
+                onPointerDown={() => setSelected(null)}
+                onDragOver={(e) => {
+                  if (canEdit && e.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "copy";
+                  }
+                }}
+                onDrop={(e) => {
+                  const item = mediaItems.find((i) => i.id === e.dataTransfer.getData(MEDIA_DRAG_TYPE));
+                  if (!canEdit || !item) return;
+                  e.preventDefault();
+                  const at = pxToMs(e.clientX - e.currentTarget.getBoundingClientRect().left);
+                  edit((s) => dropItem(s, track.id, item, snapTime(s, Math.max(0, at), threshold, { playheadMs: timeMs })));
+                }}
+              >
                 {track.clips.map((clip) => {
                   const p = dragPreview(clip);
                   const isSel = clip.id === selected;

@@ -34,6 +34,7 @@ import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from
 import { FloatingPanel } from "@/components/workspace/FloatingPanel";
 import { StudioCursorEffectsPanel } from "@/components/cursor/CursorEffectsPanel";
 import { MediaBin } from "@/components/media/MediaBin";
+import { StageTitles } from "@/components/media/StageTitles";
 import type { MediaItem } from "@/types/media";
 import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
@@ -983,14 +984,17 @@ export function BlueprintStudio({
                     playback={playback}
                     sampleCaption={segment?.spokenText}
                     overlay={
-                      <StageAnnotations
-                        tokens={BRAND_TOKENS[previewTheme]}
-                        aspect={{ "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1 }[preset.primaryChar.aspectRatio] ?? 16 / 9}
-                        still={reducedMotion}
-                        interactive={canWrite}
-                        selectedId={selectedAnnotation}
-                        onSelect={selectAnnotation}
-                      />
+                      <>
+                        <StageTitles />
+                        <StageAnnotations
+                          tokens={BRAND_TOKENS[previewTheme]}
+                          aspect={{ "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1 }[preset.primaryChar.aspectRatio] ?? 16 / 9}
+                          still={reducedMotion}
+                          interactive={canWrite}
+                          selectedId={selectedAnnotation}
+                          onSelect={selectAnnotation}
+                        />
+                      </>
                     }
                     onEffectError={setEffectError}
                   />
@@ -1499,7 +1503,7 @@ export function BlueprintStudio({
           {panel(
             "timeline",
             <Film className="h-3.5 w-3.5 text-accent" />,
-            <TimelinePanel />
+            <TimelinePanel mediaItems={mediaItems} />
           )}
           {panel(
             "versions",

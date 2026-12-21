@@ -54,6 +54,9 @@ registerClipKind("title", {
   },
 });
 
+/** dataTransfer type for dragging a media bin item onto the timeline; the value is the item id. */
+export const MEDIA_DRAG_TYPE = "application/x-learn-studio-media";
+
 /** How long an image or title holds when it is first dropped on the timeline. */
 export const DEFAULT_STILL_MS = 5000;
 
@@ -138,4 +141,55 @@ export function applyStepPlan(scene: Scene, plan: StepPlan, items: MediaItem[], 
     }
   }
   return next;
+}
+
+/**
+ * A bin item dropped on a track at `startMs`. When the track takes another kind of clip, or the
+ * spot is taken, the clip goes on a matching track instead (a new one if needed).
+ */
+export function dropItem(scene: Scene, trackId: string, item: MediaItem, startMs: number): Scene {
+  const clip = clipForItem(item, startMs);
+  const onTrack = addClip(scene, trackId, clip);
+  if (onTrack !== scene) return onTrack;
+  const kind = trackKindFor(item);
+  const fitting = scene.tracks.filter((t) => t.kind === kind && !t.locked && t.id !== trackId);
+  for (const t of fitting) {
+    const next = addClip(scene, t.id, clip);
+    if (next !== scene) return next;
+  }
+  const track = createTrack(kind, kind === "title" ? "Titles" : kind === "audio" ? "Audio" : "Media");
+  return addClip({ ...scene, tracks: [...scene.tracks, track] }, track.id, clip);
+}
+
+export interface ActiveTitle {
+  clipId: string;
+  payload: TitleClipPayload;
+  /** 0 to 1 through the clip's transition in; 1 once it is over (or without one). */
+  enter: number;
+  transition?: ClipTransition;
+}
+
+/** Title clips playing at `timeMs` on visible tracks, back to front. */
+export function activeTitles(scene: Scene | null, timeMs: number): ActiveTitle[] {
+  if (!scene) return [];
+  const out: ActiveTitle[] = [];
+  for (const track of scene.tracks) {
+    if (track.hidden || track.kind !== "title") continue;
+    for (const clip of track.clips) {
+      if (clip.kind !== "title" || timeMs < clip.startMs || timeMs >= clip.startMs + clip.durationMs) continue;
+      const t = clip.transitionIn;
+      const enter = t && t.durationMs > 0 ? Math.min(1, Math.max(0, (timeMs - clip.startMs) / t.durationMs)) : 1;
+      out.push({ clipId: clip.id, payload: clip.payload as TitleClipPayload, enter, transition: t });
+    }
+  }
+  return out;
+}
+
+/** CSS for a clip part way through its transition in (`enter` from 0 to 1). */
+export function transitionInStyle(t: ClipTransition | undefined, enter: number): { opacity: number; transform?: string } {
+  if (!t || enter >= 1) return { opacity: 1 };
+  const e = 1 - (1 - enter) ** 3; // ease-out
+  if (t.type === "slide") return { opacity: e, transform: `translateX(${((1 - e) * 8).toFixed(2)}%)` };
+  if (t.type === "zoom") return { opacity: e, transform: `scale(${(0.9 + 0.1 * e).toFixed(3)})` };
+  return { opacity: e };
 }
