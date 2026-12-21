@@ -22,6 +22,7 @@ _Last reviewed: 2026-12-21._
 - [x] **Stage editor:** the kit's drone SVGs on stage; select, drag and resize boxes within schema ranges; parameter highlighting both ways; layers panel with order, visibility and animation styles; full screen; side panels as a tab group.
 - [x] **Typography panel and font library (PR B):** fonts, size, weight, line height, alignment, color and direction per text layer; pick, upload, or load fonts from a direct URL; brand fonts locked as defaults.
 - [x] **Themes and kit images:** Studio and Concept themes per track, kit presenter cut-outs and drone renders per lens, Real and Cartoon avatar sections, glasses and neon palette as settings.
+- [x] **Uncropped kit avatars:** presenter cut-outs re-framed to keep heads, shoulders and hands, with soft bottom edges and re-measured glasses anchors.
 - [ ] **Editable themes and drone styles:** clone a theme and edit its colors, logo motion timings and badge look; add drone styles with uploaded role variants.
 - [ ] **Per-scene looks (with PR D):** glasses and other look settings per scene, shot or paragraph.
 - [ ] **Portrait image in the Video Generator Kit** (both builders and the golden fixture).
