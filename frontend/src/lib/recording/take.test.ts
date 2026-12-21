@@ -3,7 +3,7 @@ import { createScene } from "@/lib/timeline";
 import { createMediaStore, memoryBackend } from "@/lib/media/localStore";
 import { CursorRecorder } from "./cursorTrack";
 import { LAYOUT_PRESETS, defaultLayoutFor, mirrorRect } from "./layouts";
-import { CURSOR_SCHEMA, applyLayout, loadCursorTrack, parseTakes, placeTake, saveTake, takeEnd, takeName } from "./take";
+import { CURSOR_SCHEMA, recordedClipsAt, applyLayout, loadCursorTrack, parseTakes, placeTake, saveTake, takeEnd, takeName } from "./take";
 import type { RecordingResult } from "./session";
 
 function result(): RecordingResult {
@@ -54,6 +54,17 @@ describe("recorded takes", () => {
     expect(clips[1].recordingLayout?.rect).toEqual({ x: 77, y: 73, w: 20, h: 20 });
     expect(clips[3]).toMatchObject({ kind: "data", payload: { schema: CURSOR_SCHEMA } });
     expect(takeEnd(scene, take.id)).toBe(6000);
+  });
+
+  it("finds the recorded clips playing at a time", async () => {
+    const take = await saveTake(createMediaStore(memoryBackend()), result());
+    const scene = placeTake(createScene({ durationMs: 1000 }), take, { atMs: 1000 });
+    expect(recordedClipsAt(scene.tracks, 500)).toEqual([]);
+    const at = recordedClipsAt(scene.tracks, 2500);
+    expect(at.map((a) => a.clip.recordingSource)).toEqual(["screen", "camera", "mic"]);
+    expect(at[0].sourceMs).toBe(1500);
+    const hidden = scene.tracks.map((t) => (t.clips[0]?.recordingSource === "camera" ? { ...t, hidden: true } : t));
+    expect(recordedClipsAt(hidden, 2500).map((a) => a.clip.recordingSource)).toEqual(["screen", "mic"]);
   });
 
   it("switches layouts and mirrors them for right-to-left lessons", async () => {

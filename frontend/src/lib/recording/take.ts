@@ -4,8 +4,8 @@
  * data), and all of a take's clips share a group id so they move and trim together.
  */
 
-import type { Clip, LocalMediaRef, Scene } from "@/types/timeline";
-import { addClip, clipEnd, createTrack, newId } from "@/lib/timeline";
+import type { Clip, LocalMediaRef, Scene, Track } from "@/types/timeline";
+import { addClip, clipEnd, createTrack, newId, sourceTimeAt } from "@/lib/timeline";
 import type { MediaRecord, MediaStore } from "@/lib/media/localStore";
 import { parseCursorTrack, type CursorTrack } from "./cursorTrack";
 import { LAYOUT_PRESET_IDS, defaultLayoutFor, layoutPreset, mirrorRect, type LayoutPresetId, type StageRect } from "./layouts";
@@ -159,6 +159,21 @@ export function applyLayout(scene: Scene, layout: LayoutPresetId, opts: { groupI
     return clips === t.clips ? t : { ...t, clips };
   });
   return changed ? { ...scene, tracks } : scene;
+}
+
+/** Recorded screen, camera and audio clips playing at `timeMs` on visible tracks, back to front. */
+export function recordedClipsAt(tracks: Track[], timeMs: number): { track: Track; clip: Clip; sourceMs: number }[] {
+  const out: { track: Track; clip: Clip; sourceMs: number }[] = [];
+  for (const track of tracks) {
+    if (track.hidden) continue;
+    for (const clip of track.clips) {
+      if (!clip.recordingSource || clip.recordingSource === "cursor") continue;
+      if (clip.kind !== "media" && clip.kind !== "audio") continue;
+      const sourceMs = sourceTimeAt(clip, timeMs);
+      if (sourceMs !== null) out.push({ track, clip, sourceMs });
+    }
+  }
+  return out;
 }
 
 /** Where a take ends on the scene, from its clips. */
