@@ -159,6 +159,24 @@ body {
 @keyframes stagePulse { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.03); } }
 @keyframes stageFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes stageSlideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+/* "Drone presents": the companion drone flies to the box (with a lift and a lean, like a
+   drone), holds while the box opens from that corner, then flies home. The box uses the
+   scale property so it keeps its own placement transform. */
+.stage-anim-drone-fly { animation: stageDroneFly 3.6s cubic-bezier(0.45, 0, 0.25, 1) 1 both; }
+.stage-anim-drone-reveal { animation: stageDroneReveal 3.6s cubic-bezier(0.22, 1, 0.36, 1) 1 both; transform-origin: 100% 0%; }
+@keyframes stageDroneFly {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  14% { transform: translate(calc(var(--fly-x) * 0.45), calc(var(--fly-y) * 0.45 - 3cqw)) rotate(var(--fly-tilt, 8deg)); }
+  30% { transform: translate(var(--fly-x), var(--fly-y)) rotate(calc(var(--fly-tilt, 8deg) * -0.4)); }
+  36%, 72% { transform: translate(var(--fly-x), var(--fly-y)) rotate(0deg); }
+  86% { transform: translate(calc(var(--fly-x) * 0.5), calc(var(--fly-y) * 0.5 - 2cqw)) rotate(calc(var(--fly-tilt, 8deg) * -1)); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes stageDroneReveal {
+  0%, 32% { opacity: 0; scale: 0.06; }
+  40% { opacity: 1; }
+  56%, 100% { opacity: 1; scale: 1; }
+}
 [data-paused="true"] [class*="stage-anim-"],
 [class*="stage-anim-"][data-paused="true"] {
   animation: none !important;

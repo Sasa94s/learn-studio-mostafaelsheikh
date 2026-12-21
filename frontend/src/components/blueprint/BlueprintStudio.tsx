@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, ZoomIn, ZoomOut, Hand, MousePointer2 } from "lucide-react";
-import { BlueprintPreset, ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard } from "lucide-react";
+import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
 import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
@@ -24,18 +24,26 @@ import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
 import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
 import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
 import { FloatingPanel } from "@/components/workspace/FloatingPanel";
-import type { Workspace } from "@/components/workspace/useWorkspaceLayout";
-import { TOOLBAR_H, type PanelId, isPanelVisible, panelInsets } from "@/lib/workspace/panels";
+import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
+import { TOOLBAR_H, FILE_COMMANDS, type FileCommand, type PanelId, isPanelVisible, panelInsets } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
 import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
 import { ChangeAvatarDialog } from "@/components/avatars/ChangeAvatarDialog";
 import {
-  ANIMATION_STYLES,
+  CAPTION_EDGES,
   DOMAIN_TAB,
   LAYER_FIELDS,
-  LAYER_LABELS,
+  addAssets,
+  animationStylesFor,
   applyStagePatch,
+  captionPlacement,
+  findAsset,
+  isAssetLayer,
+  layerFields,
+  layerLabel,
+  removeAssets,
+  setAssetBackground,
   layerAnimation,
   layersInBox,
   boxFromPoints,
@@ -46,11 +54,32 @@ import {
   resolveStageLayout,
   type StagePatch,
 } from "@/lib/stage/layout";
+import {
+  allTemplates,
+  applyTemplate,
+  fitToZone,
+  stageTemplate,
+  templateFromStage,
+  zonesFromBoxes,
+  type CustomTemplate,
+} from "@/lib/stage/templates";
+import { loadCustomTemplates, mergeTemplates, saveCustomTemplates } from "@/lib/stage/templateStore";
+import { IMPORT_ACCEPT } from "@/lib/stage/importFiles";
+import { getAssetFile, putAssetFile } from "@/lib/stage/assetStore";
+import { PROJECT_EXT, buildProjectFile, projectFileName, projectManifest, readProjectFile } from "@/lib/stage/projectFile";
+import { lessonTimelines, playbackStyles, sampleTimeline } from "@/lib/stage/playback";
+import { readFontFile } from "@/lib/typography/fontLoader";
+import { fontFromUpload } from "@/lib/typography/fonts";
+import { TemplatePicker, SaveTemplateDialog } from "@/components/stage/TemplatePicker";
+import { useFileImport } from "@/components/stage/useFileImport";
+import { PlaybackBar, useLessonPlayback } from "@/components/stage/PlaybackBar";
+
+const EDGE_LABELS: Record<CaptionEdge, string> = { bottom: "Bottom", top: "Top", left: "Left", right: "Right" };
 
 
 /** Which stage layer a parameter moves, for hover highlighting from the inspector. */
 const FIELD_LAYER: Record<string, StageLayerId> = Object.fromEntries(
-  (Object.keys(LAYER_FIELDS) as StageLayerId[]).flatMap((layer) =>
+  (Object.keys(LAYER_FIELDS) as BuiltinLayerId[]).flatMap((layer) =>
     LAYER_FIELDS[layer].flatMap(({ domain, keys }) => keys.map((k) => [`${domain}.${k}`, layer] as const))
   )
 );
@@ -83,6 +112,9 @@ interface Props {
   canManageFonts?: boolean;
   onSaveFont?: (font: FontAsset) => Promise<void>;
   onDeleteFont?: (id: string) => Promise<void>;
+  /** Imports a preset (from a dropped .json or an opened project file). */
+  canImportPresets?: boolean;
+  onImportPreset?: (preset: BlueprintPreset) => Promise<void>;
 }
 
 export function BlueprintStudio({
@@ -109,12 +141,21 @@ export function BlueprintStudio({
   canManageFonts = false,
   onSaveFont = async () => {},
   onDeleteFont = async () => {},
+  canImportPresets = false,
+  onImportPreset,
 }: Props) {
   const [domain, setDomain] = useState<DomainTab>("primary");
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
   const [previewSource, setPreviewSource] = useState<ContentSourceType>("human-supervised");
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [showSafeZones, setShowSafeZones] = useState(false);
+  // Template zones show by default; a blank stage has none.
+  const [showSafeZones, setShowSafeZones] = useState(true);
+  const [customTemplates, setCustomTemplates] = useState<CustomTemplate[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const importInput = useRef<HTMLInputElement>(null);
+  const openInput = useRef<HTMLInputElement>(null);
+  const [timelineId, setTimelineId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -141,8 +182,31 @@ export function BlueprintStudio({
   const droneStyle = stageDroneStyle(preset, theme);
   const layout = resolveStageLayout(preset);
   const highlighted = new Set(
-    selectedLayer ? LAYER_FIELDS[selectedLayer].flatMap(({ domain, keys }) => keys.map((k) => `${domain}.${k}`)) : []
+    selectedLayer ? layerFields(selectedLayer).flatMap(({ domain, keys }) => keys.map((k) => `${domain}.${k}`)) : []
   );
+  const template = stageTemplate(layout, customTemplates);
+
+  useEffect(() => setCustomTemplates(loadCustomTemplates()), []);
+  const updateTemplates = (next: CustomTemplate[]) => {
+    setCustomTemplates(next);
+    saveCustomTemplates(next);
+  };
+
+  // ---- Lesson preview: the selected lesson's video, or the sample lesson ----
+  const timelines = lessonTimelines(selectedLesson);
+  const sample = timelines.length ? null : sampleTimeline();
+  const allTimelines = timelines.length ? timelines : sample ? [sample] : [];
+  const timeline = allTimelines.find((t) => t.id === timelineId) ?? allTimelines[0] ?? null;
+  const player = useLessonPlayback(timeline);
+  const segment = timeline && player.index >= 0 ? timeline.segments[player.index] : null;
+  // Each new segment replays its one-shot animations.
+  useEffect(() => {
+    if (player.open && player.index >= 0) setReplayKey((k) => k + 1);
+  }, [player.index, player.open]);
+  const playback =
+    player.open && timeline
+      ? { styles: playbackStyles(layout, timeline.segments, Math.max(0, player.index)), timeSec: player.time, playing: player.playing }
+      : null;
 
   const parametersOpen = isPanelVisible(workspace.layout, "parameters");
 
@@ -220,7 +284,8 @@ export function BlueprintStudio({
     setSelection(layer ? [layer] : []);
     if (animDraft && animDraft.layer !== layer) setAnimDraft(null);
     if (!layer) return;
-    setDomain(DOMAIN_TAB[LAYER_FIELDS[layer][0].domain]);
+    const fields = layerFields(layer);
+    if (fields.length) setDomain(DOMAIN_TAB[fields[0].domain]);
   };
 
   const patchStage = (patch: StagePatch) => {
@@ -232,9 +297,136 @@ export function BlueprintStudio({
     if (!animDraft) return;
     patchStage({ stageLayout: { animations: { ...layout.animations, [animDraft.layer]: animDraft.style } } });
     setAnimDraft(null);
-    setStatusMsg(`${LAYER_LABELS[animDraft.layer]} animation set to ${animDraft.style}. Save the preset to keep it.`);
+    setStatusMsg(`${layerLabel(layout, animDraft.layer)} animation set to ${animDraft.style}. Save the preset to keep it.`);
     setTimeout(() => setStatusMsg(null), 3000);
   };
+
+  const flash = (message: string, ms = 5000) => {
+    setStatusMsg(message);
+    setTimeout(() => setStatusMsg((m) => (m === message ? null : m)), ms);
+  };
+
+  // ---- Templates ----
+
+  const createFromTemplate = (id: string) => {
+    setPickerOpen(false);
+    if (!canWrite) return;
+    onChangePreset(applyTemplate(preset, id, customTemplates));
+    setSelection([]);
+    const t = allTemplates(customTemplates).find((x) => x.id === id);
+    flash(`New stage from the "${t?.name ?? id}" template. Save the preset to keep it.`);
+  };
+
+  const stageElement = () => stageBox.current?.querySelector<HTMLElement>('[aria-roledescription="stage preview"]') ?? null;
+
+  /** Each visible built-in layer's box on the stage, in percent of the stage. */
+  const measuredBoxes = (): Partial<Record<BuiltinLayerId, Box>> => {
+    const stage = stageElement();
+    const out: Partial<Record<BuiltinLayerId, Box>> = {};
+    if (!stage) return out;
+    const r = stage.getBoundingClientRect();
+    stage.querySelectorAll<HTMLElement>("[data-layer]").forEach((el) => {
+      const id = el.dataset.layer as StageLayerId;
+      if (isAssetLayer(id)) return;
+      const b = el.getBoundingClientRect();
+      out[id] = {
+        left: ((b.left - r.left) / r.width) * 100,
+        top: ((b.top - r.top) / r.height) * 100,
+        right: ((b.right - r.left) / r.width) * 100,
+        bottom: ((b.bottom - r.top) / r.height) * 100,
+      };
+    });
+    return out;
+  };
+
+  const saveAsTemplate = (name: string) => {
+    setSaveTemplateOpen(false);
+    const tpl = templateFromStage(preset, name, zonesFromBoxes(preset, measuredBoxes()));
+    updateTemplates(mergeTemplates(customTemplates, [tpl]));
+    if (canWrite) onChangePreset(applyStagePatch(preset, { stageLayout: { templateId: tpl.id } }));
+    flash(`Saved the template "${tpl.name}". It is in New from Template.`);
+  };
+
+  // ---- Import (drop, paste, File > Import) and project files ----
+
+  const frameRatio = { "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1 }[preset.primaryChar.aspectRatio] ?? 16 / 9;
+
+  const importPreset = async (p: BlueprintPreset) => {
+    if (!canImportPresets || !onImportPreset) throw new Error("Importing presets is not allowed for your role.");
+    await onImportPreset(p);
+    onSelectPreset(p.id);
+  };
+
+  const openProject = async (file: File) => {
+    const project = await readProjectFile(file);
+    for (const [id, blob] of project.files) await putAssetFile(id, blob);
+    if (project.templates.length) updateTemplates(mergeTemplates(loadCustomTemplates(), project.templates));
+    await importPreset(project.preset);
+    flash(`Opened ${file.name}: "${project.preset.name}" with ${project.files.size} file${project.files.size === 1 ? "" : "s"}.`, 6000);
+  };
+
+  const saveProject = async () => {
+    try {
+      const manifest = projectManifest(preset, customTemplates);
+      const files = new Map<string, Blob>();
+      for (const a of manifest.assets) {
+        const f = await getAssetFile(a.id);
+        if (f) files.set(a.id, f);
+      }
+      const blob = await buildProjectFile(manifest, files);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = projectFileName(preset);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      const missing = manifest.assets.length - files.size;
+      flash(`Saved ${link.download}${missing ? `; ${missing} imported file${missing === 1 ? " is" : "s are"} not on this device and were left out` : ""}.`);
+    } catch (e) {
+      flash(`Project not saved: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const importer = useFileImport({
+    enabled: !fullscreen,
+    getStage: stageElement,
+    frameRatio,
+    onAssets: (assets: StageAsset[]) => {
+      if (!canWrite) throw new Error("Read-only for your role.");
+      onChangePreset(addAssets(preset, assets));
+      setSelection(assets.map((a) => `asset:${a.id}` as const));
+    },
+    onFont: async (file) => {
+      if (!canManageFonts) throw new Error("Adding fonts is not allowed for your role.");
+      const { dataUrl, fileName } = await readFontFile(file);
+      const font = fontFromUpload(fileName, dataUrl, "", /arab|kufi|naskh|cairo|tajawal/i.test(fileName) ? "arabic" : "latin");
+      await ensureFontLoaded(font);
+      await onSaveFont(font);
+    },
+    onPreset: importPreset,
+    onProject: openProject,
+    onMessage: (m) => flash(m, 7000),
+  });
+
+  const runFileCommand = useRef<(c: FileCommand) => void>(() => {});
+  runFileCommand.current = (c: FileCommand) => {
+    if (c === "new-from-template") setPickerOpen(true);
+    else if (c === "save-template") setSaveTemplateOpen(true);
+    else if (c === "import") importInput.current?.click();
+    else if (c === "open-project") openInput.current?.click();
+    else if (c === "save-project") void saveProject();
+    else if (c === "play-preview") player.toggle();
+  };
+  useEffect(() => {
+    const onCommand = (e: Event) => {
+      const c = (e as CustomEvent).detail as FileCommand;
+      if (FILE_COMMANDS.includes(c)) runFileCommand.current(c);
+    };
+    window.addEventListener(FILE_COMMAND_EVENT, onCommand);
+    return () => window.removeEventListener(FILE_COMMAND_EVENT, onCommand);
+  }, []);
 
   /**
    * A new portrait for the avatar on stage. A kit original is never changed: it is cloned
@@ -310,7 +502,9 @@ export function BlueprintStudio({
           bottom: r.bottom - surface.top,
         };
       });
-      const hits = layersInBox(boxes, box, layout.layerOrder).filter((l) => !layout.hiddenLayers.includes(l));
+      const hits = layersInBox(boxes, box, layout.layerOrder).filter(
+        (l) => !layout.hiddenLayers.includes(l) && findAsset(layout, l)?.role !== "background"
+      );
       setSelection([...base, ...hits.filter((l) => !base.includes(l))]);
     };
     const onUp = () => {
@@ -327,9 +521,38 @@ export function BlueprintStudio({
   const selectionKeys = useRef<(e: KeyboardEvent) => void>(() => {});
   selectionKeys.current = (e: KeyboardEvent) => {
     if (fullscreen || menu || isTypingTarget(e.target as HTMLElement) || (e.target as HTMLElement).closest?.("[role=dialog], [role=menu]")) return;
+    const mod = e.metaKey || e.ctrlKey;
+    const key = e.key.toLowerCase();
+    // File shortcuts as in design tools: ⌘⇧I import, ⌘O open, ⌘⇧S save the project file; K plays the preview.
+    if (mod && e.shiftKey && !e.altKey && key === "i") {
+      e.preventDefault();
+      runFileCommand.current("import");
+      return;
+    }
+    if (mod && !e.shiftKey && !e.altKey && key === "o") {
+      e.preventDefault();
+      runFileCommand.current("open-project");
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && key === "s") {
+      e.preventDefault();
+      runFileCommand.current("save-project");
+      return;
+    }
+    if (!mod && !e.altKey && key === "k") {
+      e.preventDefault();
+      player.toggle();
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && canWrite && selection.some(isAssetLayer)) {
+      e.preventDefault();
+      onChangePreset(removeAssets(preset, selection));
+      setSelection(selection.filter((l) => !isAssetLayer(l)));
+      return;
+    }
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "a") {
       e.preventDefault();
-      setSelection(layout.layerOrder.filter((l) => !layout.hiddenLayers.includes(l)));
+      setSelection(layout.layerOrder.filter((l) => !layout.hiddenLayers.includes(l) && findAsset(layout, l)?.role !== "background"));
     } else if (e.key === "Escape") {
       setSelection([]);
     } else if ((e.code === "BracketRight" || e.code === "BracketLeft") && !e.metaKey && !e.ctrlKey && !e.altKey && selection.length && canWrite) {
@@ -399,6 +622,12 @@ export function BlueprintStudio({
 
   const canvasItems = (): MenuEntry[] => [
     { kind: "heading", label: "Canvas" },
+    { label: "New from template…", shortcut: "⌘N", disabled: !canWrite, hint: readOnlyHint, onSelect: () => setPickerOpen(true) },
+    { label: "Save as template…", onSelect: () => setSaveTemplateOpen(true) },
+    { label: "Import…", shortcut: "⌘⇧I", disabled: !canWrite, hint: readOnlyHint, onSelect: () => importInput.current?.click() },
+    { label: "Paste an image", hint: "⌘V pastes a copied image onto the stage", disabled: true },
+    { label: "Play preview", shortcut: "K", disabled: !timeline, onSelect: player.toggle },
+    { kind: "separator" },
     { label: "Zoom in", shortcut: "⌘+", onSelect: () => nav.command("zoom-in") },
     { label: "Zoom out", shortcut: "⌘−", onSelect: () => nav.command("zoom-out") },
     { label: "Zoom to fit", shortcut: "⌘0", checked: nav.fit, onSelect: () => nav.command("zoom-fit") },
@@ -415,7 +644,14 @@ export function BlueprintStudio({
     { kind: "separator" },
     { label: "Dark preview", checked: previewTheme === "dark", onSelect: () => setPreviewTheme(previewTheme === "light" ? "dark" : "light") },
     { label: "Animated", checked: !reducedMotion, onSelect: () => setReducedMotion(!reducedMotion) },
-    { label: "Safe zones", checked: showSafeZones, onSelect: () => setShowSafeZones(!showSafeZones) },
+    { label: "Template zones", checked: showSafeZones, onSelect: () => setShowSafeZones(!showSafeZones) },
+    {
+      label: "Brand lockup",
+      checked: layout.showLockup !== false,
+      disabled: !canWrite,
+      hint: readOnlyHint,
+      onSelect: () => patchStage({ stageLayout: { showLockup: layout.showLockup === false ? undefined : false } }),
+    },
     { label: "Full screen", onSelect: () => void toggleFullscreen() },
     { kind: "separator" },
     { label: "Show all panels", onSelect: workspace.showAll },
@@ -424,7 +660,35 @@ export function BlueprintStudio({
   ];
 
   const layerItems = (layer: StageLayerId): MenuEntry[] => {
-    const items: MenuEntry[] = [{ kind: "heading", label: LAYER_LABELS[layer] }];
+    const items: MenuEntry[] = [{ kind: "heading", label: layerLabel(layout, layer) }];
+    const asset = findAsset(layout, layer);
+    if (asset) {
+      const bg = asset.role === "background";
+      items.push(
+        {
+          label: bg ? "Stop using as background" : "Use as background",
+          disabled: !canWrite,
+          hint: readOnlyHint,
+          onSelect: () => onChangePreset(setAssetBackground(preset, layer, !bg)),
+        },
+        { label: "Animation…", onSelect: () => openPanel("animation", layer) },
+        { kind: "separator" },
+        ...arrangeItems([layer]),
+        { kind: "separator" },
+        hideItem([layer]),
+        {
+          label: "Delete",
+          shortcut: "⌫",
+          disabled: !canWrite,
+          hint: readOnlyHint,
+          onSelect: () => {
+            onChangePreset(removeAssets(preset, [layer]));
+            setSelection([]);
+          },
+        }
+      );
+      return items;
+    }
     if (layer === "presenter") {
       const other = previewSource === "human-supervised" ? "Cartoon" : "Real";
       items.push(
@@ -456,6 +720,21 @@ export function BlueprintStudio({
           })),
         },
         {
+          label: "Presents",
+          disabled: !canWrite,
+          hint: readOnlyHint,
+          submenu: [
+            { label: "Nothing", checked: !layout.droneLink, onSelect: () => patchStage({ stageLayout: { droneLink: null } }) },
+            ...order
+              .filter((l) => l !== "drone" && l !== "presenter" && findAsset(layout, l)?.role !== "background")
+              .map((l) => ({
+                label: layerLabel(layout, l),
+                checked: layout.droneLink === l,
+                onSelect: () => patchStage({ stageLayout: { droneLink: l } }),
+              })),
+          ],
+        },
+        {
           label: "Role lens",
           disabled: !canWrite || !lensField?.options?.length,
           hint: readOnlyHint,
@@ -468,8 +747,37 @@ export function BlueprintStudio({
         { kind: "separator" }
       );
     }
+    if (layer === "captions") {
+      const edge = captionPlacement(preset).edge;
+      items.push({
+        label: "Subtitle edge",
+        disabled: !canWrite,
+        hint: readOnlyHint,
+        submenu: CAPTION_EDGES.map((e) => ({
+          label: EDGE_LABELS[e],
+          checked: edge === e,
+          onSelect: () =>
+            patchStage({
+              stageLayout: {
+                captionEdge: e,
+                captionAlongPercent: 50,
+                captionBottomPercent: e === "top" ? preset.background.topChromeSafePercent + 2 : 4,
+                captionWidthPercent: e === "left" || e === "right" ? 30 : 82,
+              },
+            }),
+        })),
+      });
+    }
     if (layer === "diagram" || layer === "captions") {
       items.push({ label: "Text style…", onSelect: () => openPanel("typography", layer) }, { kind: "separator" });
+    }
+    if (template.zones(preset).some((z) => z.layer === layer)) {
+      items.push({
+        label: `Fit to ${template.name} zone`,
+        disabled: !canWrite,
+        hint: readOnlyHint,
+        onSelect: () => onChangePreset(fitToZone(preset, layer as BuiltinLayerId)),
+      });
     }
     items.push(
       { label: "Edit parameters", onSelect: () => openPanel("parameters", layer) },
@@ -487,6 +795,20 @@ export function BlueprintStudio({
     ...arrangeItems(order.filter((l) => ids.includes(l))),
     { kind: "separator" },
     hideItem(ids),
+    ...(ids.some(isAssetLayer)
+      ? [
+          {
+            label: "Delete imported items",
+            shortcut: "⌫",
+            disabled: !canWrite,
+            hint: readOnlyHint,
+            onSelect: () => {
+              onChangePreset(removeAssets(preset, ids));
+              setSelection(ids.filter((l) => !isAssetLayer(l)));
+            },
+          } as MenuEntry,
+        ]
+      : []),
     { label: "Select none", shortcut: "Esc", onSelect: () => setSelection([]) },
   ];
 
@@ -584,6 +906,9 @@ export function BlueprintStudio({
                     animationPreview={animDraft}
                     replayKey={replayKey}
                     theme={theme}
+                    templates={customTemplates}
+                    playback={playback}
+                    sampleCaption={segment?.spokenText}
                   />
               {fullscreen && (
                 <button
@@ -679,6 +1004,36 @@ export function BlueprintStudio({
             </select>
           </label>
           <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            disabled={!canWrite}
+            title={`Template: ${template.name}. New from template (⌘N in the Mac app)`}
+            className={`${tool} inline-flex items-center gap-1 disabled:opacity-40`}
+          >
+            <LayoutTemplate className="h-3.5 w-3.5" /> {template.name}
+          </button>
+          <button
+            type="button"
+            onClick={() => importInput.current?.click()}
+            disabled={!canWrite}
+            aria-label="Import files"
+            title="Import images, SVG, video, fonts, presets or a project (⌘⇧I). You can also drop files on the canvas."
+            className={`${tool} disabled:opacity-40`}
+          >
+            <Upload className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={player.toggle}
+            disabled={!timeline}
+            aria-pressed={player.open}
+            title={timeline ? `Play the lesson preview: ${timeline.title} (K)` : "No video segments to preview"}
+            className={`${tool} inline-flex items-center gap-1 disabled:opacity-40`}
+          >
+            <Clapperboard className="h-3.5 w-3.5" /> {player.playing ? "Pause" : "Preview"}
+          </button>
+          <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
           <button type="button" onClick={() => setPreviewTheme(previewTheme === "light" ? "dark" : "light")} className={tool}>
             {previewTheme === "light" ? "Light" : "Dark"}
           </button>
@@ -693,7 +1048,7 @@ export function BlueprintStudio({
             {reducedMotion ? "Static" : "Animated"}
           </button>
           <button type="button" aria-pressed={showSafeZones} onClick={() => setShowSafeZones(!showSafeZones)} className={tool}>
-            Safe zones {showSafeZones ? "on" : "off"}
+            Zones {showSafeZones ? "on" : "off"}
           </button>
           <button
             type="button"
@@ -782,6 +1137,11 @@ export function BlueprintStudio({
               onSelectLayer={(l) => selectLayer(l)}
               onHoverLayer={setHoverLayer}
               onPatch={patchStage}
+              onDeleteAssets={(ids) => {
+                onChangePreset(removeAssets(preset, ids));
+                setSelection((sel) => sel.filter((l) => !ids.includes(l)));
+              }}
+              onNewFromTemplate={() => setPickerOpen(true)}
             />
           )}
           {panel(
@@ -791,13 +1151,13 @@ export function BlueprintStudio({
                 {selectedLayer ? (
                   <div className="rounded-lg border border-accent bg-ground p-3 text-xs">
                     <div className="mb-2 flex items-center justify-between">
-                      <strong className="text-ink">{LAYER_LABELS[selectedLayer]}: animation style</strong>
+                      <strong className="text-ink">{layerLabel(layout, selectedLayer)}: animation style</strong>
                       <button type="button" onClick={() => workspace.show("parameters")} className="text-accent underline">
                         Edit parameters
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                      {ANIMATION_STYLES.map((a) => {
+                      {animationStylesFor(selectedLayer).map((a) => {
                         const current = (animDraft?.layer === selectedLayer ? animDraft.style : layerAnimation(layout, selectedLayer)) === a.id;
                         return (
                           <button
@@ -952,7 +1312,7 @@ export function BlueprintStudio({
                             onMouseEnter={() => layer && setHoverLayer(layer)}
                             onMouseLeave={() => layer && setHoverLayer(null)}
                             className={`rounded-lg transition ${isHighlighted ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : layer ? "hover:ring-1 hover:ring-edge" : ""}`}
-                            title={layer ? `Moves the ${LAYER_LABELS[layer].toLowerCase()} on the stage` : undefined}
+                            title={layer ? `Moves the ${layerLabel(layout, layer).toLowerCase()} on the stage` : undefined}
                           >
                             <SchemaField
                               field={field}
@@ -1020,6 +1380,53 @@ export function BlueprintStudio({
         </div>
       )}
 
+      {/* Lesson preview transport, above the status bar */}
+      {player.open && timeline && !fullscreen && (
+        <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-2" style={{ bottom: hideUi ? 8 : 48 }}>
+          <PlaybackBar playback={player} timelines={allTimelines} timeline={timeline} onPickTimeline={setTimelineId} />
+        </div>
+      )}
+
+      {/* Drop to import */}
+      {importer.dropping && (
+        <div className="pointer-events-none absolute inset-2 z-[120] flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-black/30">
+          <div className="rounded-xl border border-edge bg-surface px-4 py-3 text-center text-xs text-ink shadow-brand">
+            <Upload className="mx-auto mb-1 h-5 w-5 text-accent" />
+            <strong>Drop to import</strong>
+            <div className="text-ink-muted">
+              Images, SVG and video go on the stage where you drop them. Fonts, preset .json and {PROJECT_EXT} projects work too.
+            </div>
+          </div>
+        </div>
+      )}
+      <input
+        ref={importInput}
+        type="file"
+        multiple
+        accept={IMPORT_ACCEPT}
+        className="hidden"
+        aria-hidden
+        tabIndex={-1}
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          if (files.length) void importer.importFiles(files);
+        }}
+      />
+      <input
+        ref={openInput}
+        type="file"
+        accept={`${PROJECT_EXT},application/zip`}
+        className="hidden"
+        aria-hidden
+        tabIndex={-1}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) openProject(file).catch((err) => flash(`Could not open ${file.name}: ${err instanceof Error ? err.message : String(err)}`, 7000));
+        }}
+      />
+
       {/* Status bar: hint, messages and zoom */}
       {!hideUi ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-2">
@@ -1030,8 +1437,8 @@ export function BlueprintStudio({
                   ? selection.length > 1
                     ? `${selection.length} layers selected: drag one to move them together. Shift-click adds or removes.`
                     : selectedLayer
-                      ? `${LAYER_LABELS[selectedLayer]} selected: drag to move, corner to resize, right-click for options.`
-                      : "Click a box to select it, drag on empty space to select several. Space + drag pans, ⌘ + scroll zooms."
+                      ? `${layerLabel(layout, selectedLayer)} selected: drag to move, corner to resize, right-click for options.`
+                      : "Click a box to select it, drag on empty space to select several. Drop files to import. Space + drag pans, ⌘ + scroll zooms."
                   : "Read-only for your role.")}
             </span>
             <span className="h-4 w-px bg-line" aria-hidden />
@@ -1077,8 +1484,27 @@ export function BlueprintStudio({
           entries={menuEntries()}
           x={menu.x}
           y={menu.y}
-          label={menu.layer ? `${LAYER_LABELS[menu.layer]} options` : "Canvas options"}
+          label={menu.layer ? `${layerLabel(layout, menu.layer)} options` : "Canvas options"}
           onClose={closeMenu}
+        />
+      )}
+      {pickerOpen && (
+        <TemplatePicker
+          preset={preset}
+          theme={theme}
+          primaryAvatar={primaryAvatar}
+          secondaryAvatar={secondaryAvatar}
+          templates={customTemplates}
+          onCreate={createFromTemplate}
+          onDeleteTemplate={(id) => updateTemplates(customTemplates.filter((t) => t.id !== id))}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
+      {saveTemplateOpen && (
+        <SaveTemplateDialog
+          zoneCount={zonesFromBoxes(preset, measuredBoxes()).length}
+          onSave={saveAsTemplate}
+          onClose={() => setSaveTemplateOpen(false)}
         />
       )}
       {changeAvatarOpen && (

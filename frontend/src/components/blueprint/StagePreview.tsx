@@ -7,10 +7,13 @@ import { BRAND_TOKENS, droneFileName, wrapCaption } from "@/lib/bundle/compile";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { KIT_AVATARS } from "@/lib/avatars/library";
 import {
-  LAYER_LABELS,
+  assetLayerId,
+  captionPlacement,
   dragPatch,
+  findAsset,
   groupDragPatch,
   layerAnimation,
+  layerLabel,
   presenterWidthPercent,
   resolveStageLayout,
   type DragMode,
@@ -20,6 +23,9 @@ import { AvatarPortraitView, GlassesOverlay } from "@/components/avatars/AvatarP
 import type { DroneStyle, StageTheme } from "@/types/theme";
 import { THEMES, droneImageFor, stageDroneStyle } from "@/lib/themes/themes";
 import { textDirection, textLayerCss } from "@/lib/typography/style";
+import { presentPoint, zoneChecks, type CustomTemplate } from "@/lib/stage/templates";
+import { assetUrl } from "@/lib/stage/assetStore";
+import type { StageAsset } from "@/types/blueprint";
 
 interface Props {
   preset: BlueprintPreset;
@@ -48,6 +54,49 @@ interface Props {
   replayKey?: number;
   /** The track's theme: drone style, badge style and palette. Defaults to the Studio theme. */
   theme?: StageTheme;
+  /** Lesson playback: the moment's animation per layer, and the clock for imported videos. */
+  /** The owner's saved templates, for their zones. */
+  templates?: CustomTemplate[];
+  playback?: { styles: Partial<Record<StageLayerId, StageAnimationStyle>>; timeSec: number; playing: boolean } | null;
+}
+
+/** An imported image, SVG or video, from this device's asset library. */
+function AssetMedia({ asset, still, playback, cover = false }: { asset: StageAsset; still: boolean; playback?: Props["playback"]; cover?: boolean }) {
+  const [src, setSrc] = useState<string | null | undefined>(undefined);
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    let alive = true;
+    assetUrl(asset.id).then((u) => alive && setSrc(u ?? null));
+    return () => {
+      alive = false;
+    };
+  }, [asset.id]);
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (playback) {
+      if (Number.isFinite(v.duration) && v.duration > 0) {
+        const want = playback.timeSec % v.duration;
+        if (Math.abs(v.currentTime - want) > 0.35) v.currentTime = want;
+      }
+      if (playback.playing) void v.play().catch(() => {});
+      else v.pause();
+    } else if (still) v.pause();
+    else void v.play().catch(() => {});
+  }, [still, playback, src]);
+  if (src === undefined) return <div className="h-full w-full animate-pulse rounded bg-black/10" />;
+  if (src === null)
+    return (
+      <div className="flex h-full w-full items-center justify-center rounded border-2 border-dashed border-current p-1 text-center opacity-60" style={{ fontSize: fs(9) }}>
+        {asset.name}: not on this device
+      </div>
+    );
+  return asset.kind === "video" ? (
+    <video ref={video} src={src} muted loop playsInline autoPlay={!still} className={`pointer-events-none block h-full w-full ${cover ? "object-cover" : "object-contain"}`} />
+  ) : (
+    // eslint-disable-next-line @next/next/no-img-element -- a local file from the asset library
+    <img src={src} alt={asset.name} draggable={false} className={`pointer-events-none block h-full w-full ${cover ? "object-cover" : "object-contain"}`} />
+  );
 }
 
 const ASPECT: Record<string, string> = { "16:9": "16 / 9", "9:16": "9 / 16", "1:1": "1 / 1" };
@@ -141,6 +190,8 @@ export function StagePreview({
   animationPreview = null,
   replayKey = 0,
   theme = THEMES[0],
+  playback = null,
+  templates = [],
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{
@@ -211,15 +262,33 @@ export function StagePreview({
   const z = (layer: StageLayerId) => 10 + layout.layerOrder.indexOf(layer);
   const hidden = (layer: StageLayerId) => layout.hiddenLayers.includes(layer);
   const animFor = (layer: StageLayerId): StageAnimationStyle =>
-    animationPreview?.layer === layer ? animationPreview.style : layerAnimation(layout, layer);
+    animationPreview?.layer === layer
+      ? animationPreview.style
+      : playback?.styles[layer] ?? (playback ? "none" : layerAnimation(layout, layer));
   /** CSS class for a layer's animation style; the drone's idle is its hover wrapper. */
   const animClass = (layer: StageLayerId): string => {
     const style = animFor(layer);
-    if (style === "none") return "";
+    if (style === "none" || style === "drone-presents") return "";
     if (style === "idle") return layer === "presenter" ? "stage-anim-breathe" : "";
     return `stage-anim-${style}`;
   };
   const animKey = (layer: StageLayerId) => `${animFor(layer)}-${replayKey}`;
+
+  // "Drone presents": the drone flies to the box's place, the box opens there, the drone flies back.
+  const presented = layout.layerOrder.find((l) => !hidden(l) && !hidden("drone") && animFor(l) === "drone-presents") ?? null;
+  const flyTo = presented ? presentPoint(preset, presented) : null;
+  const fly = flyTo
+    ? ({
+        "--fly-x": `${(flyTo.x - d.anchorXPercent).toFixed(2)}cqw`,
+        "--fly-y": `${((flyTo.y - d.anchorYPercent) / frameRatio).toFixed(2)}cqw`,
+        "--fly-tilt": flyTo.x < d.anchorXPercent ? "-10deg" : "10deg",
+      } as React.CSSProperties)
+    : undefined;
+  // The drone leans toward the box it belongs to.
+  const linkTo = layout.droneLink && !hidden(layout.droneLink) ? presentPoint(preset, layout.droneLink) : null;
+  const lean = linkTo ? (linkTo.x < d.anchorXPercent ? -6 : 6) : 0;
+  const zones = showSafeZones ? zoneChecks(preset, templates) : [];
+  const caption = captionPlacement(preset);
 
   const pointerPercent = (e: React.PointerEvent) => {
     const rect = stageRef.current!.getBoundingClientRect();
@@ -233,6 +302,8 @@ export function StagePreview({
       if (e.button === 2 && !selection.includes(layer)) onSelectLayer?.(layer);
       return;
     }
+    // A background is picked from its right-click menu or the Layers panel; a press on it starts a selection window.
+    if (findAsset(layout, layer)?.role === "background") return;
     e.stopPropagation();
     e.preventDefault();
     if (mode === "move" && (e.shiftKey || e.metaKey || e.ctrlKey) && onToggleLayer) {
@@ -293,11 +364,12 @@ export function StagePreview({
     return {
       "data-layer": layer,
       "data-selected": selected ? "true" : undefined,
-      title: interactive ? `${LAYER_LABELS[layer]}: drag to move, corner to resize` : undefined,
+      title: interactive ? `${layerLabel(layout, layer)}: drag to move, corner to resize` : undefined,
       onPointerDown: startDrag(layer, "move"),
-      className: interactive
-        ? `stage-layer ${dragging === layer ? "cursor-grabbing" : "cursor-grab"}`
-        : undefined,
+      className: [
+        interactive ? `stage-layer ${dragging === layer ? "cursor-grabbing" : "cursor-grab"}` : "",
+        presented === layer ? "stage-anim-drone-reveal" : "",
+      ].join(" "),
       style: { outline, outlineOffset: 2 } as React.CSSProperties,
     };
   };
@@ -331,7 +403,7 @@ export function StagePreview({
         selection.length > 1
           ? `, ${selection.length} layers selected`
           : selection.length
-            ? `, ${LAYER_LABELS[selection[0]]} selected`
+            ? `, ${layerLabel(layout, selection[0])} selected`
             : ""
       }`}
       data-paused={reducedMotion ? "true" : undefined}
@@ -373,7 +445,22 @@ export function StagePreview({
         }}
       />
 
+      {/* Imported backgrounds fill the stage behind every layer. */}
+      {(layout.assets ?? [])
+        .filter((a) => a.role === "background" && !hidden(assetLayerId(a.id)))
+        .map((a) => (
+          <div
+            key={a.id}
+            {...layerProps(assetLayerId(a.id))}
+            className={`absolute inset-0 ${interactive ? "cursor-default" : ""}`}
+            style={{ ...layerProps(assetLayerId(a.id)).style, zIndex: 1, outlineOffset: -2 }}
+          >
+            <AssetMedia asset={a} still={reducedMotion} playback={playback} cover />
+          </div>
+        ))}
+
       {/* Top chrome: compact lockup and content-source badge. Always on top, never draggable. */}
+      {layout.showLockup !== false && (
       <div
         className="pointer-events-none absolute top-3 z-40 flex items-center gap-2 font-bold tracking-tight"
         style={{ ...lockupSide, ...textLayerCss(preset, "lockup", { fontFamilies: [dlg.latinFont, dlg.arabicFont], baseSize: fs(12) }) }}
@@ -382,6 +469,7 @@ export function StagePreview({
         <span style={{ color: t.accent }}>|</span>
         <span style={{ color: t.accent }}>Learn</span>
       </div>
+      )}
       <div
         dir="rtl"
         className="absolute top-3 z-40 rounded-full px-3 py-1 font-semibold shadow-sm"
@@ -404,6 +492,7 @@ export function StagePreview({
       {/* Diagram card */}
       {!hidden("diagram") && (
         <div
+          key={presented === "diagram" ? `present-${replayKey}` : "diagram"}
           {...layerProps("diagram")}
           className={`absolute border p-[2.4%] shadow-sm ${layerProps("diagram").className ?? ""}`}
           style={{
@@ -495,6 +584,8 @@ export function StagePreview({
             width: `${d.scalePercentOfFrame}%`,
           }}
         >
+          <div key={fly ? `fly-${presented}-${replayKey}` : "still"} className={fly ? "stage-anim-drone-fly" : undefined} style={fly}>
+          <div style={lean ? { transform: `rotate(${lean}deg)`, transition: "transform 400ms ease" } : undefined}>
           <div
             key={animKey("drone")}
             className={animFor("drone") === "idle" ? "drone-hover-motion" : animClass("drone")}
@@ -522,6 +613,8 @@ export function StagePreview({
               <div className="aspect-[420/300] w-full rounded-full" style={{ background: isDark ? d.shellHexDark : d.shellHexLight, border: `2px solid ${t.edge}` }} />
             )}
           </div>
+          </div>
+          </div>
           {resizeHandle("drone")}
         </div>
       )}
@@ -529,16 +622,21 @@ export function StagePreview({
       {/* Captions */}
       {!hidden("captions") && (
         <div
+          key={presented === "captions" ? `present-${replayKey}` : "captions"}
           {...layerProps("captions")}
           dir={textDirection(preset, "captions") ?? dlg.defaultDirection}
           className={`absolute rounded-md px-3 py-1.5 leading-snug ${
-            dlg.captionPosition === "bottom-center" ? "left-1/2 -translate-x-1/2 text-center" : "left-[4%] text-start"
+            caption.edge === "left" || caption.edge === "right"
+              ? "-translate-y-1/2 text-start"
+              : `-translate-x-1/2 ${dlg.captionPosition === "bottom-center" || caption.edge === "top" ? "text-center" : "text-start"}`
           } ${layerProps("captions").className ?? ""}`}
+          data-edge={caption.edge}
           style={{
             ...layerProps("captions").style,
             zIndex: z("captions"),
-            bottom: `${layout.captionBottomPercent}%`,
-            maxWidth: `${layout.captionWidthPercent}%`,
+            ...(caption.edge === "left" || caption.edge === "right"
+              ? { [caption.edge]: `${caption.inset}%`, top: `${caption.along}%`, width: `${caption.width}%` }
+              : { [caption.edge]: `${caption.inset}%`, left: `${caption.along}%`, maxWidth: `${caption.width}%`, width: "max-content" }),
             background: `rgba(14, 15, 12, ${dlg.captionBgOpacity})`,
             color: "#f2f3ee",
             ...textLayerCss(preset, "captions", {
@@ -556,24 +654,71 @@ export function StagePreview({
         </div>
       )}
 
+      {/* Imported images, SVGs and videos */}
+      {(layout.assets ?? []).map((a) => {
+        const id = assetLayerId(a.id);
+        if (hidden(id) || a.role === "background") return null;
+        const props = layerProps(id);
+        return (
+          <div
+            key={presented === id ? `present-${replayKey}-${a.id}` : a.id}
+            {...props}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 ${props.className ?? ""}`}
+            style={{ ...props.style, zIndex: z(id), left: `${a.xPercent}%`, top: `${a.yPercent}%`, width: `${a.widthPercent}%`, aspectRatio: `${a.aspect}` }}
+          >
+            <div key={animKey(id)} className={`h-full w-full ${animClass(id)}`}>
+              <AssetMedia asset={a} still={reducedMotion} playback={playback} />
+            </div>
+            {resizeHandle(id)}
+          </div>
+        );
+      })}
+
       {/* Vignette */}
       <div
         className="pointer-events-none absolute inset-0 z-30"
         style={{ background: `radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,${bg.vignetteOpacity}) 100%)` }}
       />
 
-      {showSafeZones && (
-        <div className="pointer-events-none absolute inset-0 z-40 font-mono text-[9px]" aria-hidden="true">
-          <div className="absolute inset-x-0 top-0 border-b border-dashed" style={{ height: `${bg.topChromeSafePercent}%`, borderColor: t.accent }}>
-            <span className="absolute bottom-0.5 left-1" style={{ color: t.accent }}>top chrome {bg.topChromeSafePercent}%</span>
-          </div>
-          <div className="absolute inset-x-0 bottom-0 border-t border-dashed" style={{ height: `${bg.captionSafeBottomPercent}%`, borderColor: t.accent }}>
-            <span className="absolute left-1 top-0.5" style={{ color: t.accent }}>captions {bg.captionSafeBottomPercent}%</span>
-          </div>
-          <div
-            className="absolute bottom-0 border-x border-dashed"
-            style={{ left: `${bg.diagramZoneXPercent}%`, width: `${bg.diagramZoneWidthPercent}%`, top: `${bg.topChromeSafePercent}%`, borderColor: t.ok }}
-          />
+      {/* The template's zones: where the portrait, the text box, the subtitles and the drone belong. */}
+      {zones.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 z-40 font-mono text-[9px]" aria-hidden="true" data-zones="true">
+          {zones.map(({ zone, ok }) => (
+            <div
+              key={zone.id}
+              data-zone={zone.id}
+              data-zone-ok={ok ? "true" : "false"}
+              className="absolute border border-dashed"
+              style={{
+                left: `${zone.box.left}%`,
+                top: `${zone.box.top}%`,
+                width: `${zone.box.right - zone.box.left}%`,
+                height: `${zone.box.bottom - zone.box.top}%`,
+                borderColor: ok ? (zone.layer ? t.ok : t.accent) : t.danger,
+                background: zone.layer ? undefined : `color-mix(in srgb, ${t.accent} 8%, transparent)`,
+              }}
+            >
+              <span className="absolute left-1 top-0.5 rounded px-1" style={{ background: t.surface, color: ok ? t.ink : t.danger }}>
+                {zone.label}
+                {!ok && " (moved out)"}
+              </span>
+            </div>
+          ))}
+          {linkTo && !hidden("drone") && (
+            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <line
+                x1={d.anchorXPercent}
+                y1={d.anchorYPercent}
+                x2={linkTo.x}
+                y2={linkTo.y}
+                stroke={t.accent}
+                strokeWidth={1.2}
+                strokeDasharray="3 2"
+                vectorEffect="non-scaling-stroke"
+                data-drone-link="true"
+              />
+            </svg>
+          )}
         </div>
       )}
 

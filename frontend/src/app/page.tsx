@@ -230,6 +230,8 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             canManageFonts={hasPermission(role, "preset:manage")}
             onSaveFont={handleSaveFont}
             onDeleteFont={handleDeleteFont}
+            canImportPresets={hasPermission(role, "preset:manage")}
+            onImportPreset={handleSavePreset}
           />
         </main>
       )}

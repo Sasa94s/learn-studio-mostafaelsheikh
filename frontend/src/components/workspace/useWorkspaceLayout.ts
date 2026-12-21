@@ -23,6 +23,8 @@ import {
 
 /** Window event that carries a canvas command (zoom) from the Mac app's View menu to the canvas. */
 export const CANVAS_COMMAND_EVENT = "learn-studio:canvas-command";
+/** Window event that carries a File menu command (new from template, import, play) to the canvas. */
+export const FILE_COMMAND_EVENT = "learn-studio:file-command";
 
 export interface Workspace {
   layout: WorkspaceLayout;
@@ -78,6 +80,10 @@ export function useWorkspaceLayout({ canManageVoices, active }: { canManageVoice
       const ids = availableKey.split(",") as PanelId[];
       if (cmd.type === "canvas") {
         window.dispatchEvent(new CustomEvent(CANVAS_COMMAND_EVENT, { detail: cmd.command }));
+        return;
+      }
+      if (cmd.type === "file") {
+        window.dispatchEvent(new CustomEvent(FILE_COMMAND_EVENT, { detail: cmd.command }));
         return;
       }
       setLayout((l) => {
