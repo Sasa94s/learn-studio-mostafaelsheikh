@@ -4,6 +4,9 @@
 | --- | --- |
 | `بإشراف مصطفى` (human-supervised) | The badge for lesson content an owner or reviewer approved, exactly as it is. Shown with the primary presenter. |
 | `مولّد بالذكاء الاصطناعي` (AI-generated) | The badge for content without that approval: AI pipeline output, new drafts, and edited content awaiting review. Shown with the secondary avatar. |
+| Animation style | How a stage layer moves in the preview: idle (default), none, float, pulse, fade in or slide in. |
+| Avatar | A presenter look in the avatar library: a kind (primary or AI), a portrait, framing, look notes and wardrobe. |
+| Avatar library | The kit's two read-only avatars plus the owner's custom avatars, created, edited and cloned in the studio's **Avatars** tab. |
 | AI pipeline | The `ai_pipeline` role, for automated tools that draft content. Its lessons are always AI-generated. |
 | Blueprint | The full description of how a lesson's video looks and sounds, in 5 domains. |
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
@@ -18,6 +21,8 @@
 | Golden fixture | `shared/fixtures/bundle-golden.json`: the manifest both kit builders must produce for the test input. |
 | Guardrail | A schema rule that pins or caps a parameter (for example no glasses, exaggeration at most 0.25). |
 | Hidden test | A criterion learners see only as "Hidden test N" with pass or fail. |
+| Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
+| Layer (stage) | A box on the stage preview that can be selected, dragged, resized, hidden and reordered: diagram card, presenter, drone or captions. |
 | Lesson | A unit of a course: `standard` or `project`. |
 | Option A | Firebase Auth and Firestore: the chosen sign-in and storage. |
 | Option B | FastAPI with Google OIDC and (later) PostgreSQL: the fallback. |
@@ -25,11 +30,13 @@
 | Path A | Audio recorded by Mostafa. |
 | Path B | Synthesized narration from the script, always disclosed. |
 | Primary presenter | The human stylized 3D likeness of Mostafa, for human-supervised lessons. |
+| Portrait reference file | The photo of Mostafa the 3D likeness is modeled on. Uploaded per avatar; named in the prompts. |
 | Pyodide | Python compiled to WebAssembly, used to run Python code problems in the browser. |
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
 | Secondary presenter / avatar | The cartoon 3D adult educator with the same likeness, for AI-generated lessons. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
+| Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Treatment | One of the four pilot renders: primary or secondary presenter, in light or dark theme. |
 | Video Generator Kit | The deterministic `.zip` exported for a preset and lesson. |

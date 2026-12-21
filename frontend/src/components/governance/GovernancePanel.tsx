@@ -21,6 +21,7 @@ const PERM_LIST: { id: Permission; label: string }[] = [
   { id: "blueprint:read", label: "Inspect 5-Domain Blueprints" },
   { id: "blueprint:write", label: "Fine-Tune Blueprint Parameters" },
   { id: "preset:manage", label: "Save / Clone / Delete Presets" },
+  { id: "avatar:manage", label: "Create / Edit / Clone Avatars, Upload Portraits" },
   { id: "bundle:export", label: "Download AI Video Generator Kits (.zip)" },
   { id: "governance:approve_human", label: "Approve بإشراف مصطفى Badge" },
   { id: "governance:assign_ai", label: "Assign مولّد بالذكاء الاصطناعي Badge" },

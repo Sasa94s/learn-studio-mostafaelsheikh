@@ -1,0 +1,92 @@
+import re
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+AvatarKind = Literal["primary-human-3d", "secondary-cartoon-3d"]
+
+# Mirrors frontend/src/lib/avatars/library.ts.
+MAX_PORTRAIT_DATA_URL_CHARS = 700_000
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+_DATA_URL = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$")
+
+
+def is_blue_purple(hex_color: str) -> bool:
+    """Same rule as frontend/src/lib/blueprint/contrast.ts isBluePurple."""
+    r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    mx, mn = max(r, g, b), min(r, g, b)
+    d = mx - mn
+    if d == 0:
+        return False
+    if mx == r:
+        hue = ((g - b) / d) % 6
+    elif mx == g:
+        hue = (b - r) / d + 2
+    else:
+        hue = (r - g) / d + 4
+    hue *= 60
+    light = (mx + mn) / 2
+    sat = 0 if d == 0 else d / (1 - abs(2 * light - 1))
+    return 190 <= hue <= 300 and sat >= 0.35
+
+
+class AvatarPortraitModel(BaseModel):
+    fileName: str = Field(max_length=120)
+    mimeType: Literal["image/png", "image/jpeg", "image/webp"]
+    dataUrl: str = Field(max_length=MAX_PORTRAIT_DATA_URL_CHARS)
+    width: int = Field(ge=1, le=4096)
+    height: int = Field(ge=1, le=4096)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    uploadedAt: str = Field(max_length=40)
+
+    @field_validator("dataUrl")
+    @classmethod
+    def _image_data_url(cls, v: str) -> str:
+        if not _DATA_URL.match(v):
+            raise ValueError("portrait must be a base64 PNG, JPEG or WebP data URL")
+        return v
+
+
+class AvatarFramingModel(BaseModel):
+    zoom: float = Field(1, ge=1, le=2.5)
+    offsetXPercent: float = Field(0, ge=-50, le=50)
+    offsetYPercent: float = Field(0, ge=-50, le=50)
+
+
+class AvatarProfileModel(BaseModel):
+    id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
+    name: str = Field(min_length=1, max_length=120)
+    kind: AvatarKind
+    locked: bool = False
+    clonedFromId: str | None = Field(None, max_length=80)
+    portraitReferenceFile: str = Field(min_length=1, max_length=120)
+    portrait: AvatarPortraitModel | None = None
+    framing: AvatarFramingModel = Field(default_factory=AvatarFramingModel)
+    lookDescription: str = Field("", max_length=2000)
+    garmentLabel: str = Field("", max_length=120)
+    garmentColorHex: str
+    noGlassesEnforced: Literal[True] = True
+    updatedAt: str = Field("", max_length=40)
+
+    @field_validator("id")
+    @classmethod
+    def _not_kit(cls, v: str) -> str:
+        if v.startswith("kit-"):
+            raise ValueError("kit originals are read-only; clone one instead")
+        return v
+
+    @field_validator("locked")
+    @classmethod
+    def _unlocked(cls, v: bool) -> bool:
+        if v:
+            raise ValueError("only kit originals are locked")
+        return v
+
+    @field_validator("garmentColorHex")
+    @classmethod
+    def _brand_color(cls, v: str) -> str:
+        if not _HEX.match(v):
+            raise ValueError("garmentColorHex must be #RRGGBB")
+        if is_blue_purple(v):
+            raise ValueError("blue or purple wardrobe is off-palette")
+        return v

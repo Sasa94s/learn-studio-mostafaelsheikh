@@ -15,11 +15,13 @@ import type { StudioUser } from "@/types/auth";
 import { hasPermission } from "@/lib/auth";
 import { normalizePreset } from "@/lib/blueprint/schema";
 import { DEFAULT_COURSES, DEFAULT_PRESETS } from "@/lib/defaults";
-import type { StudioRepository } from "@/lib/storage";
+import { assertSavableAvatar, type StudioRepository } from "@/lib/storage";
+import type { AvatarProfile } from "@/types/avatar";
+import { mergeWithKit } from "@/lib/avatars/library";
 import { applySignoffs, signoffsToWrite, type SignoffRecord } from "./signoffs";
 
 /**
- * Option A storage. Collections: presets, courses, lesson_signoffs, submissions, studio_roles.
+ * Option A storage. Collections: presets, avatars, courses, lesson_signoffs, submissions, studio_roles.
  * firestore.rules enforces the same RBAC as the UI; this class only avoids requests the
  * rules would refuse.
  */
@@ -50,6 +52,24 @@ export class FirestoreRepository implements StudioRepository {
   async deletePreset(id: string): Promise<BlueprintPreset[]> {
     await deleteDoc(doc(this.db, "presets", id));
     return this.listPresets();
+  }
+
+  async listAvatars(): Promise<AvatarProfile[]> {
+    if (!hasPermission(this.user.role, "blueprint:read")) return mergeWithKit([]);
+    const snap = await getDocs(collection(this.db, "avatars"));
+    return mergeWithKit(snap.docs.map((d) => d.data() as AvatarProfile));
+  }
+
+  async saveAvatar(input: AvatarProfile): Promise<AvatarProfile[]> {
+    const avatar = assertSavableAvatar(input);
+    // Firestore refuses undefined values; leave optional fields out instead.
+    await setDoc(doc(this.db, "avatars", avatar.id), JSON.parse(JSON.stringify(avatar)));
+    return this.listAvatars();
+  }
+
+  async deleteAvatar(id: string): Promise<AvatarProfile[]> {
+    await deleteDoc(doc(this.db, "avatars", id));
+    return this.listAvatars();
   }
 
   private async loadSignoffs(): Promise<void> {

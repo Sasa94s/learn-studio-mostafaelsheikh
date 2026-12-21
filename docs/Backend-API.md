@@ -67,6 +67,19 @@ input or a governance rule (see [Content Governance](Content-Governance.md#fasta
 | `DELETE /api/presets/{preset_id}` | `preset:manage` | Returns all presets. |
 | `POST /api/presets/reset` | `admin:manage_roles` | Clears the in-memory presets. Returns `{"status": "cleared"}`. |
 
+### Avatars (`/api/avatars`)
+
+Custom avatars only; the kit originals live in the front end. Validated by
+`app/models/avatar.py` with the same rules as `firestore.rules`.
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| `GET /api/avatars` | `blueprint:read` | Custom avatars, newest first. |
+| `POST /api/avatars` | `avatar:manage` | Body: an avatar. 422 for a `kit-` id, `locked: true`, `noGlassesEnforced: false`, blue or purple wardrobe, out-of-range framing, or a portrait that is not a PNG, JPEG or WebP data URL. Returns all custom avatars. |
+| `DELETE /api/avatars/{avatar_id}` | `avatar:manage` | Returns all custom avatars. |
+
+Presets keep their optional `avatars` and `stageLayout` objects; empty ones are left out.
+
 ### Courses (`/api/courses`)
 
 | Method and path | Permission | Notes |

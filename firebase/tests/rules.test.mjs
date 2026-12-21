@@ -59,6 +59,41 @@ describe("courses and presets", () => {
   });
 });
 
+describe("avatar library", () => {
+  const avatar = (id, over = {}) => ({
+    id,
+    name: "My presenter",
+    kind: "primary-human-3d",
+    locked: false,
+    portraitReferenceFile: "me.png",
+    portrait: { fileName: "me.png", mimeType: "image/png", dataUrl: "data:image/png;base64,iVBORw0KGgo=", width: 1, height: 1 },
+    lookDescription: "No glasses.",
+    garmentColorHex: "#2F3336",
+    noGlassesEnforced: true,
+    ...over,
+  });
+  it("only the owner writes avatars", async () => {
+    await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "a1"), avatar("a1")));
+    for (const email of ["rev@example.test", "author@example.test", "bot@example.test", "l1@example.test"]) {
+      await assertFails(setDoc(doc(as(email), "avatars", "a2"), avatar("a2")));
+    }
+  });
+  it("staff read avatars, learners do not", async () => {
+    await assertSucceeds(getDocs(collection(as("author@example.test"), "avatars")));
+    await assertFails(getDocs(collection(as("l1@example.test"), "avatars")));
+  });
+  it("kit originals and the no-glasses lock cannot be overwritten", async () => {
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "kit-primary-presenter"), avatar("kit-primary-presenter")));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "a3"), avatar("a3", { noGlassesEnforced: false })));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "a4"), avatar("a4", { locked: true })));
+  });
+  it("portraits must be image data URLs", async () => {
+    const bad = avatar("a5");
+    bad.portrait.dataUrl = "data:text/html;base64,PHNjcmlwdD4=";
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "a5"), bad));
+  });
+});
+
 describe("human-supervised sign-offs", () => {
   const signoff = (by) => ({ lessonId: "l1", approvedBy: by, approvedAt: "2026-12-21T10:00:00Z", contentHash: HASH });
   it("owner and reviewer sign off in their own name", async () => {

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { Download, Save, Copy, Sliders, Layers } from "lucide-react";
-import { BlueprintPreset, ContentSourceType } from "@/types/blueprint";
+import React, { useEffect, useRef, useState } from "react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound } from "lucide-react";
+import { BlueprintPreset, ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
+import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
 import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
 import { StagePreview } from "./StagePreview";
@@ -10,6 +11,29 @@ import { SchemaField } from "./SchemaField";
 import { PresetDiffViewer } from "./PresetDiffViewer";
 import { DOMAINS, DomainKey, DomainTab, applyGuardrails, compareVersions } from "@/lib/blueprint/schema";
 import { DEFAULT_PRESETS } from "@/lib/defaults";
+import { LayersPanel } from "./LayersPanel";
+import { AvatarLibrary, PortraitPicker } from "@/components/avatars/AvatarLibrary";
+import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
+import { KIT_AVATARS, assignAvatar, cloneAvatar, resolveAvatar } from "@/lib/avatars/library";
+import {
+  ANIMATION_STYLES,
+  DOMAIN_TAB,
+  LAYER_FIELDS,
+  LAYER_LABELS,
+  applyStagePatch,
+  layerAnimation,
+  resolveStageLayout,
+  type StagePatch,
+} from "@/lib/stage/layout";
+
+type SideTab = "parameters" | "layers" | "avatars";
+
+/** Which stage layer a parameter moves, for hover highlighting from the inspector. */
+const FIELD_LAYER: Record<string, StageLayerId> = Object.fromEntries(
+  (Object.keys(LAYER_FIELDS) as StageLayerId[]).flatMap((layer) =>
+    LAYER_FIELDS[layer].flatMap(({ domain, keys }) => keys.map((k) => [`${domain}.${k}`, layer] as const))
+  )
+);
 
 
 interface Props {
@@ -22,6 +46,10 @@ interface Props {
   onChangePreset: (next: BlueprintPreset) => void;
   onSavePreset: (preset: BlueprintPreset) => Promise<void>;
   onClonePreset: (preset: BlueprintPreset) => Promise<void>;
+  avatars?: AvatarProfile[];
+  canManageAvatars?: boolean;
+  onSaveAvatar?: (avatar: AvatarProfile) => Promise<void>;
+  onDeleteAvatar?: (id: string) => Promise<void>;
 }
 
 export function BlueprintStudio({
@@ -34,6 +62,10 @@ export function BlueprintStudio({
   onChangePreset,
   onSavePreset,
   onClonePreset,
+  avatars = KIT_AVATARS,
+  canManageAvatars = false,
+  onSaveAvatar = async () => {},
+  onDeleteAvatar = async () => {},
 }: Props) {
   const [domain, setDomain] = useState<DomainTab>("primary");
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
@@ -41,6 +73,89 @@ export function BlueprintStudio({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [showSafeZones, setShowSafeZones] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [sideTab, setSideTab] = useState<SideTab>("parameters");
+  const [selectedLayer, setSelectedLayer] = useState<StageLayerId | null>(null);
+  const [hoverLayer, setHoverLayer] = useState<StageLayerId | null>(null);
+  const [animDraft, setAnimDraft] = useState<{ layer: StageLayerId; style: StageAnimationStyle } | null>(null);
+  const [replayKey, setReplayKey] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
+  const stageBox = useRef<HTMLDivElement>(null);
+
+  const primaryAvatar = resolveAvatar(preset, "primary-human-3d", avatars);
+  const secondaryAvatar = resolveAvatar(preset, "secondary-cartoon-3d", avatars);
+  const layout = resolveStageLayout(preset);
+  const highlighted = new Set(
+    selectedLayer ? LAYER_FIELDS[selectedLayer].flatMap(({ domain, keys }) => keys.map((k) => `${domain}.${k}`)) : []
+  );
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === stageBox.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  // Bring the selected layer's first parameter into view.
+  useEffect(() => {
+    if (!selectedLayer || sideTab !== "parameters") return;
+    document.querySelector('[data-stage-highlight="true"]')?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selectedLayer, domain, sideTab]);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await stageBox.current?.requestFullscreen();
+    } catch {
+      setStatusMsg("This browser refused full screen.");
+    }
+  };
+
+  const selectLayer = (layer: StageLayerId | null) => {
+    setSelectedLayer(layer);
+    if (animDraft && animDraft.layer !== layer) setAnimDraft(null);
+    if (!layer) return;
+    setDomain(DOMAIN_TAB[LAYER_FIELDS[layer][0].domain]);
+    if (sideTab === "avatars") setSideTab("parameters");
+  };
+
+  const patchStage = (patch: StagePatch) => {
+    if (!canWrite) return;
+    onChangePreset(applyStagePatch(preset, patch));
+  };
+
+  const applyAnimation = () => {
+    if (!animDraft) return;
+    patchStage({ stageLayout: { animations: { ...layout.animations, [animDraft.layer]: animDraft.style } } });
+    setAnimDraft(null);
+    setStatusMsg(`${LAYER_LABELS[animDraft.layer]} animation set to ${animDraft.style}. Save the preset to keep it.`);
+    setTimeout(() => setStatusMsg(null), 3000);
+  };
+
+  /**
+   * A new portrait for the avatar on stage. A kit original is never changed: it is cloned
+   * first, and the clone gets the portrait and goes on stage.
+   */
+  const replacePortrait = async (kind: AvatarKind, portrait: AvatarPortrait) => {
+    const current = kind === "primary-human-3d" ? primaryAvatar : secondaryAvatar;
+    const base = current.locked ? cloneAvatar(current) : current;
+    const updated: AvatarProfile = {
+      ...base,
+      name: current.locked ? (kind === "primary-human-3d" ? "My presenter" : "My AI avatar") : base.name,
+      portrait,
+      portraitReferenceFile: portrait.fileName,
+    };
+    try {
+      await onSaveAvatar(updated);
+      if (canWrite) onChangePreset(assignAvatar(preset, updated));
+      setStatusMsg(
+        current.locked
+          ? `Saved "${updated.name}" with ${portrait.fileName}. The kit original is unchanged. Save the preset to keep it on stage.`
+          : `Replaced the portrait of "${updated.name}" with ${portrait.fileName}.`
+      );
+    } catch (err) {
+      setStatusMsg(`Portrait not saved: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    setTimeout(() => setStatusMsg(null), 6000);
+  };
 
   const activeDomain = DOMAINS.find((d) => d.tab === domain);
 
@@ -120,13 +235,45 @@ export function BlueprintStudio({
             </div>
           </div>
 
-          <StagePreview
-            preset={preset}
-            previewTheme={previewTheme}
-            previewSource={previewSource}
-            reducedMotion={reducedMotion}
-            showSafeZones={showSafeZones}
-          />
+          <div
+            ref={stageBox}
+            className={fullscreen ? "flex h-full w-full items-center justify-center bg-[#0e0f0c] p-4" : "relative"}
+          >
+            <div style={fullscreen ? { width: "min(100%, calc((100vh - 2rem) * 16 / 9))" } : undefined} className="relative w-full">
+              <StagePreview
+                preset={preset}
+                previewTheme={previewTheme}
+                previewSource={previewSource}
+                reducedMotion={reducedMotion}
+                showSafeZones={showSafeZones}
+                primaryAvatar={primaryAvatar}
+                secondaryAvatar={secondaryAvatar}
+                interactive={canWrite}
+                selectedLayer={selectedLayer}
+                highlightedLayer={hoverLayer}
+                onSelectLayer={selectLayer}
+                onPatch={patchStage}
+                animationPreview={animDraft}
+                replayKey={replayKey}
+              />
+              <button
+                type="button"
+                onClick={() => void toggleFullscreen()}
+                aria-label={fullscreen ? "Exit full screen" : "Full screen stage preview"}
+                title={fullscreen ? "Exit full screen (Esc)" : "Full screen"}
+                className="absolute bottom-2 left-2 z-[60] rounded border border-edge bg-surface/90 p-1.5 text-ink hover:border-accent"
+              >
+                {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </div>
+          <p className="mt-2 text-[11px] text-ink-muted">
+            {canWrite
+              ? selectedLayer
+                ? `${LAYER_LABELS[selectedLayer]} selected: drag to move, drag the corner to resize, Esc to deselect.`
+                : "Click a box on the stage to select it and edit its parameters."
+              : "Read-only for your role."}
+          </p>
 
           <div className="mt-4 space-y-2">
             <label className="block text-xs font-medium text-ink-muted">Active Blueprint Preset</label>
@@ -196,6 +343,119 @@ export function BlueprintStudio({
 
       {/* RIGHT: 5-Domain Parameter Fine-Tuner */}
       <div className="rounded-xl border border-line bg-surface p-5 lg:col-span-7">
+        <div role="tablist" aria-label="Studio panels" className="mb-4 flex flex-wrap gap-1 rounded-lg border border-line bg-ground p-1 text-xs font-semibold">
+          {(
+            [
+              ["parameters", "Parameters", Sliders],
+              ["layers", "Layers", Layers],
+              ["avatars", "Avatars", UserRound],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={sideTab === id}
+              onClick={() => setSideTab(id)}
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 ${sideTab === id ? "bg-accent text-accent-ink" : "text-ink-body hover:bg-raised"}`}
+            >
+              <Icon className="h-3.5 w-3.5" /> {label}
+            </button>
+          ))}
+        </div>
+
+        {sideTab === "layers" && (
+          <div className="space-y-4">
+            <LayersPanel
+              preset={preset}
+              canWrite={canWrite}
+              selectedLayer={selectedLayer}
+              onSelectLayer={(l) => selectLayer(l)}
+              onHoverLayer={setHoverLayer}
+              onPatch={patchStage}
+            />
+            {selectedLayer ? (
+              <div className="rounded-lg border border-accent bg-ground p-3 text-xs">
+                <div className="mb-2 flex items-center justify-between">
+                  <strong className="text-ink">{LAYER_LABELS[selectedLayer]}: animation style</strong>
+                  <button type="button" onClick={() => setSideTab("parameters")} className="text-accent underline">
+                    Edit parameters
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  {ANIMATION_STYLES.map((a) => {
+                    const current = (animDraft?.layer === selectedLayer ? animDraft.style : layerAnimation(layout, selectedLayer)) === a.id;
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        title={a.note}
+                        aria-pressed={current}
+                        onClick={() => {
+                          setAnimDraft(
+                            a.id === layerAnimation(layout, selectedLayer) ? null : { layer: selectedLayer, style: a.id }
+                          );
+                          setReplayKey((k) => k + 1);
+                        }}
+                        className={`rounded border px-2 py-1.5 text-start ${current ? "border-accent bg-raised text-ink" : "border-line text-ink-body hover:border-accent"}`}
+                      >
+                        {a.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-ink-muted">
+                  {animDraft
+                    ? `Previewing ${animDraft.style} on the stage. Apply to keep it.`
+                    : `Applied: ${layerAnimation(layout, selectedLayer)}.`}{" "}
+                  {reducedMotion && "Motion is off (Static); switch to Animated to see it."}
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={!animDraft || !canWrite}
+                    onClick={applyAnimation}
+                    className="rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink disabled:opacity-40"
+                  >
+                    Apply
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!animDraft}
+                    onClick={() => setAnimDraft(null)}
+                    className="inline-flex items-center gap-1 rounded border border-edge px-3 py-1.5 text-ink disabled:opacity-40"
+                  >
+                    <RotateCcw className="h-3 w-3" /> Revert
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReplayKey((k) => k + 1)}
+                    className="inline-flex items-center gap-1 rounded border border-edge px-3 py-1.5 text-ink hover:border-accent"
+                  >
+                    <Play className="h-3 w-3" /> Replay
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-ink-muted">Select a layer to choose its animation style.</p>
+            )}
+          </div>
+        )}
+
+        {sideTab === "avatars" && (
+          <AvatarLibrary
+            avatars={avatars}
+            preset={preset}
+            presets={presets}
+            canWrite={canWrite}
+            canManage={canManageAvatars}
+            onAssign={(a) => onChangePreset(assignAvatar(preset, a))}
+            onSave={onSaveAvatar}
+            onDelete={onDeleteAvatar}
+          />
+        )}
+
+        {sideTab === "parameters" && (<>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sliders className="h-4 w-4 text-accent" />
@@ -259,6 +519,16 @@ export function BlueprintStudio({
           </label>
         </div>
 
+        {(domain === "primary" || domain === "secondary") && (
+          <PortraitStrip
+            avatar={domain === "primary" ? primaryAvatar : secondaryAvatar}
+            canManage={canManageAvatars}
+            onPicked={(portrait) => replacePortrait(domain === "primary" ? "primary-human-3d" : "secondary-cartoon-3d", portrait)}
+            onError={(m) => setStatusMsg(m)}
+            onOpenLibrary={() => setSideTab("avatars")}
+          />
+        )}
+
         {activeDomain && (
           <div className="space-y-5 text-xs">
             {activeDomain.groups.map((group) => (
@@ -269,15 +539,26 @@ export function BlueprintStudio({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {group.fields.map((field) => {
                     const values = preset[activeDomain.key] as unknown as Record<string, unknown>;
+                    const fieldId = `${activeDomain.key}.${field.key}`;
+                    const isHighlighted = highlighted.has(fieldId);
+                    const layer = FIELD_LAYER[fieldId];
                     return (
-                      <SchemaField
+                      <div
                         key={field.key}
-                        field={field}
-                        value={values[field.key]}
-                        canWrite={canWrite}
-                        inactive={field.disabledWhen ? Boolean(values[field.disabledWhen]) : false}
-                        onChange={(v) => patchField(activeDomain.key, field.key, v)}
-                      />
+                        data-stage-highlight={isHighlighted ? "true" : undefined}
+                        onMouseEnter={() => layer && setHoverLayer(layer)}
+                        onMouseLeave={() => layer && setHoverLayer(null)}
+                        className={`rounded-lg transition ${isHighlighted ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : layer ? "hover:ring-1 hover:ring-edge" : ""}`}
+                        title={layer ? `Moves the ${LAYER_LABELS[layer].toLowerCase()} on the stage` : undefined}
+                      >
+                        <SchemaField
+                          field={field}
+                          value={values[field.key]}
+                          canWrite={canWrite}
+                          inactive={field.disabledWhen ? Boolean(values[field.disabledWhen]) : false}
+                          onChange={(v) => patchField(activeDomain.key, field.key, v)}
+                        />
+                      </div>
                     );
                   })}
                 </div>
@@ -285,6 +566,7 @@ export function BlueprintStudio({
             ))}
           </div>
         )}
+        </>)}
       </div>
 
       <div className="lg:col-span-12">
@@ -294,6 +576,47 @@ export function BlueprintStudio({
           defaultLeftId={diffPair[0]}
           defaultRightId={diffPair[1]}
         />
+      </div>
+    </div>
+  );
+}
+
+/** The avatar on stage for this tab, with Browse to upload a new portrait reference file. */
+function PortraitStrip({
+  avatar,
+  canManage,
+  onPicked,
+  onError,
+  onOpenLibrary,
+}: {
+  avatar: AvatarProfile;
+  canManage: boolean;
+  onPicked: (portrait: AvatarPortrait) => Promise<void>;
+  onError: (message: string) => void;
+  onOpenLibrary: () => void;
+}) {
+  return (
+    <div className="mb-5 flex items-center gap-3 rounded-lg border border-line bg-ground p-3 text-xs">
+      <AvatarPortraitView avatar={avatar} compact className="h-16 w-16 shrink-0 rounded-md border border-line" />
+      <div className="min-w-0 flex-1">
+        <div className="font-semibold text-ink">{avatar.name}</div>
+        <div className="truncate font-mono text-[10px] text-ink-muted" title={avatar.portraitReferenceFile}>
+          {avatar.portraitReferenceFile} {avatar.portrait ? "" : "(not uploaded yet)"}
+        </div>
+        {avatar.locked && canManage && (
+          <div className="text-[10px] text-ink-muted">Kit original: a new portrait goes on a clone, and the original stays as it is.</div>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <PortraitPicker
+          label={avatar.portrait ? "Replace portrait…" : "Browse portrait…"}
+          disabled={!canManage}
+          onPicked={onPicked}
+          onError={onError}
+        />
+        <button type="button" onClick={onOpenLibrary} className="text-[11px] text-accent underline">
+          Avatar library
+        </button>
       </div>
     </div>
   );

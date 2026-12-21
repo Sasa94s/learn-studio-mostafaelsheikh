@@ -8,6 +8,7 @@ import { GoogleAuthProvider, signInWithCredential, signOut } from "firebase/auth
 import { doc, setDoc } from "firebase/firestore";
 import { DEFAULT_COURSES } from "@/lib/defaults";
 import { applyLessonGovernance } from "@/lib/governance";
+import { KIT_AVATARS, cloneAvatar } from "@/lib/avatars/library";
 import type { StudioUser } from "@/types/auth";
 import type { Course, ProjectSubmissionRecord } from "@/types/course";
 
@@ -58,6 +59,21 @@ describe.skipIf(!RUN)("Firestore repository with emulators", () => {
     const base: Course = { ...JSON.parse(JSON.stringify(seeded[0])), id: courseId };
     await ownerRepo.saveCourse(base);
 
+    // Owner clones the kit presenter and gives the clone a portrait; the kit original stays.
+    const myAvatar = {
+      ...cloneAvatar(KIT_AVATARS[0]),
+      id: `avatar_${suffix}`,
+      portraitReferenceFile: "me.png",
+      portrait: {
+        fileName: "me.png", mimeType: "image/png" as const, dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+        width: 1, height: 1, sha256: "b".repeat(64), uploadedAt: new Date().toISOString(),
+      },
+    };
+    const avatars = await ownerRepo.saveAvatar(myAvatar);
+    expect(avatars[0]).toBe(KIT_AVATARS[0]);
+    expect(avatars.find((a) => a.id === myAvatar.id)?.portrait?.fileName).toBe("me.png");
+    await expect(ownerRepo.saveAvatar({ ...KIT_AVATARS[0], name: "changed" })).rejects.toThrow();
+
     // Reviewer approves lesson 0.
     const reviewer = await signInAs(rev);
     expect(reviewer?.role).toBe("reviewer");
@@ -76,6 +92,10 @@ describe.skipIf(!RUN)("Firestore repository with emulators", () => {
     const afterTamper = (await authorRepo.saveCourse(tampered)).find((c) => c.id === courseId)!;
     expect(afterTamper.lessons[0].contentSource).toBe("ai-generated");
     expect(authorRepo.demotedLessonIds).toContain(course.lessons[0].id);
+    // Authors see the avatar library but cannot change it.
+    expect((await authorRepo.listAvatars()).some((a) => a.id === `avatar_${suffix}`)).toBe(true);
+    await expect(authorRepo.saveAvatar({ ...cloneAvatar(KIT_AVATARS[0]), id: `avatar_author_${suffix}` })).rejects.toThrow();
+    await expect(authorRepo.deleteAvatar(`avatar_${suffix}`)).rejects.toThrow();
     // Authors cannot record a sign-off themselves.
     await expect(
       setDoc(doc(db, "lesson_signoffs", course.lessons[0].id), {
