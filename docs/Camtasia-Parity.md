@@ -135,11 +135,11 @@ the reason).
 
 | Camtasia feature | Studio today | Plan |
 | --- | --- | --- |
-| Quizzes inside the video | Quiz concepts in the course engine, outside the video | **New, PR L:** a quiz marker on the timeline pauses the player and shows a course quiz. Results are kept in the studio's own storage; Camtasia retired its quiz results service. |
-| Hotspots (clickable areas that jump to a time or open a link) | None | **New, PR L.** |
-| Table of contents and chapters in the player | None | **New, PR L** (from PR E's markers). |
-| Search inside the video transcript | None | **New, PR L.** |
-| SCORM package for a learning management system | None | **New, PR L:** SCORM 1.2 zip of a lesson, with the content-source badge kept. |
+| Quizzes inside the video | Quiz markers pause the player and ask course-style questions; required ones block seeking; results kept on the learner's device | **Have (PR L).** Camtasia retired its quiz results service; the SCORM package reports scores to the LMS. See [Interactive Player](Interactive-Player.md). |
+| Hotspots (clickable areas that jump to a time or open a link) | Hotspot clips on an interaction track: jump to a time or chapter, open a link, pause until clicked | **Have (PR L).** |
+| Table of contents and chapters in the player | Chapter markers listed under the player | **Have (PR L).** |
+| Search inside the video transcript | Search over the timed script, with Arabic letter folding | **Have (PR L)** for the timed script; Whisper transcripts join with PR K. |
+| SCORM package for a learning management system | SCORM 1.2 zip of a lesson with its own player, score, pass mark and resume; content-source badge kept | **Have (PR L)**; the rendered MP4 from PR M joins it next. |
 
 ## Export and sharing
 

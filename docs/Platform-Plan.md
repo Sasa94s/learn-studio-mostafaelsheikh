@@ -107,6 +107,7 @@ replaced; do not delete it.
 | Cursor effects and keystroke callouts (PR G) | Done; stage playback, export and loading a recorded track wait for PR D + E, M and F. See [Cursor Effects](Cursor-Effects.md) |
 | Camtasia parity (timeline, recording, cursor effects, audio, captions, interactive player, video export) | Feature list done; PRs C to O planned, see [Camtasia Feature Parity](Camtasia-Parity.md) |
 | Video export: MP4, WebM, GIF, thumbnails, presets, batch (PR M) | Done; audio waits for narration files and the local media store. See [Video Export](Video-Export.md) |
+| Interactive player (quizzes in the video, hotspots, chapters, transcript search) and SCORM 1.2 export (PR L) | Done; see [Interactive Player and SCORM](Interactive-Player.md). Results on the learner's device, scores to the LMS through SCORM; no paid service |
 | Video Generator Kit (browser and FastAPI builders, golden fixture) | Done |
 | Course engine (6 concept types, editors, learner views) | Done |
 | JavaScript and Python grading in the browser | Done |

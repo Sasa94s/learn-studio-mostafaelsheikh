@@ -99,6 +99,12 @@ timeline ([Timeline](Timeline.md)). Pick the lesson in Course & Concepts first.
 Timeline edits save the lesson as you make them and go through content governance, like
 course edits.
 
+### Interactions panel
+
+The **Interactions** panel (Window menu) edits the current scene's chapters, quizzes inside the
+video and hotspots, starting new ones at the playhead. Each change can be undone like a timeline
+edit. See [Interactive Player and SCORM](Interactive-Player.md).
+
 Roles: owner and author edit and save, and drag boxes on the stage. Only the owner manages
 avatars, personas and voice versions, and uploads portraits. Owner and author add and delete library fonts. Reviewer and AI pipeline see the Parameters panel as
 "Read-only for current role" and can still export. Learners can look at the stage and
@@ -118,6 +124,12 @@ Course authoring and the learner experience, covered in [Course Authoring](Cours
   sees. Learners only get the learner view.
 - **Export lesson kit (.zip):** builds a Video Generator Kit for this lesson with its linked
   preset.
+- **Pass mark** and **Export SCORM 1.2 (.zip):** packages the lesson for a learning management
+  system; with a pass mark the LMS gets passed or failed, without one completed
+  ([Interactive Player and SCORM](Interactive-Player.md#scorm-12-export)).
+- **Interactive video** (Author view, video concepts): chapters, quizzes inside the video and
+  hotspots. In Learner view the player pauses at quizzes, shows hotspots on the stage, lists
+  chapters and has a transcript search box.
 
 Every edit is saved as you make it and goes through content governance first, so a notice may
 explain that a lesson went back to `مولّد بالذكاء الاصطناعي` (see

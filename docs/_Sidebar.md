@@ -18,6 +18,7 @@
 - [Motion](Motion.md)
 - [Visual Effects](Visual-Effects.md)
 - [Cursor Effects](Cursor-Effects.md)
+- [Interactive Player and SCORM](Interactive-Player.md)
 
 **How it works**
 - [Architecture](Architecture.md)

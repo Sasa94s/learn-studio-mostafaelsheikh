@@ -54,6 +54,8 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `src/lib/cloud/settings.test.ts` | Connector settings: defaults, malformed values dropped, the app's client id before the build setting, only cleaned values stored, the Google desktop client from settings passed to the Mac app. |
 | `src/lib/cursor/cursor.test.ts` | Cursor settings repair and the blue/purple colour guard; interpolation, jitter removal, smoothing, stops, straight moves, path edits and idle fade; shortcut labels (Mac and Windows), joined typing with Backspace, repeat counts, redacted keys, Arabic right to left; click effects, clicks landing on their recorded spot, the demo track. |
 | `src/lib/cursor/timeline.test.ts` | Recording-to-timeline time through trim and speed; `cursorEffects` on a screen clip survives a save and load; keystroke clips placed where the keys play, made again without duplicates, locked tracks left alone, broken payloads dropped. |
+| `src/lib/interactive/player.test.ts` | In-video quizzes stop forward playback and long seeks, the seek limit, grading, hotspot timing and link safety, chapters, Arabic transcript search, authoring problems, and the round trip through timeline markers and hotspot clips. |
+| `src/lib/scorm/scorm.test.ts` | SCORM 1.2 manifest, badge, script-safe lesson data, identical zip bytes, and the package player's rules matching the studio player's. |
 | `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
 | `src/lib/session/firestore.emulator.test.ts` | The Firestore repository against the emulators, for owner, reviewer, author and learner flows. Skipped unless `FIREBASE_EMULATORS=1`. |
 

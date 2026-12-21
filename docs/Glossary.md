@@ -14,7 +14,7 @@
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
 | Camera clip | A zoom-and-pan animation on the scene's camera track: where to look, how far to zoom, and how long to ease in and out. |
-| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Cloud storage, Annotations, Video export, Motion, Cursor effects). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Interactions, Cloud storage, Annotations, Video export, Motion, Cursor effects). Moved, resized, collapsed and hidden from the **Window** menu. |
 | Cloud copy | A copy of a media file in a cloud the user linked, recorded as another location of the same SHA-256 (`CloudMediaLocation`), never a new media id. See [Cloud Storage](Cloud-Storage.md). |
 | Cursor effects | Settings on a screen recording that change how its cursor is drawn: look, size, smoothing, highlight, click effects and path edits. The recording itself is not changed. See [Cursor Effects](Cursor-Effects.md). |
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
@@ -33,9 +33,12 @@
 | Golden fixture | `shared/fixtures/bundle-golden.json`: the manifest both kit builders must produce for the test input. |
 | Guardrail | A schema rule that pins or caps a parameter (for example exaggeration at most 0.25, or the human-supervised badge text). |
 | Hand tool | Pans the canvas view: press **H**, or hold **Space**, then drag. |
+| Hotspot | A clickable box on the video, shown between two times, that jumps to a time or chapter or opens a link. |
 | Hidden test | A criterion learners see only as "Hidden test N" with pass or fail. |
 | Imported item | An image, SVG or video placed on the stage by drop, paste or Import; the file stays in the device's asset library. |
 | Keyframe | A value of a layer property (move, scale, rotate, opacity) at a time in its clip; the stage eases between keys. |
+| Quiz checkpoint | A quiz inside the video: the player pauses at its time and asks its questions; a required one must be answered before the video goes on. |
+| SCORM 1.2 | The packaging standard learning management systems import; the studio's export reports status, score and resume data through it. |
 | Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
 | Layer (stage) | A box on the stage preview that can be selected, dragged, resized, hidden and reordered: diagram card, presenter, drone or captions. |
 | Lesson | A unit of a course: `standard` or `project`. |

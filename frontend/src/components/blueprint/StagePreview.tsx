@@ -480,7 +480,7 @@ export function StagePreview({
         containerType: "inline-size",
         touchAction: interactive ? "none" : undefined,
       }}
-      role={interactive ? "application" : "img"}
+      role={interactive ? "application" : overlay ? "region" : "img"}
       aria-roledescription="stage preview"
       aria-label={`Stage preview, ${previewTheme} theme, ${isHuman ? "primary presenter" : "AI avatar"}${
         selection.length > 1

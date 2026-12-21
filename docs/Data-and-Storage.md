@@ -49,6 +49,7 @@ applied (see [Blueprint Studio](Blueprint-Studio.md#guardrails)).
 | `me_learn_studio_avatars_v1` | Custom avatars, portraits and personas included | Empty |
 | `me_learn_studio_voice_models_v1` | Voice versions (names, hashes, consent; never the model files) | Empty |
 | `me_learn_studio_fonts_v1` | Fonts added to the library, uploads included | Empty |
+| `me_learn_studio_video_quiz_results_v1` | In-video quiz results per learner, lesson and concept ([Interactive Player](Interactive-Player.md)); kept on the learner's device in every mode | Empty |
 
 The canvas also keeps view and device-only data in the browser, in every storage mode:
 

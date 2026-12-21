@@ -22,6 +22,54 @@ export interface ScriptSegment {
   expression: "neutral_approachable" | "warm_explaining" | "focused_problem" | "confident_solution";
 }
 
+/** A chapter start in the player's table of contents. */
+export interface VideoChapter {
+  id: string;
+  atSec: number;
+  title: string;
+}
+
+/**
+ * A quiz inside the video. When playback reaches `atSec` the player pauses and asks the
+ * questions. A required checkpoint must be answered before the video goes on.
+ */
+export interface VideoQuizCheckpoint {
+  id: string;
+  atSec: number;
+  title: string;
+  required: boolean;
+  questions: QuizQuestion[];
+}
+
+export type HotspotAction =
+  | { kind: "seek"; toSec: number }
+  | { kind: "chapter"; chapterId: string }
+  | { kind: "link"; url: string };
+
+/**
+ * A clickable area on the video, shown from `startSec` to `endSec`. The box is in fractions of
+ * the stage (0 to 1) so it fits any player size.
+ */
+export interface VideoHotspot {
+  id: string;
+  startSec: number;
+  endSec: number;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Pause the video while the hotspot shows, until the learner clicks it or plays again. */
+  pauseUntilClicked: boolean;
+  action: HotspotAction;
+}
+
+export interface VideoInteractions {
+  chapters: VideoChapter[];
+  quizzes: VideoQuizCheckpoint[];
+  hotspots: VideoHotspot[];
+}
+
 export interface QuizQuestion {
   id: string;
   prompt: string;
@@ -85,6 +133,8 @@ export interface Concept {
     audioPath: AudioPathType;
     scriptSegments: ScriptSegment[];
     diagramSnippet: string;
+    /** In-video interactivity: chapters, quiz checkpoints and hotspots. */
+    interactions?: VideoInteractions;
   };
   // Guided exercise
   exerciseSteps?: string[];

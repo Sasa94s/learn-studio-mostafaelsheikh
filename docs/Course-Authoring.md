@@ -91,6 +91,12 @@ spoken text as a caption on the stage preview; it respects the reader's reduced-
 The same segments become the kit's `script.ar.md`, `captions.ar.vtt`, `captions.ar.srt` and
 `lipsync-cues.json` ([Video Generator Kit](Video-Generator-Kit.md)).
 
+`videoMeta.interactions` adds chapters, quizzes inside the video and hotspots, edited in the
+**Interactive video** box under the script. The learner player pauses for quizzes, shows the
+hotspots and chapters, and searches the transcript; see
+[Interactive Player and SCORM](Interactive-Player.md). A lesson also exports as a SCORM 1.2
+package from the lesson header.
+
 ### Guided exercise (`exercise`)
 
 `exerciseSteps` (numbered steps), `exerciseHints` and `exerciseSolution`. Learners read the
