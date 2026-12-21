@@ -24,6 +24,7 @@ without the other is not finished.
 | Any decision, status, open item or cost | [Platform Plan](Platform-Plan.md) |
 | Anything that finishes or adds roadmap work | [Roadmap](Roadmap.md) |
 | AI providers, quotas, audio, captions, lip-sync or preview rendering | [AI Media Plan](AI-Media-Plan.md) |
+| Avatar personas, the voice library or the performance track | [Avatar Persona](Avatar-Persona.md) |
 | `shared/blueprint-schema.json` | Run `python3 scripts/docs/blueprint_reference.py`; update [Blueprint Studio](Blueprint-Studio.md) if behavior changed |
 | Guardrails, brand assets, tokens, Role Lens timing | [Brand and Guardrails](Brand-and-Guardrails.md) |
 | Course, lesson or concept types and editors | [Course Authoring](Course-Authoring.md) |

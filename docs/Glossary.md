@@ -23,6 +23,9 @@
 | Golden fixture | `shared/fixtures/bundle-golden.json`: the manifest both kit builders must produce for the test input. |
 | Guardrail | A schema rule that pins or caps a parameter (for example exaggeration at most 0.25, or the human-supervised badge text). |
 | Hidden test | A criterion learners see only as "Hidden test N" with pass or fail. |
+| Performance track | The script as JSON beats: speaker, text, mood, gesture, what to point at and pauses. Voice, captions, lip-sync and gestures are all made from it. See [Avatar Persona](Avatar-Persona.md#performance-track). |
+| Persona | How an avatar speaks, teaches and performs: rules, real examples of Mostafa's explanations, a voice version and a gesture style. Not a trained model. |
+| Voice version | One RVC model of Mostafa's own voice in the voice library, stored as names, hashes and consent only. |
 | Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
 | Layer (stage) | A box on the stage preview that can be selected, dragged, resized, hidden and reordered: diagram card, presenter, drone or captions. |
 | Lesson | A unit of a course: `standard` or `project`. |

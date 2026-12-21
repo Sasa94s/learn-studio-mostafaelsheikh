@@ -95,6 +95,58 @@ describe("avatar library", () => {
   });
 });
 
+describe("avatar persona and voice library", () => {
+  const persona = (over = {}) => ({
+    speaking: { pacingWpm: 140, englishTermsShare: 0.25, signaturePhrases: [], avoidPhrases: [] },
+    teaching: { dialogueRole: "curious-asker" },
+    delivery: { voiceModelId: "voice_1", pitchShiftSemitones: 3, gestureIntensity: 0.7 },
+    examples: [{ source: "Lesson 1", text: "خلّينا نشوف" }],
+    ...over,
+  });
+  const avatar = (id, p) => ({
+    id,
+    name: "My AI avatar",
+    kind: "secondary-cartoon-3d",
+    locked: false,
+    portraitReferenceFile: "me.png",
+    lookDescription: "",
+    garmentColorHex: "#2F3336",
+    noGlassesEnforced: true,
+    persona: p,
+  });
+  const voice = (id, over = {}) => ({
+    id,
+    name: "Mostafa",
+    versionLabel: "v2",
+    engine: "rvc-applio",
+    modelFileName: "mostafa_v2.pth",
+    modelSha256: "b".repeat(64),
+    consent: { ownVoice: true, confirmedAt: "2026-12-21T12:00:00Z" },
+    notes: "",
+    createdAt: "2026-12-21T12:00:00Z",
+    ...over,
+  });
+  it("avatars keep a bounded persona", async () => {
+    await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "p1"), avatar("p1", persona())));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "p2"), avatar("p2", persona({ delivery: { pitchShiftSemitones: 40, gestureIntensity: 0.5 } }))));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "p3"), avatar("p3", persona({ examples: Array(11).fill({ source: "", text: "x" }) }))));
+  });
+  it("only the owner reads and writes voice versions", async () => {
+    await assertSucceeds(setDoc(doc(as(OWNER), "voice_models", "voice_1"), voice("voice_1")));
+    await assertSucceeds(getDocs(collection(as(OWNER), "voice_models")));
+    for (const email of ["rev@example.test", "author@example.test", "bot@example.test", "l1@example.test"]) {
+      await assertFails(getDocs(collection(as(email), "voice_models")));
+      await assertFails(setDoc(doc(as(email), "voice_models", "voice_2"), voice("voice_2")));
+    }
+  });
+  it("a voice version needs own-voice consent, an RVC .pth and its hash", async () => {
+    await assertFails(setDoc(doc(as(OWNER), "voice_models", "v3"), voice("v3", { consent: { ownVoice: false, confirmedAt: "x" } })));
+    await assertFails(setDoc(doc(as(OWNER), "voice_models", "v4"), voice("v4", { modelFileName: "someone.wav" })));
+    await assertFails(setDoc(doc(as(OWNER), "voice_models", "v5"), voice("v5", { modelSha256: "nope" })));
+    await assertFails(setDoc(doc(as(OWNER), "voice_models", "v6"), voice("v6", { engine: "other" })));
+  });
+});
+
 describe("font library", () => {
   const font = (id, over = {}) => ({
     id,

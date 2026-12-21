@@ -17,7 +17,10 @@ All data goes through one interface, so the UI does not know or care where it is
 | `saveSubmission(record)` | The updated list. |
 | `listAvatars()` | The two read-only kit avatars, then the custom avatars, newest first. |
 | `saveAvatar(avatar)` | The updated list. Refuses kit originals, blue or purple wardrobe and portraits over 700,000 characters. |
-| `deleteAvatar(id)` | The updated list. Avatars carry `noGlassesEnforced` and `palette` settings; blue or purple wardrobe needs `palette: "neon"`. |
+| `deleteAvatar(id)` | The updated list. Avatars carry `noGlassesEnforced` and `palette` settings; blue or purple wardrobe needs `palette: "neon"`. An optional `persona` holds how the avatar speaks, teaches and performs ([Avatar Persona](Avatar-Persona.md)). |
+| `listVoiceModels()` | Versions of the owner's own voice, newest first. Empty for anyone but the owner. |
+| `saveVoiceModel(voice)` | The updated list. Refuses a version without own-voice consent, a `.pth` file name and its SHA-256. |
+| `deleteVoiceModel(id)` | The updated list. |
 | `listFonts()` | The read-only brand and catalog fonts, then the team's fonts by family name. |
 | `saveFont(font)` | The updated list. Refuses built-in ids, unsafe family names, links that are not `https` font files or allowed font stylesheets, and uploads that are not font data URLs (at most 700,000 characters). |
 | `deleteFont(id)` | The updated list. |
@@ -43,7 +46,8 @@ applied (see [Blueprint Studio](Blueprint-Studio.md#guardrails)).
 | `me_learn_studio_presets_v1` | Presets | The two master presets |
 | `me_learn_studio_courses_v1` | Courses | The payment APIs course |
 | `me_learn_studio_submissions_v1` | Submissions | Empty |
-| `me_learn_studio_avatars_v1` | Custom avatars, portraits included | Empty |
+| `me_learn_studio_avatars_v1` | Custom avatars, portraits and personas included | Empty |
+| `me_learn_studio_voice_models_v1` | Voice versions (names, hashes, consent; never the model files) | Empty |
 | `me_learn_studio_fonts_v1` | Fonts added to the library, uploads included | Empty |
 
 A key that is missing is written with its seed on first read. **Reset Local Prototype Data**
@@ -61,6 +65,7 @@ network is back. The website keeps the default in-memory cache.
 | --- | --- | --- |
 | `presets` | preset `id` | A full preset. |
 | `avatars` | avatar `id` | A custom avatar, with its portrait as a data URL (kept small enough for Firestore's 1 MiB document limit, so no paid Cloud Storage is needed). Kit originals are never stored. |
+| `voice_models` | voice `id` | One version of the owner's own voice: name, version label, `.pth` (and optional `.index`) file name and SHA-256, own-voice consent, notes. The model files are not stored. |
 | `courses` | course `id` | A full course with lessons and concepts. |
 | `lesson_signoffs` | lesson `id` | `{ lessonId, approvedBy, approvedAt, contentHash }` (see [Content Governance](Content-Governance.md#firestore-option-a)). |
 | `submissions` | submission `id` | A `ProjectSubmissionRecord`; `learnerEmail` is always the signed-in user. |
@@ -85,7 +90,8 @@ Never commit a real address there. A signed-in user means `request.auth` with a 
 | --- | --- | --- |
 | `studio_roles` | Own document, or the owner | Owner only; the document may hold only `role`, with an assignable value. |
 | `presets` | Owner, reviewer, author, AI pipeline | Owner and author; the document `id` must match. |
-| `avatars` | Owner, reviewer, author, AI pipeline | Owner only. The `id` must match and must not start with `kit-`; `locked` false, `noGlassesEnforced` a boolean, `palette` brand or neon, an `imageUrl` only under `/brand-kit/derived/presenters/`, a known `kind`, a hex wardrobe color, bounded text, and a portrait that is a PNG, JPEG or WebP data URL of at most 700,000 characters. Delete: owner. |
+| `avatars` | Owner, reviewer, author, AI pipeline | Owner only. The `id` must match and must not start with `kit-`; `locked` false, `noGlassesEnforced` a boolean, `palette` brand or neon, an `imageUrl` only under `/brand-kit/derived/presenters/`, a known `kind`, a hex wardrobe color, bounded text, and a portrait that is a PNG, JPEG or WebP data URL of at most 700,000 characters. An optional `persona` must have its three parts, at most 10 examples and 20 phrases per list, pace 115 to 165, English share 0 to 0.6, pitch -12 to 12, gesture intensity 0 to 1, a known dialogue role and a safe voice id. Delete: owner. |
+| `voice_models` | Owner only | Owner only. The `id` must match; engine `rvc-applio`, a `.pth` file name, hex SHA-256 hashes, `consent.ownVoice == true` with a date, bounded text. |
 | `fonts` | Owner, reviewer, author, AI pipeline | Owner and author. The `id` must match and must not start with `brand-` or `catalog-`; `locked` false, a known `script`, a CSS-safe family name, and either an upload as a `data:font/...` URL of at most 700,000 characters or an `https` link to a font file or to a stylesheet on `fonts.googleapis.com`, `fonts.bunny.net` or `api.fontshare.com`. Delete: owner and author. |
 | `courses` | Any signed-in user | Create and update: owner, reviewer, author, AI pipeline, with matching `id`. Delete: owner. |
 | `lesson_signoffs` | Any signed-in user | Owner and reviewer, in their own name, only the four fields, a hex SHA-256 hash, `approvedAt` up to 40 characters. Delete: owner and reviewer. |
@@ -109,8 +115,8 @@ refuses to deploy if the placeholder is still there, and deploys only `firestore
 
 ## FastAPI (Option B)
 
-The back end keeps presets, avatars, fonts, courses and submissions in Python dictionaries
-(`routers/presets.py`, `routers/avatars.py`, `routers/fonts.py`, `routers/courses.py`). Everything is lost on restart, and nothing is
+The back end keeps presets, avatars, voice versions, fonts, courses and submissions in Python dictionaries
+(`routers/presets.py`, `routers/avatars.py`, `routers/voice_models.py`, `routers/fonts.py`, `routers/courses.py`). Everything is lost on restart, and nothing is
 shared between server instances. A PostgreSQL repository with Alembic migrations is the
 remaining Option B step on the [Roadmap](Roadmap.md). Until then, FastAPI storage is for local
 development only.

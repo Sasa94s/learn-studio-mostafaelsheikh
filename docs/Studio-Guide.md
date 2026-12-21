@@ -36,11 +36,12 @@ The Blueprint Studio, covered in depth on [Blueprint Studio](Blueprint-Studio.md
   adds fonts from a link or an uploaded file. **Avatars** is the
   avatar library: **New real avatar**, **New cartoon avatar**, **Put on stage** (switching
   between Real and Cartoon asks first and lists the settings it changes), **Show on stage**,
-  **Clone**, **Edit** and **Delete**.
+  **Clone**, **Edit** (with the avatar's **Persona**) and **Delete**, and for the owner the
+  **Voice library** (**Add voice version**).
 - **Under both:** the version diff viewer.
 
 Roles: owner and author edit and save, and drag boxes on the stage. Only the owner manages
-avatars and uploads portraits. Owner and author add and delete library fonts. Reviewer and AI pipeline see the inspector as
+avatars, personas and voice versions, and uploads portraits. Owner and author add and delete library fonts. Reviewer and AI pipeline see the inspector as
 "Read-only for current role" and can still export. Learners can look at the stage and
 parameters but cannot save, clone or export.
 

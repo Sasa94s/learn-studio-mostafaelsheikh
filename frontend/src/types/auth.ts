@@ -17,6 +17,7 @@ export type Permission =
   | "blueprint:write"
   | "preset:manage"
   | "avatar:manage"
+  | "voice:manage"
   | "bundle:export"
   | "governance:approve_human"
   | "governance:assign_ai"

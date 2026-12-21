@@ -8,6 +8,7 @@
 import type { AvatarFraming, AvatarKind, AvatarMotionSource, AvatarProfile, PresetAvatarSelection } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import { isBluePurple } from "@/lib/blueprint/contrast";
+import { normalizePersona, validatePersona } from "./persona";
 
 /** The portrait file the kit's presets name. It was never part of either uploaded zip. */
 export const KIT_PORTRAIT_FILE = "88433858-F163-4683-85C2-78B6DB00058B.png";
@@ -153,6 +154,7 @@ export function validateAvatar(avatar: AvatarProfile): string[] {
   if (avatar.portrait && avatar.portrait.dataUrl.length > MAX_PORTRAIT_DATA_URL_CHARS) {
     problems.push("The portrait is too large to store. Upload a smaller image.");
   }
+  if (avatar.persona) problems.push(...validatePersona(avatar.persona));
   return problems;
 }
 
@@ -166,6 +168,7 @@ export function normalizeAvatar(raw: AvatarProfile): AvatarProfile {
     garmentLabel: raw.garmentLabel ?? "",
     noGlassesEnforced: raw.noGlassesEnforced !== false,
     palette: raw.palette === "neon" ? "neon" : "brand",
+    ...(raw.persona ? { persona: normalizePersona(raw.persona, raw.kind) } : {}),
   };
 }
 

@@ -1,3 +1,5 @@
+import type { AvatarPersona } from "./persona";
+
 /**
  * Which presenter slot an avatar fills on the stage, and which library section it is in:
  * "primary-human-3d" is a Real avatar (motion from recorded studio video),
@@ -63,6 +65,8 @@ export interface AvatarProfile {
   glassesAnchor?: { xPercent: number; yPercent: number; widthPercent: number };
   /** Theme this avatar came with, if any. */
   themeId?: string;
+  /** How it speaks, teaches and performs. Missing means the defaults for its kind. */
+  persona?: AvatarPersona;
   updatedAt: string;
 }
 

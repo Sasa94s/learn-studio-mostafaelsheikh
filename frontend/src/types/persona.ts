@@ -1,0 +1,120 @@
+/**
+ * Persona model: how an avatar speaks, how it teaches, and how it performs a script.
+ *
+ * A persona is not a trained model. It is rules, real examples of Mostafa's explanations
+ * (used as few-shot examples for the script LLM), a voice version, and a gesture style.
+ * See docs/Avatar-Persona.md.
+ */
+import type { StageLayerId } from "./blueprint";
+
+/** Moods a performance beat can ask for. Same set the browser avatar runtime understands. */
+export type PersonaMood = "neutral" | "happy" | "excited" | "serious" | "curious" | "concerned";
+
+/**
+ * Gestures a beat can ask for. Real avatars map each one to a recorded studio clip;
+ * cartoon avatars play it as rigged animation.
+ */
+export type PersonaGesture =
+  | "idle"
+  | "point-at-target"
+  | "count-on-fingers"
+  | "open-hands"
+  | "emphasis-beat"
+  | "thinking"
+  | "thumbs-up"
+  | "shrug";
+
+/** The avatar's part in a two-presenter dialogue. */
+export type DialogueRole = "expert" | "curious-asker" | "summarizer";
+
+export interface PersonaSpeaking {
+  dialectStyle: "egyptian-arabic-tech-english" | "modern-standard-arabic-tech-english" | "english-concise";
+  /** Share of words that may be English technical terms, 0 - 0.6. */
+  englishTermsShare: number;
+  sentenceLength: "short" | "medium" | "long";
+  pacingWpm: number; // 115 - 165
+  humor: "none" | "light";
+  /** Phrases the avatar says often. The script LLM may use them, sparingly. */
+  signaturePhrases: string[];
+  /** Phrases the avatar never says. The style check flags them. */
+  avoidPhrases: string[];
+}
+
+export interface PersonaTeaching {
+  structure: "problem-why-example-result" | "concept-demo-pitfalls";
+  analogyStyle: "everyday-life" | "engineering" | "none";
+  /** How a technical term is introduced. */
+  termIntro: "english-then-explain" | "arabic-first";
+  checkUnderstanding: "every-step" | "end-of-section" | "never";
+  dialogueRole: DialogueRole;
+}
+
+export interface PersonaDelivery {
+  /** A version from the voice library. Missing means no voice picked yet. */
+  voiceModelId?: string;
+  /** Restyling on top of the voice version, in semitones (-12 - 12). The cartoon uses this. */
+  pitchShiftSemitones: number;
+  defaultMood: PersonaMood;
+  /** 0 calm - 1 animated. Scales how often and how wide gestures are. */
+  gestureIntensity: number;
+  /** Points at the panel or diagram when the script names it. */
+  pointAtPanels: boolean;
+}
+
+/** A real explanation by Mostafa, used as a few-shot example of how this avatar talks. */
+export interface PersonaExample {
+  /** Where it came from: a video title, lesson id or recording name. */
+  source: string;
+  text: string;
+}
+
+export interface AvatarPersona {
+  speaking: PersonaSpeaking;
+  teaching: PersonaTeaching;
+  delivery: PersonaDelivery;
+  examples: PersonaExample[];
+}
+
+/**
+ * One version of Mostafa's own voice (an RVC model trained in Applio). Only metadata is
+ * stored here; the .pth and .index files stay private and go to the voice worker later.
+ * Owner only. No other person's voice is ever accepted.
+ */
+export interface VoiceModelVersion {
+  id: string;
+  name: string;
+  /** Free label such as "v2" or "2026-12 studio mic". */
+  versionLabel: string;
+  engine: "rvc-applio";
+  modelFileName: string;
+  /** SHA-256 of the .pth file, computed in the browser. */
+  modelSha256: string;
+  indexFileName?: string;
+  indexSha256?: string;
+  /** The owner confirms this is their own voice. Required: forbidUnauthorizedVoiceClone. */
+  consent: { ownVoice: true; confirmedAt: string };
+  notes: string;
+  createdAt: string;
+}
+
+/** Things on the stage a beat can point at. */
+export type PointTarget = Extract<StageLayerId, "diagram" | "drone" | "captions">;
+
+/** One sentence of a performance: who says it, how, and what they do while saying it. */
+export interface PerformanceBeat {
+  speaker: "primary" | "secondary";
+  text: string;
+  mood: PersonaMood;
+  gesture: PersonaGesture;
+  /** Required when gesture is "point-at-target". */
+  pointAt?: PointTarget;
+  /** The word the gesture lands on (its first occurrence in text). Missing means the beat start. */
+  gestureOnWord?: string;
+  pauseAfterMs: number; // 0 - 3000
+}
+
+/** The script plus its performance. Output of the script LLM, input of voice and animation. */
+export interface PerformanceTrack {
+  version: 1;
+  beats: PerformanceBeat[];
+}

@@ -161,6 +161,46 @@ flowchart LR
 3. **If everything is out:** Piper in the browser, marked as a draft voice that cannot be
    exported as final audio.
 
+## Avatar performance
+
+Mostafa asked (2026-12-21) for a model that fits the voice onto the avatar: the avatar should
+follow what is being said, its feeling and how he explains, and point with its hand at what is
+on the panel. The design, decided with him, is in [Avatar Persona](Avatar-Persona.md); this
+section is how it runs on free tiers.
+
+**The script carries the performance.** A model driven only by audio can lip-sync and move
+naturally, but it cannot know what is on the panel, so it cannot point at it on cue. The
+script LLM therefore returns a [performance track](Avatar-Persona.md#performance-track)
+(speaker, text, mood, gesture, point target, the word the gesture lands on, pauses). Whisper's
+word timings place each gesture on its word, and the stage layout gives the target's position.
+
+```mermaid
+flowchart LR
+  N[Lesson notes] --> L[Script LLM<br/>both personas + examples] --> P[Performance track<br/>+ style check]
+  P --> V[Voice worker<br/>VoiceTut + RVC voice version<br/>+ pitch restyle]
+  V --> W[Whisper word timings]
+  W --> C[Cartoon: TalkingHead in the tab<br/>visemes, mood, gesture, aim at target]
+  W --> R[Real: gesture clips stitched per beat<br/>then lip and face re-sync on GPU]
+  C --> S[Stage preview / export]
+  R --> S
+```
+
+| Avatar | How it moves | Model | Licence | Runs on | Cost |
+| --- | --- | --- | --- | --- | --- |
+| Cartoon | A rigged 3D model (made once from the cartoon design) with moods, gestures, `lookAt`, and lip-sync from word timings; we add Arabic visemes and an arm aim toward the target box | [TalkingHead](https://github.com/met4citizen/TalkingHead) (Three.js) | MIT | The studio tab | Free |
+| Real, preview | A library of short studio clips of Mostafa (idle, point left, right and up, count on fingers, open hands) stitched per beat; the panel is placed where the hand points | Our compositor | Ours | The studio tab | Free |
+| Real, export (light) | Re-sync the mouth on the stitched clips to the new audio | [LatentSync](https://github.com/bytedance/LatentSync) (about 8 GB VRAM) or MuseTalk | Apache-2.0 / MIT | Modal GPU worker | Inside the Modal credits |
+| Real, export (best) | Video-to-video: re-sync lips, head, expression and posture to the audio | [InfiniteTalk](https://github.com/MeiGen-AI/InfiniteTalk) (Wan2.1 14B; 480p, int8 or fp8, 4 to 8 step LoRA) | Apache-2.0 | Modal GPU worker | Heavy; measured in the spike |
+| Experiment only | Whole video generated from a portrait, audio and a text prompt that sets emotions and actions | [OmniAvatar](https://omni-avatar.github.io/), [Kandinsky S2V](https://arxiv.org/html/2610.19290v1) | Kandinsky S2V: MIT | GPU | Heavy; cannot point at a given box |
+
+Ruled out: Wav2Lip (non-commercial licence), V-Express (research-only weights) and LivePortrait's
+bundled InsightFace models (non-commercial) for anything that is published.
+
+**Voices for both avatars are Mostafa's own.** Each avatar's persona picks a version from the
+[voice library](Avatar-Persona.md#voice-library); the Cartoon uses the same voice restyled
+(pitch +3 semitones by default), as Mostafa decided on 2026-12-21. VoiceTut's built-in
+reference voices are still never published.
+
 ## Free-tier budget
 
 | Piece | Free allowance | What it covers |
@@ -200,13 +240,14 @@ fallback), Cloudflare MeloTTS and Deepgram Aura (no Arabic).
 
 | Step | Work | Size |
 | --- | --- | --- |
-| 0. Spike | Test Mostafa's Applio model on VoiceTut output; check Azure `ar-EG` voices on a real script; check Whisper word timings on Egyptian Arabic; render Arabic RTL text and the drone pass in Remotion's web renderer; re-check every free limit above. | 1 to 2 days |
+| 0. Spike | Test Mostafa's Applio model on VoiceTut output, plus a +3 semitone restyle for the cartoon; time LatentSync and InfiniteTalk (480p) on a Modal GPU per minute of video; check Azure `ar-EG` voices on a real script; check Whisper word timings on Egyptian Arabic; render Arabic RTL text and the drone pass in Remotion's web renderer; re-check every free limit above. | 1 to 2 days |
 | 1. `media-gateway` Worker | Auth, role checks, provider router with queue and ledger, R2 cache, secrets. Gated by `CI_ENABLED` like every workflow. | 3 days |
 | 2. Script drafting | "Draft script" in the `video-reading` editor, saved as `ai-generated`. | 1 day |
 | 3. Voice worker | VoiceTut-TTS and RVC conversion on Modal, consent record, routing and fallbacks in the gateway. | 3 days |
 | 3b. Audio Studio | Path A upload and Path B synthesis in the editor, with the disclosure flag. | 2 days |
 | 4. Captions and cues | Alignment to VTT and SRT, viseme cues, kit integration, golden fixture update in both builders. | 3 days |
 | 5. Stage preview | Remotion Player composition for the four pilot treatments. | 3 days |
+| 4b. Avatar performance | Script LLM returns a performance track; Arabic viseme module and target aiming for TalkingHead; a rigged cartoon model; the Real gesture-clip library and stitcher; LatentSync on the voice worker, InfiniteTalk if the spike shows it fits the credits. | 5 to 7 days, plus recording the clips |
 | 6. Optional MP4 export | Web renderer, behind a "Render MP4" button. | 1 to 2 days |
 
 ## Decisions to make

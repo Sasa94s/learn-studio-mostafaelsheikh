@@ -17,6 +17,9 @@ import type { StageChange } from "@/lib/avatars/library";
 import { ACCEPTED_PORTRAIT_TYPES, readPortraitFile } from "@/lib/avatars/portrait";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { AvatarPortraitView } from "./AvatarPortraitView";
+import { PersonaEditor } from "./PersonaEditor";
+import type { VoiceModelVersion } from "@/types/persona";
+import { personaFor, validatePersona } from "@/lib/avatars/persona";
 
 const KIND_LABEL: Record<AvatarKind, string> = {
   "primary-human-3d": "Real presenter (recorded video)",
@@ -41,6 +44,9 @@ interface Props {
   onShow: (kind: AvatarKind) => void;
   onSave: (avatar: AvatarProfile) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  /** The owner's voice versions, for the persona's voice picker. */
+  voiceModels?: VoiceModelVersion[];
+  canSeeVoices?: boolean;
 }
 
 /** Hidden file input behind a button; calls back with a processed portrait. */
@@ -179,6 +185,8 @@ export function AvatarLibrary({
   onShow,
   onSave,
   onDelete,
+  voiceModels = [],
+  canSeeVoices = false,
 }: Props) {
   const [pendingSwitch, setPendingSwitch] = useState<AvatarProfile | null>(null);
   const [draft, setDraft] = useState<AvatarProfile | null>(null);
@@ -214,7 +222,10 @@ export function AvatarLibrary({
 
   const save = async () => {
     if (!draft) return;
-    const problems = validateAvatar(draft);
+    const problems = [
+      ...validateAvatar(draft),
+      ...(draft.persona && canSeeVoices ? validatePersona(draft.persona, voiceModels).filter((p) => p.includes("voice library")) : []),
+    ];
     if (problems.length) {
       setError(problems.join(" "));
       return;
@@ -323,6 +334,10 @@ export function AvatarLibrary({
               </div>
               <span className="text-ink-muted">
                 {KIND_LABEL[a.kind]} · {a.noGlassesEnforced ? "no glasses" : "glasses"} · {a.palette === "neon" ? "neon palette" : "brand palette"}
+              </span>
+              <span className="text-ink-muted">
+                Persona: {personaFor(a).teaching.dialogueRole.replace("-", " ")} · {personaFor(a).speaking.pacingWpm} wpm
+                {a.persona?.examples.length ? ` · ${a.persona.examples.length} examples` : ""}
               </span>
               <span className="mt-1 truncate font-mono text-[10px] text-ink-muted" title={a.portraitReferenceFile}>
                 {a.portraitReferenceFile}
@@ -514,6 +529,13 @@ export function AvatarLibrary({
               </p>
             </div>
           </div>
+          <PersonaEditor
+            kind={draft.kind}
+            persona={draft.persona}
+            voiceModels={voiceModels}
+            canSeeVoices={canSeeVoices}
+            onChange={(persona) => patch({ persona })}
+          />
           {error && (
             <div role="alert" className="mt-3 rounded border border-danger/50 bg-raised px-3 py-2 text-danger">
               {error}

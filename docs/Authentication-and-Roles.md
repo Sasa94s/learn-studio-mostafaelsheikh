@@ -29,6 +29,7 @@ The same table is defined in `frontend/src/lib/auth.ts` (UI), `backend/app/core/
 | `blueprint:write` | Fine-tune blueprint parameters | Yes | No | Yes | No | No |
 | `preset:manage` | Save, clone, import and delete presets | Yes | No | Yes | No | No |
 | `avatar:manage` | Create, edit, clone and delete avatars; upload portraits | Yes | No | No | No | No |
+| `voice:manage` | Add and remove versions of the owner's own voice in the voice library (metadata and consent only) | Yes | No | No | No | No |
 | `bundle:export` | Download AI Video Generator Kits | Yes | Yes | Yes | Yes | No |
 | `governance:approve_human` | Approve `بإشراف مصطفى` | Yes | Yes | No | No | No |
 | `governance:assign_ai` | Label content `مولّد بالذكاء الاصطناعي` | Yes | Yes | Yes | Yes | No |

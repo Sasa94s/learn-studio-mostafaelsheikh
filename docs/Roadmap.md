@@ -53,6 +53,8 @@ Free tiers only, no local machines. Full plan, budget and open decisions: [AI Me
   - Role Lens companion drone animation pass + reduced-motion static pass
   - Animated diagram cards (`POST /pay`, sequence flows, code diffs)
   - Persistent content-source badge (`بإشراف مصطفى` / `مولّد بالذكاء الاصطناعي`)
+- [x] **Avatar persona and voice library:** per-avatar speaking and teaching style, real examples, voice version and restyle, performance track format and style check ([Avatar Persona](Avatar-Persona.md)).
+- [ ] **Avatar performance:** the script LLM returns a performance track; Cartoon played with TalkingHead (Arabic visemes, moods, gestures, aiming at the panel); Real from a recorded gesture-clip library with lip and face re-sync on the GPU worker ([AI Media Plan](AI-Media-Plan.md#avatar-performance)).
 - [ ] **Optional MP4 export** in the browser with Remotion's web renderer.
 - [ ] **Kit:** audio, real captions and cues in the Video Generator Kit, each track hashed separately; golden fixture updated in both builders.
 
