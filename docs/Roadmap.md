@@ -74,7 +74,8 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [ ] **AI image creator:** generate images with a local image model (cloud models optional); the AI-generated label rule is already in place.
 - [x] **PR M, video export:** MP4 (H.264), WebM (VP9), GIF and PNG thumbnails rendered on the device with WebCodecs, Mediabunny and gifenc; seven presets; batch by preset, treatment and scene or concept; reads the shared timeline ([Video Export](Video-Export.md)).
 - [ ] **Video export, next:** narration audio and audio-only export once the local media store exists, scene transitions, recorded clips, title clips from the media bin, tech-term accent in captions, YouTube upload, native ffmpeg in the Mac app.
-- [ ] **PR O, collaboration:** comments pinned to a time, shared collections, presence.
+- [x] **PR O, review comments:** comments pinned to a scene, time and clip, with replies, resolve and reopen; review links with expiry, revoke and view-only; owner or reviewer verdict (approve through governance, or request changes). See [Review and Collaboration](Review-and-Collaboration.md).
+- [ ] **PR O, collaboration (rest):** shared collections, live presence (who is looking at a lesson), comment notifications.
 - [ ] **Mac app update channels:** stable and early updates, with the update host.
 
 ## Phase 2: Real Audio, Forced Alignment & Interactive Video Rendering (weeks 3 to 6)

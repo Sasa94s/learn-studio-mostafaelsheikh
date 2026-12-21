@@ -51,10 +51,19 @@ function isEditable(target: EventTarget | null): boolean {
  * Which panels are open and where, kept in localStorage per browser. `active` turns the keyboard
  * shortcuts on only while the canvas is on screen.
  */
-export function useWorkspaceLayout({ canManageVoices, active }: { canManageVoices: boolean; active: boolean }): Workspace {
+export function useWorkspaceLayout({
+  canManageVoices,
+  canReview = false,
+  active,
+}: {
+  canManageVoices: boolean;
+  /** Owner, reviewer, author and the AI pipeline see the Review panel. */
+  canReview?: boolean;
+  active: boolean;
+}): Workspace {
   const [layout, setLayout] = useState<WorkspaceLayout>(defaultLayout);
   const [loaded, setLoaded] = useState(false);
-  const available = PANELS.filter((p) => p.needs !== "voices" || canManageVoices).map((p) => p.id);
+  const available = PANELS.filter((p) => (p.needs === "voices" ? canManageVoices : p.needs === "review" ? canReview : true)).map((p) => p.id);
 
   useEffect(() => {
     try {

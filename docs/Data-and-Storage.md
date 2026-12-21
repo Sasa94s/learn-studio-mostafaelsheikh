@@ -54,6 +54,7 @@ applied (see [Blueprint Studio](Blueprint-Studio.md#guardrails)).
 | `me_learn_studio_fonts_v1` | Fonts added to the library, uploads included | Empty |
 | `me_learn_studio_video_quiz_results_v1` | In-video quiz results per learner, lesson and concept ([Interactive Player](Interactive-Player.md)); kept on the learner's device in every mode | Empty |
 | `me_learn_studio_media_items_v1` | Media bin and library records (the files are in the local media store) | Empty |
+| `me_learn_studio_reviews_v1` | Review comments, review links and verdicts ([Review and Collaboration](Review-and-Collaboration.md)) | Empty; cleared by the reset |
 
 The canvas also keeps view and device-only data in the browser, in every storage mode:
 
@@ -87,6 +88,8 @@ network is back. The website keeps the default in-memory cache.
 | `lesson_signoffs` | lesson `id` | `{ lessonId, approvedBy, approvedAt, contentHash }` (see [Content Governance](Content-Governance.md#firestore-option-a)). |
 | `submissions` | submission `id` | A `ProjectSubmissionRecord`; `learnerEmail` is always the signed-in user. |
 | `studio_roles` | lower-case email | `{ role }`, one of `reviewer`, `author`, `ai_pipeline`, `learner`. |
+| `lesson_reviews/{lessonId}/comments`, `/decisions`, `/guests` | comment, verdict or guest email | Review comments pinned to a time, owner and reviewer verdicts, and who opened a review link. See [Review and Collaboration](Review-and-Collaboration.md#storage). |
+| `review_links` | 32-character random token | A review link: lesson, creator, `expiresAt` timestamp, `revoked`, `canComment`. |
 | `docs_pages` | page name (file name without `.md`) | `{ slug, markdown, publishedAt, commit }`: the documentation wiki, written by `npm run docs:publish` (see [Documentation](Documentation.md#the-docs-in-the-studio)). |
 
 Behavior worth knowing:
@@ -113,6 +116,10 @@ Never commit a real address there. A signed-in user means `request.auth` with a 
 | `media_items` | Owner, reviewer, author, AI pipeline | Owner, author and AI pipeline. The `id` is the SHA-256 for files or `title-...` for titles; known kind and origin; a project id or the library; bounded name, folder and up to 12 tags; a known licence with an `https` source; music and sound only with CC0, CC BY or Pixabay and a source page; AI images, and anything the pipeline saves, `aiGenerated: true`; a preview image only as an image data URL of at most 60,000 characters; files at most 4 GB. Delete: owner and author. |
 | `courses` | Any signed-in user | Create and update: owner, reviewer, author, AI pipeline, with matching `id`. Delete: owner. |
 | `lesson_signoffs` | Any signed-in user | Owner and reviewer, in their own name, only the four fields, a hex SHA-256 hash, `approvedAt` up to 40 characters. Delete: owner and reviewer. |
+| `lesson_reviews/.../comments` | Owner, reviewer, author, AI pipeline, or a guest whose review link for that lesson is live | Create: owner, reviewer, author in their own name and role, or a guest through a live link that allows comments; open, at most 4,000 characters, a valid time anchor. Update: the author edits the body; staff or the author resolve and reopen in their own name. Delete: the author, the owner, or the author of the comment a reply answers. |
+| `lesson_reviews/.../decisions` | Same as comments | Owner and reviewer, in their own name, `approved` or `changes_requested`, a hex hash; never updated or deleted. |
+| `lesson_reviews/.../guests` | The guest, or review staff | The guest, for their own email, only while the link is live for that lesson. |
+| `review_links` | Get: any signed-in user with the token. List: owner, reviewer, author | Create: owner, reviewer, author in their own name, 32-character token, expiring within 31 days. Update: `revoked: true` only, by the creator or the owner. Delete: the creator or the owner. |
 | `docs_pages` | The owner only | Nobody from a browser; the Admin SDK publish script bypasses rules. |
 | `submissions` | Own, or owner, reviewer, author | Create: owner, reviewer, author, learner, as themselves, with `status: "submitted"`, code up to 200,000 characters and notes up to 5,000. Update: owner and reviewer, `status` only. |
 

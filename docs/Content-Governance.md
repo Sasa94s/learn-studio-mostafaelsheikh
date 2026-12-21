@@ -56,6 +56,14 @@ Firestore rules cannot hash a lesson, so sign-offs are stored apart from the cou
   content. Otherwise the lesson is shown as AI-generated, and the studio says how many lessons
   were demoted.
 
+### Review panel and review links
+
+The Review panel's **Approve بإشراف مصطفى** goes through `applyLessonGovernance` and the same
+sign-off write as the course editor; it also adds an `approved` entry to the verdict log
+(`lesson_reviews/{lessonId}/decisions`). The verdict log never shows the badge by itself. A
+review link lets a guest read and comment, never approve. See
+[Review and Collaboration](Review-and-Collaboration.md).
+
 So an author who writes `contentSource: "human-supervised"` straight into a course document
 gains nothing: there is no matching sign-off, and they cannot create one.
 

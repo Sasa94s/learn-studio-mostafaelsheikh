@@ -93,7 +93,7 @@ Both commands start the emulators for the duration of the run (Java required).
 
 | Command | What it does |
 | --- | --- |
-| `npm run test:rules` | `tests/rules.test.mjs` against the Firestore emulator: who may read and write each collection, role assignment, sign-offs in one's own name, submissions, owner-only documentation pages, the owner-only avatar library with bounded personas, the owner-only voice library (consent, `.pth`, hashes, WAV preview clips), and the font library. |
+| `npm run test:rules` | `tests/rules.test.mjs` against the Firestore emulator: who may read and write each collection, role assignment, sign-offs in one's own name, submissions, owner-only documentation pages, the owner-only avatar library with bounded personas, the owner-only voice library (consent, `.pth`, hashes, WAV preview clips), the font library, and review comments, review links (expiry, revoke, view-only) and verdicts. |
 | `npm run test:app` | Fills `owner@example.test` into the rules, starts Auth and Firestore emulators, and runs `firestore.emulator.test.ts` from the front end. |
 
 ## The kit golden fixture

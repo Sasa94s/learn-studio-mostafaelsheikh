@@ -59,6 +59,7 @@
 | Portrait reference file | The photo of Mostafa the 3D likeness is modeled on. Uploaded per avatar; named in the prompts. |
 | Project file | One `.lstudio` file (a zip) with a preset, its template and its imported files. |
 | Pyodide | Python compiled to WebAssembly, used to run Python code problems in the browser. |
+| Review link | A link (`?review=<token>`) that lets a signed-in person without a studio role read and comment on one lesson's review until it expires or is revoked. It never approves. See [Review and Collaboration](Review-and-Collaboration.md). |
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
 | Save in cloud | Linking your own OneDrive, Google Drive, Dropbox, S3-compatible store or WebDAV server and keeping cloud copies of media there. Media stays on the device by default. |

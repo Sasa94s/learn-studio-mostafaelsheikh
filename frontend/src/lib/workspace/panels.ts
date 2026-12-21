@@ -24,7 +24,8 @@ export type PanelId =
   | "motion"
   | "cursor"
   | "interactions"
-  | "media";
+  | "media"
+  | "review";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -52,7 +53,7 @@ export interface PanelDef {
   defaultOpen: boolean;
   defaultRect: PanelRect;
   /** Only shown to roles that can use it. */
-  needs?: "voices";
+  needs?: "voices" | "review";
 }
 
 export const PANEL_MIN_W = 260;
@@ -191,6 +192,14 @@ export const PANELS: PanelDef[] = [
     hint: "The project's video, audio, images and titles, and the shared library",
     defaultOpen: false,
     defaultRect: { anchor: "left", x: 324, y: PANEL_GAP, w: 420, h: 560 },
+  },
+  {
+    id: "review",
+    title: "Review",
+    hint: "Comments pinned to a time, review links and the verdict",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 380, h: null },
+    needs: "review",
   },
 ];
 

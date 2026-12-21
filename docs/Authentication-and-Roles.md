@@ -114,5 +114,8 @@ start with `AUTH_MODE=dev_header` when `APP_ENV=production`.
 | Firestore | `firebase/firestore.rules` | Per-collection rules with the same roles. See [Data and Storage](Data-and-Storage.md#firestore-rules). |
 | FastAPI | `backend/app/core/auth.py` | `require_permission(...)` dependency on every route. |
 
+Review comments, links and verdicts have their own access table, built on these roles: see
+[Review and Collaboration](Review-and-Collaboration.md#who-can-do-what).
+
 The UI check is a convenience. The real boundary is the Firestore rules (Option A) or the
 FastAPI dependencies (Option B).

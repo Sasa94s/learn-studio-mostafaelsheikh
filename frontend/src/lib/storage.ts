@@ -11,6 +11,7 @@ import type { VoiceModelVersion } from "@/types/persona";
 import { validateVoiceModel } from "./avatars/persona";
 import type { MediaItem } from "@/types/media";
 import { assertSavableItem, sortItems } from "./media/bin";
+import { LocalReviewStore, REVIEWS_KEY, type ReviewStore } from "./review/store";
 
 const PRESETS_KEY = "me_learn_studio_presets_v1";
 const COURSES_KEY = "me_learn_studio_courses_v1";
@@ -48,6 +49,8 @@ export interface StudioRepository {
   saveMediaItem(item: MediaItem): Promise<MediaItem[]>;
   deleteMediaItem(id: string): Promise<MediaItem[]>;
   resetDemoData(): Promise<void>;
+  /** Review comments, links and verdicts; missing where the storage has none yet (FastAPI). */
+  reviews?: ReviewStore;
 }
 
 /** Throws with the reasons an avatar can't be saved (kit original, blue/purple wardrobe, ...). */
@@ -79,6 +82,8 @@ export function sortVoiceModels(list: VoiceModelVersion[]): VoiceModelVersion[] 
 }
 
 class LocalStorageRepository implements StudioRepository {
+  reviews: ReviewStore = new LocalReviewStore();
+
   private read<T>(key: string, fallback: T): T {
     if (typeof window === "undefined") return fallback;
     try {
@@ -237,6 +242,7 @@ class LocalStorageRepository implements StudioRepository {
     window.localStorage.setItem(PRESETS_KEY, JSON.stringify(DEFAULT_PRESETS));
     window.localStorage.setItem(COURSES_KEY, JSON.stringify(DEFAULT_COURSES));
     window.localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify([]));
+    window.localStorage.removeItem(REVIEWS_KEY);
   }
 }
 

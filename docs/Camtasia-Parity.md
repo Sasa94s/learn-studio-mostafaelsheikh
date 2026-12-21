@@ -160,7 +160,7 @@ the reason).
 | Templates and packages (import and export a set of themes, templates and assets) | `.lspkg` packages of library items | **Have (PR N):** packages carry title templates and media with SHA-256 checks; whole projects travel as `.lstudio` files. Themes are built in, so they are not packaged. |
 | Shareable brand elements and shareable collections | Themes per track, shared through Firestore | **Partly; shared collections in PR O.** |
 | Collaborative video creation | Roles (owner, reviewer, author, AI pipeline) on the same data | **Partly; live presence in PR O.** |
-| Comments and reviews on a time in the video | None | **New, PR O:** comments pinned to a time and a layer; the reviewer's sign-off stays the governance step. |
+| Comments and reviews on a time in the video | Review panel: comments pinned to a scene, time and clip, replies, resolve, review links, owner or reviewer verdict ([Review and Collaboration](Review-and-Collaboration.md)) | **Have (PR O, first part).** The reviewer's sign-off stays the governance step. |
 
 ## App
 
