@@ -46,6 +46,7 @@ replaced; do not delete it.
 | 2026-12-21 | Full English documentation lives in `docs/` as a wiki, ready to publish, and is updated in the same pull request as every change. This plan and the roadmap are part of that. | Docs and plan are part of the development process. | In place |
 | 2026-12-21 | The docs are live in the web app at `/docs`, on the studio domain only, and readable only by the signed-in owner. Their content is published to Firestore (`docs_pages`), not shipped in the public build. | A static site cannot hide content that is in its files; Firestore rules can. | In place |
 | 2026-12-21 | All commits carry Mostafa as the only author. | Mostafa's rule for the repository. | Standing rule |
+| 2026-12-21 | Phase 2 media (AI scripts, Path B audio, captions, lip-sync cues, stage preview) runs on **free tiers only and without local machines**: a `media-gateway` Cloudflare Worker routes across several free LLM tiers with a queue, quota ledger and cache; Azure Speech F0 `ar-EG` stock voices for Path B; Workers AI Whisper for alignment; Remotion Player in the studio for previews. Replaces the FastAPI + WhisperX/MFA/Rhubarb + Mac mini worker plan, which stays optional. See [AI Media Plan](AI-Media-Plan.md). | Mostafa wants a free tier and no local resources used up. No single LLM is free and unlimited, so we spread load across providers and cache. | Proposed, waiting for Mostafa's review |
 
 ## Where things stand
 
@@ -60,6 +61,7 @@ replaced; do not delete it.
 | FastAPI Google OIDC (Option B) | Done; storage in memory |
 | Documentation wiki and owner-only `/docs` | Done |
 | Production deployment (Firebase project, Cloudflare Pages, domains) | Not yet; steps in [Deployment](Deployment.md) |
+| AI media (scripts, audio, captions, lip-sync, stage preview) | Planned; see [AI Media Plan](AI-Media-Plan.md) |
 
 ## Open items
 
@@ -74,6 +76,8 @@ replaced; do not delete it.
 | Project file uploads | Submissions record the file name and size, not the file. |
 | Course create, rename and delete screens | The studio edits lessons within existing courses only. |
 | AI pipeline reading submissions in Firestore | The UI asks for all submissions; the rules refuse. See [Troubleshooting](Troubleshooting.md#known-issues). |
+| Review the [AI Media Plan](AI-Media-Plan.md) | Mostafa to confirm: free tiers across several providers, Azure Speech for Path B, Worker gateway, Remotion for preview. Then a 1 to 2 day spike re-checks every free limit. |
+| Accounts for AI media | Azure (Speech F0), Google AI Studio, optionally Groq and Cerebras; keys go into Worker secrets only. |
 | Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |
 
 ## Cost plan
@@ -85,11 +89,16 @@ replaced; do not delete it.
 | Python grading | Pyodide in the learner's browser, from jsDelivr | Free |
 | CI | GitHub Actions, off unless switched on | Free when off |
 | FastAPI (only if Option B is used) | Any container host | Paid; outside Cloudflare's free tier |
+| AI text (planned) | Workers AI, Gemini, Groq, Cerebras free tiers behind one router | Free within daily quotas |
+| Path B speech (planned) | Azure Speech F0, 500,000 characters a month | Free (about 70 ten-minute lessons a month) |
+| Captions alignment (planned) | Workers AI Whisper turbo | Free within 10,000 neurons a day |
+| Media storage (planned) | Cloudflare R2 free allowance | Free at current scale |
+| Stage preview (planned) | Remotion Player in the studio tab | Free licence for an individual |
 
 ## Next milestones
 
 1. Deploy Phase 1: Firebase project, rules, Cloudflare Pages on both domains.
-2. Phase 2: real audio, forced alignment and preview rendering.
+2. Phase 2: real audio, forced alignment and preview rendering, on free tiers ([AI Media Plan](AI-Media-Plan.md)).
 3. Phase 3: sandboxed multi-language grading and project review.
 
 Details for each phase are on the [Roadmap](Roadmap.md).

@@ -27,13 +27,19 @@ _Last reviewed: 2026-12-21._
 - [ ] **TypeScript type syntax** in code problems (strip types before running).
 
 ## Phase 2: Real Audio, Forced Alignment & Interactive Video Rendering (weeks 3 to 6)
-- **Decoupled Audio Studio:** Upload Path A (Mostafa's WAV recordings from Logic Pro / Shure SV200) or trigger Path B (authorized Arabic TTS API) directly inside the `video-reading` concept editor.
-- **Forced Alignment Pipeline (FastAPI Worker):** Integrate WhisperX / MFA / Rhubarb Lip Sync to convert uploaded WAV + Egyptian Arabic script into exact millisecond `captions.ar.vtt` and `lipsync-cues.json` (ARKit-52 curves).
-- **Remotion / FFmpeg Preview Renderer:** Add a server-side or local Mac mini M4 worker that ingests the exported `.zip` bundle and automatically composites:
+Free tiers only, no local machines. Full plan, budget and open decisions: [AI Media Plan](AI-Media-Plan.md) (proposed).
+- [ ] **Spike:** check Azure `ar-EG` voices, Whisper word timings on Egyptian Arabic, Arabic RTL in Remotion's web renderer, and every free limit.
+- [ ] **`media-gateway` Worker:** Firebase token and role checks, free-LLM router with queue, daily quota ledger and R2 cache; keys only in Worker secrets.
+- [ ] **AI script drafting** in the `video-reading` editor, always saved as `ai-generated`.
+- [ ] **Decoupled Audio Studio:** Path A upload of Mostafa's WAV (Logic Pro / Shure SV200) or Path B Azure Speech `ar-EG` stock voice, with `synthesizedAudioDisclosed`; no voice cloning.
+- [ ] **Alignment:** Workers AI Whisper word timings matched to the script into `captions.ar.vtt` / `.srt` and `lipsync-cues.json` (ARKit-52 visemes from an Arabic letter table). WhisperX / MFA / Rhubarb on the Mac mini stay an optional higher-quality path.
+- [ ] **Stage preview:** Remotion Player in the studio compositing:
   - Light & Dark video treatments
   - Role Lens companion drone animation pass + reduced-motion static pass
   - Animated diagram cards (`POST /pay`, sequence flows, code diffs)
   - Persistent content-source badge (`بإشراف مصطفى` / `مولّد بالذكاء الاصطناعي`)
+- [ ] **Optional MP4 export** in the browser with Remotion's web renderer.
+- [ ] **Kit:** audio, real captions and cues in the Video Generator Kit, each track hashed separately; golden fixture updated in both builders.
 
 ## Phase 3: Sandboxed Multi-Language Code Evaluator & Project Grading (weeks 7 to 10)
 - **In-Browser Runtime (Zero Server Cost):** Pyodide (Python in WebAssembly) and the JavaScript worker are done; add **SQLite-WASM** (SQL) and real TypeScript to the code problem runner so learners run real code with zero backend cost.

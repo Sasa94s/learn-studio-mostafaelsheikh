@@ -28,6 +28,7 @@
 
 **Project**
 - [Platform Plan](Platform-Plan.md)
+- [AI Media Plan](AI-Media-Plan.md)
 - [Roadmap](Roadmap.md)
 - [Contributing](Contributing.md)
 - [Documentation](Documentation.md)
