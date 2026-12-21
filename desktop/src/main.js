@@ -9,6 +9,7 @@ const { signInWithBrowser } = require("./googleAuth");
 const { cloudSignIn, cloudRefresh } = require("./cloudAuth");
 const { createSecretStore } = require("./secretStore");
 const { checkForUpdate, stageUpdate } = require("./updater");
+const { createMediaFolder } = require("./media");
 
 const APP_DIR = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..");
 const WEB_ROOT = path.join(APP_DIR, "web");
@@ -324,6 +325,27 @@ ipcMain.handle("desktop:secret-delete", (event, key) => {
 ipcMain.handle("desktop:check-for-updates", (event) => {
   assertAppSender(event);
   return runUpdateCheck({ quiet: false });
+});
+
+// Local media (recordings, uploads): files stay in this Mac's app data folder, never uploaded.
+let mediaFolder = null;
+const media = () => (mediaFolder ??= createMediaFolder(path.join(app.getPath("userData"), "Media")));
+
+ipcMain.handle("desktop:media-write", (event, name, data) => {
+  assertAppSender(event);
+  return media().write(name, data);
+});
+ipcMain.handle("desktop:media-read", (event, name) => {
+  assertAppSender(event);
+  return media().read(name);
+});
+ipcMain.handle("desktop:media-remove", (event, name) => {
+  assertAppSender(event);
+  return media().remove(name);
+});
+ipcMain.handle("desktop:media-list", (event) => {
+  assertAppSender(event);
+  return media().list();
 });
 
 app.whenReady().then(() => {

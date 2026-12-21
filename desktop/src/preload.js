@@ -24,4 +24,11 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
     ipcRenderer.on("studio:panel-command", handler);
     return () => ipcRenderer.removeListener("studio:panel-command", handler);
   },
+  // Local media files, named <sha256>.<ext> (frontend/src/lib/media/localStore.ts).
+  media: {
+    write: (name, data) => ipcRenderer.invoke("desktop:media-write", name, data),
+    read: (name) => ipcRenderer.invoke("desktop:media-read", name),
+    remove: (name) => ipcRenderer.invoke("desktop:media-remove", name),
+    list: () => ipcRenderer.invoke("desktop:media-list"),
+  },
 });

@@ -26,6 +26,17 @@ export interface DesktopSecretStore {
   delete(key: string): Promise<void>;
 }
 
+/**
+ * The Mac app's local media folder (`Media/` under the app's data folder). Names must be
+ * `<sha256>.<ext>`; the main process refuses anything else.
+ */
+export interface DesktopMediaBridge {
+  write(name: string, data: ArrayBuffer): Promise<void>;
+  read(name: string): Promise<ArrayBuffer | null>;
+  remove(name: string): Promise<void>;
+  list(): Promise<string[]>;
+}
+
 export interface DesktopBridge {
   platform: string;
   info(): Promise<{ version: string; mode: "bundled" | "preview"; platform: string }>;
@@ -40,6 +51,8 @@ export interface DesktopBridge {
   cloudSignIn?(request: { provider: DesktopCloudProvider; clientId: string; clientSecret?: string }): Promise<DesktopCloudTokens>;
   cloudRefresh?(request: { provider: DesktopCloudProvider; clientId: string; clientSecret?: string; refreshToken: string }): Promise<DesktopCloudTokens>;
   secretStore?: DesktopSecretStore;
+  /** Local media files (recordings, uploads). Older app builds do not have it. */
+  media?: DesktopMediaBridge;
 }
 
 declare global {
