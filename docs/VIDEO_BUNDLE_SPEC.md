@@ -4,32 +4,58 @@ Every time you click **Download Video Generator Kit (.zip)** from the Blueprint 
 
 ## Archive Structure
 
+Schema version `1.1.0`. The same input (preset, lesson, options, brand assets) always gives the same
+zip bytes: entries carry a fixed 1980-01-01 timestamp and the manifest holds no wall-clock time.
+
 ```text
-<preset-slug>_<lesson-slug>_v<version>.zip
-├── manifest.json                  # Schema version, SHA-256 checksums, governance lock, timestamps
+<preset-slug>_<lesson-slug|kit>_v<version>[_treatments].zip
+├── manifest.json                  # Schema version, governance block, SHA-256 of every other file
 ├── blueprint/
-│   ├── preset.json                # Complete 5-domain parameter object (Primary, Secondary, BG, Dialogue, Drone)
-│   ├── tokens.css                 # Verified brand-kit Light/Dark CSS tokens
-│   └── tokens.json                # Raw hex tokens for Python/Blender/Remotion ingestion
+│   ├── preset.json                # Complete 5-domain parameter object, guardrails applied
+│   ├── tokens.css                 # brand-kit original/theme-colors.css, unmodified
+│   └── tokens.json                # The 12 core tokens, light and dark
 ├── prompts/
-│   ├── primary-presenter.prompt.txt     # Deterministic visual prompt + negative constraints (no glasses, no blue neon)
-│   ├── secondary-avatar.prompt.txt      # Deterministic cartoon-3D adult educator prompt
-│   ├── background-light.prompt.txt      # Studio Light Theme prompt
-│   ├── background-dark.prompt.txt       # Studio Dark Theme prompt
-│   └── drone-overlay.prompt.txt         # Role Lens companion drone prompt + safe-zone coordinates
-├── lesson/                        # Included when bundled with a Lesson or Concept
-│   ├── lesson-metadata.json       # Governance badge, audio path declaration, active lens
-│   ├── script.ar.md               # Egyptian Arabic + English tech terms timed script
-│   ├── captions.ar.vtt            # Standalone WebVTT subtitles
-│   ├── captions.ar.srt            # Standalone SRT subtitles
-│   └── lipsync-cues.json          # ARKit-52 / Oculus-15 viseme & expression cue sheet
+│   ├── primary-presenter.prompt.txt     # Prose prompt + negative prompt + full parameter sheet
+│   ├── secondary-avatar.prompt.txt      # Includes synced wardrobe/camera/rig values from primary
+│   ├── background-light.prompt.txt      # When themeExportMode is light or dual-export
+│   ├── background-dark.prompt.txt       # When themeExportMode is dark or dual-export
+│   ├── dialogue-style.prompt.txt        # Register, persona, pacing, typography, audio path, captions
+│   └── drone-overlay.prompt.txt         # Role Lens drone, safe-zone coordinates, synced lens timing
+├── lesson/                        # When exported with a lesson
+│   ├── lesson-metadata.json       # Effective content source, badge, presenter, audio path disclosure
+│   ├── script.ar.md               # Timed script
+│   ├── captions.ar.vtt            # When "vtt" is in exportSubtitleFormats; wrapped at maxCharsPerCaptionLine
+│   ├── captions.ar.srt            # When "srt" is in exportSubtitleFormats
+│   └── lipsync-cues.json          # Rig, viseme standard, alignment tool, per-shot cues
+├── treatments/                    # Only for "Export all pilot treatments"
+│   └── {primary,secondary}-{light,dark}.json   # Which prompts, tokens, badge and assets make each treatment
 └── brand-assets/
-    ├── original-role-lens.svg     # Exact unmodified active Role Lens SVG from brand-kit (d328f34)
+    ├── original-role-lens.svg     # Exact unmodified active Role Lens SVG (hover variant) from brand-kit d328f34
+    ├── drone-<lens>.svg           # Derived drone for the active lens
     ├── wordmark-compact-light.svg
     └── wordmark-compact-dark.svg
 ```
 
+Every parameter in `shared/blueprint-schema.json` appears in a prompt's parameter sheet, so a
+renderer never has to read `preset.json` to see a setting.
+
+## Two builders, one output
+- Browser: `frontend/src/lib/bundle/compile.ts` (pure) and `frontend/src/lib/bundleExporter.ts` (fetch, zip, download).
+- API: `POST /api/bundles/compile` with `{ preset, lesson?, treatments? }`, built by `backend/app/services/bundle_builder.py`.
+- Both must produce the manifest in `shared/fixtures/bundle-golden.json` for `shared/fixtures/bundle-input.json`.
+  `npm test` and `pytest` check this. After an intended output change, run `npm run test:golden` in `frontend/`
+  and make the same change in the Python builder until `pytest` passes.
+- A missing brand asset fails the export; it is never skipped.
+
 ## Governance & Provenance Guarantees
-1. **Badge-to-Presenter Integrity:** If `contentSource === "ai-generated"`, the manifest flags `recommendedPresenter: "secondary-cartoon-3d"` and locks badge text to `"مولّد بالذكاء الاصطناعي"`.
-2. **Voice Synthesis Disclosure:** `audioPath` explicitly distinguishes `path-a-human-recording` vs `path-b-synthesized-script`; `forbidUnauthorizedVoiceClone: true` is enforced in every manifest.
-3. **SHA-256 Verification:** Every file inside the bundle is hashed and recorded inside `manifest.json` so downstream CI/render pipelines can verify tamper-free inputs.
+1. **Badge-to-presenter integrity:** a lesson counts as human-supervised only when it declares
+   `human-supervised` and carries a reviewer sign-off (`approvedBy`, `approvedAt`). Otherwise the kit
+   labels it `ai-generated`, recommends `secondary-cartoon-3d`, uses the badge `مولّد بالذكاء الاصطناعي`,
+   and records why in `lesson-metadata.json` (`governanceNote`).
+2. **Voice synthesis disclosure:** `audioPath` distinguishes `path-a-human-recording` from
+   `path-b-synthesized-script`; `synthesizedAudioDisclosed` is true whenever Path B is used.
+   `forbidUnauthorizedVoiceClone` is always true: the guardrail forces it before building.
+3. **Guardrails before export:** no-glasses locks, exaggeration cap (<= 0.25), brand-token lock, no blue/purple
+   neon, decoupled tracks, exact Role Lens SVG and the synced 330ms lens timing are re-applied to the preset
+   before any file is written, in both builders.
+4. **SHA-256 verification:** every file except `manifest.json` is hashed (UTF-8 bytes) into `manifest.checksums`.

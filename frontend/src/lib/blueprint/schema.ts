@@ -26,6 +26,8 @@ export interface FieldDef {
   contrastAgainst?: Record<string, string>;
   minContrast?: number;
   contrastNote?: string;
+  /** Low contrast is shown as advisory rather than a failure. */
+  contrastAdvisory?: boolean;
   /** Name of a toggle in the same domain that makes this field irrelevant when true. */
   disabledWhen?: string;
 }
@@ -149,4 +151,14 @@ export function bumpPatch(version: string): string {
   const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
   if (!m) return "1.0.1";
   return `${m[1]}.${m[2]}.${Number(m[3]) + 1}`;
+}
+
+/** Numeric semver comparison of the major.minor.patch part. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = b.split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i += 1) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  }
+  return 0;
 }

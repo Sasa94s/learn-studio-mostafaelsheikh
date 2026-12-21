@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { Download, Trash2, Upload, Copy, Check } from "lucide-react";
 import { BlueprintPreset } from "@/types/blueprint";
 import { Lesson } from "@/types/course";
@@ -30,22 +30,40 @@ export function PresetVault({
   onDeletePreset,
 }: Props) {
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
-    const parsed = JSON.parse(text) as BlueprintPreset;
+    e.target.value = "";
+    let parsed: BlueprintPreset;
+    try {
+      parsed = JSON.parse(text) as BlueprintPreset;
+    } catch {
+      setImportError(`${file.name} is not valid JSON.`);
+      return;
+    }
+    if (!parsed || typeof parsed !== "object" || !parsed.primaryChar || !parsed.droneDesign) {
+      setImportError(`${file.name} is not a blueprint preset.`);
+      return;
+    }
+    setImportError(null);
+    // Storage fills missing fields and re-applies guardrails on save.
     await onImportPreset({
       ...parsed,
       id: `preset_imp_${Date.now()}`,
       updatedAt: new Date().toISOString(),
     });
-    e.target.value = "";
   };
 
   return (
     <div className="space-y-4">
+      {importError && (
+        <div role="alert" className="rounded-md border border-danger bg-raised px-3 py-2 text-xs font-medium text-danger">
+          {importError}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
         <div>
           <h2 className="text-base font-bold text-ink">Preset Vault &amp; AI Video Generator Kits</h2>
@@ -112,7 +130,11 @@ export function PresetVault({
                 {canExport && (
                   <button
                     type="button"
-                    onClick={() => exportVideoGeneratorBundle(p, selectedLesson)}
+                    onClick={() =>
+                      exportVideoGeneratorBundle(p, selectedLesson).catch((err: unknown) =>
+                        setImportError(err instanceof Error ? `Export failed: ${err.message}` : "Export failed.")
+                      )
+                    }
                     className="flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink"
                   >
                     <Download className="h-3.5 w-3.5" /> Download Kit (.zip)

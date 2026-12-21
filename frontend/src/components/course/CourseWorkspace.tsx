@@ -450,8 +450,12 @@ export function CourseWorkspace({
                 <button
                   type="button"
                   onClick={async () => {
-                    const res = await exportVideoGeneratorBundle(linkedPreset, activeLesson);
-                    notify(`Downloaded ${res.filename}`);
+                    try {
+                      const res = await exportVideoGeneratorBundle(linkedPreset, activeLesson);
+                      notify(`Downloaded ${res.filename}`);
+                    } catch (err) {
+                      notify(err instanceof Error ? `Export failed: ${err.message}` : "Export failed.");
+                    }
                   }}
                   className="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink"
                 >

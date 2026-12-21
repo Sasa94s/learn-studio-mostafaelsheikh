@@ -169,7 +169,9 @@
                 "light": "#f3f2eb",
                 "dark": "#0e0f0c"
               },
-              "minContrast": 3
+              "minContrast": 3,
+              "contrastAdvisory": true,
+              "contrastNote": "Advisory: a dark crewneck is meant to sit low against the dark ground; the rim light separates it."
             },
             {
               "key": "chestLogoEnabled",
@@ -451,7 +453,9 @@
                 "dark": "#0e0f0c"
               },
               "minContrast": 3,
-              "disabledWhen": "syncWardrobeWithPrimary"
+              "disabledWhen": "syncWardrobeWithPrimary",
+              "contrastAdvisory": true,
+              "contrastNote": "Advisory: a dark crewneck is meant to sit low against the dark ground; the rim light separates it."
             },
             {
               "key": "syncCameraWithPrimary",

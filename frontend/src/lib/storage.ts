@@ -1,6 +1,7 @@
 import { BlueprintPreset } from "@/types/blueprint";
 import { Course, ProjectSubmissionRecord } from "@/types/course";
 import { DEFAULT_COURSES, DEFAULT_PRESETS } from "./defaults";
+import { normalizePreset } from "./blueprint/schema";
 
 const PRESETS_KEY = "me_learn_studio_presets_v1";
 const COURSES_KEY = "me_learn_studio_courses_v1";
@@ -38,10 +39,12 @@ class LocalStorageRepository implements StudioRepository {
   }
 
   async listPresets(): Promise<BlueprintPreset[]> {
-    return this.read(PRESETS_KEY, DEFAULT_PRESETS);
+    // Older saves may miss newer fields; fill them and re-apply guardrails on every read.
+    return this.read(PRESETS_KEY, DEFAULT_PRESETS).map((p) => normalizePreset(p, DEFAULT_PRESETS[0]));
   }
 
-  async savePreset(preset: BlueprintPreset): Promise<BlueprintPreset[]> {
+  async savePreset(input: BlueprintPreset): Promise<BlueprintPreset[]> {
+    const preset = normalizePreset(input, DEFAULT_PRESETS[0]);
     const all = await this.listPresets();
     const idx = all.findIndex((p) => p.id === preset.id);
     const updated =

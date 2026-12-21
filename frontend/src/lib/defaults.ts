@@ -284,6 +284,23 @@ export const DEFAULT_PRESETS: BlueprintPreset[] = [
   },
 ];
 
+/**
+ * v1.0.1 of the master preset: a tighter close-up with warmer dark-theme light.
+ * Shipped so the preset diff viewer has a real version pair to compare.
+ */
+const MASTER_V101: BlueprintPreset = JSON.parse(JSON.stringify(DEFAULT_PRESETS[0]));
+MASTER_V101.id = "preset_mostafa_tl_master_v101";
+MASTER_V101.version = "1.0.1";
+MASTER_V101.updatedAt = "2026-12-21T12:00:00Z";
+MASTER_V101.description = "v1.0.1: chest-up close-up at 65mm, warmer 3000K dark key light, slower drone hover.";
+MASTER_V101.primaryChar.shotType = "chest-up-closeup";
+MASTER_V101.primaryChar.focalLengthMm = 65;
+MASTER_V101.primaryChar.eyeLineYPercent = 31;
+MASTER_V101.background.keyLightKelvinDarkTheme = 3000;
+MASTER_V101.background.vignetteOpacity = 0.16;
+MASTER_V101.droneDesign.idleHoverPeriodSec = 7;
+DEFAULT_PRESETS.splice(1, 0, MASTER_V101);
+
 export const DEFAULT_COURSES: Course[] = [
   {
     id: "course_payment_systems",

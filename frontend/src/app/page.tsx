@@ -7,6 +7,7 @@ import { UserRole } from "@/types/auth";
 import { DEMO_USERS, hasPermission } from "@/lib/auth";
 import { DEFAULT_COURSES, DEFAULT_PRESETS } from "@/lib/defaults";
 import { getRepository } from "@/lib/storage";
+import { bumpPatch } from "@/lib/blueprint/schema";
 import { StudioNavbar } from "@/components/layout/StudioNavbar";
 import { BlueprintStudio } from "@/components/blueprint/BlueprintStudio";
 import { CourseWorkspace } from "@/components/course/CourseWorkspace";
@@ -64,9 +65,8 @@ export default function StudioHomePage() {
     const cloned: BlueprintPreset = {
       ...JSON.parse(JSON.stringify(preset)),
       id: `preset_${Date.now()}`,
-      name: `${preset.name} (Copy)`,
-      slug: `${preset.slug}-copy`,
-      version: "1.0.1",
+      // Same slug, next patch version, so the diff viewer pairs it with its parent.
+      version: bumpPatch(preset.version),
       updatedAt: new Date().toISOString(),
     };
     const next = await repo.savePreset(cloned);
