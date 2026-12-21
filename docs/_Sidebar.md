@@ -15,6 +15,7 @@
 - [Timeline](Timeline.md)
 - [Annotations](Annotations.md)
 - [Video Export](Video-Export.md)
+- [Motion](Motion.md)
 
 **How it works**
 - [Architecture](Architecture.md)

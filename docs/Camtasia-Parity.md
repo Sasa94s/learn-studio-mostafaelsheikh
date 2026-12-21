@@ -68,11 +68,11 @@ the reason).
 | Camtasia feature | Studio today | Plan |
 | --- | --- | --- |
 | Transitions between clips and scenes | Planned as PR D | **Planned, PR D** (fade, slide, wipe, zoom; for a whole scene or for selected layers that carry over). |
-| Animations (scale, position, rotation, opacity over time) | Per-layer animation styles (one style per layer) | **Partly; keyframes in PR H.** |
-| Behaviors (ready-made in, during and out animations for text and media) | Animation styles | **Partly; in, during and out phases in PR H.** |
-| Motion path animations | None | **New, PR H:** a curved path drawn on the canvas for a layer. |
-| Zoom and pan (zoom-n-pan) | Canvas zoom for editing only | **New, PR H:** animated camera zoom and pan in the video. |
-| AI auto zoom and pan / SmartFocus | None | **New, PR H:** zooms made from the cursor track (clicks and typing), editable afterwards. No AI service needed. |
+| Animations (scale, position, rotation, opacity over time) | Per-layer animation styles plus keyframes for move, scale, rotate and opacity on each clip | **Have (PR H).** See [Motion](Motion.md). |
+| Behaviors (ready-made in, during and out animations for text and media) | Behaviors with in, during and out phases | **Have (PR H).** |
+| Motion path animations | Motion paths with templates (including the drone delivery) | **Have (PR H);** dragging points on the stage comes later. |
+| Zoom and pan (zoom-n-pan) | Camera clips on a camera track | **Have (PR H).** |
+| AI auto zoom and pan / SmartFocus | SmartFocus from a cursor track, editable afterwards | **Have (PR H);** runs on recordings once PR F lands, a sample track until then. No AI service needed. |
 | Customizable animations, Lottie files with color changes | None | **New, PR C follow-up:** Lottie layers (lottie-web, MIT) with colors mapped to the theme palette. |
 | Filters and color adjustment (brightness, contrast, saturation, LUT) | None | **New, PR I.** |
 | Background removal for camera video (green screen and AI) | Kit cut-outs made offline | **New, PR I:** chroma key and MediaPipe selfie segmentation in the browser, free. |

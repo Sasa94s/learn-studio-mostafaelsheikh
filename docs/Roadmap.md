@@ -60,7 +60,8 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [ ] **PR C follow-up:** Lottie layers with theme colors; annotations in the kit and video export (with PR M).
 - [ ] **PR F, recording:** screen, camera, mic and system audio in the browser and the Mac app, a cursor track, layout presets.
 - [ ] **PR G, cursor effects:** highlight, spotlight, magnify, click effects, scaling, smoothing, path editing, keystroke callouts.
-- [ ] **PR H, motion:** keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom from the cursor track.
+- [x] **PR H, motion:** keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom from the cursor track ([Motion](Motion.md)).
+- [ ] **Motion follow-ups:** drag path points and camera frames on the stage, SmartFocus on real recordings (with PR F), motion in the video export (PR M), the drone-presents reveal at the end of a delivery path.
 - [ ] **PR I, visual effects:** filters, color, background removal in the browser, shadows, borders, device frames, animated backgrounds.
 - [ ] **PR J, audio editing:** tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync by audio.
 - [ ] **PR K, captions and transcript:** caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters.

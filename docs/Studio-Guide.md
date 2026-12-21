@@ -57,10 +57,11 @@ floating panel over it that you show and hide as you need. Covered in depth on
   **Batch**: pick a preset such as MP4 1080p, WebM, GIF or Thumbnail, the treatments and one file per
   scene or concept, then **Export**, with progress and **Cancel**; see [Video Export](Video-Export.md)), **Annotations** (callouts,
   arrows, shapes, highlights, spotlights, blur and pixelate on the current scene; drag them on
-  the stage. See [Annotations](Annotations.md))
-  and **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
+  the stage. See [Annotations](Annotations.md)),
+  **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
   server; **Settings** to choose the connectors and paste OAuth client ids; **Choose a file** to save a copy; **Download** and **Delete** per copy; see
-  [Cloud Storage](Cloud-Storage.md)).
+  [Cloud Storage](Cloud-Storage.md)) and **Motion** (keyframes,
+  behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)).
 
   Preset & export, Layers and Parameters are open the first time.
 - **Moving panels:** drag a panel's title bar to move it, drag its bottom-right corner to resize

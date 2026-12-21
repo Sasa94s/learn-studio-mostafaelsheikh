@@ -26,6 +26,11 @@ import { textDirection, textLayerCss } from "@/lib/typography/style";
 import { presentPoint, zoneChecks, type CustomTemplate } from "@/lib/stage/templates";
 import { assetUrl } from "@/lib/stage/assetStore";
 import type { StageAsset } from "@/types/blueprint";
+import type { MotionFrame } from "@/types/motion";
+import { cameraTransform } from "@/lib/motion/camera";
+import { layerFrameStyle } from "@/lib/motion/layer";
+import { pathSvgD } from "@/lib/motion/motionPath";
+import { layerAnchor } from "@/lib/motion/anchors";
 
 interface Props {
   preset: BlueprintPreset;
@@ -63,6 +68,10 @@ interface Props {
    * such as annotations, which read the timeline themselves.
    */
   overlay?: React.ReactNode;
+  /** Keyframes, paths, behaviors and camera at the playhead (lib/motion). Missing means none. */
+  motionFrame?: MotionFrame | null;
+  /** The selected layer's motion path, drawn as a guide. */
+  motionPath?: { layer: StageLayerId; points: { x: number; y: number }[] } | null;
 }
 
 /** An imported image, SVG or video, from this device's asset library. */
@@ -198,6 +207,8 @@ export function StagePreview({
   playback = null,
   templates = [],
   overlay,
+  motionFrame = null,
+  motionPath = null,
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{
@@ -279,6 +290,14 @@ export function StagePreview({
     return `stage-anim-${style}`;
   };
   const animKey = (layer: StageLayerId) => `${animFor(layer)}-${replayKey}`;
+  /** The layer's motion at the playhead, as translate, scale, rotate and opacity. */
+  const motionStyle = (layer: StageLayerId) => layerFrameStyle(motionFrame?.layers[layer], frameRatio) as React.CSSProperties | undefined;
+  const zoom = motionFrame?.camera.zoom ?? 1;
+  const camTransform = motionFrame ? cameraTransform(motionFrame.camera) : undefined;
+  /** Zoom and pan: the wall and the layers move with the camera; badge, lockup and captions stay put. */
+  const cameraStyle: React.CSSProperties | undefined = camTransform
+    ? { position: "absolute", inset: 0, transform: camTransform, transformOrigin: "0 0" }
+    : undefined;
 
   // "Drone presents": the drone flies to the box's place, the box opens there, the drone flies back.
   const presented = layout.layerOrder.find((l) => !hidden(l) && !hidden("drone") && animFor(l) === "drone-presents") ?? null;
@@ -298,7 +317,11 @@ export function StagePreview({
 
   const pointerPercent = (e: React.PointerEvent) => {
     const rect = stageRef.current!.getBoundingClientRect();
-    return { x: ((e.clientX - drag.current!.x) / rect.width) * 100, y: ((e.clientY - drag.current!.y) / rect.height) * 100 };
+    // Under a camera zoom a drag covers less of the stage.
+    return {
+      x: ((e.clientX - drag.current!.x) / rect.width / zoom) * 100,
+      y: ((e.clientY - drag.current!.y) / rect.height / zoom) * 100,
+    };
   };
 
   const startDrag = (layer: StageLayerId, mode: DragMode) => (e: React.PointerEvent) => {
@@ -420,6 +443,7 @@ export function StagePreview({
       onPointerCancel={endDrag}
       onPointerDown={(e) => e.button === 0 && !e.shiftKey && interactive && onSelectLayer?.(null)}
     >
+      <div style={cameraStyle} className={cameraStyle ? undefined : "contents"}>
       {/* Studio wall: texture, key light direction and color temperature */}
       <div
         className="absolute inset-0"
@@ -464,6 +488,7 @@ export function StagePreview({
             <AssetMedia asset={a} still={reducedMotion} playback={playback} cover />
           </div>
         ))}
+      </div>
 
       {/* Top chrome: compact lockup and content-source badge. Always on top, never draggable. */}
       {layout.showLockup !== false && (
@@ -495,6 +520,7 @@ export function StagePreview({
         {isHuman ? p.badgeTextAr : s.badgeTextAr}
       </div>
 
+      <div style={cameraStyle} className={cameraStyle ? undefined : "contents"}>
       {/* Diagram card */}
       {!hidden("diagram") && (
         <div
@@ -503,6 +529,7 @@ export function StagePreview({
           className={`absolute border p-[2.4%] shadow-sm ${layerProps("diagram").className ?? ""}`}
           style={{
             ...layerProps("diagram").style,
+            ...motionStyle("diagram"),
             zIndex: z("diagram"),
             top: `${layout.diagramTopPercent}%`,
             left: `${bg.diagramZoneXPercent}%`,
@@ -540,6 +567,7 @@ export function StagePreview({
           className={`absolute flex -translate-x-1/2 flex-col items-center ${cutout ? "" : "bottom-0"} ${layerProps("presenter").className ?? ""}`}
           style={{
             ...layerProps("presenter").style,
+            ...motionStyle("presenter"),
             zIndex: z("presenter"),
             left: `${centerX}%`,
             ...(cutout
@@ -584,6 +612,7 @@ export function StagePreview({
           className={`absolute -translate-x-1/2 -translate-y-1/2 ${layerProps("drone").className ?? ""}`}
           style={{
             ...layerProps("drone").style,
+            ...motionStyle("drone"),
             zIndex: z("drone"),
             left: `${d.anchorXPercent}%`,
             top: `${d.anchorYPercent}%`,
@@ -625,6 +654,45 @@ export function StagePreview({
         </div>
       )}
 
+      {/* Imported images, SVGs and videos */}
+      {(layout.assets ?? []).map((a) => {
+        const id = assetLayerId(a.id);
+        if (hidden(id) || a.role === "background") return null;
+        const props = layerProps(id);
+        return (
+          <div
+            key={presented === id ? `present-${replayKey}-${a.id}` : a.id}
+            {...props}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 ${props.className ?? ""}`}
+            style={{ ...props.style, ...motionStyle(id), zIndex: z(id), left: `${a.xPercent}%`, top: `${a.yPercent}%`, width: `${a.widthPercent}%`, aspectRatio: `${a.aspect}` }}
+          >
+            <div key={animKey(id)} className={`h-full w-full ${animClass(id)}`}>
+              <AssetMedia asset={a} still={reducedMotion} playback={playback} />
+            </div>
+            {resizeHandle(id)}
+          </div>
+        );
+      })}
+
+      {motionPath && interactive && (
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-[45] h-full w-full"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+        >
+          <path
+            d={pathSvgD(motionPath.points, layerAnchor(preset, motionPath.layer).x, layerAnchor(preset, motionPath.layer).y)}
+            fill="none"
+            stroke={t.accent}
+            strokeWidth={0.4}
+            strokeDasharray="1.2 0.8"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      )}
+      </div>
+
       {/* Captions */}
       {!hidden("captions") && (
         <div
@@ -639,6 +707,7 @@ export function StagePreview({
           data-edge={caption.edge}
           style={{
             ...layerProps("captions").style,
+            ...motionStyle("captions"),
             zIndex: z("captions"),
             ...(caption.edge === "left" || caption.edge === "right"
               ? { [caption.edge]: `${caption.inset}%`, top: `${caption.along}%`, width: `${caption.width}%` }
@@ -660,33 +729,18 @@ export function StagePreview({
         </div>
       )}
 
-      {/* Imported images, SVGs and videos */}
-      {(layout.assets ?? []).map((a) => {
-        const id = assetLayerId(a.id);
-        if (hidden(id) || a.role === "background") return null;
-        const props = layerProps(id);
-        return (
-          <div
-            key={presented === id ? `present-${replayKey}-${a.id}` : a.id}
-            {...props}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 ${props.className ?? ""}`}
-            style={{ ...props.style, zIndex: z(id), left: `${a.xPercent}%`, top: `${a.yPercent}%`, width: `${a.widthPercent}%`, aspectRatio: `${a.aspect}` }}
-          >
-            <div key={animKey(id)} className={`h-full w-full ${animClass(id)}`}>
-              <AssetMedia asset={a} still={reducedMotion} playback={playback} />
-            </div>
-            {resizeHandle(id)}
-          </div>
-        );
-      })}
-
       {/* Vignette */}
       <div
         className="pointer-events-none absolute inset-0 z-30"
         style={{ background: `radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,${bg.vignetteOpacity}) 100%)` }}
       />
 
-      {overlay}
+      {/* Annotations are placed in stage percent, so they zoom and pan with the camera. */}
+      {overlay && (
+        <div style={cameraStyle && { ...cameraStyle, zIndex: 32 }} className={cameraStyle ? "pointer-events-none" : "contents"}>
+          {overlay}
+        </div>
+      )}
 
       {/* The template's zones: where the portrait, the text box, the subtitles and the drone belong. */}
       {zones.length > 0 && (
