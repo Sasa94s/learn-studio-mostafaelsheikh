@@ -111,7 +111,8 @@ The brand fonts (IBM Plex Sans Arabic, Plus Jakarta Sans, JetBrains Mono) are re
 stay the defaults of every preset. The studio's Typography panel may put another font first on a
 text layer, but the brand fonts always remain as fallback, and **Reset to brand** removes the
 override. The lockup and the content-source badge change only typeface, size and weight, never
-their colors. Text colors under 4.5:1 contrast and blue or purple text are flagged. Fonts load
+their colors. Text colors under 4.5:1 contrast and blue or purple text are flagged. Brand and
+catalog fonts ship inside the app, so they work offline. Fonts added by link load
 only from `https` font files or from `fonts.googleapis.com`, `fonts.bunny.net` and
 `api.fontshare.com` stylesheets. See [Blueprint Studio](Blueprint-Studio.md#typography-and-fonts).
 

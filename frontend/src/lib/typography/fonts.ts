@@ -24,7 +24,7 @@ export const MAX_FONT_UPLOAD_BYTES = 520 * 1024;
 
 const T = "2026-12-21T00:00:00Z";
 
-/** Loaded by the app layout on every page: the brand's three typefaces. */
+/** Loaded by the app layout on every page, from the app bundle: the brand's three typefaces. */
 export const BRAND_FONTS: FontAsset[] = [
   { id: "brand-ibm-plex-sans-arabic", family: "IBM Plex Sans Arabic", source: "brand", script: "arabic", locked: true, updatedAt: T },
   { id: "brand-plus-jakarta-sans", family: "Plus Jakarta Sans", source: "brand", script: "latin", locked: true, updatedAt: T },
@@ -35,7 +35,11 @@ function google(family: string, weights = "400;500;600;700"): string {
   return `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}:wght@${weights}&display=swap`;
 }
 
-/** Free fonts (SIL Open Font License) from Google Fonts, loaded only when picked. */
+/**
+ * Free fonts (SIL Open Font License), loaded only when picked. They ship inside the app
+ * (bundledFonts.ts), so they work offline; `url` names the same family on Google Fonts and is
+ * used only if a family is missing from the bundle.
+ */
 export const CATALOG_FONTS: FontAsset[] = (
   [
     ["Cairo", "arabic"],

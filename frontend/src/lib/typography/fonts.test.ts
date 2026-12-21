@@ -62,3 +62,17 @@ describe("font library", () => {
     expect(validateFont(BRAND_FONTS[0])).toContain("Brand and catalog fonts are read-only.");
   });
 });
+
+describe("offline fonts", () => {
+  it("ships every catalog font inside the app", async () => {
+    const { CATALOG_FONTS } = await import("./fonts");
+    const { BUNDLED_CATALOG_FONTS } = await import("./bundledFonts");
+    expect(Object.keys(BUNDLED_CATALOG_FONTS).sort()).toEqual(CATALOG_FONTS.map((f) => f.id).sort());
+  });
+
+  it("loads no font from the network in the app layout", async () => {
+    const { readFileSync } = await import("node:fs");
+    const layout = readFileSync(new URL("../../app/layout.tsx", import.meta.url), "utf8");
+    expect(layout).not.toMatch(/https?:\/\//);
+  });
+});

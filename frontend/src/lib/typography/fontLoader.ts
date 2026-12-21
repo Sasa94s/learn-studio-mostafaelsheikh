@@ -2,6 +2,7 @@
  * Loads library fonts into the page so the stage can draw with them. Browser only.
  */
 import type { FontAsset } from "@/types/typography";
+import { BUNDLED_CATALOG_FONTS } from "./bundledFonts";
 import { DATA_URL_EXT, MAX_FONT_UPLOAD_BYTES, formatFromFileName, sniffFontFormat } from "./fonts";
 
 const loading = new Map<string, Promise<void>>();
@@ -39,11 +40,23 @@ async function loadFace(font: FontAsset): Promise<void> {
   document.fonts.add(face);
 }
 
-/** Loads a font once. Brand fonts are already loaded by the app layout. */
+/** Catalog fonts come from the app bundle, so they load offline. */
+async function loadBundled(font: FontAsset, load: () => Promise<unknown>): Promise<void> {
+  await load();
+  await document.fonts.load(`16px "${font.family}"`).catch(() => undefined);
+}
+
+/**
+ * Loads a font once. Brand fonts are already loaded by the app layout and catalog fonts come
+ * from the app bundle; only fonts added by link need the network.
+ */
 export function ensureFontLoaded(font: FontAsset): Promise<void> {
   if (typeof document === "undefined" || font.source === "brand") return Promise.resolve();
   if (!loading.has(font.id)) {
-    const p = (font.source === "catalog" || font.source === "url-css" ? loadStylesheet(font) : loadFace(font)).catch((e) => {
+    const bundled = font.source === "catalog" ? BUNDLED_CATALOG_FONTS[font.id] : undefined;
+    const p = (
+      bundled ? loadBundled(font, bundled) : font.source === "catalog" || font.source === "url-css" ? loadStylesheet(font) : loadFace(font)
+    ).catch((e) => {
       loading.delete(font.id);
       throw e;
     });
