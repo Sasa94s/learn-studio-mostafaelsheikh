@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:golden": "UPDATE_GOLDEN=1 vitest run src/lib/bundle"
+    "test:golden": "UPDATE_GOLDEN=1 vitest run src/lib/bundle",
+    "build:static": "STATIC_EXPORT=1 next build"
   },
   "dependencies": {
     "firebase": "^13.5.1",

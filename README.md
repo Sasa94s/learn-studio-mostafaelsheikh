@@ -40,7 +40,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Use the top-right **Role Switcher** (in demo mode) to test `Owner`, `Reviewer`, `Author`, `AI Pipeline`, and `Learner` permissions, edit the preloaded pilot lesson (**"إزاي نمنع تكرار عملية الدفع؟"**), tweak any of the 5 blueprint domains, and click **Download Video Generator Kit (.zip)**.
+Open `http://localhost:3000`. In `next dev` the studio uses demo sign-in; production builds refuse it (see `docs/DEPLOYMENT.md`). Use the top-right **Role Switcher** to test `Owner`, `Reviewer`, `Author`, `AI Pipeline`, and `Learner` permissions, edit the preloaded pilot lesson (**"إزاي نمنع تكرار عملية الدفع؟"**), tweak any of the 5 blueprint domains, and click **Download Video Generator Kit (.zip)**.
 
 ## Quickstart (Optional FastAPI Backend)
 
@@ -52,4 +52,17 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Set `NEXT_PUBLIC_STORAGE_MODE=api` and `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000` in `frontend/.env.local` to persist presets, courses, and server-side SHA-256 video bundles via FastAPI.
+Set `NEXT_PUBLIC_STORAGE_MODE=api` and `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000` in `frontend/.env.local` to persist presets, courses, and server-side SHA-256 video bundles via FastAPI (demo roles are sent as `X-Studio-*` headers; the backend accepts them only outside production).
+
+## Checks
+
+```bash
+cd frontend && npm run typecheck && npm run lint && npm test && npm run build
+cd backend && pytest
+cd firebase && npm run test:rules && npm run test:app   # Firestore rules + repository, needs Java
+```
+
+## Sign-in and deployment
+
+- Option A (current): Firebase Auth + Firestore. Option B (fallback): FastAPI Google OIDC with an HTTP-only cookie.
+- How they work: `docs/ARCHITECTURE.md`. Variables and Cloudflare Pages steps: `docs/DEPLOYMENT.md`.

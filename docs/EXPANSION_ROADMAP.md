@@ -5,12 +5,19 @@ This document defines the structured evolution from the working Next.js/FastAPI 
 ---
 
 ## Phase 1 — Hardened Prototype & Subdomain Deployment (Weeks 1–2)
-- **Deploy Studio Subdomain:** Host `frontend/` on Cloudflare Pages or Vercel at `studio.learn.mostafaelsheikh.com` with Cloudflare Access / Google OAuth protection.
-- **Persistence Upgrade:** Swap `LocalStorageRepository` for either:
-  - **Option A (Zero-cost):** Firebase Auth + Firestore (matching the `mostafaelsheikh.com` admin adapter), OR
-  - **Option B (SQL/Cloud):** Deploy `backend/` FastAPI + PostgreSQL (Neon/Supabase/Azure) with Alembic migrations.
-- **Brand Kit Sync CI:** GitHub Action that pulls `brand-kit` from `mostafaelsheikh.com` repo whenever `d328f34` updates, verifying SVG checksums and WCAG contrast automatically.
-- **Preset Versioning & Diffing:** Visual side-by-side JSON/visual diff between preset `v1.0` and `v1.1`, plus one-click rollback.
+- [x] **Build health:** typecheck, ESLint (flat config), production build, vitest and pytest all pass; lockfile committed.
+- [x] **Brand sync:** production kit imported; `original/` checksums unchanged; lens timing synced with `roleLens.motion.ts@d328f34`.
+- [x] **Blueprint Studio:** all 119 parameters across the 5 domains editable, persisted, previewed and exported, from one shared schema (`shared/blueprint-schema.json`) with guardrails and WCAG contrast badges.
+- [x] **Deterministic video kit:** identical zip and SHA-256 manifest from the browser and FastAPI, checked against a golden fixture.
+- [x] **Preset versioning & diffing:** v1.0.0 vs v1.0.1 field and JSON diff; "Export all 4 pilot treatments".
+- [x] **Course engine:** lesson (`standard`/`project`) and concept CRUD for all 6 concept types; quiz and completion-criteria editors (visible + hidden); JS worker and Pyodide runners.
+- [x] **Persistence + auth, Option A:** Firebase Auth (Google) + Firestore repository and rules, tested against the emulators.
+- [x] **Auth, Option B (fallback):** FastAPI Google OIDC with an HTTP-only `.mostafaelsheikh.com` session cookie.
+- [x] **Demo auth guarded:** off in production builds unless explicitly allowlisted per host; never on the real domains.
+- [ ] **Option B storage:** PostgreSQL repository with Alembic migrations (backend stores data in memory today).
+- [ ] **Deploy studio subdomain:** Cloudflare Pages (free tier) at `studio.learn.mostafaelsheikh.com` and `learn.mostafaelsheikh.com`; steps in `docs/DEPLOYMENT.md`.
+- [ ] **Brand Kit Sync CI:** GitHub Action that checks `original/` checksums against the `mostafaelsheikh.com` brand kit when it changes.
+- [ ] **One-click preset rollback** (diff viewer is done).
 
 ## Phase 2 — Real Audio, Forced Alignment & Interactive Video Rendering (Weeks 3–6)
 - **Decoupled Audio Studio:** Upload Path A (Mostafa's WAV recordings from Logic Pro / Shure SV200) or trigger Path B (authorized Arabic TTS API) directly inside the `video-reading` concept editor.

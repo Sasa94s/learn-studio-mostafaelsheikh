@@ -1,0 +1,12 @@
+# Cloudflare Pages response headers for the static export (out/).
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  # Firebase and Google sign-in use a popup that must be able to report back.
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+/runners/*
+  Cache-Control: public, max-age=3600
