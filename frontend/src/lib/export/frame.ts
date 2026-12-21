@@ -1,0 +1,468 @@
+/**
+ * Draws one stage frame at a time t onto a 2D canvas, for video export. It follows the stage
+ * preview's geometry (StagePreview.tsx) in percent of the frame, so a preset exports the way it
+ * looks in the studio. It is deterministic: the same preset, source, assets and t always draw
+ * the same frame, whatever the device's clock or frame rate.
+ *
+ * Geometry and motion are pure functions and are tested; drawStageFrame only paints them.
+ */
+import type { BlueprintPreset, BuiltinLayerId, CaptionEdge, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
+import type { TextLayerId } from "@/types/typography";
+import { BRAND_TOKENS, wrapCaption } from "@/lib/bundle/compile";
+import { STAGE_LAYERS, captionPlacement, layerAnimation, presenterWidthPercent, resolveStageLayout } from "@/lib/stage/layout";
+import { cleanTextStyle } from "@/lib/typography/style";
+import { captionAt, layerClipAt, type ExportSource } from "./source";
+
+/** The kit's drone SVGs are 420 x 300. */
+const DRONE_SVG_RATIO = 300 / 420;
+const ASPECT_RATIO: Record<string, number> = { "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1 };
+/** Width the preview's px values (hover amplitude, slide distance, 1rem) are measured at. */
+const REFERENCE_WIDTH = 1280;
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface StageFrameOptions {
+  theme: "light" | "dark";
+  /** Which presenter is on stage. The badge does not follow it: it comes from the source. */
+  presenter: "primary" | "secondary";
+  reducedMotion: boolean;
+}
+
+export interface FrameAsset {
+  image: CanvasImageSource;
+  width: number;
+  height: number;
+}
+
+export interface StageAssets {
+  presenter: FrameAsset | null;
+  /** True when the presenter image is a kit cut-out (drawn whole from the head down). */
+  presenterIsCutout: boolean;
+  drone: FrameAsset | null;
+}
+
+export interface Motion {
+  dx: number;
+  dy: number;
+  scale: number;
+  alpha: number;
+}
+
+const STILL: Motion = { dx: 0, dy: 0, scale: 1, alpha: 1 };
+
+function ease(x: number): number {
+  return 0.5 - Math.cos(Math.PI * Math.min(1, Math.max(0, x))) / 2;
+}
+
+/**
+ * A layer's motion at time t, matching the CSS keyframes in globals.css. Distances are in px
+ * at the 1280 px reference width; `unit` scales them to the frame.
+ */
+export function layerMotion(
+  layer: StageLayerId,
+  style: StageAnimationStyle,
+  t: number,
+  opts: { reducedMotion: boolean; unit: number; hoverAmpPx?: number; hoverPeriodSec?: number }
+): Motion {
+  if (opts.reducedMotion || style === "none") return STILL;
+  const wave = (period: number) => Math.sin((2 * Math.PI * t) / period - Math.PI / 2) * 0.5 + 0.5; // 0 at t=0, 1 at half period
+  switch (style) {
+    case "idle":
+      if (layer === "drone") return { ...STILL, dy: -(opts.hoverAmpPx ?? 4) * opts.unit * wave(opts.hoverPeriodSec ?? 6) };
+      if (layer === "presenter") return { ...STILL, scale: 1 + 0.008 * wave(6) };
+      return STILL;
+    case "float":
+      return { ...STILL, dy: -4 * opts.unit * wave(5) };
+    case "pulse": {
+      const phase = (t % 2.4) / 2.4;
+      const k = phase < 0.35 ? ease(phase / 0.35) : 1 - ease((phase - 0.35) / 0.65);
+      return { ...STILL, scale: 1 + 0.03 * k };
+    }
+    // The box opens as the drone arrives; the export draws the opening as a fade.
+    case "drone-presents":
+    case "fade-in":
+      return { ...STILL, alpha: Math.min(1, Math.max(0, t / 0.7)) };
+    case "slide-in": {
+      const k = 1 - Math.pow(1 - Math.min(1, Math.max(0, t / 0.6)), 3);
+      return { ...STILL, alpha: k, dy: 12 * opts.unit * (1 - k) };
+    }
+    default:
+      return STILL;
+  }
+}
+
+export interface StageGeometry {
+  width: number;
+  height: number;
+  /** px per preview px (frame width / 1280). */
+  unit: number;
+  presenter: Box;
+  drone: Box;
+  diagram: Box;
+  /** The edge the subtitles sit on, their distance from it and centre along it (px), and max width. */
+  captionEdge: CaptionEdge;
+  captionInset: number;
+  captionAlong: number;
+  captionMaxWidth: number;
+  captionFontPx: number;
+  badgeFontPx: number;
+  lockupFontPx: number;
+  diagramFontPx: number;
+  badgeSide: "left" | "right";
+  layerOrder: StageLayerId[];
+  hidden: StageLayerId[];
+}
+
+/** cqw-based size from the preview: max(px*0.8, px/5.6 cqw). */
+function fsPx(px: number, width: number): number {
+  return Math.max(px * 0.8 * (width / REFERENCE_WIDTH), ((px / 5.6) * width) / 100);
+}
+
+function textScale(preset: BlueprintPreset, layer: TextLayerId): number {
+  return cleanTextStyle(layer, preset.typography?.[layer]).fontSizeScale ?? 1;
+}
+
+export function stageGeometry(
+  preset: BlueprintPreset,
+  size: { width: number; height: number },
+  opts: Pick<StageFrameOptions, "presenter">,
+  assets: Pick<StageAssets, "presenter" | "presenterIsCutout" | "drone">
+): StageGeometry {
+  const { width: W, height: H } = size;
+  const p = preset.primaryChar;
+  const s = preset.secondaryChar;
+  const bg = preset.background;
+  const d = preset.droneDesign;
+  const dlg = preset.dialogueTheme;
+  const layout = resolveStageLayout(preset);
+  const frameRatio = ASPECT_RATIO[p.aspectRatio] ?? 16 / 9;
+  const unit = W / REFERENCE_WIDTH;
+
+  const isPrimary = opts.presenter === "primary";
+  const centerX = isPrimary || s.syncCameraWithPrimary ? p.subjectCenterXPercent : 60;
+  const presenterW = presenterWidthPercent(preset);
+  const headTop = Math.max(bg.topChromeSafePercent + 2, p.eyeLineYPercent - 9 * (presenterW / 30));
+
+  let presenter: Box;
+  if (assets.presenterIsCutout) {
+    const hPct = presenterW * 2.9;
+    const top = headTop - 11 * (presenterW / 30);
+    const wPct = hPct / frameRatio;
+    presenter = { x: ((centerX - wPct / 2) / 100) * W, y: (top / 100) * H, w: (wPct / 100) * W, h: (hPct / 100) * H };
+  } else {
+    const w = (presenterW / 100) * W;
+    const ratio = assets.presenter ? assets.presenter.height / assets.presenter.width : 1.25;
+    const y = (headTop / 100) * H;
+    presenter = { x: (centerX / 100) * W - w / 2, y, w, h: Math.max(H - y, w * ratio) };
+  }
+
+  const droneRatio = assets.drone ? assets.drone.height / assets.drone.width : DRONE_SVG_RATIO;
+  const droneW = (d.scalePercentOfFrame / 100) * W;
+  const droneH = droneW * droneRatio;
+  const drone = { x: (d.anchorXPercent / 100) * W - droneW / 2, y: (d.anchorYPercent / 100) * H - droneH / 2, w: droneW, h: droneH };
+
+  const diagramFontPx = fsPx(11, W) * textScale(preset, "diagram");
+  const diagramW = (bg.diagramZoneWidthPercent / 100) * W;
+  const pad = diagramW * 0.024 * 2;
+  const diagram = {
+    x: (bg.diagramZoneXPercent / 100) * W,
+    y: (layout.diagramTopPercent / 100) * H,
+    w: diagramW,
+    h: pad * 2 + diagramFontPx * 1.5 + diagramFontPx * 0.91 * 1.5 + diagramFontPx * 0.5,
+  };
+
+  const captionFontPx = Math.max(11 * unit, (dlg.captionFontSizePx * 0.11 * W) / 100) * textScale(preset, "captions");
+  const cap = captionPlacement(preset);
+  const vertical = cap.edge === "left" || cap.edge === "right";
+  return {
+    width: W,
+    height: H,
+    unit,
+    presenter,
+    drone,
+    diagram,
+    captionEdge: cap.edge,
+    captionInset: (cap.inset / 100) * (vertical ? W : H),
+    captionAlong: (cap.along / 100) * (vertical ? H : W),
+    captionMaxWidth: (cap.width / 100) * W,
+    captionFontPx,
+    badgeFontPx: fsPx(12, W) * textScale(preset, "badge"),
+    lockupFontPx: fsPx(12, W) * textScale(preset, "lockup"),
+    diagramFontPx,
+    badgeSide: dlg.badgePlacement === "top-right" ? "right" : "left",
+    layerOrder: layout.layerOrder,
+    hidden: layout.hiddenLayers,
+  };
+}
+
+/** The text the badge pill shows on every frame. */
+export function frameBadge(source: ExportSource): { text: string; ai: boolean } {
+  return { text: source.badgeAr, ai: source.contentSource !== "human-supervised" };
+}
+
+function fontFor(preset: BlueprintPreset, layer: TextLayerId, sizePx: number, fallback: string[], weight = 400): string {
+  const st = cleanTextStyle(layer, preset.typography?.[layer]);
+  const fams = [st.fontFamily, ...fallback].filter(Boolean).map((f) => `"${f}"`);
+  return `${st.fontWeight ?? weight} ${sizePx.toFixed(2)}px ${[...fams, "system-ui", "sans-serif"].join(", ")}`;
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, b: Box, r: number) {
+  const rr = Math.max(0, Math.min(r, b.w / 2, b.h / 2));
+  ctx.beginPath();
+  ctx.moveTo(b.x + rr, b.y);
+  ctx.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + b.h, rr);
+  ctx.arcTo(b.x + b.w, b.y + b.h, b.x, b.y + b.h, rr);
+  ctx.arcTo(b.x, b.y + b.h, b.x, b.y, rr);
+  ctx.arcTo(b.x, b.y, b.x + b.w, b.y, rr);
+  ctx.closePath();
+}
+
+function withMotion(ctx: CanvasRenderingContext2D, box: Box, m: Motion, origin: "center" | "bottom", draw: () => void) {
+  if (m.alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= m.alpha;
+  const ox = box.x + box.w / 2;
+  const oy = origin === "bottom" ? box.y + box.h : box.y + box.h / 2;
+  ctx.translate(ox + m.dx, oy + m.dy);
+  ctx.scale(m.scale, m.scale);
+  ctx.translate(-ox, -oy);
+  draw();
+  ctx.restore();
+}
+
+function drawContained(ctx: CanvasRenderingContext2D, a: FrameAsset, box: Box, alignBottom: boolean) {
+  const k = Math.min(box.w / a.width, box.h / a.height);
+  const w = a.width * k;
+  const h = a.height * k;
+  ctx.drawImage(a.image, box.x + (box.w - w) / 2, alignBottom ? box.y + box.h - h : box.y + (box.h - h) / 2, w, h);
+}
+
+/**
+ * Paints the frame at time t. `layerStartSec` is when the current beat began, for one-shot
+ * animations (fade in, slide in); it defaults to the start of the caption on screen.
+ */
+export function drawStageFrame(
+  ctx: CanvasRenderingContext2D,
+  preset: BlueprintPreset,
+  source: ExportSource,
+  assets: StageAssets,
+  t: number,
+  opts: StageFrameOptions
+): void {
+  const W = ctx.canvas.width;
+  const H = ctx.canvas.height;
+  const g = stageGeometry(preset, { width: W, height: H }, opts, assets);
+  const tok = BRAND_TOKENS[opts.theme];
+  const bg = preset.background;
+  const dlg = preset.dialogueTheme;
+  const layout = resolveStageLayout(preset);
+  const caption = captionAt(source, t);
+  const beatT = caption ? t - caption.startSec : t;
+
+  // Studio wall
+  ctx.save();
+  const wall = ctx.createLinearGradient(0, 0, W, H);
+  wall.addColorStop(0, tok.surface);
+  wall.addColorStop(1, tok.ground);
+  ctx.fillStyle = wall;
+  ctx.fillRect(0, 0, W, H);
+  const warm = Math.max(0, Math.min(1, (6500 - (opts.theme === "dark" ? bg.keyLightKelvinDarkTheme : bg.keyLightKelvinLightTheme)) / 3700));
+  const lx = ((50 + (bg.keyLightAngleDeg - 40) * 0.6) / 100) * W;
+  const key = ctx.createRadialGradient(lx, 0.3 * H, 0, lx, 0.3 * H, Math.max(W, H) * 0.6);
+  key.addColorStop(0, `rgba(255, ${Math.round(214 - warm * 40)}, ${Math.round(170 - warm * 90)}, ${0.06 + warm * 0.1})`);
+  key.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = key;
+  ctx.fillRect(0, 0, W, H);
+  const fill = ctx.createLinearGradient(0, 0, W * 0.45, 0);
+  fill.addColorStop(0, `rgba(0,0,0,${(1 - bg.fillLightRatio) * (opts.theme === "dark" ? 0.35 : 0.12)})`);
+  fill.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 0.6;
+  if (bg.shelvingVisible) {
+    ctx.fillStyle = tok.edge;
+    for (let i = 0; i < 3; i++) ctx.fillRect(0.72 * W, 0.22 * H + i * (0.22 * W * 0.18 + 3), 0.22 * W, Math.max(2, 3 * (W / REFERENCE_WIDTH)));
+  }
+  if (bg.plantAccents) {
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = tok.ok;
+    const pw = 0.05 * W;
+    const ph = 0.16 * H;
+    roundRect(ctx, { x: 0.03 * W, y: H * 0.82 - ph, w: pw, h: ph }, pw / 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  /** With a layer timeline, the clip playing for the layer; null means the layer is off now. */
+  const clipFor = (layer: StageLayerId) => (source.layerClips ? layerClipAt(source, layer, t) : undefined);
+  const motion = (layer: StageLayerId) => {
+    const clip = clipFor(layer);
+    const style = clip?.animation ?? layerAnimation(layout, layer);
+    // Loops run on the video clock; one-shots (fade in, slide in) start with their clip or beat.
+    const localT = style === "idle" || style === "float" || style === "pulse" ? t : clip ? t - clip.startSec : beatT;
+    return layerMotion(layer, style, localT, {
+      reducedMotion: opts.reducedMotion,
+      unit: g.unit,
+      hoverAmpPx: preset.droneDesign.idleHoverAmplitudePx,
+      hoverPeriodSec: preset.droneDesign.idleHoverPeriodSec,
+    });
+  };
+
+  const drawLayer: Record<BuiltinLayerId, () => void> = {
+    diagram: () =>
+      withMotion(ctx, g.diagram, motion("diagram"), "center", () => {
+        const pad = g.diagram.w * 0.048;
+        const fpx = g.diagramFontPx;
+        ctx.textBaseline = "top";
+        ctx.direction = "ltr";
+        ctx.textAlign = "left";
+        ctx.font = fontFor(preset, "diagram", fpx, [dlg.monoFont], 700);
+        const y1 = g.diagram.y + pad;
+        // The first row flows left to right like the preview (chip, path, arrow, result) and
+        // wraps when the card is narrow; the card grows to fit.
+        const gap = fpx * 0.6;
+        const chip = ctx.measureText("POST").width + fpx * 0.6;
+        const right = g.diagram.x + g.diagram.w - pad;
+        const placed: { text: string; color: string; x: number; y: number }[] = [];
+        let x = g.diagram.x + pad + chip + gap;
+        let y = y1;
+        for (const [text, color] of [["/pay", tok.ink], ["───▶", tok.accent], ["✓ 1x Charge", tok.ok]] as const) {
+          const w = ctx.measureText(text).width;
+          if (x + w > right && x > g.diagram.x + pad + chip + gap) {
+            x = g.diagram.x + pad;
+            y += fpx * 1.5;
+          }
+          placed.push({ text, color, x, y });
+          x += w + gap;
+        }
+        const card = { ...g.diagram, h: g.diagram.h + (y - y1) };
+        ctx.fillStyle = tok.surface;
+        ctx.strokeStyle = tok.line;
+        ctx.lineWidth = Math.max(1, g.unit);
+        roundRect(ctx, card, dlg.diagramCardRadiusPx * g.unit);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = opts.theme === "dark" ? tok.raised : tok.ink;
+        roundRect(ctx, { x: g.diagram.x + pad, y: y1 - fpx * 0.15, w: chip, h: fpx * 1.4 }, fpx * 0.2);
+        ctx.fill();
+        ctx.fillStyle = opts.theme === "dark" ? tok.ink : tok.surface;
+        ctx.fillText("POST", g.diagram.x + pad + fpx * 0.3, y1);
+        for (const it of placed) {
+          ctx.fillStyle = it.color;
+          ctx.fillText(it.text, it.x, it.y);
+        }
+        ctx.globalAlpha *= 0.8;
+        ctx.fillStyle = tok.ink;
+        ctx.font = fontFor(preset, "diagram", fpx * 0.91, [dlg.monoFont]);
+        ctx.fillText("Idempotency-Key: pay_9481", g.diagram.x + pad, y + fpx * 2);
+      }),
+    presenter: () =>
+      withMotion(ctx, g.presenter, motion("presenter"), "bottom", () => {
+        if (assets.presenter) {
+          drawContained(ctx, assets.presenter, g.presenter, assets.presenterIsCutout);
+        } else {
+          ctx.fillStyle = tok.raised;
+          roundRect(ctx, g.presenter, g.presenter.w * 0.42);
+          ctx.fill();
+        }
+      }),
+    drone: () =>
+      withMotion(ctx, g.drone, motion("drone"), "center", () => {
+        if (assets.drone) {
+          drawContained(ctx, assets.drone, g.drone, false);
+        } else {
+          ctx.fillStyle = opts.theme === "dark" ? preset.droneDesign.shellHexDark : preset.droneDesign.shellHexLight;
+          ctx.beginPath();
+          ctx.ellipse(g.drone.x + g.drone.w / 2, g.drone.y + g.drone.h / 2, g.drone.w / 2, g.drone.h / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }),
+    captions: () => {
+      if (!caption || !caption.text.trim()) return;
+      const lines = wrapCaption(caption.text, dlg.maxCharsPerCaptionLine);
+      const fpx = g.captionFontPx;
+      const st = cleanTextStyle("captions", preset.typography?.captions);
+      const lh = fpx * (st.lineHeight ?? 1.375);
+      ctx.save();
+      ctx.font = fontFor(preset, "captions", fpx, [dlg.arabicFont, dlg.latinFont]);
+      const padX = 12 * g.unit;
+      const padY = 6 * g.unit;
+      const textW = Math.min(g.captionMaxWidth - padX * 2, Math.max(...lines.map((l) => ctx.measureText(l).width)));
+      const boxW = textW + padX * 2;
+      const boxH = lines.length * lh + padY * 2;
+      // Placed like the preview: centred on `along`, `inset` away from its edge.
+      const box =
+        g.captionEdge === "left" || g.captionEdge === "right"
+          ? { x: g.captionEdge === "left" ? g.captionInset : W - g.captionInset - boxW, y: g.captionAlong - boxH / 2, w: boxW, h: boxH }
+          : { x: g.captionAlong - boxW / 2, y: g.captionEdge === "top" ? g.captionInset : H - g.captionInset - boxH, w: boxW, h: boxH };
+      const m = motion("captions");
+      withMotion(ctx, box, m, "center", () => {
+        ctx.fillStyle = `rgba(14, 15, 12, ${dlg.captionBgOpacity})`;
+        roundRect(ctx, box, 6 * g.unit);
+        ctx.fill();
+        ctx.fillStyle = st.colorHex ?? "#f2f3ee";
+        ctx.textBaseline = "middle";
+        const rtl = (dlg.defaultDirection ?? "rtl") === "rtl";
+        ctx.direction = rtl ? "rtl" : "ltr";
+        ctx.textAlign = "center";
+        lines.forEach((line, i) => ctx.fillText(line, box.x + box.w / 2, box.y + padY + lh * (i + 0.5), textW));
+      });
+      ctx.restore();
+    },
+  };
+
+  for (const layer of g.layerOrder) {
+    if (g.hidden.includes(layer) || clipFor(layer) === null) continue;
+    // Imported asset layers (images, video) are not drawn in exports yet.
+    if (!(STAGE_LAYERS as StageLayerId[]).includes(layer)) continue;
+    drawLayer[layer as BuiltinLayerId]();
+  }
+
+  // Vignette
+  ctx.save();
+  const vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) / 2);
+  vig.addColorStop(0, "rgba(0,0,0,0)");
+  vig.addColorStop(1, `rgba(0,0,0,${bg.vignetteOpacity})`);
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // Top chrome: lockup and content-source badge, always on top, never hidden.
+  const margin = 16 * g.unit;
+  const top = 12 * g.unit;
+  ctx.save();
+  ctx.textBaseline = "top";
+  ctx.direction = "ltr";
+  ctx.font = fontFor(preset, "lockup", g.lockupFontPx, [dlg.latinFont, dlg.arabicFont], 700);
+  const parts: [string, string][] = [["Mostafa ElSheikh ", tok.ink], ["| ", tok.accent], ["Learn", tok.accent]];
+  const lockupW = parts.reduce((sum, [txt]) => sum + ctx.measureText(txt).width, 0);
+  let lx2 = g.badgeSide === "right" ? margin : W - margin - lockupW;
+  ctx.textAlign = "left";
+  for (const [txt, color] of parts) {
+    ctx.fillStyle = color;
+    ctx.fillText(txt, lx2, top + 4 * g.unit);
+    lx2 += ctx.measureText(txt).width;
+  }
+  const badge = frameBadge(source);
+  ctx.font = fontFor(preset, "badge", g.badgeFontPx, [dlg.arabicFont], 600);
+  ctx.direction = "rtl";
+  const bw = ctx.measureText(badge.text).width + 24 * g.unit;
+  const bh = g.badgeFontPx * 1.5 + 8 * g.unit;
+  const bx = g.badgeSide === "right" ? W - margin - bw : margin;
+  ctx.fillStyle = badge.ai ? tok.raised : tok.accent;
+  ctx.strokeStyle = tok.accent;
+  ctx.lineWidth = 1.5 * g.unit;
+  roundRect(ctx, { x: bx, y: top, w: bw, h: bh }, bh / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = badge.ai ? tok.ink : tok["accent-ink"];
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(badge.text, bx + bw / 2, top + bh / 2);
+  ctx.restore();
+}

@@ -47,13 +47,15 @@ floating panel over it that you show and hide as you need. Covered in depth on
 - **Status bar (bottom):** hints and messages, and the zoom: **−**, the zoom level (click for
   100%), **+** and **Fit**.
 - **Panels:** **Preset & export** (preset picker, **Save Preset**, **Clone Version**,
-  **Download AI Video Generator Kit (.zip)**, **Export all pilot treatments**), **Layers**
+  **Download AI Video Generator Kit (.zip)**, **Export all pilot treatments**, **Export video**), **Layers**
   (reorder, hide), **Parameters** (one tab per domain, with **Browse portrait…** on Primary and
   Secondary), **Animation** (style of the selected layer, with **Apply**, **Revert** and
   **Replay**), **Typography**, **Avatars** (**New real avatar**, **New cartoon avatar**,
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),
   **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer),
-  **Timeline** (the lesson video's scenes and clips, see below), **Annotations** (callouts,
+  **Timeline** (the lesson video's scenes and clips, see below), **Video export** (**One file** or
+  **Batch**: pick a preset such as MP4 1080p, WebM, GIF or Thumbnail, the treatments and one file per
+  scene or concept, then **Export**, with progress and **Cancel**; see [Video Export](Video-Export.md)), **Annotations** (callouts,
   arrows, shapes, highlights, spotlights, blur and pixelate on the current scene; drag them on
   the stage. See [Annotations](Annotations.md))
   and **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV

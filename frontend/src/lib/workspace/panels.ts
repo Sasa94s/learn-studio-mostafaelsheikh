@@ -18,7 +18,8 @@ export type PanelId =
   | "versions"
   | "timeline"
   | "cloud"
-  | "annotations";
+  | "annotations"
+  | "export";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -143,6 +144,13 @@ export const PANELS: PanelDef[] = [
     hint: "Callouts, arrows, shapes, highlights and blur over the stage",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: 424, y: PANEL_GAP, w: 340, h: null },
+  },
+  {
+    id: "export",
+    title: "Video export",
+    hint: "Render MP4, WebM, GIF and thumbnails on this device; batch export",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 380, h: null },
   },
 ];
 

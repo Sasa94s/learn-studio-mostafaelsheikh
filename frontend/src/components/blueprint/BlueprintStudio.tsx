@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { LessonVideo } from "@/types/timeline";
 import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
+import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool } from "lucide-react";
@@ -1152,6 +1153,14 @@ export function BlueprintStudio({
                     <Layers className="h-4 w-4" />
                     Export all pilot treatments (Primary/Secondary x Light/Dark)
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => workspace.show("export")}
+                    className="flex w-full items-center justify-center gap-2 rounded-md border border-edge bg-raised px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent"
+                  >
+                    <Film className="h-4 w-4" />
+                    Export video (MP4, WebM, GIF, thumbnail)
+                  </button>
 
                   {selectedLesson && (
                     <p className="text-[11px] text-ink-muted">
@@ -1421,6 +1430,20 @@ export function BlueprintStudio({
             <PresetDiffViewer key={preset.id} presets={presets} defaultLeftId={diffPair[0]} defaultRightId={diffPair[1]} />
           )}
           {panel("cloud", <Cloud className="h-3.5 w-3.5 text-accent" />, <CloudStoragePanel />)}
+          {panel(
+            "export",
+            <Film className="h-3.5 w-3.5 text-accent" />,
+            <VideoExportPanel
+              preset={preset}
+              primaryAvatar={primaryAvatar}
+              secondaryAvatar={secondaryAvatar}
+              stageTheme={theme}
+              previewTheme={previewTheme}
+              previewPresenter={previewSource === "human-supervised" ? "primary" : "secondary"}
+              reducedMotion={reducedMotion}
+              canExport={canExport}
+            />
+          )}
         </div>
       )}
 

@@ -1,0 +1,103 @@
+# Video Export
+
+The studio renders a lesson to a video file on the author's own device: MP4, WebM, GIF or a
+PNG thumbnail, one file or a batch. Nothing is uploaded and no server is involved, in the web
+app and in the Mac app alike. Export works fully offline: both libraries are bundled with the
+app (loaded from the app's own files when an export starts, never from a CDN), and the frames
+use the presenter and drone images that ship with the app or are stored on the device. This is group M of [Camtasia Feature Parity](Camtasia-Parity.md).
+
+_Last reviewed: 2026-12-21._
+
+## How it works
+
+1. **Source.** The export reads the selected lesson. With a [timeline](Timeline.md)
+   (`lesson.video` with scenes), caption clips give the captions, stage-layer clips say when
+   each stage layer is on and which animation it plays, and audio clips give the sound. A lesson
+   with no timeline yet uses the script segments of its video concepts, back to back. With no
+   lesson selected, the stage sample (six seconds, the preview's caption) is exported.
+2. **Frames.** Every frame is drawn on a canvas by `frontend/src/lib/export/frame.ts`, which
+   follows the stage preview's geometry in percent of the frame: wall and key light, shelving
+   and plant, diagram card, presenter, drone, subtitles on their edge (bottom, top, left or
+   right), vignette, lockup and badge. Motion
+   (drone hover, presenter breathe, float, pulse, fade in, slide in) is a function of time, so
+   the same preset and lesson always give the same frames, whatever the device.
+3. **Encoding.** The browser's own encoders (WebCodecs, hardware accelerated on a Mac) encode
+   the frames. [Mediabunny](https://mediabunny.dev) (MPL-2.0, free for any use, including
+   commercial) writes the MP4 or WebM file; [gifenc](https://github.com/mattdesl/gifenc) (MIT)
+   writes GIFs. Both are loaded only when an export starts.
+4. **Saving.** The file downloads with a name like
+   `<preset>_<lesson>[_<part>]_v<version>_<theme>-<presenter>_<export preset>.mp4`. The Mac
+   app shows its Save dialog.
+
+## Export presets
+
+| Preset | Format | Size (16:9) | Frame rate | Notes |
+| --- | --- | --- | --- | --- |
+| MP4 1080p · 30 fps | H.264 + AAC | 1920 x 1080 | 30 | Default; YouTube and most players |
+| MP4 720p · 30 fps | H.264 + AAC | 1280 x 720 | 30 | Smaller and faster |
+| MP4 1080p · 60 fps | H.264 + AAC | 1920 x 1080 | 60 | Smooth motion |
+| MP4 4K · 30 fps | H.264 + AAC | 3840 x 2160 | 30 | Master; slow on older Macs |
+| WebM 1080p · 30 fps | VP9 + Opus | 1920 x 1080 | 30 | Open format for the web player |
+| GIF 480p · 10 fps | GIF | 854 x 480 | 10 | Up to 10 s from the playhead, loops, no sound |
+| Thumbnail (PNG) | PNG | 1920 x 1080 | | The frame at the playhead |
+
+Sizes follow the preset's aspect ratio (9:16 and 1:1 keep the short side) and are rounded up to
+even numbers, which encoders need. Bitrates are about 0.1 bit per pixel per frame at "high"
+(1080p30 is about 6.2 Mbit/s). If H.264 is missing the export falls back to HEVC; WebM falls back
+to VP8 or AV1.
+
+## Batch export
+
+The panel's **Batch** tab picks several export presets, the treatments (Light or Dark, Primary
+or AI avatar) and whether to write one file per scene (timeline) or per concept (script
+segments). Jobs run one after another, so only one encoder runs at a time; a failed job is
+reported and the batch goes on; **Cancel** stops the running job and skips the rest.
+
+## Governance
+
+The content-source badge is drawn on every frame and comes from the lesson's governance
+(`lessonGovernance`), not from the treatment or the preview: a lesson without a reviewer
+sign-off, AI pipeline content and the stage sample are always `مولّد بالذكاء الاصطناعي`, and
+only a signed-off human-supervised lesson shows `بإشراف مصطفى`. An "AI avatar" treatment of a
+signed lesson changes the presenter, not the badge. The badge and lockup cannot be hidden.
+
+## Where it lives
+
+| File | What it holds |
+| --- | --- |
+| `frontend/src/lib/export/presets.ts` | Export presets, frame sizes, bitrates, file names |
+| `frontend/src/lib/export/source.ts` | `ExportSource` from a timeline, script segments or the stage sample; captions and layer clips at a time; trimming |
+| `frontend/src/lib/export/frame.ts` | Stage geometry, layer motion and `drawStageFrame` |
+| `frontend/src/lib/export/assets.ts` | Loads the presenter and drone images; themes the kit's drone SVG |
+| `frontend/src/lib/export/encode.ts` | MP4/WebM (Mediabunny), GIF (gifenc) and PNG rendering, audio mixing |
+| `frontend/src/lib/export/batch.ts` | Batch planning and the one-at-a-time runner |
+| `frontend/src/components/export/VideoExportPanel.tsx` | The **Video export** panel |
+
+Tests: `frontend/src/lib/export/export.test.ts` (sizes, names, sources, the governance badge on
+frames, layer clips, motion, batch planning and cancelling).
+
+## Browsers
+
+MP4 and WebM need WebCodecs: Chrome, Edge, Safari 17 or later, and the Mac app. Firefox can
+encode in recent versions; where WebCodecs is missing the panel says so, and GIF and PNG still
+work. A 54-second lesson at 720p took about 18 s in headless Chromium on a small cloud machine;
+a Mac's hardware encoder is faster.
+
+## Not yet
+
+- **Audio.** The encoder mixes audio clips (volume, fades, trims) into AAC or Opus, but lessons
+  have no narration files yet, and audio clips on the timeline point at files in the local media
+  store, which the recording work adds. Until then exports are silent. Audio-only export comes
+  with it.
+- **Transitions** between scenes are cut, not faded or slid. They follow the timeline's
+  playback.
+- **Tech-term accent** in captions (Latin words in the accent color) is not drawn in exported
+  frames yet; mixed right-to-left and left-to-right runs need per-run layout.
+- **Recorded video and image clips** on the timeline, and **imported stage items** (images,
+  SVG and video placed on the stage), are not drawn yet.
+- **Annotations** (callouts, arrows, shapes, highlights, spotlights, blur) are not drawn in
+  exports yet.
+- **Drone presents:** the box fades in, but the drone does not fly to it, and a drone linked to
+  a box (`droneLink`) stays at its anchor.
+- **YouTube upload** through the owner's Google sign-in, and a native ffmpeg path in the Mac app
+  (faster, more formats such as ProRes).

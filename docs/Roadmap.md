@@ -65,7 +65,8 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [ ] **PR J, audio editing:** tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync by audio.
 - [ ] **PR K, captions and transcript:** caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters.
 - [ ] **PR L, interactive player:** quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2 export.
-- [ ] **PR M, video export:** MP4, WebM, GIF, audio only, presets, batch, thumbnails, YouTube upload.
+- [x] **PR M, video export:** MP4 (H.264), WebM (VP9), GIF and PNG thumbnails rendered on the device with WebCodecs, Mediabunny and gifenc; seven presets; batch by preset, treatment and scene or concept; reads the shared timeline ([Video Export](Video-Export.md)).
+- [ ] **Video export, next:** narration audio and audio-only export once the local media store exists, scene transitions, recorded clips, tech-term accent in captions, YouTube upload, native ffmpeg in the Mac app.
 - [ ] **PR N, media and library:** media bin, asset library, templates and packages, step capture, music and sound effects, AI images.
 - [ ] **PR O, collaboration:** comments pinned to a time, shared collections, presence.
 - [ ] **Save in cloud and cloud connectors (later):** the user links their own OneDrive, Google Drive, Dropbox or another cloud and saves or opens media there; a cloud copy is another place for the same file hash.
@@ -88,7 +89,7 @@ Free tiers only, no local machines. Full plan, budget and open decisions: [AI Me
 - [x] **Voice preview:** a short clip per voice version, played in the voice library and in each persona with the avatar's pitch restyle, in the browser.
 - [ ] **Voice preview of any line** through the voice worker once it exists.
 - [ ] **Avatar performance:** the script LLM returns a performance track; Cartoon played with TalkingHead (Arabic visemes, moods, gestures, aiming at the panel); Real from a recorded gesture-clip library with lip and face re-sync on the GPU worker ([AI Media Plan](AI-Media-Plan.md#avatar-performance)).
-- [ ] **Optional MP4 export** in the browser with Remotion's web renderer.
+- [x] **MP4 export in the browser:** done with WebCodecs and Mediabunny instead of Remotion's web renderer ([Video Export](Video-Export.md)).
 - [ ] **Kit:** audio, real captions and cues in the Video Generator Kit, each track hashed separately; golden fixture updated in both builders.
 
 ## Phase 3: Sandboxed Multi-Language Code Evaluator & Project Grading (weeks 7 to 10)
