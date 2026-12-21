@@ -35,6 +35,11 @@ kits may break. Reviewers should check every pull request against the
   from the images he sent on 2026-12-21: `studio-primary`, `studio-cartoon`, three head crops
   (`studio-head-neutral`, `-smile`, `-serious`), and the Concept theme's `concept-primary` and
   `concept-cartoon` (all `.webp`).
+  The cut-outs are framed wide enough to keep the whole head, both shoulders and the hands:
+  overlapping cards, labels and a second figure in the source images are painted out or
+  removed, and where the source image ends at the waist the bottom edge fades out instead of
+  stopping in a hard line. Each kit avatar's `glassesAnchor` in `lib/avatars/library.ts` is
+  measured on its cut-out, so a re-cut must update it.
 - `drone-renders/`: the cream sphere drone per lens (`studio-drone-all`, `-technical-lead`,
   `-solution-architect`) and the Concept quadcopter (`concept-drone`).
 
