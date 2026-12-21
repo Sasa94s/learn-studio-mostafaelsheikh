@@ -104,8 +104,8 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   useEffect(() => {
     const token = readReviewParam(window.location.search);
     if (!token) return;
-    if (!repo.reviews) {
-      setNotice("Review links need Firebase sign-in or demo mode.");
+    if (!repo.reviews?.supportsLinks) {
+      setNotice("Review links need the online studio. Offline, send a review file from the Review panel instead.");
       return;
     }
     repo.reviews

@@ -1,5 +1,6 @@
 import type { ReviewComment, ReviewDecision, ReviewLink } from "@/types/review";
 import { validateComment } from "./comments";
+import { buildReviewBundle, mergeComments, mergeDecisions, type ReviewBundle } from "./bundle";
 
 /** A change to a comment: new words from its author, or resolve and reopen. */
 export type CommentPatch =
@@ -8,11 +9,20 @@ export type CommentPatch =
   | { status: "open" };
 
 /**
- * Where review comments, links and verdicts are kept. Demo mode uses this browser's
- * localStorage; Firebase sign-in uses Firestore (session/firestoreReviewStore.ts), where
- * comments arrive live for everyone looking at the lesson.
+ * Where review comments, links and verdicts are kept. Offline (the Mac app and demo mode) it is
+ * this device's localStorage, and reviews travel as files (./bundle.ts). With Firebase sign-in
+ * it is Firestore (session/firestoreReviewStore.ts), where comments arrive live and review links
+ * work.
  */
 export interface ReviewStore {
+  /** Review links need a shared server; offline stores have none. */
+  readonly supportsLinks: boolean;
+  /** Whether review files can be imported (offline stores only). */
+  readonly supportsImport: boolean;
+  /** The lesson's comments and verdicts as a review file. */
+  exportReview(lessonId: string): Promise<ReviewBundle>;
+  /** Merges a review file into this store; returns how many comments and verdicts were added or updated. */
+  importReview(bundle: ReviewBundle): Promise<{ added: number; updated: number }>;
   /** Calls back with the lesson's comments now and after every change; returns a stop function. */
   watchComments(lessonId: string, onChange: (comments: ReviewComment[]) => void, onError?: (e: Error) => void): () => void;
   addComment(comment: ReviewComment): Promise<void>;
@@ -51,6 +61,8 @@ interface LocalData {
 
 /** Demo storage in localStorage; other tabs of the same browser see changes too. */
 export class LocalReviewStore implements ReviewStore {
+  readonly supportsLinks = false;
+  readonly supportsImport = true;
   private listeners = new Set<() => void>();
 
   constructor(private storage: Storage | null = typeof window === "undefined" ? null : window.localStorage) {}
@@ -135,5 +147,18 @@ export class LocalReviewStore implements ReviewStore {
   async addDecision(decision: ReviewDecision): Promise<void> {
     const data = this.read();
     this.write({ ...data, decisions: [...data.decisions, decision] });
+  }
+
+  async exportReview(lessonId: string): Promise<ReviewBundle> {
+    const data = this.read();
+    return buildReviewBundle(lessonId, data.comments, data.decisions);
+  }
+
+  async importReview(bundle: ReviewBundle): Promise<{ added: number; updated: number }> {
+    const data = this.read();
+    const comments = mergeComments(data.comments, bundle.comments);
+    const decisions = mergeDecisions(data.decisions, bundle.decisions);
+    this.write({ ...data, comments: comments.items, decisions: decisions.items });
+    return { added: comments.added + decisions.added, updated: comments.updated };
   }
 }

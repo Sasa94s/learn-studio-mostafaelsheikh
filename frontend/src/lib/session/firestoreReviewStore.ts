@@ -17,6 +17,7 @@ import {
 import type { StudioUser } from "@/types/auth";
 import type { ReviewComment, ReviewDecision, ReviewLink } from "@/types/review";
 import { REVIEW_STAFF, isLinkActive } from "@/lib/review/comments";
+import { buildReviewBundle, type ReviewBundle } from "@/lib/review/bundle";
 import { assertSavableComment, sortDecisions, sortLinks, type CommentPatch, type ReviewStore } from "@/lib/review/store";
 
 /**
@@ -27,6 +28,10 @@ import { assertSavableComment, sortDecisions, sortLinks, type CommentPatch, type
  * - review_links/{token}: the links; expiresAt is a Timestamp so the rules can compare it.
  */
 export class FirestoreReviewStore implements ReviewStore {
+  readonly supportsLinks = true;
+  // The rules only accept comments in the signed-in person's own name, so others' comments
+  // from a file cannot be written here; import is for the offline app.
+  readonly supportsImport = false;
   constructor(
     private db: Firestore,
     private user: StudioUser
@@ -97,6 +102,18 @@ export class FirestoreReviewStore implements ReviewStore {
       });
     }
     return link;
+  }
+
+  async exportReview(lessonId: string): Promise<ReviewBundle> {
+    const [comments, decisions] = await Promise.all([
+      getDocs(this.comments(lessonId)).then((s) => s.docs.map((d) => d.data() as ReviewComment)),
+      this.listDecisions(lessonId),
+    ]);
+    return buildReviewBundle(lessonId, comments, decisions);
+  }
+
+  async importReview(): Promise<{ added: number; updated: number }> {
+    throw new Error("Importing review files works in the offline app.");
   }
 
   async listDecisions(lessonId: string): Promise<ReviewDecision[]> {
