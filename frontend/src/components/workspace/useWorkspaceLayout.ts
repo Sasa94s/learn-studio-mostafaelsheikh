@@ -104,7 +104,7 @@ export function useWorkspaceLayout({ canManageVoices, active }: { canManageVoice
     [availableKey]
   );
 
-  // Alt+1..8 toggles a panel; Cmd/Ctrl+\ hides or shows every panel. In the Mac app the native
+  // Alt+1..9 toggles a panel; Cmd/Ctrl+\ hides or shows every panel. In the Mac app the native
   // Window menu owns these keys and sends the same commands.
   useEffect(() => {
     if (!active) return;

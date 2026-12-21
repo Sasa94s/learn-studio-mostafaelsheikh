@@ -21,7 +21,8 @@ export type PanelId =
   | "cloud"
   | "annotations"
   | "export"
-  | "motion";
+  | "motion"
+  | "cursor";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -167,6 +168,13 @@ export const PANELS: PanelDef[] = [
     hint: "Keyframes, behaviors, motion paths, zoom and pan, SmartFocus",
     defaultOpen: false,
     defaultRect: { anchor: "left", x: 324, y: PANEL_GAP, w: 360, h: null },
+  },
+  {
+    id: "cursor",
+    title: "Cursor effects",
+    hint: "Cursor highlight, click effects, smoothing and keystroke callouts",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 380, h: null },
   },
 ];
 

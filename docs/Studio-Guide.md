@@ -62,8 +62,10 @@ floating panel over it that you show and hide as you need. Covered in depth on
   the stage. See [Annotations](Annotations.md)),
   **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
   server; **Settings** to choose the connectors and paste OAuth client ids; **Choose a file** to save a copy; **Download** and **Delete** per copy; see
-  [Cloud Storage](Cloud-Storage.md)) and **Motion** (keyframes,
-  behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)).
+  [Cloud Storage](Cloud-Storage.md)), **Motion** (keyframes,
+  behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)) and **Cursor effects**
+  (cursor look, smoothing, highlight, click effects and keystroke callouts of the scene's screen
+  recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)).
 
   Preset & export, Layers and Parameters are open the first time.
 - **Moving panels:** drag a panel's title bar to move it, drag its bottom-right corner to resize

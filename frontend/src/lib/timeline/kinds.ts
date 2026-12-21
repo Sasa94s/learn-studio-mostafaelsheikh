@@ -5,3 +5,4 @@
 import "./registry";
 import "@/lib/annotations/timeline";
 import "@/lib/motion/timeline";
+import "@/lib/cursor/timeline";

@@ -14,12 +14,14 @@
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
 | Camera clip | A zoom-and-pan animation on the scene's camera track: where to look, how far to zoom, and how long to ease in and out. |
-| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Cloud storage, Annotations, Video export, Motion). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Cloud storage, Annotations, Video export, Motion, Cursor effects). Moved, resized, collapsed and hidden from the **Window** menu. |
 | Cloud copy | A copy of a media file in a cloud the user linked, recorded as another location of the same SHA-256 (`CloudMediaLocation`), never a new media id. See [Cloud Storage](Cloud-Storage.md). |
+| Cursor effects | Settings on a screen recording that change how its cursor is drawn: look, size, smoothing, highlight, click effects and path edits. The recording itself is not changed. See [Cursor Effects](Cursor-Effects.md). |
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
 | Concept | One unit inside a lesson: reading, video with reading, exercise, quiz, code problem or project overview. |
 | Content source | A lesson's `contentSource`: `human-supervised` or `ai-generated`. |
 | Context menu | The right-click menu on a stage layer or the empty canvas, with the options for that item (for example **Change avatar…** on the presenter). |
+| Keystroke callout | An on-screen label showing a shortcut (`⌘ S`) or the text being typed, made from a screen recording's keys; a `keystroke` clip on the timeline. |
 | Derived assets | Platform assets made for Learn Studio (wordmarks, drone, learn tokens), kept in `brand-kit/derived/`. |
 | Domain (blueprint) | One of the 5 parameter groups: primary character, secondary character, background, dialogue theme, drone design. |
 | Drone | The companion drone in the video, carrying the Role Lens mark. |

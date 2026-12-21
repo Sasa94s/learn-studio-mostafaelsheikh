@@ -56,6 +56,8 @@ Added by features ([Motion](Motion.md)): the `camera` clip kind on a `camera` tr
 zoom-and-pan animation each), and the `motion` setting on stage-layer clips (keyframes,
 behavior, motion path), which follows splits and start trims through a clip edit hook.
 
+Added by features: `keystroke` clips on a `keystroke` track and the `cursorEffects` clip setting ([Cursor Effects](Cursor-Effects.md)).
+
 Markers: `marker` (a plain marker) and `chapter` (with a title).
 
 ## Adding a kind or a setting

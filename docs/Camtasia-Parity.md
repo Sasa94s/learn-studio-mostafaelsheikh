@@ -87,13 +87,13 @@ the reason).
 | --- | --- | --- |
 | On-screen annotations: callouts, arrows, lines, shapes, highlights, sketch motion | Callouts, arrows, lines, rectangles, ellipses, highlights, spotlights and sketch motion on the timeline ([Annotations](Annotations.md)) | **Have** (PR C). |
 | Blur and pixelate (redact) regions | Blur and pixelate annotations; the preview approximates pixelate | **Have** (PR C); real pixel blocks in the video renderer (PR M). |
-| Keystroke callouts | None | **New, PR G:** made from the cursor track's keys. |
+| Keystroke callouts | Have | **Done, PR G:** made from the cursor track's keys, as editable clips on a Keystrokes track ([Cursor Effects](Cursor-Effects.md)). |
 | Emojis in callouts as single characters | Callout text counts and cuts by visible characters, so an emoji is one | **Have** (PR C). |
-| Cursor highlight, spotlight, magnify | None | **New, PR G.** |
-| Click effects (ripples, rings, sounds) | None | **New, PR G.** |
-| Cursor scaling, smoothing, hiding, replacing the cursor image | None | **New, PR G.** |
-| Cursor path editing (fix a shaky path, straighten moves) | None | **New, PR G:** edit cursor points on the canvas. |
-| Cursor optimizations (remove jitter, idle cursor) | None | **New, PR G.** |
+| Cursor highlight, spotlight, magnify | Have | **Done, PR G.** |
+| Click effects (ripples, rings, sounds) | Have | **Done, PR G** (sounds in the export with PR J and M). |
+| Cursor scaling, smoothing, hiding, replacing the cursor image | Partly | **Done, PR G,** except an uploaded cursor image (later). |
+| Cursor path editing (fix a shaky path, straighten moves) | Have | **Done, PR G:** drag the cursor at a moment in the preview; straight moves between stops. |
+| Cursor optimizations (remove jitter, idle cursor) | Have | **Done, PR G.** |
 
 ## Audio
 

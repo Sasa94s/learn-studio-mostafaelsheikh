@@ -59,7 +59,8 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [x] **PR C, annotations:** callouts (emoji kept as one character), arrows, lines, rectangles, ellipses, highlights, spotlights, sketch motion, blur and pixelate, as clips on the timeline with an Annotations panel and drag editing on the stage ([Annotations](Annotations.md)).
 - [ ] **PR C follow-up:** Lottie layers with theme colors; annotations in the kit and video export (with PR M).
 - [ ] **PR F, recording:** screen, camera, mic and system audio in the browser and the Mac app, a cursor track, layout presets.
-- [ ] **PR G, cursor effects:** highlight, spotlight, magnify, click effects, scaling, smoothing, path editing, keystroke callouts.
+- [x] **PR G, cursor effects:** highlight, spotlight, magnify, click effects, scaling, smoothing, jitter removal, straight moves, idle hiding, path editing, keystroke callouts, the Cursor effects panel and keystroke clips on the timeline ([Cursor Effects](Cursor-Effects.md)).
+- [ ] **Cursor effects, follow-ups:** load the recorded cursor track into the panel once recording (PR F) merges; draw the overlay on stage playback (PR D + E) and in the video export (PR M); click sounds in the exported audio; custom cursor images.
 - [x] **PR H, motion:** keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom from the cursor track ([Motion](Motion.md)).
 - [ ] **Motion follow-ups:** drag path points and camera frames on the stage, SmartFocus on real recordings (with PR F), motion in the video export (PR M), the drone-presents reveal at the end of a delivery path.
 - [x] **PR I, visual effects:** filters, color, background removal in the browser (green screen and AI), shadows, borders, rounded corners, reflections, device frames, animated backgrounds, per layer and per timeline clip ([Visual Effects](Visual-Effects.md)).

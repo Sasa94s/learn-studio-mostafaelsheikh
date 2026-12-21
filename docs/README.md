@@ -78,6 +78,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Video Export](Video-Export.md): MP4, WebM, GIF and thumbnail export on the author's device, presets, batch export, and how the badge is kept.
 - [Motion](Motion.md): keyframes, behaviors, motion paths, zoom and pan, and SmartFocus on the timeline.
 - [Visual Effects](Visual-Effects.md): color, filters, background removal, device frames, shadows and animated backgrounds, per layer and per clip.
+- [Cursor Effects](Cursor-Effects.md): cursor highlight, spotlight, magnify, click effects, smoothing, path edits and keystroke callouts for screen recordings.
 - [Camtasia Feature Parity](Camtasia-Parity.md): every Camtasia feature, what the studio has, and the pull request that adds the rest.
 - [AI Media Plan](AI-Media-Plan.md): proposed free-tier plan for AI scripts, audio, captions, lip-sync and stage previews (Phase 2).
 - [Roadmap](Roadmap.md): the phased feature plan, ticked off as work lands.

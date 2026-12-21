@@ -17,6 +17,7 @@
 - [Video Export](Video-Export.md)
 - [Motion](Motion.md)
 - [Visual Effects](Visual-Effects.md)
+- [Cursor Effects](Cursor-Effects.md)
 
 **How it works**
 - [Architecture](Architecture.md)

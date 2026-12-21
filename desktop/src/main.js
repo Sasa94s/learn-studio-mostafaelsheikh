@@ -188,6 +188,7 @@ const STUDIO_PANELS = [
   ["annotations", "Annotations"],
   ["export", "Video Export"],
   ["motion", "Motion"],
+  ["cursor", "Cursor Effects"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */
