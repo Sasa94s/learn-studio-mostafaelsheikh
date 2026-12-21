@@ -2,7 +2,7 @@
 
 The **AI Video Generator Kit** is the `.zip` the studio exports for a blueprint preset and, optionally, a lesson. It is deterministic and self-contained, ready for Blender, Remotion, After Effects, HeyGen, Runway or Veo pipelines, or local Mac mini M4 workflows.
 
-Export it from the **5-Domain Blueprint** tab (**Download AI Video Generator Kit (.zip)** or **Export all pilot treatments**), from a preset card in **Preset Vault & Kits**, or from a lesson in **Course & Concepts** (**Export lesson kit (.zip)**). Owner, reviewer, author and AI pipeline can export.
+Export it from the **Preset & export** panel on the **Stage Canvas** tab (**Download AI Video Generator Kit (.zip)** or **Export all pilot treatments**), from a preset card in **Preset Vault & Kits**, or from a lesson in **Course & Concepts** (**Export lesson kit (.zip)**). Owner, reviewer, author and AI pipeline can export.
 
 ## Archive Structure
 

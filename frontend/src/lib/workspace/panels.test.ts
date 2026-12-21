@@ -1,0 +1,137 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  PANELS,
+  PANEL_MIN_W,
+  bringToFront,
+  clampRect,
+  defaultLayout,
+  fitStageWidth,
+  isPanelVisible,
+  nextZoom,
+  panelInsets,
+  parseLayout,
+  parsePanelCommand,
+  placeRect,
+  rectLeft,
+  serializeLayout,
+  setAllPanels,
+  togglePanel,
+  toggleHideAll,
+} from "./panels";
+
+const canvas = { width: 1400, height: 800 };
+
+describe("workspace panels", () => {
+  it("has one Alt shortcut per panel and unique ids", () => {
+    expect(new Set(PANELS.map((p) => p.id)).size).toBe(PANELS.length);
+    expect(new Set(PANELS.map((p) => p.key)).size).toBe(PANELS.length);
+  });
+
+  it("opens the preset, layers and parameters panels by default", () => {
+    const l = defaultLayout();
+    expect(PANELS.filter((p) => l.open[p.id]).map((p) => p.id)).toEqual(["preset", "layers", "parameters"]);
+  });
+
+  it("toggles a panel and brings a shown panel to the front", () => {
+    let l = togglePanel(defaultLayout(), "avatars");
+    expect(l.open.avatars).toBe(true);
+    expect(l.order.at(-1)).toBe("avatars");
+    l = togglePanel(l, "avatars");
+    expect(l.open.avatars).toBe(false);
+  });
+
+  it("hide-all keeps which panels were open, and showing one panel ends it", () => {
+    let l = toggleHideAll(defaultLayout());
+    expect(isPanelVisible(l, "parameters")).toBe(false);
+    expect(l.open.parameters).toBe(true);
+    l = togglePanel(l, "typography");
+    expect(l.hideAll).toBe(false);
+    expect(isPanelVisible(l, "parameters")).toBe(true);
+    expect(isPanelVisible(l, "typography")).toBe(true);
+  });
+
+  it("shows or hides a set of panels at once", () => {
+    const ids = PANELS.map((p) => p.id);
+    expect(ids.every((id) => setAllPanels(defaultLayout(), ids, true).open[id])).toBe(true);
+    expect(ids.some((id) => setAllPanels(defaultLayout(), ids, false).open[id])).toBe(false);
+  });
+
+  it("brings a panel to the front without duplicating it", () => {
+    const l = bringToFront(defaultLayout(), "preset");
+    expect(l.order.at(-1)).toBe("preset");
+    expect(l.order.length).toBe(PANELS.length);
+  });
+
+  it("keeps panels on the canvas and at least the minimum size", () => {
+    const r = clampRect({ anchor: "left", x: 5000, y: -20, w: 10, h: 20 }, canvas);
+    expect(r.w).toBe(PANEL_MIN_W);
+    expect(r.x).toBe(canvas.width - PANEL_MIN_W);
+    expect(r.y).toBe(0);
+    expect(r.h).toBeGreaterThanOrEqual(160);
+  });
+
+  it("anchors a dropped panel to the nearer edge", () => {
+    const right = placeRect({ anchor: "left", x: 0, y: 60, w: 400, h: null }, 980, 60, canvas);
+    expect(right.anchor).toBe("right");
+    expect(right.x).toBe(20);
+    expect(rectLeft(right, canvas.width)).toBe(980);
+    // The same panel stays 20px from the right edge in a wider window.
+    expect(rectLeft(right, 2000)).toBe(1580);
+    expect(placeRect(right, 100, 60, canvas).anchor).toBe("left");
+  });
+
+  it("round-trips through storage and ignores bad data", () => {
+    const l = togglePanel(defaultLayout(), "versions");
+    expect(parseLayout(serializeLayout(l))).toEqual(l);
+    expect(parseLayout("not json")).toEqual(defaultLayout());
+    const partial = parseLayout(JSON.stringify({ open: { avatars: true, bogus: true }, rects: { layers: { anchor: "up", x: 1 } }, order: ["layers", "nope"] }));
+    expect(partial.open.avatars).toBe(true);
+    expect(partial.rects.layers).toEqual(defaultLayout().rects.layers);
+    expect(partial.order.at(-1)).toBe("layers");
+    expect(partial.order.length).toBe(PANELS.length);
+  });
+
+  it("fits the stage to the canvas for every aspect ratio", () => {
+    expect(fitStageWidth("16:9", 1600, 450)).toBe(800);
+    expect(fitStageWidth("16:9", 700, 900)).toBe(700);
+    // 9:16 draws at 48% of its box: an 800px-high canvas fits a 450px-wide stage, so a 937px box.
+    expect(fitStageWidth("9:16", 2000, 800)).toBe(937);
+    expect(fitStageWidth("1:1", 2000, 600)).toBe(800);
+  });
+
+  it("fits the stage between the open panels", () => {
+    const l = defaultLayout();
+    const ids = PANELS.map((p) => p.id);
+    // Preset/Layers are 300 wide at x 12 on the left; Parameters is 400 wide, 12 from the right.
+    expect(panelInsets(l, ids, 1400)).toEqual({ left: 324, right: 424 });
+    expect(panelInsets(toggleHideAll(l), ids, 1400)).toEqual({ left: 0, right: 0 });
+    // In a narrower window the 400px Parameters panel reaches past the docking zone and floats.
+    expect(panelInsets(l, ids, 1000)).toEqual({ left: 324, right: 0 });
+    // A panel moved towards the middle floats over the stage instead of squeezing it.
+    expect(panelInsets(togglePanel(l, "animation"), ids, 1280)).toEqual({ left: 324, right: 424 });
+    // Panels that would leave the stage too little room all float.
+    expect(panelInsets(l, ids, 1400, { minShare: 0.6 })).toEqual({ left: 0, right: 0 });
+  });
+
+  it("steps the zoom within its range", () => {
+    expect(nextZoom(1, 1)).toBe(1.25);
+    expect(nextZoom(1, -1)).toBe(0.75);
+    expect(nextZoom(2, 1)).toBe(2);
+    expect(nextZoom(0.25, -1)).toBe(0.25);
+  });
+
+  it("accepts only known commands from the Mac app menu", () => {
+    expect(parsePanelCommand({ type: "toggle", id: "layers" })).toEqual({ type: "toggle", id: "layers" });
+    expect(parsePanelCommand({ type: "toggle", id: "x" })).toBeNull();
+    expect(parsePanelCommand({ type: "reset" })).toEqual({ type: "reset" });
+    expect(parsePanelCommand("hide-all")).toBeNull();
+  });
+
+  it("matches the Mac app's native Window menu", () => {
+    const main = readFileSync(resolve(__dirname, "../../../../desktop/src/main.js"), "utf8");
+    const native = [...main.matchAll(/\["(\w+)", "[^"]+", "(\d)"\]/g)].map((m) => [m[1], m[2]]);
+    expect(native).toEqual(PANELS.map((p) => [p.id, p.key]));
+  });
+});

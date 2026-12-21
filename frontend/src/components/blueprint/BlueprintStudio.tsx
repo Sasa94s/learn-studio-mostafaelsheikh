@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type } from "lucide-react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, ZoomIn, ZoomOut } from "lucide-react";
 import { BlueprintPreset, ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
@@ -23,6 +23,9 @@ import type { VoiceModelVersion } from "@/types/persona";
 import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
 import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
 import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
+import { FloatingPanel } from "@/components/workspace/FloatingPanel";
+import type { Workspace } from "@/components/workspace/useWorkspaceLayout";
+import { TOOLBAR_H, type PanelId, fitStageWidth, isPanelVisible, nextZoom, panelInsets } from "@/lib/workspace/panels";
 import {
   ANIMATION_STYLES,
   DOMAIN_TAB,
@@ -34,7 +37,6 @@ import {
   type StagePatch,
 } from "@/lib/stage/layout";
 
-type SideTab = "parameters" | "layers" | "typography" | "avatars";
 
 /** Which stage layer a parameter moves, for hover highlighting from the inspector. */
 const FIELD_LAYER: Record<string, StageLayerId> = Object.fromEntries(
@@ -45,6 +47,8 @@ const FIELD_LAYER: Record<string, StageLayerId> = Object.fromEntries(
 
 
 interface Props {
+  /** Which floating panels are open and where (the Window menu drives it). */
+  workspace: Workspace;
   preset: BlueprintPreset;
   presets: BlueprintPreset[];
   selectedLesson?: Lesson | null;
@@ -72,6 +76,7 @@ interface Props {
 }
 
 export function BlueprintStudio({
+  workspace,
   preset,
   presets,
   selectedLesson,
@@ -101,7 +106,11 @@ export function BlueprintStudio({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [showSafeZones, setShowSafeZones] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [sideTab, setSideTab] = useState<SideTab>("parameters");
+  const [zoom, setZoom] = useState(1);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [canvasSize, setCanvasSize] = useState({ width: 1280, height: 720 });
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [toolbarH, setToolbarH] = useState(TOOLBAR_H - 12);
   const [selectedLayer, setSelectedLayer] = useState<StageLayerId | null>(null);
   const [hoverLayer, setHoverLayer] = useState<StageLayerId | null>(null);
   const [animDraft, setAnimDraft] = useState<{ layer: StageLayerId; style: StageAnimationStyle } | null>(null);
@@ -118,6 +127,44 @@ export function BlueprintStudio({
   const layout = resolveStageLayout(preset);
   const highlighted = new Set(
     selectedLayer ? LAYER_FIELDS[selectedLayer].flatMap(({ domain, keys }) => keys.map((k) => `${domain}.${k}`)) : []
+  );
+
+  const parametersOpen = isPanelVisible(workspace.layout, "parameters");
+
+  // Track the canvas size so panels stay on it and the stage fits the free space.
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const measure = () => setCanvasSize({ width: el.clientWidth, height: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // The toolbar wraps onto two rows when the panels leave it little room; keep the stage below it.
+  const hideUi = workspace.layout.hideAll;
+  useEffect(() => {
+    const el = toolbarRef.current;
+    if (!el) return;
+    const measure = () => setToolbarH(el.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hideUi]);
+
+  const insets = workspace.layout.hideAll
+    ? { left: 0, right: 0 }
+    : panelInsets(workspace.layout, workspace.available, canvasSize.width);
+  const freeCenter = insets.left + (canvasSize.width - insets.left - insets.right) / 2;
+  const stageWidth = Math.max(
+    240,
+    fitStageWidth(
+      preset.primaryChar.aspectRatio,
+      canvasSize.width - insets.left - insets.right - 48,
+      canvasSize.height - (workspace.layout.hideAll ? 48 : toolbarH + 76)
+    ) * zoom
   );
 
   useEffect(() => {
@@ -137,9 +184,9 @@ export function BlueprintStudio({
 
   // Bring the selected layer's first parameter into view.
   useEffect(() => {
-    if (!selectedLayer || sideTab !== "parameters") return;
+    if (!selectedLayer || !parametersOpen) return;
     document.querySelector('[data-stage-highlight="true"]')?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [selectedLayer, domain, sideTab]);
+  }, [selectedLayer, domain, parametersOpen]);
 
   const toggleFullscreen = async () => {
     try {
@@ -155,7 +202,6 @@ export function BlueprintStudio({
     if (animDraft && animDraft.layer !== layer) setAnimDraft(null);
     if (!layer) return;
     setDomain(DOMAIN_TAB[LAYER_FIELDS[layer][0].domain]);
-    if (sideTab === "avatars") setSideTab("parameters");
   };
 
   const patchStage = (patch: StagePatch) => {
@@ -236,218 +282,226 @@ export function BlueprintStudio({
     setTimeout(() => setStatusMsg(null), 5000);
   };
 
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* LEFT: Live 16:9 Preview + Quick Governance & Export */}
-      <div className="space-y-4 lg:col-span-5">
-        <div className="rounded-xl border border-line bg-surface p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-ink">Live 16:9 Stage Preview</h2>
-            <div className="flex items-center gap-1.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setPreviewTheme(previewTheme === "light" ? "dark" : "light")}
-                className="rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent"
-              >
-                Theme: {previewTheme.toUpperCase()}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setPreviewSource(
-                    previewSource === "human-supervised" ? "ai-generated" : "human-supervised"
-                  )
-                }
-                className="rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent"
-              >
-                {previewSource === "human-supervised" ? "Primary 3D" : "Cartoon AI"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setReducedMotion(!reducedMotion)}
-                className="rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent"
-              >
-                {reducedMotion ? "Static" : "Animated"}
-              </button>
-              <button
-                type="button"
-                aria-pressed={showSafeZones}
-                onClick={() => setShowSafeZones(!showSafeZones)}
-                className="rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent"
-              >
-                Safe zones: {showSafeZones ? "on" : "off"}
-              </button>
-            </div>
-          </div>
-          <div className="mb-3 grid grid-cols-2 gap-2 text-xs">
-            <label className="block">
-              <span className="text-ink-muted">Theme{trackThemeId && !themeOverride ? " (from the track)" : ""}</span>
-              <select
-                aria-label="Stage theme"
-                value={theme.id}
-                onChange={(e) => setThemeOverride(e.target.value === (trackThemeId ?? THEMES[0].id) ? null : e.target.value)}
-                className="mt-1 w-full rounded border border-edge bg-raised px-2 py-1 text-ink"
-              >
-                {THEMES.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="text-ink-muted">Drone{preset.stageLayout?.droneStyleId ? " (this preset)" : " (from the theme)"}</span>
-              <select
-                aria-label="Drone style"
-                value={droneStyle.id}
-                disabled={!canWrite}
-                onChange={(e) =>
-                  patchStage({ stageLayout: { droneStyleId: e.target.value === theme.droneStyleId ? undefined : e.target.value } })
-                }
-                className="mt-1 w-full rounded border border-edge bg-raised px-2 py-1 text-ink"
-              >
-                {DRONE_STYLES.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+  const panel = (id: PanelId, icon: React.ReactNode, children: React.ReactNode, actions?: React.ReactNode) =>
+    workspace.available.includes(id) && isPanelVisible(workspace.layout, id) ? (
+      <FloatingPanel
+        key={id}
+        id={id}
+        rect={workspace.layout.rects[id]}
+        z={20 + workspace.layout.order.indexOf(id)}
+        canvas={canvasSize}
+        onMove={(r) => workspace.move(id, r)}
+        onFocus={() => workspace.focus(id)}
+        onClose={() => workspace.hide(id)}
+        icon={icon}
+        actions={actions}
+      >
+        {children}
+      </FloatingPanel>
+    ) : null;
 
+  const tool = "rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent";
+
+  return (
+    <div
+      ref={canvasRef}
+      className="relative isolate h-full w-full overflow-hidden"
+      style={{
+        backgroundColor: "var(--ground)",
+        backgroundImage: "radial-gradient(var(--line) 1px, transparent 1px)",
+        backgroundSize: "20px 20px",
+      }}
+    >
+      {/* The canvas: the stage, centred in the room the open panels leave, scrolls when zoomed in. */}
+      <div className="absolute inset-0 isolate overflow-auto" onPointerDown={(e) => e.target === e.currentTarget && selectLayer(null)}>
+        <div
+          className="flex min-h-full w-max min-w-full items-center justify-center"
+          style={{
+            paddingLeft: insets.left + 24,
+            paddingRight: insets.right + 24,
+            paddingTop: hideUi ? 24 : toolbarH + 20,
+            paddingBottom: hideUi ? 24 : 56,
+          }}
+          onPointerDown={(e) => e.target === e.currentTarget && selectLayer(null)}
+        >
           <div
             ref={stageBox}
             className={fullscreen ? "flex h-full w-full items-center justify-center bg-[#0e0f0c] p-4" : "relative"}
+            style={fullscreen ? undefined : { width: stageWidth }}
           >
             <div style={fullscreen ? { width: "min(100%, calc((100vh - 2rem) * 16 / 9))" } : undefined} className="relative w-full">
-              <StagePreview
-                preset={preset}
-                previewTheme={previewTheme}
-                previewSource={previewSource}
-                reducedMotion={reducedMotion}
-                showSafeZones={showSafeZones}
-                primaryAvatar={primaryAvatar}
-                secondaryAvatar={secondaryAvatar}
-                interactive={canWrite}
-                selectedLayer={selectedLayer}
-                highlightedLayer={hoverLayer}
-                onSelectLayer={selectLayer}
-                onPatch={patchStage}
-                animationPreview={animDraft}
-                replayKey={replayKey}
-                theme={theme}
-              />
-              <button
-                type="button"
-                onClick={() => void toggleFullscreen()}
-                aria-label={fullscreen ? "Exit full screen" : "Full screen stage preview"}
-                title={fullscreen ? "Exit full screen (Esc)" : "Full screen"}
-                className="absolute bottom-2 left-2 z-[60] rounded border border-edge bg-surface/90 p-1.5 text-ink hover:border-accent"
-              >
-                {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-              </button>
+                  <StagePreview
+                    preset={preset}
+                    previewTheme={previewTheme}
+                    previewSource={previewSource}
+                    reducedMotion={reducedMotion}
+                    showSafeZones={showSafeZones}
+                    primaryAvatar={primaryAvatar}
+                    secondaryAvatar={secondaryAvatar}
+                    interactive={canWrite}
+                    selectedLayer={selectedLayer}
+                    highlightedLayer={hoverLayer}
+                    onSelectLayer={selectLayer}
+                    onPatch={patchStage}
+                    animationPreview={animDraft}
+                    replayKey={replayKey}
+                    theme={theme}
+                  />
+              {fullscreen && (
+                <button
+                  type="button"
+                  onClick={() => void toggleFullscreen()}
+                  aria-label="Exit full screen"
+                  title="Exit full screen (Esc)"
+                  className="absolute bottom-2 left-2 z-[60] rounded border border-edge bg-surface p-1.5 text-ink hover:border-accent"
+                >
+                  <Minimize2 className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
-          </div>
-          <p className="mt-2 text-[11px] text-ink-muted">
-            {canWrite
-              ? selectedLayer
-                ? `${LAYER_LABELS[selectedLayer]} selected: drag to move, drag the corner to resize, Esc to deselect.`
-                : "Click a box on the stage to select it and edit its parameters."
-              : "Read-only for your role."}
-          </p>
-
-          <div className="mt-4 space-y-2">
-            <label className="block text-xs font-medium text-ink-muted">Active Blueprint Preset</label>
-            <select
-              value={preset.id}
-              onChange={(e) => onSelectPreset(e.target.value)}
-              className="w-full rounded-md border border-edge bg-ground px-3 py-2 text-sm text-ink"
-            >
-              {presets.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} (v{item.version})
-                </option>
-              ))}
-            </select>
-
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <button
-                type="button"
-                disabled={!canWrite}
-                onClick={handleSave}
-                className="flex items-center justify-center gap-1.5 rounded-md border border-edge bg-raised px-3 py-2 text-xs font-semibold text-ink hover:border-accent disabled:opacity-40"
-              >
-                <Save className="h-3.5 w-3.5" /> Save Preset
-              </button>
-              <button
-                type="button"
-                disabled={!canWrite}
-                onClick={() => onClonePreset(preset)}
-                className="flex items-center justify-center gap-1.5 rounded-md border border-edge bg-raised px-3 py-2 text-xs font-semibold text-ink hover:border-accent disabled:opacity-40"
-              >
-                <Copy className="h-3.5 w-3.5" /> Clone Version
-              </button>
-            </div>
-
-            <button
-              type="button"
-              disabled={!canExport}
-              onClick={() => handleExport(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-xs font-semibold text-accent-ink transition hover:opacity-95 disabled:opacity-40"
-            >
-              <Download className="h-4 w-4" />
-              Download AI Video Generator Kit (.zip)
-            </button>
-            <button
-              type="button"
-              disabled={!canExport}
-              onClick={() => handleExport(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-md border border-accent bg-raised px-4 py-2 text-xs font-semibold text-ink transition hover:bg-ground disabled:opacity-40"
-            >
-              <Layers className="h-4 w-4" />
-              Export all pilot treatments (Primary/Secondary x Light/Dark)
-            </button>
-
-            {selectedLesson && (
-              <p className="text-[11px] text-ink-muted">
-                Bundle includes active lesson: <strong className="text-ink">{selectedLesson.titleAr}</strong> (script, VTT/SRT, lip-sync cues &amp; brand SVGs).
-              </p>
-            )}
-            {statusMsg && (
-              <div className="rounded-md border border-ok/40 bg-raised px-3 py-2 text-xs font-medium text-ok">
-                {statusMsg}
-              </div>
-            )}
           </div>
         </div>
       </div>
 
-      {/* RIGHT: 5-Domain Parameter Fine-Tuner */}
-      <div className="rounded-xl border border-line bg-surface p-5 lg:col-span-7">
-        <div role="tablist" aria-label="Studio panels" className="mb-4 flex flex-wrap gap-1 rounded-lg border border-line bg-ground p-1 text-xs font-semibold">
-          {(
-            [
-              ["parameters", "Parameters", Sliders],
-              ["layers", "Layers", Layers],
-              ["typography", "Typography", Type],
-              ["avatars", "Avatars", UserRound],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={sideTab === id}
-              onClick={() => setSideTab(id)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 ${sideTab === id ? "bg-accent text-accent-ink" : "text-ink-body hover:bg-raised"}`}
+      {/* Stage toolbar */}
+      {!hideUi && (
+        <div
+          role="toolbar"
+          aria-label="Stage"
+          ref={toolbarRef}
+          className="absolute top-3 z-10 flex -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface px-2 py-1.5 text-xs shadow-brand"
+          style={{ left: freeCenter, maxWidth: Math.max(240, canvasSize.width - insets.left - insets.right - 16) }}
+        >
+          <label className="flex items-center gap-1">
+            <select
+              aria-label="Stage theme"
+              title={trackThemeId && !themeOverride ? "Stage theme (from the track)" : "Stage theme"}
+              value={theme.id}
+              onChange={(e) => setThemeOverride(e.target.value === (trackThemeId ?? THEMES[0].id) ? null : e.target.value)}
+              className="rounded border border-edge bg-raised px-1.5 py-1 text-ink"
             >
-              <Icon className="h-3.5 w-3.5" /> {label}
-            </button>
-          ))}
+              {THEMES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1">
+            <select
+              aria-label="Drone style"
+              title={preset.stageLayout?.droneStyleId ? "Drone style (this preset)" : "Drone style (from the theme)"}
+              value={droneStyle.id}
+              disabled={!canWrite}
+              onChange={(e) =>
+                patchStage({ stageLayout: { droneStyleId: e.target.value === theme.droneStyleId ? undefined : e.target.value } })
+              }
+              className="rounded border border-edge bg-raised px-1.5 py-1 text-ink"
+            >
+              {DRONE_STYLES.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
+          <button type="button" onClick={() => setPreviewTheme(previewTheme === "light" ? "dark" : "light")} className={tool}>
+            {previewTheme === "light" ? "Light" : "Dark"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPreviewSource(previewSource === "human-supervised" ? "ai-generated" : "human-supervised")}
+            className={tool}
+          >
+            {previewSource === "human-supervised" ? "Primary 3D" : "Cartoon AI"}
+          </button>
+          <button type="button" onClick={() => setReducedMotion(!reducedMotion)} className={tool}>
+            {reducedMotion ? "Static" : "Animated"}
+          </button>
+          <button type="button" aria-pressed={showSafeZones} onClick={() => setShowSafeZones(!showSafeZones)} className={tool}>
+            Safe zones {showSafeZones ? "on" : "off"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            aria-label="Full screen stage preview"
+            title="Full screen"
+            className={tool}
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
         </div>
+      )}
 
-        {sideTab === "layers" && (
-          <div className="space-y-4">
+      {/* Panels */}
+      {!hideUi && (
+        <div className="pointer-events-none absolute inset-0 z-20">
+          {panel(
+            "preset",
+            <Save className="h-3.5 w-3.5 text-accent" />,
+                <div className="space-y-2">
+                  <label className="block text-xs font-medium text-ink-muted">Active Blueprint Preset</label>
+                  <select
+                    value={preset.id}
+                    onChange={(e) => onSelectPreset(e.target.value)}
+                    className="w-full rounded-md border border-edge bg-ground px-3 py-2 text-sm text-ink"
+                  >
+                    {presets.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name} (v{item.version})
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2">
+                    <button
+                      type="button"
+                      disabled={!canWrite}
+                      onClick={handleSave}
+                      className="flex items-center justify-center gap-1.5 rounded-md border border-edge bg-raised px-3 py-2 text-xs font-semibold text-ink hover:border-accent disabled:opacity-40"
+                    >
+                      <Save className="h-3.5 w-3.5" /> Save Preset
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canWrite}
+                      onClick={() => onClonePreset(preset)}
+                      className="flex items-center justify-center gap-1.5 rounded-md border border-edge bg-raised px-3 py-2 text-xs font-semibold text-ink hover:border-accent disabled:opacity-40"
+                    >
+                      <Copy className="h-3.5 w-3.5" /> Clone Version
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={!canExport}
+                    onClick={() => handleExport(false)}
+                    className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-xs font-semibold text-accent-ink transition hover:opacity-95 disabled:opacity-40"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download AI Video Generator Kit (.zip)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canExport}
+                    onClick={() => handleExport(true)}
+                    className="flex w-full items-center justify-center gap-2 rounded-md border border-accent bg-raised px-4 py-2 text-xs font-semibold text-ink transition hover:bg-ground disabled:opacity-40"
+                  >
+                    <Layers className="h-4 w-4" />
+                    Export all pilot treatments (Primary/Secondary x Light/Dark)
+                  </button>
+
+                  {selectedLesson && (
+                    <p className="text-[11px] text-ink-muted">
+                      Bundle includes active lesson: <strong className="text-ink">{selectedLesson.titleAr}</strong> (script, VTT/SRT, lip-sync cues &amp; brand SVGs).
+                    </p>
+                  )}
+                </div>
+          )}
+          {panel(
+            "layers",
+            <Layers className="h-3.5 w-3.5 text-accent" />,
             <LayersPanel
               preset={preset}
               canWrite={canWrite}
@@ -456,233 +510,279 @@ export function BlueprintStudio({
               onHoverLayer={setHoverLayer}
               onPatch={patchStage}
             />
-            {selectedLayer ? (
-              <div className="rounded-lg border border-accent bg-ground p-3 text-xs">
-                <div className="mb-2 flex items-center justify-between">
-                  <strong className="text-ink">{LAYER_LABELS[selectedLayer]}: animation style</strong>
-                  <button type="button" onClick={() => setSideTab("parameters")} className="text-accent underline">
-                    Edit parameters
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                  {ANIMATION_STYLES.map((a) => {
-                    const current = (animDraft?.layer === selectedLayer ? animDraft.style : layerAnimation(layout, selectedLayer)) === a.id;
-                    return (
-                      <button
-                        key={a.id}
-                        type="button"
-                        title={a.note}
-                        aria-pressed={current}
-                        onClick={() => {
-                          setAnimDraft(
-                            a.id === layerAnimation(layout, selectedLayer) ? null : { layer: selectedLayer, style: a.id }
-                          );
-                          setReplayKey((k) => k + 1);
-                        }}
-                        className={`rounded border px-2 py-1.5 text-start ${current ? "border-accent bg-raised text-ink" : "border-line text-ink-body hover:border-accent"}`}
-                      >
-                        {a.label}
+          )}
+          {panel(
+            "animation",
+            <Play className="h-3.5 w-3.5 text-accent" />,
+            <div className="text-xs">
+                {selectedLayer ? (
+                  <div className="rounded-lg border border-accent bg-ground p-3 text-xs">
+                    <div className="mb-2 flex items-center justify-between">
+                      <strong className="text-ink">{LAYER_LABELS[selectedLayer]}: animation style</strong>
+                      <button type="button" onClick={() => workspace.show("parameters")} className="text-accent underline">
+                        Edit parameters
                       </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-2 text-ink-muted">
-                  {animDraft
-                    ? `Previewing ${animDraft.style} on the stage. Apply to keep it.`
-                    : `Applied: ${layerAnimation(layout, selectedLayer)}.`}{" "}
-                  {reducedMotion && "Motion is off (Static); switch to Animated to see it."}
-                </p>
-                <div className="mt-2 flex gap-2">
-                  <button
-                    type="button"
-                    disabled={!animDraft || !canWrite}
-                    onClick={applyAnimation}
-                    className="rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink disabled:opacity-40"
-                  >
-                    Apply
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!animDraft}
-                    onClick={() => setAnimDraft(null)}
-                    className="inline-flex items-center gap-1 rounded border border-edge px-3 py-1.5 text-ink disabled:opacity-40"
-                  >
-                    <RotateCcw className="h-3 w-3" /> Revert
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReplayKey((k) => k + 1)}
-                    className="inline-flex items-center gap-1 rounded border border-edge px-3 py-1.5 text-ink hover:border-accent"
-                  >
-                    <Play className="h-3 w-3" /> Replay
-                  </button>
-                </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {ANIMATION_STYLES.map((a) => {
+                        const current = (animDraft?.layer === selectedLayer ? animDraft.style : layerAnimation(layout, selectedLayer)) === a.id;
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            title={a.note}
+                            aria-pressed={current}
+                            onClick={() => {
+                              setAnimDraft(
+                                a.id === layerAnimation(layout, selectedLayer) ? null : { layer: selectedLayer, style: a.id }
+                              );
+                              setReplayKey((k) => k + 1);
+                            }}
+                            className={`rounded border px-2 py-1.5 text-start ${current ? "border-accent bg-raised text-ink" : "border-line text-ink-body hover:border-accent"}`}
+                          >
+                            {a.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 text-ink-muted">
+                      {animDraft
+                        ? `Previewing ${animDraft.style} on the stage. Apply to keep it.`
+                        : `Applied: ${layerAnimation(layout, selectedLayer)}.`}{" "}
+                      {reducedMotion && "Motion is off (Static); switch to Animated to see it."}
+                    </p>
+                    <div className="mt-2 flex gap-2">
+                      <button
+                        type="button"
+                        disabled={!animDraft || !canWrite}
+                        onClick={applyAnimation}
+                        className="rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink disabled:opacity-40"
+                      >
+                        Apply
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!animDraft}
+                        onClick={() => setAnimDraft(null)}
+                        className="inline-flex items-center gap-1 rounded border border-edge px-3 py-1.5 text-ink disabled:opacity-40"
+                      >
+                        <RotateCcw className="h-3 w-3" /> Revert
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReplayKey((k) => k + 1)}
+                        className="inline-flex items-center gap-1 rounded border border-edge px-3 py-1.5 text-ink hover:border-accent"
+                      >
+                        <Play className="h-3 w-3" /> Replay
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-ink-muted">Select a layer to choose its animation style.</p>
+                )}
+            </div>
+          )}
+          {panel(
+            "parameters",
+            <Sliders className="h-3.5 w-3.5 text-accent" />,
+            <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sliders className="h-4 w-4 text-accent" />
+                <h2 className="text-sm font-bold text-ink">Blueprint Parameter Inspector</h2>
               </div>
-            ) : (
-              <p className="text-xs text-ink-muted">Select a layer to choose its animation style.</p>
+              {!canWrite && (
+                <span className="rounded-full border border-edge bg-raised px-2.5 py-0.5 text-[11px] text-ink-muted">
+                  Read-only for current role
+                </span>
+              )}
+            </div>
+
+            {/* 5 Domain Tabs */}
+            <div role="tablist" aria-label="Blueprint domains" className="mb-5 flex flex-wrap gap-1.5 border-b border-line pb-3 text-xs font-medium">
+              {DOMAINS.map(({ tab: id, title: label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={domain === id}
+                  onClick={() => setDomain(id)}
+                  className={`rounded-md px-3 py-1.5 transition ${
+                    domain === id
+                      ? "bg-accent text-accent-ink"
+                      : "border border-line bg-ground text-ink-body hover:border-accent"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Preset Metadata Row */}
+            <div className="mb-5 grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-3 rounded-lg border border-line bg-ground p-3">
+              <label className="text-xs">
+                <span className="text-ink-muted">Preset Name</span>
+                <input
+                  disabled={!canWrite}
+                  value={preset.name}
+                  onChange={(e) => onChangePreset({ ...preset, name: e.target.value })}
+                  className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 text-xs text-ink"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="text-ink-muted">Slug</span>
+                <input
+                  disabled={!canWrite}
+                  value={preset.slug}
+                  onChange={(e) => onChangePreset({ ...preset, slug: e.target.value })}
+                  className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 font-mono text-xs text-ink"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="text-ink-muted">Version</span>
+                <input
+                  disabled={!canWrite}
+                  value={preset.version}
+                  onChange={(e) => onChangePreset({ ...preset, version: e.target.value })}
+                  className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 font-mono text-xs text-ink"
+                />
+              </label>
+            </div>
+
+            {(domain === "primary" || domain === "secondary") && (
+              <PortraitStrip
+                avatar={domain === "primary" ? primaryAvatar : secondaryAvatar}
+                canManage={canManageAvatars}
+                onPicked={(portrait) => replacePortrait(domain === "primary" ? "primary-human-3d" : "secondary-cartoon-3d", portrait)}
+                onError={(m) => setStatusMsg(m)}
+                onOpenLibrary={() => workspace.show("avatars")}
+              />
             )}
-          </div>
-        )}
 
-        {sideTab === "typography" && (
-          <TypographyPanel
-            preset={preset}
-            fonts={fonts}
-            canWrite={canWrite}
-            canManageFonts={canManageFonts}
-            selectedLayer={selectedLayer}
-            onChangePreset={onChangePreset}
-            onSaveFont={onSaveFont}
-            onDeleteFont={onDeleteFont}
-          />
-        )}
-
-        {sideTab === "avatars" && (
-          <AvatarLibrary
-            avatars={avatars}
-            preset={preset}
-            presets={presets}
-            canWrite={canWrite}
-            canManage={canManageAvatars}
-            stageKind={previewSource === "human-supervised" ? "primary-human-3d" : "secondary-cartoon-3d"}
-            stageAvatars={{ "primary-human-3d": primaryAvatar, "secondary-cartoon-3d": secondaryAvatar }}
-            onAssign={(a) => {
-              onChangePreset(assignAvatar(preset, a));
-              showSlot(a.kind);
-            }}
-            onShow={showSlot}
-            onSave={onSaveAvatar}
-            onDelete={onDeleteAvatar}
-            voiceModels={voiceModels}
-            canSeeVoices={canManageVoices}
-          />
-        )}
-        {sideTab === "avatars" && canManageVoices && (
-          <VoiceLibrary voices={voiceModels} avatars={avatars} onSave={onSaveVoiceModel} onDelete={onDeleteVoiceModel} />
-        )}
-
-        {sideTab === "parameters" && (<>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-accent" />
-            <h2 className="text-base font-bold text-ink">Blueprint Parameter Inspector</h2>
-          </div>
-          {!canWrite && (
-            <span className="rounded-full border border-edge bg-raised px-2.5 py-0.5 text-[11px] text-ink-muted">
-              Read-only for current role
-            </span>
+            {activeDomain && (
+              <div className="space-y-5 text-xs">
+                {activeDomain.groups.map((group) => (
+                  <fieldset key={group.title}>
+                    <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      {group.title}
+                    </legend>
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
+                      {group.fields.map((field) => {
+                        const values = preset[activeDomain.key] as unknown as Record<string, unknown>;
+                        const fieldId = `${activeDomain.key}.${field.key}`;
+                        const isHighlighted = highlighted.has(fieldId);
+                        const layer = FIELD_LAYER[fieldId];
+                        return (
+                          <div
+                            key={field.key}
+                            data-stage-highlight={isHighlighted ? "true" : undefined}
+                            onMouseEnter={() => layer && setHoverLayer(layer)}
+                            onMouseLeave={() => layer && setHoverLayer(null)}
+                            className={`rounded-lg transition ${isHighlighted ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : layer ? "hover:ring-1 hover:ring-edge" : ""}`}
+                            title={layer ? `Moves the ${LAYER_LABELS[layer].toLowerCase()} on the stage` : undefined}
+                          >
+                            <SchemaField
+                              field={field}
+                              value={values[field.key]}
+                              canWrite={canWrite}
+                              inactive={field.disabledWhen ? Boolean(values[field.disabledWhen]) : false}
+                              onChange={(v) => patchField(activeDomain.key, field.key, v)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+            )}
+            </>
+          )}
+          {panel(
+            "typography",
+            <Type className="h-3.5 w-3.5 text-accent" />,
+            <TypographyPanel
+              preset={preset}
+              fonts={fonts}
+              canWrite={canWrite}
+              canManageFonts={canManageFonts}
+              selectedLayer={selectedLayer}
+              onChangePreset={onChangePreset}
+              onSaveFont={onSaveFont}
+              onDeleteFont={onDeleteFont}
+            />
+          )}
+          {panel(
+            "avatars",
+            <UserRound className="h-3.5 w-3.5 text-accent" />,
+            <AvatarLibrary
+              avatars={avatars}
+              preset={preset}
+              presets={presets}
+              canWrite={canWrite}
+              canManage={canManageAvatars}
+              stageKind={previewSource === "human-supervised" ? "primary-human-3d" : "secondary-cartoon-3d"}
+              stageAvatars={{ "primary-human-3d": primaryAvatar, "secondary-cartoon-3d": secondaryAvatar }}
+              onAssign={(a) => {
+                onChangePreset(assignAvatar(preset, a));
+                showSlot(a.kind);
+              }}
+              onShow={showSlot}
+              onSave={onSaveAvatar}
+              onDelete={onDeleteAvatar}
+              voiceModels={voiceModels}
+              canSeeVoices={canManageVoices}
+            />
+          )}
+          {panel(
+            "voices",
+            <Mic className="h-3.5 w-3.5 text-accent" />,
+            <VoiceLibrary voices={voiceModels} avatars={avatars} onSave={onSaveVoiceModel} onDelete={onDeleteVoiceModel} />
+          )}
+          {panel(
+            "versions",
+            <GitCompare className="h-3.5 w-3.5 text-accent" />,
+            <PresetDiffViewer key={preset.id} presets={presets} defaultLeftId={diffPair[0]} defaultRightId={diffPair[1]} />
           )}
         </div>
+      )}
 
-        {/* 5 Domain Tabs */}
-        <div role="tablist" aria-label="Blueprint domains" className="mb-5 flex flex-wrap gap-1.5 border-b border-line pb-3 text-xs font-medium">
-          {DOMAINS.map(({ tab: id, title: label }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={domain === id}
-              onClick={() => setDomain(id)}
-              className={`rounded-md px-3 py-1.5 transition ${
-                domain === id
-                  ? "bg-accent text-accent-ink"
-                  : "border border-line bg-ground text-ink-body hover:border-accent"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Preset Metadata Row */}
-        <div className="mb-5 grid grid-cols-1 gap-3 rounded-lg border border-line bg-ground p-3 sm:grid-cols-3">
-          <label className="text-xs">
-            <span className="text-ink-muted">Preset Name</span>
-            <input
-              disabled={!canWrite}
-              value={preset.name}
-              onChange={(e) => onChangePreset({ ...preset, name: e.target.value })}
-              className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 text-xs text-ink"
-            />
-          </label>
-          <label className="text-xs">
-            <span className="text-ink-muted">Slug</span>
-            <input
-              disabled={!canWrite}
-              value={preset.slug}
-              onChange={(e) => onChangePreset({ ...preset, slug: e.target.value })}
-              className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 font-mono text-xs text-ink"
-            />
-          </label>
-          <label className="text-xs">
-            <span className="text-ink-muted">Version</span>
-            <input
-              disabled={!canWrite}
-              value={preset.version}
-              onChange={(e) => onChangePreset({ ...preset, version: e.target.value })}
-              className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 font-mono text-xs text-ink"
-            />
-          </label>
-        </div>
-
-        {(domain === "primary" || domain === "secondary") && (
-          <PortraitStrip
-            avatar={domain === "primary" ? primaryAvatar : secondaryAvatar}
-            canManage={canManageAvatars}
-            onPicked={(portrait) => replacePortrait(domain === "primary" ? "primary-human-3d" : "secondary-cartoon-3d", portrait)}
-            onError={(m) => setStatusMsg(m)}
-            onOpenLibrary={() => setSideTab("avatars")}
-          />
-        )}
-
-        {activeDomain && (
-          <div className="space-y-5 text-xs">
-            {activeDomain.groups.map((group) => (
-              <fieldset key={group.title}>
-                <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                  {group.title}
-                </legend>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {group.fields.map((field) => {
-                    const values = preset[activeDomain.key] as unknown as Record<string, unknown>;
-                    const fieldId = `${activeDomain.key}.${field.key}`;
-                    const isHighlighted = highlighted.has(fieldId);
-                    const layer = FIELD_LAYER[fieldId];
-                    return (
-                      <div
-                        key={field.key}
-                        data-stage-highlight={isHighlighted ? "true" : undefined}
-                        onMouseEnter={() => layer && setHoverLayer(layer)}
-                        onMouseLeave={() => layer && setHoverLayer(null)}
-                        className={`rounded-lg transition ${isHighlighted ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : layer ? "hover:ring-1 hover:ring-edge" : ""}`}
-                        title={layer ? `Moves the ${LAYER_LABELS[layer].toLowerCase()} on the stage` : undefined}
-                      >
-                        <SchemaField
-                          field={field}
-                          value={values[field.key]}
-                          canWrite={canWrite}
-                          inactive={field.disabledWhen ? Boolean(values[field.disabledWhen]) : false}
-                          onChange={(v) => patchField(activeDomain.key, field.key, v)}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            ))}
+      {/* Status bar: hint, messages and zoom */}
+      {!hideUi ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-2">
+          <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-edge bg-surface px-3 py-1.5 text-[11px] text-ink-muted shadow-brand">
+            <span role="status" className={statusMsg ? "font-medium text-ok" : undefined}>
+              {statusMsg ??
+                (canWrite
+                  ? selectedLayer
+                    ? `${LAYER_LABELS[selectedLayer]} selected: drag to move, drag the corner to resize, Esc to deselect.`
+                    : "Click a box on the stage to select it and edit its parameters."
+                  : "Read-only for your role.")}
+            </span>
+            <span className="h-4 w-px bg-line" aria-hidden />
+            <div className="flex items-center gap-1" aria-label="Zoom">
+              <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => nextZoom(z, -1))} className="rounded p-1 text-ink hover:bg-raised">
+                <ZoomOut className="h-3.5 w-3.5" />
+              </button>
+              <span className="w-10 text-center font-mono text-ink">{Math.round(zoom * 100)}%</span>
+              <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => nextZoom(z, 1))} className="rounded p-1 text-ink hover:bg-raised">
+                <ZoomIn className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" onClick={() => setZoom(1)} className="rounded px-1.5 py-0.5 text-ink hover:bg-raised" title="Fit the stage to the free space">
+                Fit
+              </button>
+            </div>
           </div>
-        )}
-        </>)}
-      </div>
-
-      <div className="lg:col-span-12">
-        <PresetDiffViewer
-          key={preset.id}
-          presets={presets}
-          defaultLeftId={diffPair[0]}
-          defaultRightId={diffPair[1]}
-        />
-      </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={workspace.toggleHideAll}
+          className="absolute bottom-3 right-3 z-40 rounded-full border border-edge bg-surface px-3 py-1.5 text-xs font-medium text-ink shadow-brand hover:border-accent"
+        >
+          Show interface
+        </button>
+      )}
     </div>
   );
 }

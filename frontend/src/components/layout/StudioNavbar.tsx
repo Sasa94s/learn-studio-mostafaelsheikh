@@ -19,6 +19,8 @@ interface Props {
   onSwitchRole: ((role: UserRole) => void) | null;
   onSignOut: () => void;
   activeLens: RoleLensId;
+  /** The canvas's Window menu, shown while the canvas is open. */
+  windowMenu?: React.ReactNode;
 }
 
 export function StudioNavbar({
@@ -30,6 +32,7 @@ export function StudioNavbar({
   onSwitchRole,
   onSignOut,
   activeLens,
+  windowMenu,
 }: Props) {
   const domain = process.env.NEXT_PUBLIC_APP_DOMAIN || "studio.learn.mostafaelsheikh.com";
   // The docs link depends on the host (never on learn.mostafaelsheikh.com), so decide in the browser.
@@ -37,8 +40,8 @@ export function StudioNavbar({
   useEffect(() => setDocsLink(showDocsLink(window.location.hostname, user)), [user]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-ground/90 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-ground/90 backdrop-blur">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-md border border-edge bg-surface text-ink">
             <RoleLensMark lens={activeLens} size={30} />
@@ -56,7 +59,7 @@ export function StudioNavbar({
         <nav className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1 text-xs font-medium">
           {(
             [
-              ["blueprint", "5-Domain Blueprint"],
+              ["blueprint", "Stage Canvas"],
               ["courses", "Course & Concepts"],
               ["presets", "Preset Vault & Kits"],
               ["governance", "Auth & RBAC"],
@@ -78,6 +81,7 @@ export function StudioNavbar({
         </nav>
 
         <div className="flex items-center gap-2">
+          {windowMenu}
           {onSwitchRole ? (
             <div className="flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 py-1.5 text-xs">
               <ShieldCheck className="h-3.5 w-3.5 text-accent" />

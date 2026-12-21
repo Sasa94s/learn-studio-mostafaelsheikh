@@ -168,6 +168,24 @@ async function runUpdateCheck({ quiet }) {
   }
 }
 
+// The studio canvas's floating panels, as in frontend/src/lib/workspace/panels.ts (id, title, Alt key).
+const STUDIO_PANELS = [
+  ["preset", "Preset & Export", "1"],
+  ["layers", "Layers", "2"],
+  ["parameters", "Parameters", "3"],
+  ["animation", "Animation", "4"],
+  ["typography", "Typography", "5"],
+  ["avatars", "Avatars", "6"],
+  ["voices", "Voices", "7"],
+  ["versions", "Versions", "8"],
+];
+
+/** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */
+function sendPanelCommand(command) {
+  const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+  if (win) win.webContents.send("studio:panel-command", command);
+}
+
 function buildMenu() {
   const template = [
     {
@@ -188,7 +206,25 @@ function buildMenu() {
     { role: "fileMenu" },
     { role: "editMenu" },
     { role: "viewMenu" },
-    { role: "windowMenu" },
+    {
+      role: "windowMenu",
+      submenu: [
+        ...STUDIO_PANELS.map(([id, label, key]) => ({
+          label: `Show/Hide ${label}`,
+          accelerator: `Alt+${key}`,
+          click: () => sendPanelCommand({ type: "toggle", id }),
+        })),
+        { type: "separator" },
+        { label: "Show All Panels", click: () => sendPanelCommand({ type: "show-all" }) },
+        { label: "Hide Interface (Canvas Only)", accelerator: "CmdOrCtrl+\\", click: () => sendPanelCommand({ type: "hide-all" }) },
+        { label: "Reset Panel Layout", click: () => sendPanelCommand({ type: "reset" }) },
+        { type: "separator" },
+        { role: "minimize" },
+        { role: "zoom" },
+        { type: "separator" },
+        { role: "front" },
+      ],
+    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }

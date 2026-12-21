@@ -73,14 +73,14 @@ theme (see [Themes](#themes) for the neon palette setting).
 
 `StagePreview.tsx` draws a 16:9 frame from the active preset: brand-token background, the
 avatar on stage, the production kit's drone for the active lens, the diagram card, captions,
-lockup and content-source badge. The toggles above it switch:
+lockup and content-source badge. The stage toolbar switches:
 
 - **Theme:** light or dark brand tokens.
 - **Presenter:** Primary 3D (`بإشراف مصطفى`) or Cartoon AI (`مولّد بالذكاء الاصطناعي`).
 - **Motion:** animated, or the static reduced-motion frame.
 - **Safe zones:** outlines the diagram, caption and top-chrome zones.
 
-The button in the stage's corner opens it **full screen**; text and boxes scale with the stage.
+The toolbar's last button opens it **full screen**; text and boxes scale with the stage.
 
 What the stage shows:
 
@@ -102,7 +102,7 @@ is missing.
 Owners and authors (`blueprint:write`) can edit the stage directly. Every box is a **layer**:
 diagram card, presenter, drone and captions.
 
-- **Hover** a box to see its outline; **click** to select it. The inspector opens the box's
+- **Hover** a box to see its outline; **click** to select it. The Parameters panel opens the box's
   domain tab and rings the parameters that move it. Hovering one of those parameters in the
   inspector outlines its box on the stage.
 - **Drag** a selected box to move it, and drag its **corner handle** to resize it. With the
@@ -121,21 +121,50 @@ diagram card, presenter, drone and captions.
 Positions with no domain field live in `preset.stageLayout`, outside the 5 domains, so they
 do not change the prompts. The logic is in `frontend/src/lib/stage/layout.ts`.
 
-### Side panels: Parameters, Layers, Typography, Avatars
+### Canvas and panels
 
-The right column is a tab group:
+The Blueprint Studio is the **Stage Canvas** tab, laid out like a design app: the stage is the
+base of the view and everything else floats over it.
 
-- **Parameters:** the 5-domain inspector. On the Primary and Secondary tabs, a strip at the
-  top shows the avatar on stage with **Browse portrait…** / **Replace portrait…**.
-- **Layers:** the stage layers, front first. Show or hide a layer, bring it forward or send it
-  backward (`stageLayout.layerOrder`, `stageLayout.hiddenLayers`). The lockup and badge are
-  always on top and cannot be moved or hidden.
-- **Typography:** text styles per text layer and the font library (see [Typography and fonts](#typography-and-fonts)).
-- **Avatars:** the [avatar library](#avatar-library).
+- **Canvas** (`frontend/src/components/blueprint/BlueprintStudio.tsx`): a dotted canvas filling
+  the window under the top bar. **Fit** sizes the stage to the free space between the open
+  panels docked at the edges (for 16:9, 9:16 and 1:1 frames), so hiding panels makes the stage
+  bigger. A panel counts as docked when it sits within 40% of the width from its edge; panels
+  moved further in float over the stage, and so do all panels when they would leave the stage
+  less than 30% of the width. The toolbar wraps onto a second row when space is tight.
+  Zoom steps from 25% to 200%; the canvas scrolls when the stage is larger than it.
+- **Stage toolbar** at the top, centred in the free space: theme, drone style, light or dark,
+  Primary 3D or Cartoon AI, animated or static, safe zones and full screen.
+- **Status bar** at the bottom: the selection hint or the latest message, and the zoom.
+- **Floating panels** (`frontend/src/components/workspace/FloatingPanel.tsx`): each setting
+  group is a window that can be moved by its title bar (or arrow keys on a focused title bar,
+  Shift for bigger steps), resized from its corner, collapsed to its title and hidden. Clicking
+  a panel brings it to the front. A panel is anchored to the nearer side, so one parked on the
+  right stays on the right when the window gets wider.
+
+| Panel | Alt key | Holds | Open at first |
+| --- | --- | --- | --- |
+| Preset & export | 1 | Preset picker, Save Preset, Clone Version, both kit exports | Yes |
+| Layers | 2 | Stage layers, front first: show or hide, bring forward or send backward (`stageLayout.layerOrder`, `stageLayout.hiddenLayers`). The lockup and badge are always on top. | Yes |
+| Parameters | 3 | The 5-domain inspector; on Primary and Secondary, the avatar strip with **Browse portrait…** | Yes |
+| Animation | 4 | The [animation style](#animation-styles) of the selected layer | No |
+| Typography | 5 | Text styles and the font library (see [Typography and fonts](#typography-and-fonts)) | No |
+| Avatars | 6 | The [avatar library](#avatar-library) | No |
+| Voices | 7 | The voice library (owner only, `voice:manage`) | No |
+| Versions | 8 | The [version diff viewer](#presets-versions-and-diffs) | No |
+
+The **Window** menu in the top bar (`frontend/src/components/workspace/WindowMenu.tsx`) shows
+and hides each panel, and has **Show all panels**, **Close all panels**, **Hide interface
+(canvas only)** (`Ctrl+\` or `⌘\`, which keeps the list of open panels for when it comes back)
+and **Reset panel layout**. The Mac app has the same items in its menu bar **Window** menu,
+which sends them to the page (see [Mac App](Mac-App.md)). The layout (open panels, positions,
+sizes, front-to-back order) is saved in the browser's localStorage under
+`learn-studio.workspace.v1`; it is a view setting, so it is not part of the preset or synced.
+The panel list and layout logic are in `frontend/src/lib/workspace/panels.ts`.
 
 ### Animation styles
 
-Select a layer in **Layers** and pick its animation style: **Idle** (default), **None**,
+Select a layer (in **Layers** or on the stage) and pick its animation style in the **Animation** panel: **Idle** (default), **None**,
 **Float**, **Pulse**, **Fade in** or **Slide in**. The stage plays the choice right away as a
 preview; **Apply** keeps it (`stageLayout.animations`), **Revert** drops it and **Replay**
 plays one-shot styles again. Idle is each layer's own calm loop: the drone's hover from the
@@ -144,7 +173,7 @@ the system's reduced-motion setting turn all of them off.
 
 ## Typography and fonts
 
-The **Typography** tab (`frontend/src/components/blueprint/TypographyPanel.tsx`,
+The **Typography** panel (`frontend/src/components/blueprint/TypographyPanel.tsx`,
 `frontend/src/lib/typography/`) styles the four text layers on the stage: **Captions**,
 **Diagram card**, the **Lockup** (Mostafa ElSheikh | Learn) and the **Content-source badge**.
 Selecting the diagram or captions box on the stage opens its style.
@@ -211,7 +240,7 @@ role variants is the next step on the [Roadmap](Roadmap.md).
 
 ## Avatar library
 
-The avatars a preset can put on stage, in the **Avatars** tab
+The avatars a preset can put on stage, in the **Avatars** panel
 (`frontend/src/components/avatars/`, `frontend/src/lib/avatars/`).
 
 - **Sections:** **Real** avatars move with recorded studio video; **Cartoon** avatars use

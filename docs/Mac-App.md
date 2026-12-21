@@ -32,13 +32,20 @@ flowchart LR
 
 | File | Role |
 | --- | --- |
-| `desktop/src/main.js` | Creates the window, serves `app://studio/`, guards navigation, builds the menu, answers the bridge. |
-| `desktop/src/preload.js` | Exposes `window.learnStudioDesktop` (`info`, `googleSignIn`, `checkForUpdates`) to the page. |
+| `desktop/src/main.js` | Creates the window, serves `app://studio/`, guards navigation, builds the menu (its **Window** menu shows and hides the canvas panels), answers the bridge. |
+| `desktop/src/preload.js` | Exposes `window.learnStudioDesktop` (`info`, `googleSignIn`, `checkForUpdates`, `onPanelCommand`) to the page. |
 | `desktop/src/staticFiles.js` | Maps URLs to export files the way the static host does (`/docs` to `docs.html`, unknown paths to `404.html`); refuses paths outside the export. |
 | `desktop/src/googleAuth.js` | Google sign-in through the system browser (OAuth 2.0 with PKCE and a loopback redirect). |
 | `desktop/src/updater.js` | Checks the update feed, verifies the download's SHA-256 and swaps the app bundle. |
 | `desktop/src/config.js` | Reads `app-config.json` and environment overrides; decides the mode. |
 | `frontend/src/lib/desktop.ts` | The web side of the bridge. The web app uses it only when it runs inside the Mac app. |
+
+The menu bar's **Window** menu has **Show/Hide** for each canvas panel (Alt+1 to Alt+8), **Show
+All Panels**, **Hide Interface (Canvas Only)** (`⌘\`) and **Reset Panel Layout**. Each item sends
+a command on the `studio:panel-command` channel; the page checks it against the known panels and
+ignores anything else. Inside the app, the page leaves these keys to the menu so a key press does
+not toggle a panel twice. The panel list in `main.js` must match
+`frontend/src/lib/workspace/panels.ts`; a frontend test checks it.
 
 Security settings: context isolation and the renderer sandbox are on, Node integration is off.
 Only the app's own origin loads in the window; any other link opens in the default browser.

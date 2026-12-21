@@ -21,6 +21,8 @@ import type { VoiceModelVersion } from "@/types/persona";
 import { KIT_AVATARS } from "@/lib/avatars/library";
 import type { FontAsset } from "@/types/typography";
 import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
+import { useWorkspaceLayout } from "@/components/workspace/useWorkspaceLayout";
+import { WindowMenu } from "@/components/workspace/WindowMenu";
 
 export default function StudioHomePage() {
   const session = useStudioSession();
@@ -42,6 +44,8 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const [avatars, setAvatars] = useState<AvatarProfile[]>(KIT_AVATARS);
   const [fonts, setFonts] = useState<FontAsset[]>(BUILT_IN_FONTS);
   const [voiceModels, setVoiceModels] = useState<VoiceModelVersion[]>([]);
+  const workspace = useWorkspaceLayout({ canManageVoices: hasPermission(role, "voice:manage"), active: activeTab === "blueprint" });
+  const onCanvas = activeTab === "blueprint";
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -171,8 +175,22 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setVoiceModels([]);
   });
 
+  const noticeBar = notice && (
+    <div
+      role="status"
+      className={`flex items-start justify-between gap-3 rounded-lg border border-edge bg-surface px-4 py-2 text-xs text-ink-body ${
+        onCanvas ? "absolute left-1/2 top-16 z-50 w-[min(42rem,calc(100%-2rem))] -translate-x-1/2 shadow-brand" : "mb-4"
+      }`}
+    >
+      <span>{notice}</span>
+      <button type="button" onClick={() => setNotice(null)} className="text-ink-muted hover:text-ink">
+        Dismiss
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-ground text-ink">
+    <div className={onCanvas ? "flex h-screen flex-col overflow-hidden bg-ground text-ink" : "min-h-screen bg-ground text-ink"}>
       <StudioNavbar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -182,19 +200,14 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
         onSwitchRole={session.switchRole}
         onSignOut={() => void session.signOut()}
         activeLens={activePreset.droneDesign.activeLens}
+        windowMenu={onCanvas ? <WindowMenu workspace={workspace} /> : undefined}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
-        {notice && (
-          <div role="status" className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-edge bg-surface px-4 py-2 text-xs text-ink-body">
-            <span>{notice}</span>
-            <button type="button" onClick={() => setNotice(null)} className="text-ink-muted hover:text-ink">
-              Dismiss
-            </button>
-          </div>
-        )}
-        {activeTab === "blueprint" && (
+      {onCanvas && (
+        <main className="relative min-h-0 flex-1">
+          {noticeBar}
           <BlueprintStudio
+            workspace={workspace}
             preset={activePreset}
             presets={presets}
             selectedLesson={selectedLesson}
@@ -218,8 +231,12 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             onSaveFont={handleSaveFont}
             onDeleteFont={handleDeleteFont}
           />
-        )}
+        </main>
+      )}
 
+      {!onCanvas && (
+      <main className="mx-auto max-w-7xl px-4 py-6">
+        {noticeBar}
         {activeTab === "courses" && (
           <CourseWorkspace
             courses={courses}
@@ -261,6 +278,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
           />
         )}
       </main>
+      )}
     </div>
   );
 }

@@ -41,7 +41,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 **Using the studio**
 
 - [Getting Started](Getting-Started.md): install, run, and try every role locally.
-- [Studio Guide](Studio-Guide.md): a tour of the four tabs and the role switcher.
+- [Studio Guide](Studio-Guide.md): a tour of the four tabs, the canvas panels and the role switcher.
 - [Blueprint Studio](Blueprint-Studio.md): the 5 domains, guardrails, contrast checks, presets, versions and diffs.
 - [Blueprint Parameter Reference](Blueprint-Parameter-Reference.md): every parameter, generated from the schema.
 - [Course Authoring](Course-Authoring.md): courses, lessons, the six concept types, and the learner view.
