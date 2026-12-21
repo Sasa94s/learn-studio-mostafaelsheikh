@@ -17,7 +17,8 @@ export type PanelId =
   | "voices"
   | "versions"
   | "timeline"
-  | "cloud";
+  | "cloud"
+  | "annotations";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -135,6 +136,13 @@ export const PANELS: PanelDef[] = [
     hint: "Link OneDrive, Google Drive, Dropbox, S3 or WebDAV and save media copies there",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
+  },
+  {
+    id: "annotations",
+    title: "Annotations",
+    hint: "Callouts, arrows, shapes, highlights and blur over the stage",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: 424, y: PANEL_GAP, w: 340, h: null },
   },
 ];
 

@@ -52,8 +52,10 @@ floating panel over it that you show and hide as you need. Covered in depth on
   Secondary), **Animation** (style of the selected layer, with **Apply**, **Revert** and
   **Replay**), **Typography**, **Avatars** (**New real avatar**, **New cartoon avatar**,
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),
-  **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer)
-  **Timeline** (the lesson video's scenes and clips, see below)
+  **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer),
+  **Timeline** (the lesson video's scenes and clips, see below), **Annotations** (callouts,
+  arrows, shapes, highlights, spotlights, blur and pixelate on the current scene; drag them on
+  the stage. See [Annotations](Annotations.md))
   and **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
   server; **Settings** to choose the connectors and paste OAuth client ids; **Choose a file** to save a copy; **Download** and **Delete** per copy; see
   [Cloud Storage](Cloud-Storage.md)).

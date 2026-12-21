@@ -13,6 +13,7 @@
 - [Production Kit](Production-Kit.md)
 - [Avatar Persona](Avatar-Persona.md)
 - [Timeline](Timeline.md)
+- [Annotations](Annotations.md)
 
 **How it works**
 - [Architecture](Architecture.md)

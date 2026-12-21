@@ -95,9 +95,10 @@ replaced; do not delete it.
 | Kit presenter cut-outs re-framed so heads, shoulders and hands are not cropped; Concept AI avatar's missing body drawn in | Done |
 | Confirmation dialog listing the affected settings when Put on stage switches between Real and Cartoon | Done |
 | Editable themes and drone styles (colors, logo motion, uploaded drone variants) | Planned |
-| Graphic editing of panels and snapshots (PR C) | Planned |
+| Graphic editing of panels and snapshots (PR C) | Annotations done ([Annotations](Annotations.md)); crop planned |
 | Scenes per lesson and transitions (PR D) | Scenes done in the timeline panel; transition rendering planned |
 | Timeline model and panel (scenes, tracks, clips, markers, edits, undo/redo, playback on the stage) | Done; rendering transitions next. See [Timeline](Timeline.md) |
+| Annotations (callouts, arrows, shapes, highlights, spotlight, blur, pixelate, sketch motion) | Done on the timeline; Lottie layers and export next. See [Annotations](Annotations.md) |
 | Camtasia parity (timeline, recording, cursor effects, audio, captions, interactive player, video export) | Feature list done; PRs C to O planned, see [Camtasia Feature Parity](Camtasia-Parity.md) |
 | Video Generator Kit (browser and FastAPI builders, golden fixture) | Done |
 | Course engine (6 concept types, editors, learner views) | Done |

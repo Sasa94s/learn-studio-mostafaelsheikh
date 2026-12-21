@@ -73,7 +73,7 @@ the reason).
 | Motion path animations | None | **New, PR H:** a curved path drawn on the canvas for a layer. |
 | Zoom and pan (zoom-n-pan) | Canvas zoom for editing only | **New, PR H:** animated camera zoom and pan in the video. |
 | AI auto zoom and pan / SmartFocus | None | **New, PR H:** zooms made from the cursor track (clicks and typing), editable afterwards. No AI service needed. |
-| Customizable animations, Lottie files with color changes | None | **New, PR C:** Lottie layers (lottie-web, MIT) with colors mapped to the theme palette. |
+| Customizable animations, Lottie files with color changes | None | **New, PR C follow-up:** Lottie layers (lottie-web, MIT) with colors mapped to the theme palette. |
 | Filters and color adjustment (brightness, contrast, saturation, LUT) | None | **New, PR I.** |
 | Background removal for camera video (green screen and AI) | Kit cut-outs made offline | **New, PR I:** chroma key and MediaPipe selfie segmentation in the browser, free. |
 | Video effects: drop shadow, border, rounded corners, device frame, reflection, colorize, blur | None | **New, PR I.** Device frames are drawn as derived assets, never in `original/`. |
@@ -85,10 +85,10 @@ the reason).
 
 | Camtasia feature | Studio today | Plan |
 | --- | --- | --- |
-| On-screen annotations: callouts, arrows, lines, shapes, highlights, sketch motion | Planned as PR C | **Planned, PR C.** |
-| Blur and pixelate (redact) regions | None | **New, PR C.** |
+| On-screen annotations: callouts, arrows, lines, shapes, highlights, sketch motion | Callouts, arrows, lines, rectangles, ellipses, highlights, spotlights and sketch motion on the timeline ([Annotations](Annotations.md)) | **Have** (PR C). |
+| Blur and pixelate (redact) regions | Blur and pixelate annotations; the preview approximates pixelate | **Have** (PR C); real pixel blocks in the video renderer (PR M). |
 | Keystroke callouts | None | **New, PR G:** made from the cursor track's keys. |
-| Emojis in callouts as single characters | Text layers render emoji | **Partly; callouts in PR C keep emoji as one character when editing.** |
+| Emojis in callouts as single characters | Callout text counts and cuts by visible characters, so an emoji is one | **Have** (PR C). |
 | Cursor highlight, spotlight, magnify | None | **New, PR G.** |
 | Click effects (ripples, rings, sounds) | None | **New, PR G.** |
 | Cursor scaling, smoothing, hiding, replacing the cursor image | None | **New, PR G.** |

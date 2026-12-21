@@ -184,6 +184,7 @@ const STUDIO_PANELS = [
   ["versions", "Versions", "8"],
   ["timeline", "Timeline", "9"],
   ["cloud", "Cloud Storage"],
+  ["annotations", "Annotations"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */

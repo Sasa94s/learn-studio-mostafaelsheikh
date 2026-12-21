@@ -28,6 +28,7 @@ without the other is not finished.
 | `shared/blueprint-schema.json` | Run `python3 scripts/docs/blueprint_reference.py`; update [Blueprint Studio](Blueprint-Studio.md) if behavior changed |
 | Guardrails, brand assets, tokens, Role Lens timing | [Brand and Guardrails](Brand-and-Guardrails.md) |
 | `frontend/src/types/timeline.ts` or `frontend/src/lib/timeline/` | [Timeline](Timeline.md) |
+| `frontend/src/lib/annotations/`, `frontend/src/components/annotations/` or `frontend/src/types/annotation.ts` | [Annotations](Annotations.md) |
 | Course, lesson or concept types and editors | [Course Authoring](Course-Authoring.md) |
 | Criteria, runners, timeouts, the grader | [Code Evaluation](Code-Evaluation.md) |
 | Governance or sign-off logic | [Content Governance](Content-Governance.md) |

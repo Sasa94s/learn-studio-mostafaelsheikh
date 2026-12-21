@@ -33,7 +33,7 @@ _Last reviewed: 2026-12-21._
 - [ ] **Editable themes and drone styles:** clone a theme and edit its colors, logo motion timings and badge look; add drone styles with uploaded role variants.
 - [ ] **Per-scene looks (with PR D):** glasses and other look settings per scene, shot or paragraph.
 - [ ] **Portrait image in the Video Generator Kit** (both builders and the golden fixture).
-- [ ] **Graphic editing (PR C):** crop, annotate, text, shapes and colors on the panels and snapshots in the video.
+- [ ] **Graphic editing (PR C):** crop, annotate, text, shapes and colors on the panels and snapshots in the video. Annotate, text, shapes and colors are done as [Annotations](Annotations.md); crop is left.
 - [ ] **Scenes and transitions (PR D):** several previews per lesson, each explaining one reading or concept with its video segments; transitions such as fade and slide between snapshots and previews, for a whole preview or for selected components that carry into the next one.
 - [x] **Mac app:** Electron app from the same static export, with browser-based Google sign-in, an offline Firestore cache, native file dialogs, a free self-updater, and **Learn Studio Preview** for `localhost:3100` ([Mac App](Mac-App.md)).
 - [x] **Mac app first build** on Mostafa's Mac mini, both apps in `~/Applications`.
@@ -56,7 +56,8 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [x] **Timeline model:** scenes, tracks, clips, markers and transitions in `lesson.video`, with split, trim, move, ripple delete, speed, freeze frame, snapping and undo/redo, open to other features through module augmentation ([Timeline](Timeline.md)).
 - [x] **Timeline panel (PR D + E, part 1):** scenes per lesson (add, rename, reorder, delete), tracks and clips with move, trim, split, ripple delete, speed, freeze frame, markers and snapping, undo and redo, playback with the stage following the playhead, and a transition type per scene.
 - [ ] **PR D + E, part 2:** render transitions on the stage during playback, transitions for chosen layers that carry over, marker editing, clip copy and paste, and keyboard trimming.
-- [ ] **PR C, annotations:** callouts, arrows, shapes, highlights, sketch motion, blur and pixelate, Lottie layers, emoji in callouts.
+- [x] **PR C, annotations:** callouts (emoji kept as one character), arrows, lines, rectangles, ellipses, highlights, spotlights, sketch motion, blur and pixelate, as clips on the timeline with an Annotations panel and drag editing on the stage ([Annotations](Annotations.md)).
+- [ ] **PR C follow-up:** Lottie layers with theme colors; annotations in the kit and video export (with PR M).
 - [ ] **PR F, recording:** screen, camera, mic and system audio in the browser and the Mac app, a cursor track, layout presets.
 - [ ] **PR G, cursor effects:** highlight, spotlight, magnify, click effects, scaling, smoothing, path editing, keystroke callouts.
 - [ ] **PR H, motion:** keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom from the cursor track.
