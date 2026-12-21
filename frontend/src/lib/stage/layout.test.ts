@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PRESETS } from "@/lib/defaults";
 import { getField } from "@/lib/blueprint/schema";
-import { STAGE_LAYERS, applyStagePatch, dragPatch, layerAnimation, moveLayer, resolveStageLayout } from "./layout";
+import {
+  STAGE_LAYERS,
+  applyStagePatch,
+  boxFromPoints,
+  dragPatch,
+  groupDragPatch,
+  layerAnimation,
+  layersInBox,
+  moveLayer,
+  moveLayersToEdge,
+  resolveStageLayout,
+  toggleSelection,
+} from "./layout";
+import type { StageLayerId } from "@/types/blueprint";
 
 const preset = DEFAULT_PRESETS[0];
 
@@ -64,5 +77,42 @@ describe("stage layout", () => {
     expect(moveLayer(STAGE_LAYERS, "diagram", 1)).toEqual(["presenter", "diagram", "drone", "captions"]);
     expect(moveLayer(STAGE_LAYERS, "captions", 1)).toEqual(STAGE_LAYERS);
     expect(moveLayer(STAGE_LAYERS, "diagram", -1)).toEqual(STAGE_LAYERS);
+  });
+});
+
+describe("multiple selection", () => {
+  const preset = DEFAULT_PRESETS[0];
+  it("moves several layers together in one patch", () => {
+    const patch = groupDragPatch(["presenter", "drone", "captions"], preset, 2, -3);
+    expect(patch.primaryChar?.subjectCenterXPercent).toBe(preset.primaryChar.subjectCenterXPercent + 2);
+    expect(patch.droneDesign?.anchorYPercent).toBe(preset.droneDesign.anchorYPercent - 3);
+    expect(patch.stageLayout?.captionBottomPercent).toBe(resolveStageLayout(preset).captionBottomPercent + 3);
+  });
+
+  it("keeps both stageLayout fields when diagram and captions move together", () => {
+    const patch = groupDragPatch(["diagram", "captions"], preset, 1, 1);
+    expect(Object.keys(patch.stageLayout ?? {}).sort()).toEqual(["captionBottomPercent", "diagramTopPercent"]);
+  });
+
+  it("adds and removes layers with Shift-click", () => {
+    expect(toggleSelection(["drone"], "presenter")).toEqual(["drone", "presenter"]);
+    expect(toggleSelection(["drone", "presenter"], "drone")).toEqual(["presenter"]);
+  });
+
+  it("selects the layers a selection window touches", () => {
+    const boxes = {
+      diagram: { left: 0, top: 0, right: 100, bottom: 100 },
+      presenter: { left: 200, top: 0, right: 300, bottom: 300 },
+      drone: { left: 400, top: 0, right: 450, bottom: 50 },
+      captions: { left: 0, top: 0, right: 0, bottom: 0 },
+    };
+    expect(layersInBox(boxes, boxFromPoints({ x: 250, y: 400 }, { x: 50, y: 50 }))).toEqual(["diagram", "presenter"]);
+    expect(layersInBox(boxes, boxFromPoints({ x: 120, y: 10 }, { x: 180, y: 20 }))).toEqual([]);
+  });
+
+  it("brings layers to the front or back together", () => {
+    const order: StageLayerId[] = ["diagram", "presenter", "drone", "captions"];
+    expect(moveLayersToEdge(order, ["diagram", "presenter"], 1)).toEqual(["drone", "captions", "diagram", "presenter"]);
+    expect(moveLayersToEdge(order, ["captions"], -1)).toEqual(["captions", "diagram", "presenter", "drone"]);
   });
 });

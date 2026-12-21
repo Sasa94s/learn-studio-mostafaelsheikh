@@ -5,6 +5,8 @@
  * kept in localStorage.
  */
 
+import { CANVAS_COMMANDS, type CanvasCommand } from "./viewport";
+
 export type PanelId =
   | "preset"
   | "parameters"
@@ -247,16 +249,6 @@ export function serializeLayout(layout: WorkspaceLayout): string {
 }
 
 /**
- * The stage width that fits the canvas at zoom 1. The stage draws 9:16 at 48% and 1:1 at 75% of
- * its box, so the box is sized to make the drawn stage fit both ways.
- */
-export function fitStageWidth(aspectRatio: string, width: number, height: number): number {
-  const ratio = aspectRatio === "9:16" ? 9 / 16 : aspectRatio === "1:1" ? 1 : 16 / 9;
-  const drawn = aspectRatio === "9:16" ? 0.48 : aspectRatio === "1:1" ? 0.75 : 1;
-  return Math.max(0, Math.floor(Math.min(width, (height * ratio) / drawn)));
-}
-
-/**
  * Room the open panels take at each side of the canvas, so Fit puts the stage in the space
  * between them. Only panels docked near an edge count: their far edge is within `dockShare` of
  * the canvas width from that edge. Panels further in, and all panels when they would leave the
@@ -282,20 +274,20 @@ export function panelInsets(
   return { left, right };
 }
 
-export const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
-
-export function nextZoom(zoom: number, dir: 1 | -1): number {
-  if (dir > 0) return ZOOM_STEPS.find((z) => z > zoom + 1e-6) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
-  return [...ZOOM_STEPS].reverse().find((z) => z < zoom - 1e-6) ?? ZOOM_STEPS[0];
-}
-
-/** Commands the Mac app's native Window menu sends to the page. */
-export type PanelCommand = { type: "toggle"; id: PanelId } | { type: "hide-all" } | { type: "show-all" } | { type: "reset" };
+/** Commands the Mac app's native Window and View menus send to the page. */
+export type PanelCommand =
+  | { type: "toggle"; id: PanelId }
+  | { type: "hide-all" }
+  | { type: "show-all" }
+  | { type: "reset" }
+  | { type: "canvas"; command: CanvasCommand };
 
 export function parsePanelCommand(value: unknown): PanelCommand | null {
   if (!value || typeof value !== "object") return null;
   const v = value as { type?: unknown; id?: unknown };
   if (v.type === "toggle" && PANEL_IDS.includes(v.id as PanelId)) return { type: "toggle", id: v.id as PanelId };
   if (v.type === "hide-all" || v.type === "show-all" || v.type === "reset") return { type: v.type };
+  const c = (value as { command?: unknown }).command;
+  if (v.type === "canvas" && CANVAS_COMMANDS.includes(c as CanvasCommand)) return { type: "canvas", command: c as CanvasCommand };
   return null;
 }

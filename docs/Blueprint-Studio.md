@@ -132,10 +132,12 @@ base of the view and everything else floats over it.
   bigger. A panel counts as docked when it sits within 40% of the width from its edge; panels
   moved further in float over the stage, and so do all panels when they would leave the stage
   less than 30% of the width. The toolbar wraps onto a second row when space is tight.
-  Zoom steps from 25% to 200%; the canvas scrolls when the stage is larger than it.
-- **Stage toolbar** at the top, centred in the free space: theme, drone style, light or dark,
+  See [Canvas navigation](#canvas-navigation) for pan and zoom.
+- **Stage toolbar** at the top, centred in the free space: the **Select** (V) and **Hand** (H)
+  tools, theme, drone style, light or dark,
   Primary 3D or Cartoon AI, animated or static, safe zones and full screen.
-- **Status bar** at the bottom: the selection hint or the latest message, and the zoom.
+- **Status bar** at the bottom: the selection hint or the latest message, and the zoom
+  (**−**, the zoom level, which goes to 100% when clicked, **+** and **Fit**).
 - **Floating panels** (`frontend/src/components/workspace/FloatingPanel.tsx`): each setting
   group is a window that can be moved by its title bar (or arrow keys on a focused title bar,
   Shift for bigger steps), resized from its corner, collapsed to its title and hidden. Clicking
@@ -161,6 +163,56 @@ which sends them to the page (see [Mac App](Mac-App.md)). The layout (open panel
 sizes, front-to-back order) is saved in the browser's localStorage under
 `learn-studio.workspace.v1`; it is a view setting, so it is not part of the preset or synced.
 The panel list and layout logic are in `frontend/src/lib/workspace/panels.ts`.
+
+### Canvas navigation
+
+The canvas moves like Adobe XD, Photoshop, Illustrator or Pixelmator
+(`frontend/src/components/workspace/useCanvasView.ts`, `frontend/src/lib/workspace/viewport.ts`):
+
+| Do this | To |
+| --- | --- |
+| Hold **Space** and drag | Pan the view; the pointer turns into a hand |
+| **H** (Hand tool), then drag; **V** goes back to Select | Pan without holding a key |
+| Drag with the **middle mouse button** | Pan from anywhere |
+| Scroll, or two fingers on a trackpad (Shift + scroll for sideways) | Pan |
+| **Ctrl** or **⌘** + scroll, or pinch on a trackpad | Zoom toward the pointer |
+| `⌘ +` / `⌘ −` (Ctrl on Windows) | Zoom in or out a step (5% to 800%) |
+| `⌘ 0` or `Shift 1` | Zoom to fit |
+| `⌘ 1` or `Shift 0`, or click the zoom level | Actual size (100%) |
+
+Zoom is the drawn stage against the video's real width (1920 px for 16:9, 1080 px for 9:16 and
+1:1), so 100% shows the frame pixel for pixel. **Fit** follows the free space as panels open
+and close; any other zoom or pan stays where you put it, and at least 80 px of the stage always
+stays on the canvas. Keys are ignored while you type in a field, and scrolling over a panel
+scrolls the panel. In the Mac app the **View** menu holds the zoom items with the same keys.
+
+### Multiple selection
+
+- **Drag on empty canvas** (or the stage background) to draw a **selection window**; every
+  layer it touches is selected. Hold **Shift** or **⌘** while dragging to add to the selection.
+- **Shift-click** or **⌘-click** a layer to add it to the selection or take it out.
+- **Drag any selected layer** to move all of them together, as one edit; arrow keys move them
+  together too. The resize handle shows only when one layer is selected.
+- `⌘ A` selects every visible layer; **Esc** clears the selection.
+- With several layers selected, the panels follow the last one selected.
+
+### Right-click menus
+
+Right-click any layer on the stage, or empty canvas, for its options
+(`frontend/src/components/workspace/ContextMenu.tsx`). Arrow keys move through a menu, Right
+opens a submenu, and Esc closes it.
+
+| Right-click on | Options |
+| --- | --- |
+| **Presenter** | **Change avatar…** (a picker with the Real and Cartoon avatars; a pick in the same section goes on stage at once, a pick in the other section first shows the confirmation that lists what changes), **Preview the Real/Cartoon avatar**, **Open avatar library** |
+| **Companion drone** | **Drone style** and **Role lens** submenus |
+| **Diagram card**, **Captions** | **Text style…** (opens Typography for that layer) |
+| Every layer | **Edit parameters**, **Animation…**, **Bring to front** (`⇧]`), **Bring forward** (`]`), **Send backward** (`[`), **Send to back** (`⇧[`), **Hide layer** |
+| Several selected layers | Arrange the group, **Hide N layers**, **Select none** |
+| Empty canvas | Zoom in, out, to fit and to 100%; Select and Hand tools; **Select all layers**; **Show hidden layers**; dark preview, animated, safe zones and full screen; **Show all panels**, **Hide interface**, **Reset panel layout** |
+
+Options that change the preset are disabled for roles that cannot edit it. The `[` and `]` keys
+arrange the selected layers without the menu.
 
 ### Animation styles
 

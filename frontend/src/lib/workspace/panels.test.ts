@@ -7,9 +7,7 @@ import {
   bringToFront,
   clampRect,
   defaultLayout,
-  fitStageWidth,
   isPanelVisible,
-  nextZoom,
   panelInsets,
   parseLayout,
   parsePanelCommand,
@@ -93,14 +91,6 @@ describe("workspace panels", () => {
     expect(partial.order.length).toBe(PANELS.length);
   });
 
-  it("fits the stage to the canvas for every aspect ratio", () => {
-    expect(fitStageWidth("16:9", 1600, 450)).toBe(800);
-    expect(fitStageWidth("16:9", 700, 900)).toBe(700);
-    // 9:16 draws at 48% of its box: an 800px-high canvas fits a 450px-wide stage, so a 937px box.
-    expect(fitStageWidth("9:16", 2000, 800)).toBe(937);
-    expect(fitStageWidth("1:1", 2000, 600)).toBe(800);
-  });
-
   it("fits the stage between the open panels", () => {
     const l = defaultLayout();
     const ids = PANELS.map((p) => p.id);
@@ -115,18 +105,13 @@ describe("workspace panels", () => {
     expect(panelInsets(l, ids, 1400, { minShare: 0.6 })).toEqual({ left: 0, right: 0 });
   });
 
-  it("steps the zoom within its range", () => {
-    expect(nextZoom(1, 1)).toBe(1.25);
-    expect(nextZoom(1, -1)).toBe(0.75);
-    expect(nextZoom(2, 1)).toBe(2);
-    expect(nextZoom(0.25, -1)).toBe(0.25);
-  });
-
   it("accepts only known commands from the Mac app menu", () => {
     expect(parsePanelCommand({ type: "toggle", id: "layers" })).toEqual({ type: "toggle", id: "layers" });
     expect(parsePanelCommand({ type: "toggle", id: "x" })).toBeNull();
     expect(parsePanelCommand({ type: "reset" })).toEqual({ type: "reset" });
     expect(parsePanelCommand("hide-all")).toBeNull();
+    expect(parsePanelCommand({ type: "canvas", command: "zoom-fit" })).toEqual({ type: "canvas", command: "zoom-fit" });
+    expect(parsePanelCommand({ type: "canvas", command: "rm -rf" })).toBeNull();
   });
 
   it("matches the Mac app's native Window menu", () => {

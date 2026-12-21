@@ -21,6 +21,9 @@ import {
   togglePanel,
 } from "@/lib/workspace/panels";
 
+/** Window event that carries a canvas command (zoom) from the Mac app's View menu to the canvas. */
+export const CANVAS_COMMAND_EVENT = "learn-studio:canvas-command";
+
 export interface Workspace {
   layout: WorkspaceLayout;
   /** Panels this role can open, in Window menu order. */
@@ -73,6 +76,10 @@ export function useWorkspaceLayout({ canManageVoices, active }: { canManageVoice
   const run = useCallback(
     (cmd: PanelCommand) => {
       const ids = availableKey.split(",") as PanelId[];
+      if (cmd.type === "canvas") {
+        window.dispatchEvent(new CustomEvent(CANVAS_COMMAND_EVENT, { detail: cmd.command }));
+        return;
+      }
       setLayout((l) => {
         switch (cmd.type) {
           case "toggle":
@@ -83,6 +90,8 @@ export function useWorkspaceLayout({ canManageVoices, active }: { canManageVoice
             return setAllPanels(l, ids, true);
           case "reset":
             return defaultLayout();
+          default:
+            return l;
         }
       });
     },
