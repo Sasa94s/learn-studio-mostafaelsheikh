@@ -1,4 +1,4 @@
-# CI switch
+# CI Switch
 
 GitHub Actions in this repository is **off by default** to save Actions billing minutes.
 Every job in every workflow carries the same condition:
@@ -64,9 +64,10 @@ or **Actions → (workflow) → Run workflow**.
 
 | Workflow | File | Jobs |
 | --- | --- | --- |
-| Check | `check.yml` | `frontend`, `backend`, `firestore` |
+| Check | `check.yml` | `frontend`, `backend`, `firestore`, `docs` |
+| Publish docs | `docs-publish.yml` | `publish` (pushes to `main` that change `docs/`) |
 
-While CI is off, pull requests and pushes to `main` show these three jobs as skipped.
+While CI is off, pull requests and pushes to `main` show these jobs as skipped.
 
 ## Rule for new workflows
 

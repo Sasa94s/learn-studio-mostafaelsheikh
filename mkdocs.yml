@@ -1,0 +1,78 @@
+# Static-site build of the documentation wiki in docs/. See docs/Documentation.md.
+#   pip install -r docs/requirements.txt && mkdocs build --strict
+site_name: Learn Studio Docs
+site_description: Documentation for Mostafa ElSheikh | Learn Studio
+docs_dir: docs
+site_dir: site
+use_directory_urls: false
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+  palette:
+    - scheme: default
+      primary: brown
+      accent: amber
+      toggle: { icon: material/weather-night, name: Dark theme }
+    - scheme: slate
+      primary: brown
+      accent: amber
+      toggle: { icon: material/weather-sunny, name: Light theme }
+
+exclude_docs: |
+  _Sidebar.md
+  _Footer.md
+  production-kit/
+
+validation:
+  links:
+    anchors: warn
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - toc:
+      permalink: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: README.md
+  - Using the studio:
+      - Getting Started: Getting-Started.md
+      - Studio Guide: Studio-Guide.md
+      - Blueprint Studio: Blueprint-Studio.md
+      - Parameter Reference: Blueprint-Parameter-Reference.md
+      - Course Authoring: Course-Authoring.md
+      - Code Evaluation: Code-Evaluation.md
+      - Content Governance: Content-Governance.md
+      - Video Generator Kit: Video-Generator-Kit.md
+      - Production Kit: Production-Kit.md
+  - How it works:
+      - Architecture: Architecture.md
+      - Brand and Guardrails: Brand-and-Guardrails.md
+      - Authentication and Roles: Authentication-and-Roles.md
+      - Data and Storage: Data-and-Storage.md
+      - Backend API: Backend-API.md
+  - Running it:
+      - Configuration: Configuration.md
+      - Deployment: Deployment.md
+      - Testing: Testing.md
+      - CI Switch: CI-Switch.md
+      - CI Switch (Arabic): CI-Switch.ar.md
+      - Troubleshooting: Troubleshooting.md
+  - Project:
+      - Platform Plan: Platform-Plan.md
+      - Roadmap: Roadmap.md
+      - Contributing: Contributing.md
+      - Documentation: Documentation.md
+      - Glossary: Glossary.md

@@ -13,9 +13,12 @@
     "build:static": "STATIC_EXPORT=1 next build"
   },
   "dependencies": {
+    "dompurify": "^3.5.2",
     "firebase": "^13.5.1",
     "jszip": "^3.10.1",
     "lucide-react": "^0.468.0",
+    "marked": "^18.4.2",
+    "mermaid": "^13.0.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -25,6 +28,7 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/webpack-env": "^1.18.8",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.31",

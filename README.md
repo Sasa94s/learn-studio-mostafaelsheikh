@@ -12,22 +12,12 @@ It unites two core systems under the exact **`mostafaelsheikh.com` brand kit (`d
    - `code-problem` (In-browser coding workspace with completion-criteria auto-evaluator)
    - `project-overview` (Project brief + video walkthrough + coding workspace submission OR manual artifact upload)
 
-## Repository Structure
+## Documentation
 
-```text
-learn-studio-mostafaelsheikh/
-├── README.md
-├── ANTIGRAVITY_HANDOFF.md         # Master prompt & engineering guardrails for Antigravity
-├── docs/
-│   ├── ARCHITECTURE.md            # Subdomain auth, RBAC matrix, storage adapters, security
-│   ├── EXPANSION_ROADMAP.md       # Phased roadmap (Phases 1–5) for scaling into full LMS + AI render farm
-│   └── VIDEO_BUNDLE_SPEC.md       # Exact schema for exported AI Video Generator Kits
-├── frontend/                      # Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS
-│   └── public/brand-kit/
-│       ├── original/              # Unmodified brand-kit.zip (commit d328f34)
-│       └── derived/               # Learn platform compact wordmarks & drone SVGs
-└── backend/                       # Optional Python 3.12 + FastAPI API (auth, presets, courses, zip bundler, sandbox stub)
-```
+The full documentation is a wiki in [`docs/`](docs/README.md). Start with
+[Getting Started](docs/Getting-Started.md), the [Studio Guide](docs/Studio-Guide.md) and the
+[Platform Plan](docs/Platform-Plan.md). The signed-in owner can also read it in the studio at
+`/docs`. Docs and the plan are updated with every change ([Contributing](docs/Contributing.md)).
 
 ## Quickstart (Frontend Prototype — Zero Backend Required)
 
@@ -40,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. In `next dev` the studio uses demo sign-in; production builds refuse it (see `docs/DEPLOYMENT.md`). Use the top-right **Role Switcher** to test `Owner`, `Reviewer`, `Author`, `AI Pipeline`, and `Learner` permissions, edit the preloaded pilot lesson (**"إزاي نمنع تكرار عملية الدفع؟"**), tweak any of the 5 blueprint domains, and click **Download Video Generator Kit (.zip)**.
+Open `http://localhost:3000`. In `next dev` the studio uses demo sign-in; production builds refuse it (see [Deployment](docs/Deployment.md)). Use the top-right **Role Switcher** to test `Owner`, `Reviewer`, `Author`, `AI Pipeline`, and `Learner` permissions, edit the preloaded pilot lesson (**"إزاي نمنع تكرار عملية الدفع؟"**), tweak any of the 5 blueprint domains, and click **Download AI Video Generator Kit (.zip)**.
 
 ## Quickstart (Optional FastAPI Backend)
 
@@ -60,9 +50,10 @@ Set `NEXT_PUBLIC_STORAGE_MODE=api` and `NEXT_PUBLIC_API_BASE_URL=http://localhos
 cd frontend && npm run typecheck && npm run lint && npm test && npm run build
 cd backend && pytest
 cd firebase && npm run test:rules && npm run test:app   # Firestore rules + repository, needs Java
+python3 scripts/docs/blueprint_reference.py --check      # docs match the blueprint schema
 ```
 
 ## Sign-in and deployment
 
 - Option A (current): Firebase Auth + Firestore. Option B (fallback): FastAPI Google OIDC with an HTTP-only cookie.
-- How they work: `docs/ARCHITECTURE.md`. Variables and Cloudflare Pages steps: `docs/DEPLOYMENT.md`.
+- How they work: [Authentication and Roles](docs/Authentication-and-Roles.md). Variables and Cloudflare Pages steps: [Configuration](docs/Configuration.md) and [Deployment](docs/Deployment.md).

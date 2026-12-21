@@ -43,7 +43,7 @@ const SPEC_FILES = [
 ];
 
 describe("video kit bundle", () => {
-  it("contains every file from VIDEO_BUNDLE_SPEC.md", async () => {
+  it("contains every file listed in docs/Video-Generator-Kit.md", async () => {
     const { bytes } = await buildVideoGeneratorZip(preset, lesson, assets);
     const zip = await JSZip.loadAsync(bytes);
     const names = Object.keys(zip.files);

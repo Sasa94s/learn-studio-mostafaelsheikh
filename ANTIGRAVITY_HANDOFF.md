@@ -55,5 +55,5 @@ Verify both client-side (`frontend/src/lib/bundleExporter.ts`) and optional Fast
 1. Install dependencies in `frontend/` (`npm install`), run `npm run typecheck && npm run build`, and fix any strict TypeScript or Tailwind issues.
 2. Add unit tests for `evaluator.ts`, `bundleExporter.ts`, and RBAC guards (`auth.ts` + `backend/app/core/auth.py`).
 3. Wire `NEXT_PUBLIC_AUTH_MODE=firebase` (or FastAPI Google OAuth) using the exact single-admin pattern from `mostafaelsheikh.com`, keeping `demo` mode behind an explicit env guard.
-4. Implement Phase 1 & Phase 2 milestones from `docs/EXPANSION_ROADMAP.md` (preset diff viewer, Pyodide WebAssembly Python runner for `code-problem`, and WhisperX/FFmpeg local worker hook).
+4. Implement Phase 1 & Phase 2 milestones from `docs/Roadmap.md` (preset diff viewer, Pyodide WebAssembly Python runner for `code-problem`, and WhisperX/FFmpeg local worker hook).
 5. Open a clean documented PR with verification logs and WCAG contrast checks.

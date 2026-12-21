@@ -66,6 +66,13 @@ service cloud.firestore {
       allow delete: if hasRole(["owner", "reviewer"]);
     }
 
+    // The documentation wiki, published by `npm run docs:publish` (Admin SDK, which bypasses
+    // rules). Only the signed-in owner can read it; nobody writes it from a browser.
+    match /docs_pages/{slug} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
+
     // Learners submit and read their own work; owner, reviewer and author read all of it.
     match /submissions/{submissionId} {
       allow read: if signedIn()

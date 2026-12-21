@@ -1,0 +1,113 @@
+# Data and Storage
+
+All data goes through one interface, so the UI does not know or care where it is stored.
+
+## The repository interface
+
+`StudioRepository` in `frontend/src/lib/storage.ts`:
+
+| Method | Returns |
+| --- | --- |
+| `listPresets()` | All blueprint presets. |
+| `savePreset(preset)` | The updated list. Creates or replaces by `id`, sets `updatedAt`. |
+| `deletePreset(id)` | The updated list. |
+| `listCourses()` | All courses (with lessons and concepts embedded). |
+| `saveCourse(course)` | The updated list. Creates or replaces by `id`, sets `updatedAt`. |
+| `listSubmissions()` | Project submissions the user may see. |
+| `saveSubmission(record)` | The updated list. |
+| `resetDemoData()` | Restores the seed data (demo only). |
+
+Storage follows the sign-in mode:
+
+| Sign-in mode | Repository | Where data lives |
+| --- | --- | --- |
+| Demo, `NEXT_PUBLIC_STORAGE_MODE=local` (default) | `LocalStorageRepository` | This browser's `localStorage`. |
+| Demo, `NEXT_PUBLIC_STORAGE_MODE=api` | `FastApiRepository` with the demo user's headers | FastAPI, in memory. |
+| `firebase` | `FirestoreRepository` | Cloud Firestore. |
+| `oidc` | `FastApiRepository` with the session cookie | FastAPI, in memory. |
+
+Presets are **normalized** whenever they are read or saved from `localStorage` or Firestore:
+fields missing from older saves are filled from the master preset, then every guardrail is
+applied (see [Blueprint Studio](Blueprint-Studio.md#guardrails)).
+
+## localStorage (demo)
+
+| Key | Holds | Seeded with |
+| --- | --- | --- |
+| `me_learn_studio_presets_v1` | Presets | The two master presets |
+| `me_learn_studio_courses_v1` | Courses | The payment APIs course |
+| `me_learn_studio_submissions_v1` | Submissions | Empty |
+
+A key that is missing is written with its seed on first read. **Reset Local Prototype Data**
+rewrites all three. Data stays in that browser only.
+
+## Firestore (Option A)
+
+### Collections
+
+| Collection | Document id | Contents |
+| --- | --- | --- |
+| `presets` | preset `id` | A full preset. |
+| `courses` | course `id` | A full course with lessons and concepts. |
+| `lesson_signoffs` | lesson `id` | `{ lessonId, approvedBy, approvedAt, contentHash }` (see [Content Governance](Content-Governance.md#firestore-option-a)). |
+| `submissions` | submission `id` | A `ProjectSubmissionRecord`; `learnerEmail` is always the signed-in user. |
+| `studio_roles` | lower-case email | `{ role }`, one of `reviewer`, `author`, `ai_pipeline`, `learner`. |
+| `docs_pages` | page name (file name without `.md`) | `{ slug, markdown, publishedAt, commit }`: the documentation wiki, written by `npm run docs:publish` (see [Documentation](Documentation.md#the-docs-in-the-studio)). |
+
+Behavior worth knowing:
+
+- An empty project shows the seed presets and course; saving stores them.
+- Learners do not query `presets` (the rules refuse it), so they see the seed presets.
+- Learners list only their own submissions (`where learnerEmail == their email`).
+- Firestore is initialized with `ignoreUndefinedProperties`, because lessons and concepts have
+  optional fields.
+- A course save and the saver's new sign-offs are written in one batch.
+
+### Firestore rules
+
+`firebase/firestore.rules` holds a `<OWNER_EMAIL>` placeholder that the deploy script fills in.
+Never commit a real address there. A signed-in user means `request.auth` with a verified email.
+
+| Collection | Read | Write |
+| --- | --- | --- |
+| `studio_roles` | Own document, or the owner | Owner only; the document may hold only `role`, with an assignable value. |
+| `presets` | Owner, reviewer, author, AI pipeline | Owner and author; the document `id` must match. |
+| `courses` | Any signed-in user | Create and update: owner, reviewer, author, AI pipeline, with matching `id`. Delete: owner. |
+| `lesson_signoffs` | Any signed-in user | Owner and reviewer, in their own name, only the four fields, a hex SHA-256 hash, `approvedAt` up to 40 characters. Delete: owner and reviewer. |
+| `docs_pages` | The owner only | Nobody from a browser; the Admin SDK publish script bypasses rules. |
+| `submissions` | Own, or owner, reviewer, author | Create: owner, reviewer, author, learner, as themselves, with `status: "submitted"`, code up to 200,000 characters and notes up to 5,000. Update: owner and reviewer, `status` only. |
+
+The rules are tested against the emulator in `firebase/tests/rules.test.mjs`, and the
+repository class in `frontend/src/lib/session/firestore.emulator.test.ts` (see
+[Testing](Testing.md)).
+
+### Deploying the rules
+
+```bash
+cd firebase && npm ci
+npx firebase login
+OWNER_EMAIL=you@example.com FIREBASE_PROJECT=<project-id> npm run deploy:rules
+```
+
+The script checks the email, lower-cases it, fills it into a temporary copy of the rules,
+refuses to deploy if the placeholder is still there, and deploys only `firestore:rules`.
+
+## FastAPI (Option B)
+
+The back end keeps presets, courses and submissions in Python dictionaries
+(`routers/presets.py`, `routers/courses.py`). Everything is lost on restart, and nothing is
+shared between server instances. A PostgreSQL repository with Alembic migrations is the
+remaining Option B step on the [Roadmap](Roadmap.md). Until then, FastAPI storage is for local
+development only.
+
+## Shared files
+
+| Path | What |
+| --- | --- |
+| `shared/blueprint-schema.json` | The blueprint schema, read by the front end and the back end. |
+| `shared/fixtures/bundle-input.json` | A preset and lesson used to test both kit builders. |
+| `shared/fixtures/bundle-golden.json` | The manifest both builders must produce for that input. |
+
+The front end imports `shared/` through the `@shared` path alias, which is why the Cloudflare
+Pages build runs from the repository root. The FastAPI Docker image copies `shared/` and
+`frontend/public/brand-kit/` next to the back end.

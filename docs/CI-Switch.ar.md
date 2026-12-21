@@ -64,9 +64,10 @@ gh workflow run <ملف أو اسم الـ workflow> --ref <الفرع>
 
 | الـ workflow | الملف | الوظائف |
 | --- | --- | --- |
-| Check | `check.yml` | `frontend` و`backend` و`firestore` |
+| Check | `check.yml` | `frontend` و`backend` و`firestore` و`docs` |
+| Publish docs | `docs-publish.yml` | `publish` (عند الـ push إلى `main` بتغييرات في `docs/`) |
 
-أثناء إيقاف CI تظهر هذه الوظائف الثلاث متخطّاة (skipped) في طلبات الدمج وعند الـ push إلى `main`.
+أثناء إيقاف CI تظهر هذه الوظائف متخطّاة (skipped) في طلبات الدمج وعند الـ push إلى `main`.
 
 ## قاعدة لأي workflow جديدة
 

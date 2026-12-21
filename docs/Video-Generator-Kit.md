@@ -1,6 +1,8 @@
-# AI Video Generator Kit / Bundle Specification (`.zip`)
+# Video Generator Kit
 
-Every time you click **Download Video Generator Kit (.zip)** from the Blueprint Studio or any Lesson/Concept, the app compiles a deterministic, self-contained archive ready for Blender, Remotion, After Effects, HeyGen/Runway/Veo pipelines, or local Mac mini M4 workflows.
+The **AI Video Generator Kit** is the `.zip` the studio exports for a blueprint preset and, optionally, a lesson. It is deterministic and self-contained, ready for Blender, Remotion, After Effects, HeyGen, Runway or Veo pipelines, or local Mac mini M4 workflows.
+
+Export it from the **5-Domain Blueprint** tab (**Download AI Video Generator Kit (.zip)** or **Export all pilot treatments**), from a preset card in **Preset Vault & Kits**, or from a lesson in **Course & Concepts** (**Export lesson kit (.zip)**). Owner, reviewer, author and AI pipeline can export.
 
 ## Archive Structure
 
@@ -44,10 +46,10 @@ renderer never has to read `preset.json` to see a setting.
 - API: `POST /api/bundles/compile` with `{ preset, lesson?, treatments? }`, built by `backend/app/services/bundle_builder.py`.
 - Both must produce the manifest in `shared/fixtures/bundle-golden.json` for `shared/fixtures/bundle-input.json`.
   `npm test` and `pytest` check this. After an intended output change, run `npm run test:golden` in `frontend/`
-  and make the same change in the Python builder until `pytest` passes.
+  and make the same change in the Python builder until `pytest` passes. See [Testing](Testing.md#the-kit-golden-fixture).
 - A missing brand asset fails the export; it is never skipped.
 
-## Governance & Provenance Guarantees
+## Governance and provenance
 1. **Badge-to-presenter integrity:** a lesson counts as human-supervised only when it declares
    `human-supervised` and carries a reviewer sign-off (`approvedBy`, `approvedAt`). Otherwise the kit
    labels it `ai-generated`, recommends `secondary-cartoon-3d`, uses the badge `مولّد بالذكاء الاصطناعي`,
@@ -59,3 +61,5 @@ renderer never has to read `preset.json` to see a setting.
    neon, decoupled tracks, exact Role Lens SVG and the synced 330ms lens timing are re-applied to the preset
    before any file is written, in both builders.
 4. **SHA-256 verification:** every file except `manifest.json` is hashed (UTF-8 bytes) into `manifest.checksums`.
+
+Related: [Content Governance](Content-Governance.md), [Brand and Guardrails](Brand-and-Guardrails.md), [Blueprint Parameter Reference](Blueprint-Parameter-Reference.md).
