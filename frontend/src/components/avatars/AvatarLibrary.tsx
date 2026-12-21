@@ -1,18 +1,19 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Lock, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
 import type { AvatarKind, AvatarProfile } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import {
   AVATAR_SECTIONS,
   FRAMING_LIMITS,
-  avatarSelection,
   cloneAvatar,
   createAvatar,
   presetsUsingAvatar,
+  stageSwitchChanges,
   validateAvatar,
 } from "@/lib/avatars/library";
+import type { StageChange } from "@/lib/avatars/library";
 import { ACCEPTED_PORTRAIT_TYPES, readPortraitFile } from "@/lib/avatars/portrait";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { AvatarPortraitView } from "./AvatarPortraitView";
@@ -30,7 +31,14 @@ interface Props {
   canWrite: boolean;
   /** May create, edit, clone and delete avatars (owner only). */
   canManage: boolean;
+  /** Which section the stage preview shows now: Real or Cartoon. */
+  stageKind: AvatarKind;
+  /** The avatar the stage shows for each slot, after theme fallbacks. */
+  stageAvatars: Record<AvatarKind, AvatarProfile>;
+  /** Puts an avatar in its slot and shows that slot in the preview. */
   onAssign: (avatar: AvatarProfile) => void;
+  /** Shows a slot in the preview without changing the preset. */
+  onShow: (kind: AvatarKind) => void;
   onSave: (avatar: AvatarProfile) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
@@ -83,12 +91,121 @@ export function PortraitPicker({
   );
 }
 
-export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, onAssign, onSave, onDelete }: Props) {
+/** Confirms a switch between a Real and a Cartoon avatar and lists the settings it changes. */
+function StageSwitchDialog({
+  target,
+  changes,
+  changesPreset,
+  onCancel,
+  onConfirm,
+}: {
+  target: AvatarProfile;
+  changes: StageChange[];
+  /** False when the target already holds its slot, so only the preview changes. */
+  changesPreset: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    confirmRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  const section = AVATAR_SECTIONS.find((s) => s.kind === target.kind)!;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onCancel}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stage-switch-title"
+        className="w-full max-w-lg rounded-xl border border-line bg-raised p-5 text-xs shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 id="stage-switch-title" className="mb-1 text-sm font-bold text-ink">
+          Switch the stage to the {section.label} avatar &quot;{target.name}&quot;?
+        </h3>
+        <p className="mb-3 text-ink-muted">{changesPreset
+            ? "These settings change in the preview and in this preset:"
+            : "These settings change in the preview. The preset stays as it is:"}</p>
+        <table className="mb-4 w-full border-collapse" aria-label="Settings that change">
+          <thead>
+            <tr className="text-left text-ink-muted">
+              <th className="py-1 pr-2 font-semibold">Setting</th>
+              <th className="py-1 pr-2 font-semibold">Now</th>
+              <th className="py-1 font-semibold">After</th>
+            </tr>
+          </thead>
+          <tbody>
+            {changes.map((c) => (
+              <tr key={c.label} className="border-t border-line align-top">
+                <td className="py-1 pr-2 text-ink">{c.label}</td>
+                <td className="py-1 pr-2 text-ink-muted line-through decoration-ink-muted/50">{c.from}</td>
+                <td className="py-1 font-semibold text-ink">{c.to}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onCancel} className="rounded border border-edge px-3 py-1.5 text-ink hover:border-accent">
+            Cancel
+          </button>
+          <button
+            ref={confirmRef}
+            type="button"
+            onClick={onConfirm}
+            className="rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink"
+          >
+            Switch to {section.label}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AvatarLibrary({
+  avatars,
+  preset,
+  presets,
+  canWrite,
+  canManage,
+  stageKind,
+  stageAvatars,
+  onAssign,
+  onShow,
+  onSave,
+  onDelete,
+}: Props) {
+  const [pendingSwitch, setPendingSwitch] = useState<AvatarProfile | null>(null);
   const [draft, setDraft] = useState<AvatarProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const sel = avatarSelection(preset);
+
+  /**
+   * A switch between Real and Cartoon changes what the preview shows, so it asks first and
+   * lists the settings it changes. A swap inside the same section applies at once.
+   */
+  const putOnStage = (a: AvatarProfile) => {
+    if (a.kind !== stageKind) {
+      setPendingSwitch(a);
+      return;
+    }
+    onAssign(a);
+  };
+
+  const cancelSwitch = useCallback(() => setPendingSwitch(null), []);
+
+  const confirmSwitch = () => {
+    if (!pendingSwitch) return;
+    if (pendingSwitch.id === stageAvatars[pendingSwitch.kind].id) onShow(pendingSwitch.kind);
+    else onAssign(pendingSwitch);
+    setPendingSwitch(null);
+  };
 
   const startEdit = (a: AvatarProfile) => {
     setError(null);
@@ -134,6 +251,15 @@ export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, o
 
   return (
     <section className="rounded-xl border border-line bg-surface p-5" aria-labelledby="avatar-library-title">
+      {pendingSwitch && (
+        <StageSwitchDialog
+          target={pendingSwitch}
+          changes={stageSwitchChanges(preset, stageAvatars[stageKind], pendingSwitch, stageAvatars[pendingSwitch.kind])}
+          changesPreset={pendingSwitch.id !== stageAvatars[pendingSwitch.kind].id}
+          onCancel={cancelSwitch}
+          onConfirm={confirmSwitch}
+        />
+      )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <UserRound className="h-4 w-4 text-accent" />
@@ -178,7 +304,8 @@ export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, o
         <p className="mb-2 text-xs text-ink-muted">{section.motionLabel}.</p>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={`${section.label} avatars`}>
         {avatars.filter((a) => a.kind === section.kind).map((a) => {
-          const onStage = a.id === sel.primaryId || a.id === sel.secondaryId;
+          const inSlot = a.id === stageAvatars[a.kind].id;
+          const onStage = inSlot && a.kind === stageKind;
           const usedBy = presetsUsingAvatar(presets, a.id);
           return (
             <li
@@ -208,11 +335,11 @@ export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, o
               <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
                 <button
                   type="button"
-                  disabled={!canWrite || onStage}
-                  onClick={() => onAssign(a)}
+                  disabled={onStage || (!inSlot && !canWrite)}
+                  onClick={() => putOnStage(a)}
                   className="rounded bg-accent px-2 py-1 font-semibold text-accent-ink disabled:opacity-50"
                 >
-                  {onStage ? "On stage" : "Put on stage"}
+                  {onStage ? "On stage" : inSlot ? "Show on stage" : "Put on stage"}
                 </button>
                 {canManage && (
                   <button

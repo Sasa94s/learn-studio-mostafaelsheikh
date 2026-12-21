@@ -164,6 +164,10 @@ export function BlueprintStudio({
    * A new portrait for the avatar on stage. A kit original is never changed: it is cloned
    * first, and the clone gets the portrait and goes on stage.
    */
+  /** Shows a slot in the preview: Real uses the human-supervised badge, Cartoon the AI one. */
+  const showSlot = (kind: AvatarKind) =>
+    setPreviewSource(kind === "primary-human-3d" ? "human-supervised" : "ai-generated");
+
   const replacePortrait = async (kind: AvatarKind, portrait: AvatarPortrait) => {
     const current = kind === "primary-human-3d" ? primaryAvatar : secondaryAvatar;
     const base = current.locked ? cloneAvatar(current) : current;
@@ -529,7 +533,13 @@ export function BlueprintStudio({
             presets={presets}
             canWrite={canWrite}
             canManage={canManageAvatars}
-            onAssign={(a) => onChangePreset(assignAvatar(preset, a))}
+            stageKind={previewSource === "human-supervised" ? "primary-human-3d" : "secondary-cartoon-3d"}
+            stageAvatars={{ "primary-human-3d": primaryAvatar, "secondary-cartoon-3d": secondaryAvatar }}
+            onAssign={(a) => {
+              onChangePreset(assignAvatar(preset, a));
+              showSlot(a.kind);
+            }}
+            onShow={showSlot}
             onSave={onSaveAvatar}
             onDelete={onDeleteAvatar}
           />

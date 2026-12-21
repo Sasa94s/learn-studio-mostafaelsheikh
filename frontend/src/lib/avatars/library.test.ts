@@ -12,6 +12,7 @@ import {
   normalizeAvatar,
   presetsUsingAvatar,
   resolveAvatar,
+  stageSwitchChanges,
   validateAvatar,
 } from "./library";
 import { fitWithin, portraitFileProblem, safePortraitFileName } from "./portrait";
@@ -113,5 +114,38 @@ describe("portrait files", () => {
     expect(safePortraitFileName("My Photo (1).PNG")).toBe("My-Photo-1-.PNG");
     expect(safePortraitFileName("88433858-F163-4683-85C2-78B6DB00058B.png")).toBe("88433858-F163-4683-85C2-78B6DB00058B.png");
     expect(safePortraitFileName("<script>")).toBe("script");
+  });
+});
+
+describe("stageSwitchChanges", () => {
+  const real = KIT_AVATARS.find((a) => a.id === KIT_PRIMARY_AVATAR_ID)!;
+  const cartoon = KIT_AVATARS.find((a) => a.id === "kit-ai-avatar")!;
+  const conceptCartoon = KIT_AVATARS.find((a) => a.id === "kit-concept-ai-avatar")!;
+  const conceptHost = KIT_AVATARS.find((a) => a.id === "kit-concept-host")!;
+
+  it("lists the preview, presenter, motion and badge when switching Real to Cartoon", () => {
+    const rows = stageSwitchChanges(preset, real, cartoon, cartoon);
+    const labels = rows.map((r) => r.label);
+    expect(labels).toEqual(
+      expect.arrayContaining(["Stage preview", "Presenter on stage", "Motion", "Content badge in the preview"])
+    );
+    expect(rows.find((r) => r.label === "Stage preview")).toEqual({ label: "Stage preview", from: "Real avatar", to: "Cartoon avatar" });
+    expect(labels).not.toContain("Cartoon slot of this preset");
+  });
+
+  it("names the avatar it replaces in the other slot", () => {
+    const rows = stageSwitchChanges(preset, real, conceptCartoon, cartoon);
+    expect(rows).toContainEqual({ label: "Cartoon slot of this preset", from: cartoon.name, to: conceptCartoon.name });
+    expect(rows).toContainEqual({ label: "Glasses", from: "No glasses", to: "Glasses" });
+    expect(rows).toContainEqual({ label: "Palette", from: "Brand", to: "Neon" });
+  });
+
+  it("shows the neon background change when a neon real presenter goes on stage", () => {
+    const rows = stageSwitchChanges(preset, cartoon, conceptHost, real);
+    expect(rows).toContainEqual({ label: "Blue or purple neon in the background", from: "Not allowed", to: "Allowed" });
+  });
+
+  it("returns nothing when the target is already shown", () => {
+    expect(stageSwitchChanges(preset, real, real, real)).toEqual([]);
   });
 });

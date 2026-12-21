@@ -34,8 +34,9 @@ The Blueprint Studio, covered in depth on [Blueprint Studio](Blueprint-Studio.md
   to reorder, hide or animate (with **Apply**, **Revert** and **Replay**). **Typography** sets
   the typeface, size, weight, spacing, alignment, direction and color of each text layer, and
   adds fonts from a link or an uploaded file. **Avatars** is the
-  avatar library: **New presenter**, **New AI avatar**, **Put on stage**, **Clone**, **Edit**
-  and **Delete**.
+  avatar library: **New real avatar**, **New cartoon avatar**, **Put on stage** (switching
+  between Real and Cartoon asks first and lists the settings it changes), **Show on stage**,
+  **Clone**, **Edit** and **Delete**.
 - **Under both:** the version diff viewer.
 
 Roles: owner and author edit and save, and drag boxes on the stage. Only the owner manages

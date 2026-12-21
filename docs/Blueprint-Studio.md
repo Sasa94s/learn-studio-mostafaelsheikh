@@ -239,6 +239,16 @@ The avatars a preset can put on stage, in the **Avatars** tab
   sets `primaryChar.portraitReferenceFile`, `garmentColorHex`, `noGlassesEnforced` and
   `background.forbidBluePurpleNeon` (from its palette); a cartoon avatar sets
   `secondaryChar.noGlassesEnforced`. The kit's prompts then describe the same look. Save the preset to keep the choice.
+- **Put on stage** also shows that avatar's section in the preview (Real uses the
+  human-supervised preview badge, Cartoon the AI one). When the avatar is in the other section
+  from the one the preview shows, a confirmation dialog first lists every setting the switch
+  changes, as *now* and *after*: the stage preview, the presenter, motion, the preview badge,
+  glasses, palette, wardrobe color, portrait file, the neon background rule, and the avatar it
+  replaces in its slot. Nothing changes until **Switch to Real** or **Switch to Cartoon**;
+  **Cancel** or Escape leaves the stage as it was. A swap inside the same section applies at
+  once. An avatar that already holds its slot but is not shown offers **Show on stage**, which
+  goes through the same dialog and changes only the preview (`stageSwitchChanges` in
+  `lib/avatars/library.ts` builds the list).
 
 The portrait image itself is not in the Video Generator Kit yet; the prompts name its file.
 Adding it is an open item on the [Platform Plan](Platform-Plan.md#open-items).
