@@ -44,6 +44,8 @@
 | Lesson | A unit of a course: `standard` or `project`. |
 | Lesson preview | Playing a lesson's video segments on the canvas with their subtitles and animations. |
 | Mac app | The Electron app in `desktop/` that wraps the static export. **Learn Studio Preview** is its twin that shows the local web preview. |
+| Media bin | The Stage Canvas panel listing a project's video, audio, images and titles; files stay on the device, records in Firestore `media_items`. See [Media Bin and Asset Library](Media-Library.md). |
+| Media library | Media bin items kept for reuse in every project (`inLibrary`). |
 | Motion path | A smooth curve a layer follows over time, from a template or its own points. |
 | Option A | Firebase Auth and Firestore: the chosen sign-in and storage. |
 | Option B | FastAPI with Google OIDC and (later) PostgreSQL: the fallback. |
@@ -52,8 +54,9 @@
 | Path B | Synthesized narration from the script, always disclosed. |
 | Performance track | The script as JSON beats: speaker, text, mood, gesture, what to point at and pauses. Voice, captions, lip-sync and gestures are all made from it. See [Avatar Persona](Avatar-Persona.md#performance-track). |
 | Persona | How an avatar speaks, teaches and performs: rules, real examples of Mostafa's explanations, a voice version and a gesture style. Not a trained model. |
-| Portrait reference file | The photo of Mostafa the 3D likeness is modeled on. Uploaded per avatar; named in the prompts. |
+| Package (`.lspkg`) | A zip of library items and their files, checked by SHA-256 on import. |
 | Primary presenter | The human stylized 3D likeness of Mostafa, for human-supervised lessons. |
+| Portrait reference file | The photo of Mostafa the 3D likeness is modeled on. Uploaded per avatar; named in the prompts. |
 | Project file | One `.lstudio` file (a zip) with a preset, its template and its imported files. |
 | Pyodide | Python compiled to WebAssembly, used to run Python code problems in the browser. |
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
@@ -67,11 +70,13 @@
 | Smart guides | Lines that appear while a layer is dragged and lines up with the stage, another layer or a zone; the layer snaps to them. ⌘ or Ctrl while dragging moves freely. |
 | Snapping | Pulling a dragged layer onto a nearby guide (within about 6 screen pixels). Turned off with **Snap to guides** in the canvas menu. |
 | Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
+| Step capture | Screenshots in the media bin turned into image clips on a new timeline track. |
+| Theme | A collection of presenters, drone style, badge style and palette. Each track picks one; Studio is the default. |
+| Text layer | A stage text box the Typography panel styles: captions, diagram card, lockup or content-source badge. |
+| Title template | Intro, outro, lower third or chapter: a reusable title whose look comes from the brand tokens. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Subtitle edge | The stage edge the subtitles sit on; they move only along it and never reach the centre. |
 | Template | A starting stage: which layers show, where they sit, and their zones. **Lesson frame**, **Blank**, or one saved with **Save as template**. |
-| Text layer | A stage text box the Typography panel styles: captions, diagram card, lockup or content-source badge. |
-| Theme | A collection of presenters, drone style, badge style and palette. Each track picks one; Studio is the default. |
 | Treatment | One of the four pilot renders: primary or secondary presenter, in light or dark theme. |
 | Video Generator Kit | The deterministic `.zip` exported for a preset and lesson. |
 | Voice version | One RVC model of Mostafa's own voice in the voice library, stored as names, hashes and consent only. |

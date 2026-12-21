@@ -63,7 +63,9 @@ floating panel over it that you show and hide as you need. Covered in depth on
   **Batch**: pick a preset such as MP4 1080p, WebM, GIF or Thumbnail, the treatments and one file per
   scene or concept, then **Export**, with progress and **Cancel**; see [Video Export](Video-Export.md)), **Annotations** (callouts,
   arrows, shapes, highlights, spotlights, blur and pixelate on the current scene; drag them on
-  the stage. See [Annotations](Annotations.md)),
+  the stage. See [Annotations](Annotations.md)), **Media bin** (import video,
+  audio and images, **New title**, **Music & sound**, **Step capture**, **Export package** and
+  **Import package**; see [Media Bin and Asset Library](Media-Library.md)),
   **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
   server; **Settings** to choose the connectors and paste OAuth client ids; **Choose a file** to save a copy; **Download** and **Delete** per copy; see
   [Cloud Storage](Cloud-Storage.md)), **Motion** (keyframes,

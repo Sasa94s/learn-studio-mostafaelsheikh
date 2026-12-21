@@ -93,6 +93,17 @@ and consent only; the model files are never sent.
 | `POST /api/voice-models` | `voice:manage` | Body: a voice version. 422 without `consent.ownVoice: true`, with an engine other than `rvc-applio`, a model file that is not `.pth`, a hash that is not 64 hex characters, or a preview clip that is not a WAV data URL of at most 10 seconds. |
 | `DELETE /api/voice-models/{voice_id}` | `voice:manage` | Returns all voice versions. |
 
+### Media bin (`/api/media`)
+
+Media bin and library records; the files stay on the user's device. See
+[Media Bin and Asset Library](Media-Library.md).
+
+| Endpoint | Permission | Notes |
+| --- | --- | --- |
+| `GET /api/media` | `blueprint:read` | All records, newest first. |
+| `POST /api/media` | `media:manage` | Body: a media item. 422 for a file not keyed by its SHA-256, a type that does not match the kind, a title without its text or with a file, an item outside any project that is not in the library, music or sound without a CC0, CC BY or Pixabay licence and an `https` source page, CC BY without author and credit line, or an AI image not labelled AI-generated. Items saved by the AI pipeline are stored as AI-generated. |
+| `DELETE /api/media/{item_id}` | `preset:manage` | Returns all records. |
+
 ### Fonts (`/api/fonts`)
 
 Fonts added to the library; brand and catalog fonts live in the front end. Validated by

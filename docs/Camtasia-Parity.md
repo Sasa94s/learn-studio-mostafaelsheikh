@@ -43,7 +43,7 @@ the reason).
 | Multi-track screen recording (screen, camera and mic as separate tracks) | None | **New, PR F:** each source on its own timeline track. |
 | Mouse paths, clicks and keystrokes recorded as data | None | **New, PR F:** a cursor track (position, clicks, keys) recorded inside the studio window in the browser, and for the whole screen in the Mac app. Keystrokes are only recorded while the recorder is visibly on, and never in password fields. |
 | Rev looks and layouts (screen-focused, camera-focused, balanced) | Stage layout of presenter, avatar and panel boxes | **New, PR F:** one-click layout presets for recorded media on the stage. |
-| Step capture to video (Snagit) | None | **New, PR N:** a series of screenshots becomes clips with transitions and titles. |
+| Step capture to video (Snagit) | Step capture in the media bin | **Have (PR N):** screenshots become image clips on a new track, with a hold time, a transition and an opening title. |
 | Zoom cloud recording import | None | **Skip for now:** needs a Zoom app and OAuth; uploading the file works. |
 
 ## Timeline and editing
@@ -58,7 +58,7 @@ the reason).
 | Snapping, magnetic tracks, zoom on the timeline | None | **New, PR E.** |
 | Undo and redo | Planned on the canvas | **Planned, built in PR E** for the canvas and the timeline together. |
 | Group clips, lock tracks, hide tracks | Layer hide; lock planned | **Partly; lock and group in PR E.** |
-| Media bin and import media (video, audio, images) | Portrait and font uploads only | **New, PR N:** a media bin per project. Files stay on the user's device (see open questions); small images stay in Firestore. |
+| Media bin and import media (video, audio, images) | Media bin panel | **Have (PR N):** a bin per project with search, folders, tags and favourites; files stay on the user's device, records in Firestore ([Media Bin and Asset Library](Media-Library.md)). |
 | Auto sync media (align camera tracks by their audio) | None | **New, PR J:** cross-correlate audio tracks in the browser. |
 | Text-based video editing (cut the video by deleting words in the transcript) | None | **New, PR K:** needs word timings from Whisper (planned). |
 | Customizable workflows (tool layout) | Floating panels and the Window menu | **Have.** |
@@ -78,7 +78,7 @@ the reason).
 | Background removal for camera video (green screen and AI) | Chroma key and MediaPipe selfie segmentation in the browser, on the presenter's image | **Have** for images; recorded camera video uses the same functions with PR F. |
 | Video effects: drop shadow, border, rounded corners, device frame, reflection, colorize, blur | All of them, per layer and per timeline clip; device frames drawn in CSS | **Have.** |
 | Dynamic backgrounds and motion backgrounds | Five animated backgrounds (drift, aurora, waves, bokeh, grid) in the theme's colors | **Have.** |
-| Customizable titles, templates and themes | Themes per track, typography panel, presets | **Partly; title templates (intros, outros, lower thirds) in PR N.** |
+| Customizable titles, templates and themes | Themes per track, typography panel, presets, title templates | **Have:** intro, outro, lower third and chapter title templates in the media bin (PR N), styled by the brand tokens; stage templates on the canvas. |
 | Quick layouts | Stage layout and presets | **Partly; layout presets in PR F.** |
 
 ## Annotations and cursor effects
@@ -107,7 +107,7 @@ the reason).
 | Professional audio effects (compressor, EQ, noise gate, pitch, clip speed) | Pitch restyle for voice preview | **Partly; Web Audio effects in PR J.** |
 | Filler word and hesitation detection and removal | None | **New, PR K:** from the Whisper words (Arabic and English fillers such as "يعني", "اممم", "um"). |
 | Audio visualizers | None | **New, PR J:** a waveform or bars layer driven by the audio. |
-| Sound effects and music library | None | **New, PR N:** only royalty-free sources whose licence allows reuse, with the licence kept next to each file. |
+| Sound effects and music library | Music & sound in the media bin | **Have (PR N):** files from Pixabay or Freesound (CC0 or CC BY) with the licence and source kept on each item; none ship with the app. |
 | Audio transcription | Planned (Whisper) | **Planned, Phase 2; editor in PR K.** |
 
 ## Captions, transcripts and translation
@@ -128,7 +128,7 @@ the reason).
 | AI script writing | Planned in the media gateway | **Planned, Phase 2.** |
 | Script and narration generation (send a script, get narration) | Planned | **Planned, Phase 2** (voice gateway). |
 | AI avatars | Avatar library, personas, performance track format | **Partly; playback Planned, Phase 2.** |
-| AI image creator | None | **New, PR N:** images from a local image model, labelled AI-generated (cloud models optional). |
+| AI image creator | AI-image items are always labelled AI-generated | **Partly (PR N):** the label rule is in the app, backend and rules; generating images with a local image model (cloud models optional) is still to come. |
 | Generative AI video | Video Generator Kit for outside tools | **Partly; full generated video stays an experiment** ([AI Media Plan](AI-Media-Plan.md#avatar-performance)). |
 
 ## Interactivity and learning
@@ -156,8 +156,8 @@ the reason).
 
 | Camtasia feature | Studio today | Plan |
 | --- | --- | --- |
-| Library of reusable assets, favorites | Avatar and font libraries | **Partly; asset library in PR N.** |
-| Templates and packages (import and export a set of themes, templates and assets) | Preset JSON import, themes | **Partly; packages in PR N.** |
+| Library of reusable assets, favorites | Media bin library and favourites | **Have (PR N).** |
+| Templates and packages (import and export a set of themes, templates and assets) | `.lspkg` packages of library items | **Have (PR N):** packages carry title templates and media with SHA-256 checks; whole projects travel as `.lstudio` files. Themes are built in, so they are not packaged. |
 | Shareable brand elements and shareable collections | Themes per track, shared through Firestore | **Partly; shared collections in PR O.** |
 | Collaborative video creation | Roles (owner, reviewer, author, AI pipeline) on the same data | **Partly; live presence in PR O.** |
 | Comments and reviews on a time in the video | None | **New, PR O:** comments pinned to a time and a layer; the reviewer's sign-off stays the governance step. |

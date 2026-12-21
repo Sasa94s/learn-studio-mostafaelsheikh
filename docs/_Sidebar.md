@@ -19,6 +19,7 @@
 - [Visual Effects](Visual-Effects.md)
 - [Cursor Effects](Cursor-Effects.md)
 - [Interactive Player and SCORM](Interactive-Player.md)
+- [Media Bin and Asset Library](Media-Library.md)
 
 **How it works**
 - [Architecture](Architecture.md)
