@@ -72,9 +72,11 @@ Cerebras, Modal and the `media-gateway` Worker.
 
 ### What it needs from the Mac
 
+- **The Mac:** a Mac mini with an **M4 Pro and 24 GB** of memory (Mostafa, 2026-12-21).
 - **Memory:** the LLM (up to about 9 GB), MuseTalk (about 7 GB) and the TTS model are loaded one
-  at a time, so 16 GB works for a 7B to 8B LLM and 24 GB or more for a 14B one.
-- **Disk:** roughly 20 to 30 GB for all models.
+  at a time, so 24 GB fits a **14B model at 4 bits**, the default for script drafting; a 7B to
+  8B model stays the faster option for quick rewrites.
+- **Disk:** roughly 15 to 20 GB for all models, measured in the spike.
 - **One-time download:** the models come from Hugging Face and Ollama once, at setup. Gated
   models need a Hugging Face token then, and never after.
 
@@ -336,7 +338,7 @@ See [Offline delivery steps](#offline-delivery-steps) for the current plan.
 | Question | Recommendation |
 | --- | --- |
 | Run everything offline on the Mac? | **Decided 2026-12-21 by Mostafa:** yes. The [offline plan](#offline-plan) replaces the cloud routing, the Worker and Modal below. |
-| Which Mac, how much memory? | Needed to pick the LLM size (7B to 8B on 16 GB, 14B on 24 GB or more). |
+| Which Mac, how much memory? | **Answered 2026-12-21:** Mac mini, M4 Pro, 24 GB. A 14B LLM at 4 bits fits, loaded one model at a time. |
 | One-time model download | Models are downloaded once at setup (Hugging Face, Ollama); after that nothing goes online. |
 | Real presenter lip re-sync | MuseTalk 1.5 on MLX, after the spike confirms quality on a studio clip; recording the Real lines on camera (Path A) stays the fallback. |
 | Accept "free within daily quotas across several providers" instead of a paid key? | Yes. At current volume the quotas are far above use. |

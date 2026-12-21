@@ -136,8 +136,8 @@ replaced; do not delete it.
 | Course create, rename and delete screens | The studio edits lessons within existing courses only. |
 | AI pipeline reading submissions in Firestore | The UI asks for all submissions; the rules refuse. See [Troubleshooting](Troubleshooting.md#known-issues). |
 | Offline-first follow-ups | Sign-in and storage that work with no network at all (the Mac app's demo mode does today), local models for scripts, transcription and translation, and which local tools the Mac app bundles. |
-| Review the [offline plan](AI-Media-Plan.md#offline-plan) | Mostafa to confirm the local models, and say which Mac mini (chip and memory) it runs on. Then a 1 to 2 day spike on the Mac measures each model. |
-| One-time model download | About 20 to 30 GB from Hugging Face and Ollama at setup; a Hugging Face token only if a model is gated. No accounts are needed after that. |
+| Review the [offline plan](AI-Media-Plan.md#offline-plan) | Mostafa to confirm the local models. It runs on his Mac mini (M4 Pro, 24 GB), so a 14B LLM at 4 bits fits. Then a 1 to 2 day spike on the Mac measures each model. |
+| One-time model download | About 15 to 20 GB from Hugging Face and Ollama at setup; a Hugging Face token only if a model is gated. No accounts are needed after that. |
 | Mostafa's Applio voice model | Share the `.pth` and `.index` files so the RVC step can be tested on VoiceTut output. He can already add each version to the voice library (hashes only). |
 | Voice preview of any line | Needs the local media service with VoiceTut and Applio on the Mac. Until then Preview plays each version's stored clip. |
 | Examples of Mostafa's explanations | 3 to 5 videos or transcripts of his own teaching, to fill the personas' examples. |
