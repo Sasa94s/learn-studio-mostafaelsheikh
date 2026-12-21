@@ -80,7 +80,8 @@ Custom avatars only; the kit originals live in the front end. Validated by
 
 An avatar may carry a `persona` (`app/models/persona.py`): out-of-range pace, English share,
 pitch or gesture intensity, more than 10 examples or 20 phrases, or an unknown dialogue role
-return 422.
+return 422. So does a motion style (`persona.delivery.motion`) with an unknown preset, blinks
+outside 6 to 30 a minute, a value outside 0 to 1 or a note over 200 characters.
 
 ### Voice library (`/api/voice-models`)
 

@@ -6,6 +6,7 @@
  * See docs/Avatar-Persona.md.
  */
 import type { StageLayerId } from "./blueprint";
+import type { MotionPresetId, MotionStyle } from "./avatarMotion";
 
 /** Moods a performance beat can ask for. Same set the browser avatar runtime understands. */
 export type PersonaMood = "neutral" | "happy" | "excited" | "serious" | "curious" | "concerned";
@@ -59,6 +60,8 @@ export interface PersonaDelivery {
   gestureIntensity: number;
   /** Points at the panel or diagram when the script names it. */
   pointAtPanels: boolean;
+  /** How the avatar moves: blinks, breathing, head, face, gestures, eye contact, lips. */
+  motion: MotionStyle;
 }
 
 /** A real explanation by Mostafa, used as a few-shot example of how this avatar talks. */
@@ -126,6 +129,8 @@ export interface PerformanceBeat {
   /** The word the gesture lands on (its first occurrence in text). Missing means the beat start. */
   gestureOnWord?: string;
   pauseAfterMs: number; // 0 - 3000
+  /** A motion style for this line only, for example a bigger one on the key point. */
+  motionPreset?: MotionPresetId;
 }
 
 /** The script plus its performance. Output of the script LLM, input of voice and animation. */

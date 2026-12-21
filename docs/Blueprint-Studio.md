@@ -364,6 +364,11 @@ The avatars a preset can put on stage, in the **Avatars** panel
   performs: speaking style, teaching style, voice version and pitch restyle, mood, gestures,
   pointing at the panel, and up to 10 real examples of Mostafa's explanations. Each card shows
   the avatar's dialogue role and pace. See [Avatar Persona](Avatar-Persona.md).
+- **Motion style:** under the persona, pick a style (هادي وبيشرح, فضولي وحيوي, رسمي, حماسي) and
+  tune blinks, breathing, head, face, gestures, main hand, eye contact and lips. The **motion
+  preview** plays a typed line with the style (Play, New take), with a lane of mouth shapes,
+  blinks, gestures and looks; **Rigged model (.glb)** plays it on a rigged model in TalkingHead.
+  See [Avatar Motion](Avatar-Motion.md#what-is-built-phase-1).
 - **Voice library:** under the avatars, the owner adds versions of his own voice (an Applio
   `.pth`, optional `.index`, and own-voice consent). Only hashes and names are saved, plus an
   optional preview clip. **Preview** plays the clip in the library and, with the avatar's pitch

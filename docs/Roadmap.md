@@ -101,10 +101,12 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [ ] **Voice preview of any line** through the local media service.
 - [ ] **Avatar performance:** the script LLM returns a performance track; Cartoon played with TalkingHead (Arabic visemes, moods, gestures, aiming at the panel); Real from a recorded gesture-clip library with lip re-sync by MuseTalk 1.5 on the Mac ([AI Media Plan](AI-Media-Plan.md#avatar-performance)).
 - [x] **Avatar motion study:** how avatar products and animation tools drive hands, lips and blinks, and the proposed offline design ([Avatar Motion](Avatar-Motion.md)).
-- [ ] **Motion styles:** configurable blink rate, energy, expressiveness, gestures, eye contact and lip settings per avatar, lesson or beat.
-- [ ] **Arabic lip-sync module** for TalkingHead (letters to Oculus visemes).
-- [ ] **Motion planner:** idle, speech, mood, gesture and look layers from the performance track, with seeded takes.
-- [ ] **Performance lane** on the timeline to see and edit visemes, blinks and gestures.
+- [x] **Motion styles:** four built-in styles and configurable blink rate, energy, expressiveness, gestures, main hand, eye contact and lip settings per avatar, and a style per beat ([Avatar Motion](Avatar-Motion.md#motion-styles)).
+- [x] **Arabic lip-sync module:** letters to Oculus visemes, handed to TalkingHead ready-made.
+- [x] **Motion planner:** idle, speech, mood, gesture and look layers from the performance track, with seeded takes; motion preview in the persona and TalkingHead playback of a rigged model from the device.
+- [ ] **Performance lane** on the lesson timeline to edit visemes, blinks and gestures (the persona preview shows a read-only one).
+- [ ] **Rigged Cartoon model** in TalkingHead, pointing at the real stage box position.
+- [ ] **Phase 2, full generation:** spike on the Mac for open generative motion models (MLX or MPS), then generated body, hand and face motion from the voice and the performance track.
 - [x] **MP4 export in the browser:** done with WebCodecs and Mediabunny instead of Remotion's web renderer ([Video Export](Video-Export.md)).
 - [ ] **Kit:** audio, real captions and cues in the Video Generator Kit, each track hashed separately; golden fixture updated in both builders.
 

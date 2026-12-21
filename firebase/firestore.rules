@@ -83,7 +83,24 @@ service cloud.firestore {
         && p.teaching.dialogueRole in ["expert", "curious-asker", "summarizer"]
         && p.delivery.pitchShiftSemitones is number && p.delivery.pitchShiftSemitones >= -12 && p.delivery.pitchShiftSemitones <= 12
         && p.delivery.gestureIntensity is number && p.delivery.gestureIntensity >= 0 && p.delivery.gestureIntensity <= 1
-        && (!("voiceModelId" in p.delivery) || (p.delivery.voiceModelId is string && p.delivery.voiceModelId.matches("^[A-Za-z0-9_-]{1,80}$")));
+        && (!("voiceModelId" in p.delivery) || (p.delivery.voiceModelId is string && p.delivery.voiceModelId.matches("^[A-Za-z0-9_-]{1,80}$")))
+        && (!("motion" in p.delivery) || isValidMotionStyle(p.delivery.motion));
+    }
+
+    function isUnit(n) {
+      return n is number && n >= 0 && n <= 1;
+    }
+
+    // How an avatar moves (docs/Avatar-Motion.md#motion-styles).
+    function isValidMotionStyle(m) {
+      return m is map
+        && m.preset in ["calm-teacher", "lively-asker", "formal", "energetic", "custom"]
+        && m.blinkPerMinute is number && m.blinkPerMinute >= 6 && m.blinkPerMinute <= 30
+        && m.dominantHand in ["left", "right"]
+        && isUnit(m.idleEnergy) && isUnit(m.headMotion) && isUnit(m.expressiveness)
+        && isUnit(m.gestureFrequency) && isUnit(m.gestureSize) && isUnit(m.eyeContact)
+        && isUnit(m.lipStrength) && isUnit(m.lipSmoothing) && isUnit(m.smileBaseline)
+        && (!("prompt" in m) || isBoundedString(m.prompt, 200));
     }
 
     match /avatars/{avatarId} {

@@ -131,6 +131,17 @@ describe("avatar persona and voice library", () => {
     await assertFails(setDoc(doc(as(OWNER), "avatars", "p2"), avatar("p2", persona({ delivery: { pitchShiftSemitones: 40, gestureIntensity: 0.5 } }))));
     await assertFails(setDoc(doc(as(OWNER), "avatars", "p3"), avatar("p3", persona({ examples: Array(11).fill({ source: "", text: "x" }) }))));
   });
+  it("avatars keep a bounded motion style", async () => {
+    const motion = {
+      preset: "lively-asker", blinkPerMinute: 18, dominantHand: "right", idleEnergy: 0.6, headMotion: 0.65, expressiveness: 0.8,
+      gestureFrequency: 0.6, gestureSize: 0.65, eyeContact: 0.6, lipStrength: 0.7, lipSmoothing: 0.4, smileBaseline: 0.3,
+    };
+    const withMotion = (m) => persona({ delivery: { pitchShiftSemitones: 3, gestureIntensity: 0.7, motion: m } });
+    await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "m1"), avatar("m1", withMotion({ ...motion, prompt: "يشاور كتير" }))));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "m2"), avatar("m2", withMotion({ ...motion, blinkPerMinute: 60 }))));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "m3"), avatar("m3", withMotion({ ...motion, gestureSize: 2 }))));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "m4"), avatar("m4", withMotion({ ...motion, preset: "wild" }))));
+  });
   it("only the owner reads and writes voice versions", async () => {
     await assertSucceeds(setDoc(doc(as(OWNER), "voice_models", "voice_1"), voice("voice_1")));
     await assertSucceeds(getDocs(collection(as(OWNER), "voice_models")));
