@@ -45,6 +45,33 @@ service cloud.firestore {
       allow write: if hasRole(["owner", "author"]) && (request.resource == null || request.resource.data.id == presetId);
     }
 
+    // Avatar library. Staff read it for the stage preview; only the owner creates, edits,
+    // clones or deletes avatars, since they carry Mostafa's portrait. The kit originals
+    // ("kit-" ids) live in the app and are never stored, so nobody can overwrite them.
+    function isValidAvatar(id) {
+      let a = request.resource.data;
+      return a.id == id
+        && !id.matches("^kit-.*")
+        && id.matches("^[A-Za-z0-9_-]{1,80}$")
+        && a.locked == false
+        && a.noGlassesEnforced == true
+        && a.kind in ["primary-human-3d", "secondary-cartoon-3d"]
+        && isBoundedString(a.name, 120) && a.name.size() > 0
+        && isBoundedString(a.portraitReferenceFile, 120)
+        && isBoundedString(a.lookDescription, 2000)
+        && a.garmentColorHex.matches("^#[0-9a-fA-F]{6}$")
+        && (!("portrait" in a) || (
+          isBoundedString(a.portrait.dataUrl, 700000)
+          && a.portrait.dataUrl.matches("^data:image/(png|jpeg|webp);base64,.*")
+        ));
+    }
+
+    match /avatars/{avatarId} {
+      allow read: if hasRole(["owner", "reviewer", "author", "ai_pipeline"]);
+      allow create, update: if isOwner() && isValidAvatar(avatarId);
+      allow delete: if isOwner();
+    }
+
     // Courses are readable by every signed-in learner. The بإشراف مصطفى label is only trusted
     // when lesson_signoffs holds a matching record (checked on read in signoffs.ts).
     match /courses/{courseId} {

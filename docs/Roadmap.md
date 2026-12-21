@@ -18,6 +18,13 @@ _Last reviewed: 2026-12-21._
 - [x] **Auth, Option B (fallback):** FastAPI Google OIDC with an HTTP-only `.mostafaelsheikh.com` session cookie.
 - [x] **Demo auth guarded:** off in production builds unless explicitly allowlisted per host; never on the real domains.
 - [x] **Documentation:** full English wiki in `docs/`, kept in sync with every change; owner-only `/docs` pages in the studio, published to Firestore.
+- [x] **Avatar library:** read-only kit avatars, owner-only create, edit, clone and delete, portrait browse and replace, in local storage, Firestore and FastAPI.
+- [x] **Stage editor:** the kit's drone SVGs on stage; select, drag and resize boxes within schema ranges; parameter highlighting both ways; layers panel with order, visibility and animation styles; full screen; side panels as a tab group.
+- [ ] **Upload the portrait and presenter designs** once Mostafa resends them.
+- [ ] **Portrait image in the Video Generator Kit** (both builders and the golden fixture).
+- [ ] **Typography panel and font library (PR B):** fonts, size, weight, line height, alignment, color and direction per text layer; pick, upload, or load fonts from a direct URL; brand fonts locked as defaults.
+- [ ] **Graphic editing (PR C):** crop, annotate, text, shapes and colors on the panels and snapshots in the video.
+- [ ] **Scenes and transitions (PR D):** several previews per lesson, each explaining one reading or concept with its video segments; transitions such as fade and slide between snapshots and previews, for a whole preview or for selected components that carry into the next one.
 - [ ] **Option B storage:** PostgreSQL repository with Alembic migrations (backend stores data in memory today).
 - [ ] **Deploy studio subdomain:** Cloudflare Pages (free tier) at `studio.learn.mostafaelsheikh.com` and `learn.mostafaelsheikh.com`; steps in [Deployment](Deployment.md).
 - [ ] **Brand Kit Sync CI:** GitHub Action that checks `original/` checksums against the `mostafaelsheikh.com` brand kit when it changes.

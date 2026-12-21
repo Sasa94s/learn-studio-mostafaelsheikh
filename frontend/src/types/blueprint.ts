@@ -1,3 +1,5 @@
+import type { PresetAvatarSelection } from "./avatar";
+
 export type RoleLensId = "all" | "technical-lead" | "solution-architect";
 
 /** Lens ids used by mostafaelsheikh.com components/role-lens (roleLens.types.ts). */
@@ -162,4 +164,33 @@ export interface BlueprintPreset {
   background: BackgroundConfig;
   dialogueTheme: DialogueThemeConfig;
   droneDesign: DroneDesignConfig;
+  /** Avatars on the stage, from the avatar library. Missing means the kit originals. */
+  avatars?: PresetAvatarSelection;
+  /** Stage positions set by dragging boxes that have no field in the 5 domains. */
+  stageLayout?: StageLayout;
 }
+
+/**
+ * Where the diagram card and captions sit on the stage, in percent of the frame. The
+ * presenter, drone and diagram width are stored in their domain fields instead.
+ */
+export interface StageLayout {
+  diagramTopPercent: number; // 14 - 70
+  captionBottomPercent: number; // 2 - 40
+  captionWidthPercent: number; // 40 - 96
+  /** Stage layers from back to front. */
+  layerOrder: StageLayerId[];
+  /** Layers hidden in the preview and the exported layout. */
+  hiddenLayers: StageLayerId[];
+  /** Animation style per layer; a missing layer uses "idle". */
+  animations: Partial<Record<StageLayerId, StageAnimationStyle>>;
+}
+
+/**
+ * "idle" is each layer's own calm loop (drone hover from the drone domain, a slow breathe
+ * for the presenter, still for cards and captions).
+ */
+export type StageAnimationStyle = "idle" | "none" | "float" | "pulse" | "fade-in" | "slide-in";
+
+/** Boxes on the stage that can be selected, dragged, resized and reordered. */
+export type StageLayerId = "diagram" | "presenter" | "drone" | "captions";

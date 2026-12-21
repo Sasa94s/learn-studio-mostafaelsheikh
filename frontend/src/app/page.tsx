@@ -16,6 +16,8 @@ import { BlueprintStudio } from "@/components/blueprint/BlueprintStudio";
 import { CourseWorkspace } from "@/components/course/CourseWorkspace";
 import { PresetVault } from "@/components/presets/PresetVault";
 import { GovernancePanel } from "@/components/governance/GovernancePanel";
+import type { AvatarProfile } from "@/types/avatar";
+import { KIT_AVATARS } from "@/lib/avatars/library";
 
 export default function StudioHomePage() {
   const session = useStudioSession();
@@ -34,6 +36,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const [courses, setCourses] = useState<Course[]>(DEFAULT_COURSES);
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(DEFAULT_COURSES[0].lessons[0]);
   const [submissions, setSubmissions] = useState<ProjectSubmissionRecord[]>([]);
+  const [avatars, setAvatars] = useState<AvatarProfile[]>(KIT_AVATARS);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -41,11 +44,13 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
 
   useEffect(() => {
     (async () => {
-      const [p, c, s] = await Promise.all([
+      const [p, c, s, a] = await Promise.all([
         repo.listPresets(),
         repo.listCourses(),
         repo.listSubmissions(),
+        repo.listAvatars(),
       ]);
+      setAvatars(a);
       if (p.length) {
         setPresets(p);
         setActivePresetId(p[0].id);
@@ -108,6 +113,15 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     }
   });
 
+  /** Throws on refusal so the avatar editor can keep the owner's unsaved edits. */
+  const handleSaveAvatar = async (avatar: AvatarProfile) => {
+    setAvatars(await repo.saveAvatar(avatar));
+  };
+
+  const handleDeleteAvatar = guarded(async (id: string) => {
+    setAvatars(await repo.deleteAvatar(id));
+  });
+
   const handleSaveCourse = guarded(async (course: Course) => {
     const next = await repo.saveCourse(course);
     setCourses(next);
@@ -125,6 +139,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setCourses(DEFAULT_COURSES);
     setSelectedLesson(DEFAULT_COURSES[0].lessons[0]);
     setSubmissions([]);
+    setAvatars(KIT_AVATARS);
   });
 
   return (
@@ -160,6 +175,10 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             onChangePreset={handleUpdateActivePreset}
             onSavePreset={handleSavePreset}
             onClonePreset={handleClonePreset}
+            avatars={avatars}
+            canManageAvatars={hasPermission(role, "avatar:manage")}
+            onSaveAvatar={handleSaveAvatar}
+            onDeleteAvatar={handleDeleteAvatar}
           />
         )}
 

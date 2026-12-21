@@ -20,6 +20,21 @@ The brand assets that came with the kit (original logos and tokens, derived word
 SVGs and learn tokens) are in `frontend/public/brand-kit/`, described on
 [Brand and Guardrails](Brand-and-Guardrails.md).
 
+## Missing files
+
+The studio expects two kinds of images that were not in either uploaded zip
+(`learn-studio-mostafaelsheikh.zip` and `learn-mostafaelsheikh-production-kit.zip`), nor in
+the repository, the project files or the local `mostafaelsheikh.com` checkout:
+
+| File | Why it matters |
+| --- | --- |
+| `88433858-F163-4683-85C2-78B6DB00058B.png` | The portrait reference that both master presets and both kit avatars name. Without it the stage shows **Portrait missing** and the prompts point at a file nobody has. |
+| Approved presenter designs (human-style 3D presenter, AI cartoon avatar) | The kit describes them only in words ("no glasses, dark slate crew-neck", "dark charcoal zip hoodie"). |
+
+When Mostafa sends them, upload them in the studio's avatar library (see
+[Blueprint Studio](Blueprint-Studio.md#avatar-library)); they are not committed to the
+repository.
+
 ## How the studio replaces it
 
 The studio's seeded lesson is the same pilot, and the

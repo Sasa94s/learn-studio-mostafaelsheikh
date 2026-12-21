@@ -12,7 +12,7 @@ UserRole = Literal["owner", "reviewer", "author", "ai_pipeline", "learner"]
 ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
     "owner": {
         "course:read", "course:write", "concept:submit",
-        "blueprint:read", "blueprint:write", "preset:manage",
+        "blueprint:read", "blueprint:write", "preset:manage", "avatar:manage",
         "bundle:export", "governance:approve_human", "governance:assign_ai",
         "admin:manage_roles",
     },

@@ -68,24 +68,111 @@ against each background as **Pass** or **Fail**. `contrastAdvisory` fields (the 
 show **Low** instead of **Fail**, as a warning. Any color that reads as blue or purple gets an
 **Off-palette blue/purple** badge, because blue and purple neon is off-brand.
 
-## Live stage preview
+## Stage editor
 
 `StagePreview.tsx` draws a 16:9 frame from the active preset: brand-token background, the
-presenter silhouette at the configured framing, the drone with the active lens, caption and
-badge positions. The toggles above it switch:
+avatar on stage, the production kit's drone for the active lens, the diagram card, captions,
+lockup and content-source badge. The toggles above it switch:
 
 - **Theme:** light or dark brand tokens.
 - **Presenter:** Primary 3D (`بإشراف مصطفى`) or Cartoon AI (`مولّد بالذكاء الاصطناعي`).
-- **Motion:** animated drone, or the static reduced-motion lens.
+- **Motion:** animated, or the static reduced-motion frame.
 - **Safe zones:** outlines the diagram, caption and top-chrome zones.
 
-The preview raises a warning when the drone is closer to the presenter's head than
-`minHeadClearancePercent`, or when a color is off-palette blue or purple.
+The button in the stage's corner opens it **full screen**; text and boxes scale with the stage.
+
+What the stage shows:
+
+- **Presenter:** the portrait of the avatar on stage (see [Avatar library](#avatar-library)),
+  cropped by the avatar's framing, with the wardrobe color under it and the rim light from the
+  primary domain. The AI avatar uses the same frame with a stylized filter. When no portrait
+  has been uploaded, a neutral silhouette says **Portrait missing** and names the file; the
+  studio never invents a face.
+- **Drone:** `frontend/public/brand-kit/derived/drone/drone-<lens>.svg` from the production kit,
+  shown unchanged except that the preview picks its light or dark colors, applies the preset's
+  shell color, and lets the drone domain's hover drive the motion.
+
+The preview warns when the drone is closer to the presenter's head than
+`minHeadClearancePercent`, when a color is off-palette blue or purple, and when the portrait
+is missing.
+
+### Selecting, dragging and resizing
+
+Owners and authors (`blueprint:write`) can edit the stage directly. Every box is a **layer**:
+diagram card, presenter, drone and captions.
+
+- **Hover** a box to see its outline; **click** to select it. The inspector opens the box's
+  domain tab and rings the parameters that move it. Hovering one of those parameters in the
+  inspector outlines its box on the stage.
+- **Drag** a selected box to move it, and drag its **corner handle** to resize it. With the
+  stage focused, arrow keys nudge the selected box by 1% (Shift: 5%), Alt with arrows resizes,
+  and Esc deselects.
+- Every move is written to a preset field and **clamped to that field's schema range**, then
+  the guardrails run again, so dragging cannot leave the brand's safe framing:
+
+| Layer | Move writes | Resize writes |
+| --- | --- | --- |
+| Presenter | `primaryChar.subjectCenterXPercent`, `eyeLineYPercent` | `primaryChar.focalLengthMm` |
+| Drone | `droneDesign.anchorXPercent`, `anchorYPercent` | `droneDesign.scalePercentOfFrame` |
+| Diagram card | `background.diagramZoneXPercent`, `stageLayout.diagramTopPercent` | `background.diagramZoneWidthPercent` |
+| Captions | `stageLayout.captionBottomPercent` | `stageLayout.captionWidthPercent` |
+
+Positions with no domain field live in `preset.stageLayout`, outside the 5 domains, so they
+do not change the prompts. The logic is in `frontend/src/lib/stage/layout.ts`.
+
+### Side panels: Parameters, Layers, Avatars
+
+The right column is a tab group:
+
+- **Parameters:** the 5-domain inspector. On the Primary and Secondary tabs, a strip at the
+  top shows the avatar on stage with **Browse portrait…** / **Replace portrait…**.
+- **Layers:** the stage layers, front first. Show or hide a layer, bring it forward or send it
+  backward (`stageLayout.layerOrder`, `stageLayout.hiddenLayers`). The lockup and badge are
+  always on top and cannot be moved or hidden.
+- **Avatars:** the [avatar library](#avatar-library).
+
+### Animation styles
+
+Select a layer in **Layers** and pick its animation style: **Idle** (default), **None**,
+**Float**, **Pulse**, **Fade in** or **Slide in**. The stage plays the choice right away as a
+preview; **Apply** keeps it (`stageLayout.animations`), **Revert** drops it and **Replay**
+plays one-shot styles again. Idle is each layer's own calm loop: the drone's hover from the
+drone domain, a slow breathe for the presenter, and still cards and captions. Static mode and
+the system's reduced-motion setting turn all of them off.
+
+## Avatar library
+
+The avatars a preset can put on stage, in the **Avatars** tab
+(`frontend/src/components/avatars/`, `frontend/src/lib/avatars/`).
+
+- **Kit originals:** _Primary presenter_ and _AI avatar_, described by the production kit's
+  presenter notes. They are **read-only** and are never stored, so nothing can overwrite them.
+  Both name the kit's portrait file, `88433858-F163-4683-85C2-78B6DB00058B.png`, which was not
+  in the uploaded zips (see [Production Kit](Production-Kit.md#missing-files)).
+- **Custom avatars:** the owner (`avatar:manage`) can create (**New presenter**,
+  **New AI avatar**), **Clone** any avatar, **Edit** and **Delete** custom ones. A clone keeps
+  `clonedFromId`. Deleting an avatar that a preset uses sends that preset back to the kit
+  original.
+- **Portrait:** **Browse portrait…** takes a PNG, JPEG or WebP up to 15 MB. The browser scales
+  it to 768 px on the long side and stores it with the avatar as a data URL (at most
+  700,000 characters) with its SHA-256. Choosing a new portrait for a kit original clones it
+  first, so the original stays as it is.
+- **Editor fields:** name, kind, portrait reference file, framing (zoom and offsets), look
+  notes, wardrobe and wardrobe color. The no-glasses lock is always on, and blue or purple
+  wardrobe is refused.
+- **Put on stage** writes `preset.avatars.primaryId` or `secondaryId`. A primary avatar also
+  sets `primaryChar.portraitReferenceFile` and `garmentColorHex`, so the kit's prompts name
+  the same portrait and wardrobe. Save the preset to keep the choice.
+
+The portrait image itself is not in the Video Generator Kit yet; the prompts name its file.
+Adding it is an open item on the [Platform Plan](Platform-Plan.md#open-items).
 
 ## Presets, versions and diffs
 
 A preset has an `id`, `name`, `slug`, semantic `version`, `description`, `tags`, `createdBy`,
-`updatedAt` and the five domain objects. Two master presets ship in `defaults.ts`:
+`updatedAt` and the five domain objects, plus two optional objects outside the domains:
+`avatars` (which library avatars are on stage) and `stageLayout` (dragged positions, layer
+order, hidden layers and animation styles). Two master presets ship in `defaults.ts`:
 
 | Preset | Slug | Use |
 | --- | --- | --- |

@@ -17,7 +17,7 @@ def upsert_preset(
     preset: BlueprintPresetModel,
     _: Principal = Depends(require_permission("preset:manage")),
 ):
-    _PRESETS_DB[preset.id] = preset.model_dump()
+    _PRESETS_DB[preset.id] = preset.model_dump(exclude_none=True)
     return list(_PRESETS_DB.values())
 
 

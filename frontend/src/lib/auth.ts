@@ -51,6 +51,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "blueprint:read",
     "blueprint:write",
     "preset:manage",
+    "avatar:manage",
     "bundle:export",
     "governance:approve_human",
     "governance:assign_ai",

@@ -98,6 +98,13 @@ These are enforced in code by the blueprint guardrails (see
   always AI-generated. Details: [Content Governance](Content-Governance.md).
 - Script, audio (Path A human recording or Path B synthesized narration), captions and lip-sync
   cues are separate tracks.
+- **Avatars:** the two kit avatars are read-only; new looks are clones. Every avatar keeps the
+  no-glasses lock, blue or purple wardrobe is refused, and only the owner can upload a
+  portrait or change an avatar (`avatar:manage`). Portraits are stored in the studio's data,
+  not in `brand-kit/`, so neither `original/` nor `derived/` changes.
+- **Stage editor:** dragging boxes on the stage only changes preset fields inside their schema
+  ranges, and the lockup and content-source badge stay fixed on top. The stage shows the
+  production kit's drone SVGs from `derived/drone/` without editing the files.
 
 ## Review checklist
 

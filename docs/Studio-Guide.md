@@ -23,14 +23,20 @@ the top bar, starting with "Not saved:" or "Could not load studio data:".
 The Blueprint Studio, covered in depth on [Blueprint Studio](Blueprint-Studio.md).
 
 - **Left column:** the live 16:9 stage preview with four toggles (theme light or dark,
-  presenter Primary 3D or Cartoon AI, motion animated or static, safe zones on or off), the
-  **Active Blueprint Preset** picker, **Save Preset**, **Clone Version**,
-  **Download AI Video Generator Kit (.zip)**, and
-  **Export all pilot treatments (Primary/Secondary x Light/Dark)**.
-- **Right column:** the parameter inspector, one tab per domain, and the version diff viewer
-  under it.
+  presenter Primary 3D or Cartoon AI, motion animated or static, safe zones on or off) and a
+  **full screen** button in its corner, the **Active Blueprint Preset** picker,
+  **Save Preset**, **Clone Version**, **Download AI Video Generator Kit (.zip)**, and
+  **Export all pilot treatments (Primary/Secondary x Light/Dark)**. Click a box on the stage
+  to select it, drag it to move it, and drag its corner to resize it.
+- **Right column:** a tab group. **Parameters** is the inspector, one tab per domain, with
+  **Browse portrait…** on the Primary and Secondary tabs. **Layers** lists the stage layers
+  to reorder, hide or animate (with **Apply**, **Revert** and **Replay**). **Avatars** is the
+  avatar library: **New presenter**, **New AI avatar**, **Put on stage**, **Clone**, **Edit**
+  and **Delete**.
+- **Under both:** the version diff viewer.
 
-Roles: owner and author edit and save. Reviewer and AI pipeline see the inspector as
+Roles: owner and author edit and save, and drag boxes on the stage. Only the owner manages
+avatars and uploads portraits. Reviewer and AI pipeline see the inspector as
 "Read-only for current role" and can still export. Learners can look at the stage and
 parameters but cannot save, clone or export.
 

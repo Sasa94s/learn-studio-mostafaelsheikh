@@ -49,11 +49,22 @@ replaced; do not delete it.
 | 2026-12-21 | Phase 2 media (AI scripts, Path B audio, captions, lip-sync cues, stage preview) runs on **free tiers only and without local machines**: a `media-gateway` Cloudflare Worker routes across several free LLM tiers with a queue, quota ledger and cache; Azure Speech F0 `ar-EG` stock voices for Path B; Workers AI Whisper for alignment; Remotion Player in the studio for previews. Replaces the FastAPI + WhisperX/MFA/Rhubarb + Mac mini worker plan, which stays optional. See [AI Media Plan](AI-Media-Plan.md). | Mostafa wants a free tier and no local resources used up. No single LLM is free and unlimited, so we spread load across providers and cache. | Proposed, waiting for Mostafa's review |
 | 2026-12-21 | Path B voices go through **our own voice gateway**, which routes to open-source voices we host for free or to free-tier services; **open-source voices first**. Building a speech engine from scratch is ruled out. Recommended voice: VoiceTut-TTS (Apache-2.0) converted to Mostafa's own voice with his Applio (RVC) model, on Modal's free monthly credits. See [AI Media Plan](AI-Media-Plan.md#voice-gateway). | Mostafa wants both his own gateway and open-source voices. VoiceTut was the clearest of five sampled models. Using Mostafa's own voice is an authorized clone, so it keeps `forbidUnauthorizedVoiceClone` with a consent record. | Gateway decided; model choice proposed |
 
+| 2026-12-21 | Presenters come from an **avatar library**. The production kit's two presenters are read-only kit originals; the owner creates, edits and clones custom avatars, and a new portrait for a kit original always goes on a clone. Only the owner (`avatar:manage`) changes avatars. | Mostafa asked to browse and replace the portrait reference file and to create, edit and clone avatars, while the original designs stay locked. Portraits are Mostafa's likeness, so only he manages them. | Implemented |
+| 2026-12-21 | Portraits are scaled down in the browser (768 px, at most 700,000 characters as a data URL) and stored **inside the avatar document**, not in Firebase Cloud Storage. | Cloud Storage needs the paid Blaze plan; a small image fits in a Firestore document on the free Spark plan. | Implemented |
+| 2026-12-21 | The stage preview is an **editor**: select, drag and resize boxes, a layers panel with order, visibility and animation styles (live preview, then Apply), full screen, and the side panels as a tab group. Drags write the existing preset fields within their schema ranges; positions with no field live in `preset.stageLayout`, outside the 5 domains, so kit prompts and the golden fixture do not change. | Mostafa's review of the preview. Keeping drags inside schema ranges keeps the brand's safe framing. | Implemented |
+| 2026-12-21 | The stage shows the production kit's drone SVGs (`brand-kit/derived/drone/`) instead of a hand-drawn drone. | The preview should match the designs Mostafa sent. | Implemented |
+| 2026-12-21 | Mostafa's further stage requests ship as separate pull requests: **B** typography panel and font library (pick, upload, or load fonts from a URL; brand fonts stay the locked defaults), **C** graphic editing of panels and snapshots, **D** several previews (scenes) per lesson with transitions between snapshots and previews, for a whole preview or for selected components that carry into the next one. | Each is large enough to review on its own. | Planned |
+
 ## Where things stand
 
 | Area | Status |
 | --- | --- |
 | Blueprint Studio (119 parameters, guardrails, preview, versions, diff) | Done |
+| Avatar library and portrait upload | Done; waiting for Mostafa's portrait and presenter images |
+| Stage editor (select, drag, resize, layers, animation styles, full screen) | Done |
+| Typography panel and font library (PR B) | Planned |
+| Graphic editing of panels and snapshots (PR C) | Planned |
+| Scenes per lesson and transitions (PR D) | Planned |
 | Video Generator Kit (browser and FastAPI builders, golden fixture) | Done |
 | Course engine (6 concept types, editors, learner views) | Done |
 | JavaScript and Python grading in the browser | Done |
@@ -80,6 +91,9 @@ replaced; do not delete it.
 | Review the [AI Media Plan](AI-Media-Plan.md) | Mostafa to confirm: free tiers across several providers, Azure Speech for Path B, Worker gateway, Remotion for preview. Then a 1 to 2 day spike re-checks every free limit. |
 | Accounts for AI media | Modal (voice worker), Azure (Speech F0 fallback), Google AI Studio, optionally Groq and Cerebras; keys go into Worker secrets only. |
 | Mostafa's Applio voice model | Share the `.pth` and `.index` files so the RVC step can be tested on VoiceTut output. |
+| Portrait and presenter images | `88433858-F163-4683-85C2-78B6DB00058B.png` and the approved presenter and AI avatar designs were not in the uploaded zips. Mostafa to resend them, then upload them in the avatar library. See [Production Kit](Production-Kit.md#missing-files). |
+| Portrait in the Video Generator Kit | The prompts name the portrait file, but the kit does not carry the image yet. Adding it changes both builders and the golden fixture. |
+| Avatars in FastAPI | `/api/avatars` keeps avatars in memory, like the other Option B data. |
 | Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |
 
 ## Cost plan

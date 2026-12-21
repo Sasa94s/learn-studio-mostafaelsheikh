@@ -3,10 +3,13 @@ import { Course, ProjectSubmissionRecord } from "@/types/course";
 import { DEFAULT_COURSES, DEFAULT_PRESETS } from "./defaults";
 import { normalizePreset } from "./blueprint/schema";
 import type { StudioUser } from "@/types/auth";
+import type { AvatarProfile } from "@/types/avatar";
+import { mergeWithKit, normalizeAvatar, validateAvatar } from "./avatars/library";
 
 const PRESETS_KEY = "me_learn_studio_presets_v1";
 const COURSES_KEY = "me_learn_studio_courses_v1";
 const SUBMISSIONS_KEY = "me_learn_studio_submissions_v1";
+const AVATARS_KEY = "me_learn_studio_avatars_v1";
 
 export interface StudioRepository {
   listPresets(): Promise<BlueprintPreset[]>;
@@ -16,7 +19,19 @@ export interface StudioRepository {
   saveCourse(course: Course): Promise<Course[]>;
   listSubmissions(): Promise<ProjectSubmissionRecord[]>;
   saveSubmission(record: ProjectSubmissionRecord): Promise<ProjectSubmissionRecord[]>;
+  /** Kit originals (read-only) first, then the owner's custom avatars. */
+  listAvatars(): Promise<AvatarProfile[]>;
+  saveAvatar(avatar: AvatarProfile): Promise<AvatarProfile[]>;
+  deleteAvatar(id: string): Promise<AvatarProfile[]>;
   resetDemoData(): Promise<void>;
+}
+
+/** Throws with the reasons an avatar can't be saved (kit original, blue/purple wardrobe, ...). */
+export function assertSavableAvatar(avatar: AvatarProfile): AvatarProfile {
+  const clean = normalizeAvatar(avatar);
+  const problems = validateAvatar(clean);
+  if (problems.length) throw new Error(problems.join(" "));
+  return { ...clean, updatedAt: new Date().toISOString() };
 }
 
 class LocalStorageRepository implements StudioRepository {
@@ -89,8 +104,32 @@ class LocalStorageRepository implements StudioRepository {
     return next;
   }
 
+  async listAvatars(): Promise<AvatarProfile[]> {
+    return mergeWithKit(this.read<AvatarProfile[]>(AVATARS_KEY, []));
+  }
+
+  async saveAvatar(input: AvatarProfile): Promise<AvatarProfile[]> {
+    const avatar = assertSavableAvatar(input);
+    const stored = this.read<AvatarProfile[]>(AVATARS_KEY, []).filter((a) => a.id !== avatar.id);
+    try {
+      this.write(AVATARS_KEY, [avatar, ...stored]);
+    } catch {
+      throw new Error("This browser's storage is full. Delete an avatar or use a smaller portrait.");
+    }
+    return this.listAvatars();
+  }
+
+  async deleteAvatar(id: string): Promise<AvatarProfile[]> {
+    this.write(
+      AVATARS_KEY,
+      this.read<AvatarProfile[]>(AVATARS_KEY, []).filter((a) => a.id !== id)
+    );
+    return this.listAvatars();
+  }
+
   async resetDemoData(): Promise<void> {
     if (typeof window === "undefined") return;
+    window.localStorage.setItem(AVATARS_KEY, JSON.stringify([]));
     window.localStorage.setItem(PRESETS_KEY, JSON.stringify(DEFAULT_PRESETS));
     window.localStorage.setItem(COURSES_KEY, JSON.stringify(DEFAULT_COURSES));
     window.localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify([]));
@@ -143,6 +182,16 @@ export class FastApiRepository implements StudioRepository {
       method: "POST",
       body: JSON.stringify(record),
     });
+  }
+  async listAvatars() {
+    return mergeWithKit(await this.req<AvatarProfile[]>("/api/avatars"));
+  }
+  async saveAvatar(avatar: AvatarProfile) {
+    const clean = assertSavableAvatar(avatar);
+    return mergeWithKit(await this.req<AvatarProfile[]>("/api/avatars", { method: "POST", body: JSON.stringify(clean) }));
+  }
+  async deleteAvatar(id: string) {
+    return mergeWithKit(await this.req<AvatarProfile[]>(`/api/avatars/${encodeURIComponent(id)}`, { method: "DELETE" }));
   }
   async resetDemoData() {
     await this.req("/api/presets/reset", { method: "POST" });

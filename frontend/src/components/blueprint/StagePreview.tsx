@@ -1,10 +1,21 @@
 "use client";
 
-import React from "react";
-import { BlueprintPreset, ContentSourceType } from "@/types/blueprint";
-import { RoleLensMark } from "@/components/brand/RoleLensMark";
-import { BRAND_TOKENS, wrapCaption } from "@/lib/bundle/compile";
+import React, { useEffect, useRef, useState } from "react";
+import type { BlueprintPreset, ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
+import type { AvatarProfile } from "@/types/avatar";
+import { BRAND_TOKENS, droneFileName, wrapCaption } from "@/lib/bundle/compile";
 import { isBluePurple } from "@/lib/blueprint/contrast";
+import { KIT_AVATARS } from "@/lib/avatars/library";
+import {
+  LAYER_LABELS,
+  dragPatch,
+  layerAnimation,
+  presenterWidthPercent,
+  resolveStageLayout,
+  type DragMode,
+  type StagePatch,
+} from "@/lib/stage/layout";
+import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
 
 interface Props {
   preset: BlueprintPreset;
@@ -13,9 +24,31 @@ interface Props {
   reducedMotion: boolean;
   showSafeZones?: boolean;
   sampleCaption?: string;
+  /** Avatars on stage; default to the kit originals. */
+  primaryAvatar?: AvatarProfile;
+  secondaryAvatar?: AvatarProfile;
+  /** Lets the boxes be selected, dragged and resized. */
+  interactive?: boolean;
+  selectedLayer?: StageLayerId | null;
+  /** Layer the inspector is pointing at; drawn with the hover outline. */
+  highlightedLayer?: StageLayerId | null;
+  onSelectLayer?: (layer: StageLayerId | null) => void;
+  onPatch?: (patch: StagePatch) => void;
+  /** An animation style being tried on a layer before it is applied. */
+  animationPreview?: { layer: StageLayerId; style: StageAnimationStyle } | null;
+  /** Changing this replays one-shot animations (fade in, slide in). */
+  replayKey?: number;
 }
 
 const ASPECT: Record<string, string> = { "16:9": "16 / 9", "9:16": "9 / 16", "1:1": "1 / 1" };
+const ASPECT_RATIO: Record<string, number> = { "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1 };
+/** The kit's drone SVGs are 420 x 300. */
+const DRONE_SVG_RATIO = 300 / 420;
+
+/** Font size that scales with the stage (container query units), with a readable floor. */
+function fs(px: number): string {
+  return `max(${Math.round(px * 0.8)}px, ${(px / 5.6).toFixed(2)}cqw)`;
+}
 
 /** Approximate RGB tint of a light source color temperature, for the preview only. */
 function kelvinTint(kelvin: number): string {
@@ -37,6 +70,48 @@ function highlightTerms(text: string, accent: string, enabled: boolean): React.R
   );
 }
 
+const droneSvgCache = new Map<string, Promise<string>>();
+
+/**
+ * The production kit's drone SVG for the lens (brand-kit/derived/drone), themed for the
+ * preview without changing the file: the SVG picks its dark colors with a media query, so
+ * the preview switches that query on or off. Shown through <img> so its styles stay inside it.
+ */
+function useKitDrone(lens: BlueprintPreset["droneDesign"]["activeLens"], theme: "light" | "dark", shellHex: string, still: boolean) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const url = `/brand-kit/derived/drone/${droneFileName(lens)}`;
+    if (!droneSvgCache.has(url)) {
+      droneSvgCache.set(
+        url,
+        fetch(url).then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.text();
+        })
+      );
+    }
+    droneSvgCache
+      .get(url)!
+      .then((svg) => {
+        if (!alive) return;
+        let themed = svg.replace("@media (prefers-color-scheme: dark)", theme === "dark" ? "@media all" : "@media not all");
+        // The preset's hover drives the motion; the SVG's own float is turned off.
+        const extra = `.drone-float{animation:none!important}svg{--shell:${shellHex}!important}${still ? "*{animation:none!important}" : ""}`;
+        themed = themed.replace("</style>", `${extra}</style>`);
+        setSrc(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(themed)}`);
+      })
+      .catch(() => {
+        droneSvgCache.delete(url);
+        if (alive) setSrc(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [lens, theme, shellHex, still]);
+  return src;
+}
+
 export function StagePreview({
   preset,
   previewTheme,
@@ -44,7 +119,20 @@ export function StagePreview({
   reducedMotion,
   showSafeZones = false,
   sampleCaption = "خلّينا نفترض إن عندنا خدمة بتعالج الـ payments. لو نفس الـ request اتبعت مرتين، إزاي نضمن إن المبلغ ما يتخصمش مرتين؟",
+  primaryAvatar = KIT_AVATARS[0],
+  secondaryAvatar = KIT_AVATARS[1],
+  interactive = false,
+  selectedLayer = null,
+  highlightedLayer = null,
+  onSelectLayer,
+  onPatch,
+  animationPreview = null,
+  replayKey = 0,
 }: Props) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ layer: StageLayerId; mode: DragMode; x: number; y: number; start: BlueprintPreset; moved: boolean } | null>(null);
+  const [dragging, setDragging] = useState<StageLayerId | null>(null);
+
   const isDark = previewTheme === "dark";
   const isHuman = previewSource === "human-supervised";
   const t = BRAND_TOKENS[previewTheme];
@@ -53,49 +141,149 @@ export function StagePreview({
   const s = preset.secondaryChar;
   const d = preset.droneDesign;
   const dlg = preset.dialogueTheme;
+  const layout = resolveStageLayout(preset);
+  const avatar = isHuman ? primaryAvatar : secondaryAvatar;
 
-  const staticMotion = reducedMotion;
   const kelvin = isDark ? bg.keyLightKelvinDarkTheme : bg.keyLightKelvinLightTheme;
   const rimColor = p.rimLightColorToken === "--accent" ? t.accent : t.edge;
+  const frameRatio = ASPECT_RATIO[p.aspectRatio] ?? 16 / 9;
 
   // Camera: secondary follows primary framing when synced.
   const centerX = isHuman || s.syncCameraWithPrimary ? p.subjectCenterXPercent : 60;
-  const closeup = p.shotType === "chest-up-closeup";
-  const zoom = (p.focalLengthMm / 50) * (closeup ? 1.25 : 1);
-  const headTopPercent = Math.max(bg.topChromeSafePercent + 2, p.eyeLineYPercent - 9 * zoom);
+  const presenterW = presenterWidthPercent(preset);
+  const headTopPercent = Math.max(bg.topChromeSafePercent + 2, p.eyeLineYPercent - 9 * (presenterW / 30));
   const garment = isHuman ? p.garmentColorHex : s.syncWardrobeWithPrimary ? p.garmentColorHex : s.garmentColorHex;
-
-  // Cartoon avatar: softer, simpler silhouette; eye scale and jaw from the secondary domain.
-  const headW = Math.round((isHuman ? 74 : 78) * zoom);
-  const headH = Math.round((isHuman ? 92 : 90) * zoom);
-  const jaw = isHuman ? 46 : 46 + s.jawSoftness * 20;
-  const eye = Math.round(7 * zoom * (isHuman ? 1 : s.eyeScaleMultiplier));
-  const beardH = Math.round(p.beardLengthMm * 2.4 * zoom * (isHuman ? 1 : 1 - s.silhouetteSimplification * 0.4));
-  const hairH = Math.round((p.hairStyle === "short-cropped-dark" ? 22 : 28) * zoom);
+  const avatarFilter = isHuman
+    ? `saturate(${0.8 + p.skinSubsurfaceScattering * 0.4})`
+    : `saturate(${1 + s.stylizationLevel * 0.35}) contrast(${1 + s.stylizationLevel * 0.12})`;
 
   const offPalette = [p.garmentColorHex, s.garmentColorHex, d.shellHexLight, d.shellHexDark, d.bezelHex].filter(isBluePurple);
 
-  const droneTopPercent = d.anchorYPercent;
-  const droneHalf = d.scalePercentOfFrame / 2;
-  const clearance = headTopPercent - (droneTopPercent + droneHalf * 1.78);
+  // Drone box height in percent of the stage height.
+  const droneHalfHeight = (d.scalePercentOfFrame * DRONE_SVG_RATIO * frameRatio) / 2;
+  const clearance = headTopPercent - (d.anchorYPercent + droneHalfHeight);
   const headClearanceOk = clearance >= d.minHeadClearancePercent || Math.abs(d.anchorXPercent - centerX) > 18;
+  const droneSrc = useKitDrone(d.activeLens, previewTheme, isDark ? d.shellHexDark : d.shellHexLight, reducedMotion);
 
   const captionLines = wrapCaption(sampleCaption, dlg.maxCharsPerCaptionLine);
   const badgeSide = dlg.badgePlacement === "top-right" ? { right: "1rem" } : { left: "1rem" };
   const lockupSide = dlg.badgePlacement === "top-right" ? { left: "1rem" } : { right: "1rem" };
+  const z = (layer: StageLayerId) => 10 + layout.layerOrder.indexOf(layer);
+  const hidden = (layer: StageLayerId) => layout.hiddenLayers.includes(layer);
+  const animFor = (layer: StageLayerId): StageAnimationStyle =>
+    animationPreview?.layer === layer ? animationPreview.style : layerAnimation(layout, layer);
+  /** CSS class for a layer's animation style; the drone's idle is its hover wrapper. */
+  const animClass = (layer: StageLayerId): string => {
+    const style = animFor(layer);
+    if (style === "none") return "";
+    if (style === "idle") return layer === "presenter" ? "stage-anim-breathe" : "";
+    return `stage-anim-${style}`;
+  };
+  const animKey = (layer: StageLayerId) => `${animFor(layer)}-${replayKey}`;
+
+  const pointerPercent = (e: React.PointerEvent) => {
+    const rect = stageRef.current!.getBoundingClientRect();
+    return { x: ((e.clientX - drag.current!.x) / rect.width) * 100, y: ((e.clientY - drag.current!.y) / rect.height) * 100 };
+  };
+
+  const startDrag = (layer: StageLayerId, mode: DragMode) => (e: React.PointerEvent) => {
+    if (!interactive) return;
+    e.stopPropagation();
+    e.preventDefault();
+    onSelectLayer?.(layer);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { layer, mode, x: e.clientX, y: e.clientY, start: preset, moved: false };
+    setDragging(layer);
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!drag.current || !onPatch) return;
+    const { x, y } = pointerPercent(e);
+    if (!drag.current.moved && Math.abs(x) + Math.abs(y) < 0.4) return;
+    drag.current.moved = true;
+    onPatch(dragPatch(drag.current.layer, drag.current.mode, drag.current.start, x, y));
+  };
+
+  const endDrag = () => {
+    drag.current = null;
+    setDragging(null);
+  };
+
+  /** Arrow keys nudge the selected layer by 1% (Shift: 5%); Alt+arrows resize. */
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!interactive || !selectedLayer || !onPatch) return;
+    const step = e.shiftKey ? 5 : 1;
+    const delta: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    if (e.key === "Escape") {
+      onSelectLayer?.(null);
+      return;
+    }
+    const dxy = delta[e.key];
+    if (!dxy) return;
+    e.preventDefault();
+    onPatch(dragPatch(selectedLayer, e.altKey ? "resize" : "move", preset, dxy[0], dxy[1]));
+  };
+
+  /** Hover and selected outlines plus the resize handle, shared by every layer. */
+  const layerProps = (layer: StageLayerId) => {
+    const selected = selectedLayer === layer;
+    const outline = selected
+      ? `2px solid ${t.accent}`
+      : highlightedLayer === layer
+        ? `2px dashed ${t.accent}`
+        : undefined;
+    return {
+      "data-layer": layer,
+      "data-selected": selected ? "true" : undefined,
+      title: interactive ? `${LAYER_LABELS[layer]}: drag to move, corner to resize` : undefined,
+      onPointerDown: startDrag(layer, "move"),
+      className: interactive
+        ? `stage-layer ${dragging === layer ? "cursor-grabbing" : "cursor-grab"}`
+        : undefined,
+      style: { outline, outlineOffset: 2 } as React.CSSProperties,
+    };
+  };
+
+  const resizeHandle = (layer: StageLayerId) =>
+    interactive && selectedLayer === layer ? (
+      <span
+        role="presentation"
+        onPointerDown={startDrag(layer, "resize")}
+        className="absolute -bottom-1.5 -right-1.5 z-50 h-3 w-3 cursor-nwse-resize rounded-sm border-2"
+        style={{ background: t.surface, borderColor: t.accent }}
+      />
+    ) : null;
 
   return (
     <div
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-edge shadow-brand select-none"
+      ref={stageRef}
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-edge shadow-brand select-none outline-none"
       style={{
         aspectRatio: ASPECT[p.aspectRatio] ?? "16 / 9",
         maxWidth: p.aspectRatio === "9:16" ? "48%" : p.aspectRatio === "1:1" ? "75%" : "100%",
         background: t.ground,
         color: t.ink,
         fontFamily: `"${dlg.latinFont}", "${dlg.arabicFont}", system-ui, sans-serif`,
+        containerType: "inline-size",
+        touchAction: interactive ? "none" : undefined,
       }}
-      role="img"
-      aria-label={`Stage preview, ${previewTheme} theme, ${isHuman ? "primary presenter" : "AI avatar"}`}
+      role={interactive ? "application" : "img"}
+      aria-roledescription="stage preview"
+      aria-label={`Stage preview, ${previewTheme} theme, ${isHuman ? "primary presenter" : "AI avatar"}${
+        selectedLayer ? `, ${LAYER_LABELS[selectedLayer]} selected` : ""
+      }`}
+      data-paused={reducedMotion ? "true" : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onKeyDown={onKeyDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onPointerDown={() => interactive && onSelectLayer?.(null)}
     >
       {/* Studio wall: texture, key light direction and color temperature */}
       <div
@@ -128,18 +316,19 @@ export function StagePreview({
         }}
       />
 
-      {/* Top chrome: compact lockup and content-source badge */}
-      <div className="absolute top-3 z-20 flex items-center gap-2 text-xs font-bold tracking-tight" style={lockupSide}>
+      {/* Top chrome: compact lockup and content-source badge. Always on top, never draggable. */}
+      <div className="pointer-events-none absolute top-3 z-40 flex items-center gap-2 font-bold tracking-tight" style={{ ...lockupSide, fontSize: fs(12) }}>
         <span>Mostafa ElSheikh</span>
         <span style={{ color: t.accent }}>|</span>
         <span style={{ color: t.accent }}>Learn</span>
       </div>
       <div
         dir="rtl"
-        className="absolute top-3 z-20 rounded-full px-3 py-1 text-xs font-semibold shadow-sm"
+        className="absolute top-3 z-40 rounded-full px-3 py-1 font-semibold shadow-sm"
         title={dlg.showBadgeMetadataTooltip ? (isHuman ? p.badgeTextEn : s.badgeTextEn) : undefined}
         style={{
           ...badgeSide,
+          fontSize: fs(12),
           fontFamily: `"${dlg.arabicFont}", sans-serif`,
           background: isHuman ? t.accent : t.raised,
           color: isHuman ? t["accent-ink"] : t.ink,
@@ -149,124 +338,136 @@ export function StagePreview({
         {isHuman ? p.badgeTextAr : s.badgeTextAr}
       </div>
 
-      {/* Diagram card in the left safe zone */}
-      <div
-        className="absolute top-[28%] z-10 border p-3.5 shadow-sm"
-        style={{
-          left: `${bg.diagramZoneXPercent}%`,
-          width: `${bg.diagramZoneWidthPercent}%`,
-          background: t.surface,
-          borderColor: t.line,
-          borderRadius: `${dlg.diagramCardRadiusPx}px`,
-          fontFamily: `"${dlg.monoFont}", monospace`,
-        }}
-      >
-        <div className="flex items-center justify-between gap-2 text-[11px]">
-          <span className="rounded px-1.5 py-0.5 font-bold" style={{ background: isDark ? t.raised : t.ink, color: isDark ? t.ink : t.surface }}>
-            POST
-          </span>
-          <span className="font-semibold">/pay</span>
-          <span style={{ color: t.accent }}>───▶</span>
-          <span className="font-bold" style={{ color: t.ok }}>
-            ✓ 1x Charge
-          </span>
-        </div>
-        <div className="mt-2 text-[10px] opacity-80">Idempotency-Key: pay_9481</div>
-      </div>
-
-      {/* Presenter */}
-      <div
-        className="absolute bottom-0 z-10 flex -translate-x-1/2 flex-col items-center"
-        style={{ left: `${centerX}%`, top: `${headTopPercent}%` }}
-      >
+      {/* Diagram card */}
+      {!hidden("diagram") && (
         <div
-          className="relative flex flex-col items-center"
+          {...layerProps("diagram")}
+          className={`absolute border p-[2.4%] shadow-sm ${layerProps("diagram").className ?? ""}`}
           style={{
-            width: headW,
-            height: headH,
-            borderRadius: `42% 42% ${jaw}% ${jaw}%`,
-            background: isHuman
-              ? `linear-gradient(180deg, #c99a7a 0%, #b38060 100%)`
-              : `linear-gradient(180deg, #d7a885 0%, #c18d69 100%)`,
-            boxShadow: `${4 + p.rimLightIntensity * 6}px 0 ${6 + p.rimLightIntensity * 10}px -4px ${rimColor}`,
-            filter: isHuman ? `saturate(${0.8 + p.skinSubsurfaceScattering * 0.4})` : `saturate(${1 + s.stylizationLevel * 0.2})`,
+            ...layerProps("diagram").style,
+            zIndex: z("diagram"),
+            top: `${layout.diagramTopPercent}%`,
+            left: `${bg.diagramZoneXPercent}%`,
+            width: `${bg.diagramZoneWidthPercent}%`,
+            background: t.surface,
+            borderColor: t.line,
+            borderRadius: `${dlg.diagramCardRadiusPx}px`,
+            fontFamily: `"${dlg.monoFont}", monospace`,
           }}
         >
-          <div className="absolute -top-1 left-1 right-1 rounded-t-full" style={{ height: hairH, background: "#1f1b18" }} />
-          <div className="flex" style={{ marginTop: hairH + 4 * zoom, gap: 14 * zoom }}>
-            <span className="rounded-full" style={{ width: eye, height: eye, background: "#2a1c14" }} />
-            <span className="rounded-full" style={{ width: eye, height: eye, background: "#2a1c14" }} />
+          <div key={animKey("diagram")} className={animClass("diagram")}>
+          <div className="flex items-center justify-between gap-2" style={{ fontSize: fs(11) }}>
+            <span className="rounded px-1.5 py-0.5 font-bold" style={{ background: isDark ? t.raised : t.ink, color: isDark ? t.ink : t.surface }}>
+              POST
+            </span>
+            <span className="font-semibold">/pay</span>
+            <span style={{ color: t.accent }}>───▶</span>
+            <span className="font-bold" style={{ color: t.ok }}>
+              ✓ 1x Charge
+            </span>
           </div>
-          <div
-            className="absolute bottom-0 rounded-b-full opacity-80"
-            style={{ height: beardH + 8 * zoom, width: "78%", background: "#26201c", borderRadius: `0 0 ${jaw}% ${jaw}%` }}
-          />
+          <div className="mt-2 opacity-80" style={{ fontSize: fs(10) }}>
+            Idempotency-Key: pay_9481
+          </div>
+          </div>
+          {resizeHandle("diagram")}
         </div>
-        <span className="mt-1 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 font-mono text-[9px] text-white">
-          {isHuman ? `Primary 3D · ${p.focalLengthMm}mm · ${p.renderTarget}` : `Cartoon 3D · x${s.eyeScaleMultiplier} · ${s.shaderModel}`}
-        </span>
-        <div
-          className="relative mt-1 h-full rounded-t-[44px]"
-          style={{ width: 176 * zoom, background: garment, borderTop: "1px solid rgba(255,255,255,0.12)" }}
-        >
-          {p.chestLogoEnabled && isHuman && (
-            <span className="absolute left-[62%] top-[14%] h-2 w-2 rounded-full" style={{ background: t.accent }} />
-          )}
-        </div>
-      </div>
+      )}
 
-      {/* Companion drone in the upper-right safe pocket */}
-      <div
-        className="drone-hover-motion absolute z-20 -translate-x-1/2 -translate-y-1/2"
-        data-paused={staticMotion ? "true" : undefined}
-        style={
-          {
+      {/* Presenter: the selected avatar's portrait, cropped by its framing, over its wardrobe */}
+      {!hidden("presenter") && (
+        <div
+          {...layerProps("presenter")}
+          className={`absolute bottom-0 flex -translate-x-1/2 flex-col items-center ${layerProps("presenter").className ?? ""}`}
+          style={{ ...layerProps("presenter").style, zIndex: z("presenter"), left: `${centerX}%`, top: `${headTopPercent}%`, width: `${presenterW}%` }}
+        >
+          <div key={animKey("presenter")} className={`h-full w-full ${animClass("presenter")}`}>
+          <AvatarPortraitView
+            avatar={avatar}
+            filter={avatarFilter}
+            className="h-full w-full"
+            style={{
+              borderRadius: isHuman ? "42% 42% 8% 8% / 30% 30% 4% 4%" : "46% 46% 10% 10% / 34% 34% 5% 5%",
+              boxShadow: `${4 + p.rimLightIntensity * 6}px 0 ${6 + p.rimLightIntensity * 10}px -4px ${rimColor}`,
+              borderBottom: `${Math.max(4, presenterW * 0.6)}px solid ${garment}`,
+            }}
+          />
+          </div>
+          <span
+            className="absolute bottom-1 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 font-mono text-white"
+            style={{ fontSize: fs(9) }}
+          >
+            {avatar.name} · {isHuman ? `${p.focalLengthMm}mm · ${p.renderTarget}` : `x${s.eyeScaleMultiplier} · ${s.shaderModel}`}
+          </span>
+          {p.chestLogoEnabled && isHuman && (
+            <span className="absolute bottom-[3%] left-[62%] h-2 w-2 rounded-full" style={{ background: t.accent }} />
+          )}
+          {resizeHandle("presenter")}
+        </div>
+      )}
+
+      {/* Companion drone: the production kit's SVG for the active lens */}
+      {!hidden("drone") && (
+        <div
+          {...layerProps("drone")}
+          className={`absolute -translate-x-1/2 -translate-y-1/2 ${layerProps("drone").className ?? ""}`}
+          style={{
+            ...layerProps("drone").style,
+            zIndex: z("drone"),
             left: `${d.anchorXPercent}%`,
             top: `${d.anchorYPercent}%`,
             width: `${d.scalePercentOfFrame}%`,
-            "--drone-hover-amp": `${d.idleHoverAmplitudePx}px`,
-            "--drone-hover-period": `${d.idleHoverPeriodSec}s`,
-          } as React.CSSProperties
-        }
-      >
-        <div
-          className="relative flex aspect-square w-full items-center justify-center rounded-full p-1.5 shadow-lg"
-          style={{
-            background: isDark ? d.shellHexDark : d.shellHexLight,
-            border: `2px solid ${d.equatorialRingAccent ? t.accent : t.edge}`,
-            filter: d.shellFinish === "anodized-warm-stone" ? "contrast(1.05) saturate(0.9)" : undefined,
           }}
         >
-          <div className="flex h-full w-full items-center justify-center rounded-full p-1 text-[#f2f3ee]" style={{ background: d.bezelHex }}>
-            <RoleLensMark lens={d.activeLens} size={46} paused={staticMotion} />
+          <div
+            key={animKey("drone")}
+            className={animFor("drone") === "idle" ? "drone-hover-motion" : animClass("drone")}
+            data-paused={reducedMotion ? "true" : undefined}
+            style={
+              {
+                "--drone-hover-amp": `${d.idleHoverAmplitudePx}px`,
+                "--drone-hover-period": `${d.idleHoverPeriodSec}s`,
+              } as React.CSSProperties
+            }
+          >
+            {droneSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element -- themed copy of a brand-kit SVG
+              <img src={droneSrc} alt={`Companion drone, ${d.activeLens} lens`} draggable={false} className="pointer-events-none block w-full" />
+            ) : (
+              <div className="aspect-[420/300] w-full rounded-full" style={{ background: isDark ? d.shellHexDark : d.shellHexLight, border: `2px solid ${t.edge}` }} />
+            )}
           </div>
-          {d.thrusterStyle === "slim-brushed-bronze-pods" && (
-            <>
-              <span className="absolute -left-1.5 top-1/2 h-1.5 w-2 -translate-y-1/2 rounded-full" style={{ background: t.accent }} />
-              <span className="absolute -right-1.5 top-1/2 h-1.5 w-2 -translate-y-1/2 rounded-full" style={{ background: t.accent }} />
-            </>
-          )}
+          {resizeHandle("drone")}
         </div>
-      </div>
+      )}
 
-      {/* Captions above the bottom safe line */}
-      <div
-        dir={dlg.defaultDirection}
-        className={`absolute z-20 max-w-[82%] rounded-md px-3 py-1.5 leading-snug ${
-          dlg.captionPosition === "bottom-center" ? "left-1/2 -translate-x-1/2 text-center" : "left-[4%] text-start"
-        }`}
-        style={{
-          bottom: `${Math.max(2, bg.captionSafeBottomPercent - 12)}%`,
-          background: `rgba(14, 15, 12, ${dlg.captionBgOpacity})`,
-          color: "#f2f3ee",
-          fontFamily: `"${dlg.arabicFont}", "${dlg.latinFont}", sans-serif`,
-          fontSize: `${Math.max(11, Math.round(dlg.captionFontSizePx * 0.62))}px`,
-        }}
-      >
-        {captionLines.map((line, i) => (
-          <div key={i}>{highlightTerms(line, BRAND_TOKENS.dark.accent, dlg.highlightTechTermsWithAccent)}</div>
-        ))}
-      </div>
+      {/* Captions */}
+      {!hidden("captions") && (
+        <div
+          {...layerProps("captions")}
+          dir={dlg.defaultDirection}
+          className={`absolute rounded-md px-3 py-1.5 leading-snug ${
+            dlg.captionPosition === "bottom-center" ? "left-1/2 -translate-x-1/2 text-center" : "left-[4%] text-start"
+          } ${layerProps("captions").className ?? ""}`}
+          style={{
+            ...layerProps("captions").style,
+            zIndex: z("captions"),
+            bottom: `${layout.captionBottomPercent}%`,
+            maxWidth: `${layout.captionWidthPercent}%`,
+            background: `rgba(14, 15, 12, ${dlg.captionBgOpacity})`,
+            color: "#f2f3ee",
+            fontFamily: `"${dlg.arabicFont}", "${dlg.latinFont}", sans-serif`,
+            fontSize: `max(11px, ${(dlg.captionFontSizePx * 0.11).toFixed(2)}cqw)`,
+          }}
+        >
+          <div key={animKey("captions")} className={animClass("captions")}>
+            {captionLines.map((line, i) => (
+              <div key={i}>{highlightTerms(line, BRAND_TOKENS.dark.accent, dlg.highlightTechTermsWithAccent)}</div>
+            ))}
+          </div>
+          {resizeHandle("captions")}
+        </div>
+      )}
 
       {/* Vignette */}
       <div
@@ -289,8 +490,13 @@ export function StagePreview({
         </div>
       )}
 
-      {(!headClearanceOk || offPalette.length > 0) && (
-        <div className="absolute bottom-1 right-1 z-50 space-y-0.5 text-[9px] font-semibold">
+      {(!headClearanceOk || offPalette.length > 0 || !avatar.portrait) && (
+        <div className="pointer-events-none absolute bottom-1 right-1 z-50 space-y-0.5 text-right text-[9px] font-semibold">
+          {!avatar.portrait && (
+            <div className="rounded px-1.5 py-0.5" style={{ background: t.raised, color: t.ink, border: `1px solid ${t.edge}` }}>
+              Portrait missing: {avatar.portraitReferenceFile}
+            </div>
+          )}
           {!headClearanceOk && <div className="rounded px-1.5 py-0.5" style={{ background: t.danger, color: t.surface }}>Drone too close to head</div>}
           {offPalette.length > 0 && <div className="rounded px-1.5 py-0.5" style={{ background: t.danger, color: t.surface }}>Off-palette blue/purple color</div>}
         </div>
