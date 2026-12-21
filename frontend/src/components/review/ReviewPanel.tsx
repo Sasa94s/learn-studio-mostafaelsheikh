@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Link2, MessageSquarePlus, RotateCcw, ShieldCheck, Trash2, Pencil, Reply, XCircle } from "lucide-react";
+import { Check, Copy, Download, FileUp, Link2, MessageSquarePlus, RotateCcw, ShieldCheck, Trash2, Pencil, Reply, XCircle } from "lucide-react";
 import type { StudioUser } from "@/types/auth";
 import type { Lesson } from "@/types/course";
 import type { ReviewComment, ReviewDecision, ReviewLink } from "@/types/review";
 import type { ReviewStore } from "@/lib/review/store";
+import { parseReviewBundle, reviewFileName } from "@/lib/review/bundle";
 import {
   REVIEW_LIMITS,
   anchorAt,
@@ -350,10 +351,78 @@ export function ReviewPanel({ user, lesson, store, link = null, playheadMs, onSe
         ))}
       </div>
 
-      {access.canShare && <ShareLinks user={user} lesson={lesson} store={store} />}
+      <ReviewFile lesson={lesson} store={store} canImport={access.canComment && store.supportsImport} />
+      {access.canShare && store.supportsLinks && <ShareLinks user={user} lesson={lesson} store={store} />}
       {access.canApprove && (onApprove || onRequestChanges) && (
         <Verdict lesson={lesson} store={store} open={openCount(comments)} onApprove={onApprove} onRequestChanges={onRequestChanges} />
       )}
+    </div>
+  );
+}
+
+/**
+ * Offline review: export this lesson's comments and verdicts as a file and import someone
+ * else's. Works with no network; importing merges by comment id and never deletes.
+ */
+function ReviewFile({ lesson, store, canImport }: { lesson: Lesson; store: ReviewStore; canImport: boolean }) {
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const exportFile = async () => {
+    try {
+      const bundle = await store.exportReview(lesson.id);
+      const blob = new Blob([`${JSON.stringify(bundle, null, 2)}\n`], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = reviewFileName(lesson.slug);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMsg(`Exported ${bundle.comments.length} comment(s) and ${bundle.decisions.length} verdict(s).`);
+    } catch (e) {
+      setMsg(`Not exported: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const bundle = parseReviewBundle(JSON.parse(await file.text()));
+      if (bundle.lessonId !== lesson.id) throw new Error("This review file is for another lesson. Select that lesson first.");
+      const { added, updated } = await store.importReview(bundle);
+      setMsg(`Imported: ${added} new, ${updated} updated.`);
+    } catch (e) {
+      setMsg(`Not imported: ${e instanceof SyntaxError ? "the file is not valid JSON." : e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  return (
+    <div className="space-y-1.5 border-t border-line pt-2">
+      <div className="flex items-center gap-1 font-semibold text-ink">
+        <FileUp className="h-3.5 w-3.5 text-accent" /> Review file
+      </div>
+      <p className="text-[11px] text-ink-muted">
+        Works offline: send the file to a reviewer, and import the file they send back. Comments merge; nothing is deleted.
+      </p>
+      <div className="flex flex-wrap gap-1">
+        <button type="button" className={btn} onClick={exportFile}>
+          <Download className="h-3 w-3" /> Export review
+        </button>
+        {canImport && (
+          <label className={`${btn} cursor-pointer`}>
+            <FileUp className="h-3 w-3" /> Import review
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              onChange={(e) => {
+                void importFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        )}
+      </div>
+      {msg && <p className="text-[11px] text-ink-muted">{msg}</p>}
     </div>
   );
 }

@@ -28,6 +28,7 @@ import {
   validateComment,
 } from "./comments";
 import { LocalReviewStore } from "./store";
+import { mergeComments, parseReviewBundle, reviewFileName } from "./bundle";
 
 const lesson = DEFAULT_COURSES[0].lessons[0];
 const NOW = new Date("2026-12-21T12:00:00Z");
@@ -230,5 +231,38 @@ describe("local review store", () => {
     expect(await store.listLinks("other")).toEqual([]);
     await store.addDecision({ id: "d1", lessonId: lesson.id, decision: "changes_requested", by: "r", at: NOW.toISOString(), contentHash: "a".repeat(64), note: "" });
     expect(await store.listDecisions(lesson.id)).toHaveLength(1);
+  });
+});
+
+describe("offline review files", () => {
+  it("round-trip between two devices, merging by id and keeping the later change", async () => {
+    const author = new LocalReviewStore(new MemoryStorage());
+    const reviewer = new LocalReviewStore(new MemoryStorage());
+    await author.addComment(comment("c1", 1000, { authorEmail: DEMO_USERS.author.email, authorRole: "author" }));
+    await reviewer.importReview(parseReviewBundle(JSON.parse(JSON.stringify(await author.exportReview(lesson.id)))));
+    await reviewer.addComment(comment("c2", 2000));
+    await reviewer.updateComment(lesson.id, "c1", { status: "resolved", resolvedBy: "r", resolvedAt: "2026-12-22T00:00:00Z" });
+    await reviewer.addDecision({ id: "d1", lessonId: lesson.id, decision: "changes_requested", by: "r", at: NOW.toISOString(), contentHash: "a".repeat(64), note: "" });
+    const back = parseReviewBundle(await reviewer.exportReview(lesson.id));
+    expect(await author.importReview(back)).toEqual({ added: 2, updated: 1 });
+    expect(await author.importReview(back)).toEqual({ added: 0, updated: 0 });
+    let list: ReviewComment[] = [];
+    author.watchComments(lesson.id, (c) => (list = c))();
+    expect(list.find((c) => c.id === "c1")?.status).toBe("resolved");
+    expect(await author.listDecisions(lesson.id)).toHaveLength(1);
+  });
+
+  it("refuses other files and newer versions, and drops invalid comments", () => {
+    expect(() => parseReviewBundle({ format: "x" })).toThrow(/not a Learn Studio review file/);
+    expect(() => parseReviewBundle({ format: "learn-studio-review", version: 99, lessonId: "l", comments: [], decisions: [] })).toThrow(/newer version/);
+    const b = parseReviewBundle({
+      format: "learn-studio-review", version: 1, lessonId: lesson.id, exportedAt: "",
+      comments: [comment("ok", 1), comment("bad", -1), { ...comment("other", 1), lessonId: "other" }],
+      decisions: [{ id: "d", lessonId: lesson.id, decision: "approved", by: "x", at: "", contentHash: "nope", note: "" }],
+    });
+    expect(b.comments.map((c) => c.id)).toEqual(["ok"]);
+    expect(b.decisions).toEqual([]);
+    expect(reviewFileName("Idempotency / pay", NOW)).toBe("Idempotency-pay_review_2026-12-21.lsreview.json");
+    expect(mergeComments([], [comment("a", 1)]).added).toBe(1);
   });
 });
