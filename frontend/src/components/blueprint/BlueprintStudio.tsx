@@ -7,8 +7,10 @@ import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, MessageSquare, Cloud, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick } from "lucide-react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
+import { RecordingPanel } from "@/components/recording/RecordingPanel";
+import { RecordingBar } from "@/components/recording/RecordingBar";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
 import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
@@ -930,6 +932,7 @@ export function BlueprintStudio({
 
   return (
     <StudioSceneProvider lesson={selectedLesson ?? null} canEdit={canWrite} onChangeLessonVideo={onChangeLessonVideo}>
+    <RecordingBar />
     <div
       ref={canvasRef}
       className="relative isolate h-full w-full overflow-hidden"
@@ -1557,6 +1560,7 @@ export function BlueprintStudio({
             />
           )}
           {reviewPanel && panel("review", <MessageSquare className="h-3.5 w-3.5 text-accent" />, reviewPanel)}
+          {panel("recording", <Circle className="h-3.5 w-3.5 text-danger" />, <RecordingPanel />)}
         </div>
       )}
 

@@ -70,6 +70,15 @@ to another device; see [Templates, Import and Project Files](Templates-and-Proje
 A key that is missing is written with its seed on first read. **Reset Local Prototype Data**
 rewrites all three. Data stays in that browser only.
 
+## Media on the device
+
+Recordings and other large media are not stored in localStorage or Firestore. They are files on
+the user's own device: the Mac app's `Media/` folder, or the browser's private file storage
+(OPFS). Files are named by SHA-256; lessons keep only a `LocalMediaRef` to them. Two small
+localStorage keys go with them: `learn-studio.recording-takes.v1` (the takes on this device:
+names, durations and media references) and `learn-studio.recording-options.v1` (the Recording
+panel's choices). See [Recording](Recording.md#where-recordings-are-kept).
+
 ## Firestore (Option A)
 
 In the [Mac App](Mac-App.md#offline-use), Firestore also uses a persistent local cache

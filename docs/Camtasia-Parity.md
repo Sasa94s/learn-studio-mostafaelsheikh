@@ -36,13 +36,13 @@ the reason).
 
 | Camtasia feature | Studio today | Plan |
 | --- | --- | --- |
-| Screen recording (full screen, window, region) | None | **New, PR F:** `getDisplayMedia` + `MediaRecorder` in the browser and the Mac app, saved as WebM into the media bin. |
-| Camera recording | None | **New, PR F:** webcam track recorded with the screen. |
-| Microphone (audio) recording | Path A upload of a WAV is planned | **New, PR F:** record narration straight into an audio track. |
-| System audio recording | None | **New, PR F:** tab or system audio where the browser allows it; full system audio in the Mac app (macOS 13+ ScreenCaptureKit through Electron). |
-| Multi-track screen recording (screen, camera and mic as separate tracks) | None | **New, PR F:** each source on its own timeline track. |
-| Mouse paths, clicks and keystrokes recorded as data | None | **New, PR F:** a cursor track (position, clicks, keys) recorded inside the studio window in the browser, and for the whole screen in the Mac app. Keystrokes are only recorded while the recorder is visibly on, and never in password fields. |
-| Rev looks and layouts (screen-focused, camera-focused, balanced) | Stage layout of presenter, avatar and panel boxes | **New, PR F:** one-click layout presets for recorded media on the stage. |
+| Screen recording (full screen, window, region) | **Have (PR F):** full screen or a window, in the browser and the Mac app, saved on the device ([Recording](Recording.md)). Region: crop the clip (PR I). | Region recording later. |
+| Camera recording | **Have (PR F):** its own track, with a device menu. | |
+| Microphone (audio) recording | **Have (PR F):** straight into an audio track, with echo cancellation and noise suppression. | |
+| System audio recording | **Have (PR F):** tab or screen audio where the browser shares it; system audio in the Mac app on macOS 14.2 or later (Electron audio loopback). | |
+| Multi-track screen recording (screen, camera and mic as separate tracks) | **Have (PR F):** each source on its own timeline track, grouped by take. | |
+| Mouse paths, clicks and keystrokes recorded as data | **Have (PR F):** the `cursor-v1` track. Positions, clicks and keys inside the studio window; in the Mac app also the pointer over the whole recorded screen. Keys only while the red recording bar shows; password and payment fields redacted. | Clicks and keys in other apps would need a native hook: left out. |
+| Rev looks and layouts (screen-focused, camera-focused, balanced) | **Have (PR F):** five layouts for screen and camera, mirrored for Arabic lessons. | Drawing them on the stage comes with stage playback (PR D + E). |
 | Step capture to video (Snagit) | Step capture in the media bin | **Have (PR N):** screenshots become image clips on a new track, with a hold time, a transition and an opening title. |
 | Zoom cloud recording import | None | **Skip for now:** needs a Zoom app and OAuth; uploading the file works. |
 

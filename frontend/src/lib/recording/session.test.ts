@@ -113,6 +113,17 @@ describe("recording session", () => {
     expect(res.warnings).toEqual([]);
   });
 
+  it("leaves a countdown out of the take", async () => {
+    const f = fakeEnv();
+    const s = new RecordingSession(f.env, { screen: true, camera: false, mic: false, systemAudio: false, cursor: false });
+    await s.start();
+    s.pause();
+    f.tick(3000);
+    s.beginNow();
+    f.tick(250);
+    expect((await s.stop()).durationMs).toBe(250);
+  });
+
   it("warns when system audio was not shared", async () => {
     const f = fakeEnv();
     const s = new RecordingSession(f.env, { screen: true, camera: false, mic: false, systemAudio: true, cursor: false });

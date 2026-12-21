@@ -247,6 +247,18 @@ export class RecordingSession {
     this.state = "recording";
   }
 
+  /**
+   * Used after a countdown: start() was called first (so the screen picker is done) and the
+   * session paused. Resumes and counts time from now, so the countdown is not in the take.
+   */
+  beginNow() {
+    if (this.state !== "paused") return;
+    for (const r of this.running) if (r.recorder.state === "paused") r.recorder.resume();
+    this.startTime = this.env.now();
+    this.pausedTotal = 0;
+    this.state = "recording";
+  }
+
   pause() {
     if (this.state !== "recording") return;
     for (const r of this.running) if (r.recorder.state === "recording") r.recorder.pause();

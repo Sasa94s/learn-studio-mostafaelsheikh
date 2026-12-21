@@ -21,6 +21,12 @@ module.exports = {
     identity: "-",
     hardenedRuntime: false,
     gatekeeperAssess: false,
+    // Shown by macOS when the studio first records (docs/Recording.md).
+    extendInfo: {
+      NSCameraUsageDescription: "Learn Studio records your camera for lesson videos. Recordings stay on this Mac.",
+      NSMicrophoneUsageDescription: "Learn Studio records your narration for lesson videos. Recordings stay on this Mac.",
+      NSAudioCaptureUsageDescription: "Learn Studio records system audio with your screen for lesson videos. Recordings stay on this Mac.",
+    },
   },
   publish: null,
 };

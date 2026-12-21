@@ -31,4 +31,14 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
     remove: (name) => ipcRenderer.invoke("desktop:media-remove", name),
     list: () => ipcRenderer.invoke("desktop:media-list"),
   },
+  // Screen recording: the page's own source picker, permissions and the whole-screen cursor.
+  recording: {
+    sources: () => ipcRenderer.invoke("desktop:recording-sources"),
+    choose: (id, options) => ipcRenderer.invoke("desktop:recording-choose", id, options),
+    permissions: (kinds) => ipcRenderer.invoke("desktop:recording-permissions", kinds),
+    cursorStart: () => ipcRenderer.invoke("desktop:cursor-start"),
+    cursorPause: () => ipcRenderer.invoke("desktop:cursor-pause"),
+    cursorResume: () => ipcRenderer.invoke("desktop:cursor-resume"),
+    cursorStop: () => ipcRenderer.invoke("desktop:cursor-stop"),
+  },
 });
