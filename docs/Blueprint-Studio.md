@@ -254,7 +254,9 @@ The avatars a preset can put on stage, in the **Avatars** tab
   pointing at the panel, and up to 10 real examples of Mostafa's explanations. Each card shows
   the avatar's dialogue role and pace. See [Avatar Persona](Avatar-Persona.md).
 - **Voice library:** under the avatars, the owner adds versions of his own voice (an Applio
-  `.pth`, optional `.index`, and own-voice consent). Only hashes and names are saved.
+  `.pth`, optional `.index`, and own-voice consent). Only hashes and names are saved, plus an
+  optional preview clip. **Preview** plays the clip in the library and, with the avatar's pitch
+  restyle, next to **Restyle pitch** in the persona ([Voice preview](Avatar-Persona.md#voice-preview)).
 
 The portrait image itself is not in the Video Generator Kit yet; the prompts name its file.
 Adding it is an open item on the [Platform Plan](Platform-Plan.md#open-items).

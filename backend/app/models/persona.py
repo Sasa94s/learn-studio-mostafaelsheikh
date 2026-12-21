@@ -61,6 +61,15 @@ class VoiceConsentModel(BaseModel):
     confirmedAt: str = Field(min_length=1, max_length=40)
 
 
+class VoiceSampleModel(BaseModel):
+    """Short WAV clip for the Preview button. Mirrors frontend/src/lib/audio/voicePreview.ts."""
+
+    dataUrl: str = Field(max_length=700_000, pattern=r"^data:audio/wav;base64,[A-Za-z0-9+/=]+$")
+    durationSec: float = Field(gt=0, le=10)
+    text: str = Field("", max_length=300)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class VoiceModelVersionModel(BaseModel):
     """One version of the owner's own RVC voice. Metadata only; the model files are never sent here."""
 
@@ -74,4 +83,5 @@ class VoiceModelVersionModel(BaseModel):
     indexSha256: str | None = Field(None, pattern=r"^[0-9a-f]{64}$")
     consent: VoiceConsentModel
     notes: str = Field("", max_length=1000)
+    previewSample: VoiceSampleModel | None = None
     createdAt: str = Field(min_length=1, max_length=40)

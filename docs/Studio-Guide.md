@@ -37,7 +37,7 @@ The Blueprint Studio, covered in depth on [Blueprint Studio](Blueprint-Studio.md
   avatar library: **New real avatar**, **New cartoon avatar**, **Put on stage** (switching
   between Real and Cartoon asks first and lists the settings it changes), **Show on stage**,
   **Clone**, **Edit** (with the avatar's **Persona**) and **Delete**, and for the owner the
-  **Voice library** (**Add voice version**).
+  **Voice library** (**Add voice version**, **Preview**).
 - **Under both:** the version diff viewer.
 
 Roles: owner and author edit and save, and drag boxes on the stage. Only the owner manages

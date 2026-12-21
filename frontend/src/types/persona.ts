@@ -76,6 +76,19 @@ export interface AvatarPersona {
 }
 
 /**
+ * A short clip Mostafa made with a voice version (in Applio), for the Preview button. Stored as
+ * 16-bit mono WAV at 22.05 kHz, at most 10 seconds, inside the voice document.
+ */
+export interface VoiceSample {
+  /** data:audio/wav;base64,... */
+  dataUrl: string;
+  durationSec: number;
+  /** What the clip says, shown next to Preview. */
+  text: string;
+  sha256: string;
+}
+
+/**
  * One version of Mostafa's own voice (an RVC model trained in Applio). Only metadata is
  * stored here; the .pth and .index files stay private and go to the voice worker later.
  * Owner only. No other person's voice is ever accepted.
@@ -94,6 +107,8 @@ export interface VoiceModelVersion {
   /** The owner confirms this is their own voice. Required: forbidUnauthorizedVoiceClone. */
   consent: { ownVoice: true; confirmedAt: string };
   notes: string;
+  /** Clip for the Preview button. Missing until the owner adds one. */
+  previewSample?: VoiceSample;
   createdAt: string;
 }
 
