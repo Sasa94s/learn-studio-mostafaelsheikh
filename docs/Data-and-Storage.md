@@ -62,6 +62,7 @@ The canvas also keeps view and device-only data in the browser, in every storage
 | --- | --- |
 | `localStorage` `learn-studio.workspace.v1` | The panel layout |
 | `localStorage` `learn-studio.templates.v1` | Templates saved with **Save as template** |
+| `localStorage` `learn-studio.backgrounds.v1` | Your own backgrounds in the template gallery (the files are in the local media store) |
 | Local media store (Mac app disk or OPFS) + localStorage `learn-studio.asset-index.v1` | Imported images, SVGs and videos, stored once by SHA-256 like the media bin; the index maps each asset id to its hash, and presets keep only the asset id (`stageLayout.assets`). Files an older build left in IndexedDB `learn-studio-assets` move over the first time they are read. |
 
 These stay on the device. A `.lstudio` project file carries a preset with its template and files

@@ -34,8 +34,10 @@ floating panel over it that you show and hide as you need. Covered in depth on
   template zones, with red guides. Hold **Shift** to move on one axis, **Alt/Option** to see the
   distances in pixels, and **⌘/Ctrl** to move freely. **Position** in Parameters sets exact **X**
   and **Y** inside the layer's zone. See [Smart guides](Blueprint-Studio.md#smart-guides-distances-and-exact-positions).
-- **Templates and import:** the stage starts from a template (**Lesson frame** or **Blank**, or your
-  own from **Save as template…**), with its zones drawn on the stage. Drop images, SVGs, videos,
+- **Templates and import:** the stage starts from a template (**Lesson frame**, one of
+  the four **Studio** frames, **Blank**, or your own from **Save as template…**), with its zones drawn
+  on the stage. The same dialog has templates for each part: background (with **Browse…** for your
+  own), text box, lockup and badge, presenter and drone. Drop images, SVGs, videos,
   fonts, preset `.json` or `.lstudio` files anywhere on the app, paste an image with `⌘V`, or use
   **Import…** (`⌘⇧I`). **Save Project As…** (`⌘⇧S`) saves the project as one `.lstudio` file and
   **Open Project…** (`⌘O`) opens one. See [Templates, Import and Project Files](Templates-and-Projects.md).

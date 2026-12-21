@@ -31,6 +31,8 @@ kits may break. Reviewers should check every pull request against the
   `drone-motion.css`.
 - `tokens/`: `learn-tokens.css` and `learn-tokens.json`, the core tokens verbatim plus
   semantic extensions and a WCAG contrast report.
+- `backgrounds/`: the dark and light studio photos of the approved lesson frames, with the
+  presenter, box, drone and texts removed. Stage backgrounds from the component templates.
 - `presenters/`: cut-outs of Mostafa's approved presenter images, cropped and background-removed
   from the images he sent on 2026-12-21: `studio-primary`, `studio-cartoon`, three head crops
   (`studio-head-neutral`, `-smile`, `-serious`), and the Concept theme's `concept-primary` and
@@ -99,7 +101,7 @@ These are enforced in code by the blueprint guardrails (see
 | Secondary avatar badge is AI-generated | `secondaryChar.badgeTextAr` = `مولّد بالذكاء الاصطناعي`, `badgeTextEn` = `AI-generated` | The AI avatar stands for AI content. |
 | Synthesized narration is disclosed | `primaryChar.discloseSynthesizedAudioIfUsed` | Path B audio must always be disclosed. |
 | Cartoon exaggeration at most 0.25 | `secondaryChar.exaggerationCap` | Above 0.25 reads as a children's mascot. |
-| Brand tokens only | `background.enforceBrandTokensOnly` | Backgrounds use the 12 tokens. |
+| Brand tokens only | `background.enforceBrandTokensOnly` | Drawn backgrounds use the 12 tokens. The studio photos come from the approved lesson frames. |
 | No unauthorized voice clone | `dialogueTheme.forbidUnauthorizedVoiceClone` | Voice cloning without consent is never allowed. The [voice library](Avatar-Persona.md#voice-library) holds only versions of Mostafa's own voice, each with his consent and the model file's SHA-256; only the owner can see or change it. |
 | Audio, captions and lip-sync stay separate | `dialogueTheme.separateAudioCaptionsLipsync` | Audio can be swapped without re-timing. |
 | Exact Role Lens SVG paths | `droneDesign.useExactBrandKitSvgPaths` | Lens geometry is Tier 1. |

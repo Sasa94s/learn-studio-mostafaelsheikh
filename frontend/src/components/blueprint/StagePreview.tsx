@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { BlueprintPreset, ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
+import type { BlueprintPreset, ContentSourceType, StageAnimationStyle, StageLayerId, StageTone } from "@/types/blueprint";
 import type { AvatarProfile } from "@/types/avatar";
 import { BRAND_TOKENS, droneFileName, wrapCaption } from "@/lib/bundle/compile";
 import { isBluePurple } from "@/lib/blueprint/contrast";
@@ -22,11 +22,13 @@ import {
 import { AvatarPortraitView, GlassesOverlay } from "@/components/avatars/AvatarPortraitView";
 import type { DroneStyle, StageTheme } from "@/types/theme";
 import { THEMES, droneImageFor, stageDroneStyle } from "@/lib/themes/themes";
+import { BOX_EM_PER_WIDTH } from "@/lib/export/frame";
 import { textDirection, textLayerCss } from "@/lib/typography/style";
 import { presentPoint, stageTemplate, zoneChecks, type CustomTemplate } from "@/lib/stage/templates";
 import { measureDistances, moveBox, snapMove, snapThreshold, unionBox, type Guide, type Measure } from "@/lib/stage/snap";
 import type { Box } from "@/lib/stage/layout";
 import { assetUrl } from "@/lib/stage/assetStore";
+import { STUDIO_BACKGROUNDS } from "@/lib/stage/componentTemplates";
 import type { StageAsset } from "@/types/blueprint";
 import type { MotionFrame } from "@/types/motion";
 import { cameraTransform } from "@/lib/motion/camera";
@@ -134,6 +136,39 @@ const DRONE_SVG_RATIO = 300 / 420;
 /** Font size that scales with the stage (container query units), with a readable floor. */
 function fs(px: number): string {
   return `max(${Math.round(px * 0.8)}px, ${(px / 5.6).toFixed(2)}cqw)`;
+}
+
+/** The lesson frames' text box in a fixed tone. Sized in em, so it grows with the box's width. */
+function FrameBox({ tone, radiusPx, monoFont, animKey, animClass }: { tone: StageTone; radiusPx: number; monoFont: string; animKey: string; animClass: string }) {
+  const t = BRAND_TOKENS[tone];
+  const dark = tone === "dark";
+  return (
+    <div
+      data-box={tone}
+      dir="ltr"
+      style={{ background: t.surface, color: t.ink, border: `1.5px solid ${t.line}`, borderRadius: `${radiusPx}px`, padding: "1.7em 1.2em", boxShadow: "0 0.3em 0.8em rgba(0,0,0,0.18)", lineHeight: 1.2 }}
+    >
+      <div key={animKey} className={`flex items-center justify-between ${animClass}`} style={{ gap: "0.6em" }}>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center font-bold" style={{ gap: "0.5em" }}>
+            <span style={{ background: dark ? t.raised : t.ink, color: dark ? t.ink : t.surface, border: `1px solid ${dark ? t.edge : t.ink}`, borderRadius: "0.3em", padding: "0.25em 0.5em" }}>POST</span>
+            <span>/pay</span>
+            <svg viewBox="0 0 80 16" className="min-w-0 flex-1" style={{ height: "0.8em" }} preserveAspectRatio="xMaxYMid slice" fill="none" stroke={t.accent} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M-200 8H78M70 1l8 7-8 7" />
+            </svg>
+          </div>
+          <div style={{ fontFamily: `"${monoFont}", monospace`, fontSize: "0.6em", marginTop: "1.1em", whiteSpace: "nowrap" }}>Idempotency-Key: pay_9481</div>
+        </div>
+        <div className="flex shrink-0 flex-col items-center font-bold" style={{ color: t.ok, gap: "0.45em" }}>
+          <svg viewBox="0 0 24 24" style={{ width: "1.9em", height: "1.9em" }} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx={12} cy={12} r={11} />
+            <path d="M7 12.4l3.4 3.4L17 9" />
+          </svg>
+          <span style={{ fontSize: "0.85em", whiteSpace: "nowrap" }}>1x Charge</span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /** Approximate RGB tint of a light source color temperature, for the preview only. */
@@ -292,6 +327,11 @@ export function StagePreview({
   const dlg = preset.dialogueTheme;
   const layout = resolveStageLayout(preset);
   const avatar = isHuman ? primaryAvatar : secondaryAvatar;
+  // Component templates: a part with its own tone does not follow the preview theme.
+  const parts = layout.components ?? {};
+  const chromeTokens = BRAND_TOKENS[parts.chrome ?? previewTheme];
+  const chromeInset = parts.chrome ? "5%" : "1rem";
+  const chromeTop = parts.chrome ? "8.5%" : "0.75rem";
 
   const kelvin = isDark ? bg.keyLightKelvinDarkTheme : bg.keyLightKelvinLightTheme;
   const rimColor = p.rimLightColorToken === "--accent" ? t.accent : t.edge;
@@ -340,8 +380,8 @@ export function StagePreview({
   const droneSrc = useKitDrone(d.activeLens, previewTheme, isDark ? d.shellHexDark : d.shellHexLight, reducedMotion);
 
   const captionLines = wrapCaption(sampleCaption, dlg.maxCharsPerCaptionLine);
-  const badgeSide = dlg.badgePlacement === "top-right" ? { right: "1rem" } : { left: "1rem" };
-  const lockupSide = dlg.badgePlacement === "top-right" ? { left: "1rem" } : { right: "1rem" };
+  const badgeSide = dlg.badgePlacement === "top-right" ? { right: chromeInset } : { left: chromeInset };
+  const lockupSide = dlg.badgePlacement === "top-right" ? { left: chromeInset } : { right: chromeInset };
   const z = (layer: StageLayerId) => 10 + layout.layerOrder.indexOf(layer);
   const hidden = (layer: StageLayerId) => layout.hiddenLayers.includes(layer);
   const animFor = (layer: StageLayerId): StageAnimationStyle =>
@@ -587,7 +627,18 @@ export function StagePreview({
       onPointerDown={(e) => e.button === 0 && !e.shiftKey && interactive && onSelectLayer?.(null)}
     >
       <div style={cameraStyle} className={cameraStyle ? undefined : "contents"}>
-      {/* Studio wall: texture, key light direction and color temperature */}
+      {/* Studio wall: texture, key light direction and color temperature. A studio photo brings its own. */}
+      {parts.background ? (
+        // eslint-disable-next-line @next/next/no-img-element -- brand-kit studio background
+        <img
+          src={STUDIO_BACKGROUNDS[parts.background]}
+          alt=""
+          draggable={false}
+          data-background={parts.background}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        />
+      ) : (
+      <>
       <div
         className="absolute inset-0"
         style={{
@@ -609,11 +660,14 @@ export function StagePreview({
       {bg.plantAccents && (
         <div className="absolute bottom-[18%] left-[3%] h-[16%] w-[5%] rounded-t-full opacity-50" style={{ background: t.ok, filter: `blur(${bg.backgroundBlurPx * 0.25}px)` }} />
       )}
+      </>
+      )}
       {/* Animated background (Effects panel): over the wall, under every layer */}
       {motionLayers.map((l, i) => (
         <div key={i} aria-hidden="true" data-paused={reducedMotion ? "true" : undefined} className={`pointer-events-none absolute ${l.className}`} style={l.style} />
       ))}
       {/* Fill light: darker shadow side as fill ratio drops; ambient occlusion in corners */}
+      {!parts.background && (
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -621,6 +675,7 @@ export function StagePreview({
           boxShadow: `inset 0 0 ${40 + bg.ambientOcclusionStrength * 60}px rgba(0,0,0,${bg.ambientOcclusionStrength * 0.25})`,
         }}
       />
+      )}
 
       {/* Imported backgrounds fill the stage behind every layer. */}
       {(layout.assets ?? [])
@@ -642,27 +697,28 @@ export function StagePreview({
       {/* Top chrome: compact lockup and content-source badge. Always on top, never draggable. */}
       {layout.showLockup !== false && (
       <div
-        className="pointer-events-none absolute top-3 z-40 flex items-center gap-2 font-bold tracking-tight"
-        style={{ ...lockupSide, ...textLayerCss(preset, "lockup", { fontFamilies: [dlg.latinFont, dlg.arabicFont], baseSize: fs(12) }) }}
+        className="pointer-events-none absolute z-40 flex items-center gap-2 font-bold tracking-tight"
+        style={{ ...lockupSide, top: chromeTop, color: chromeTokens.ink, ...textLayerCss(preset, "lockup", { fontFamilies: [dlg.latinFont, dlg.arabicFont], baseSize: fs(12) }) }}
       >
         <span>Mostafa ElSheikh</span>
-        <span style={{ color: t.accent }}>|</span>
-        <span style={{ color: t.accent }}>Learn</span>
+        <span style={{ color: chromeTokens.accent }}>|</span>
+        <span style={parts.chrome ? { fontWeight: 400 } : { color: chromeTokens.accent }}>Learn</span>
       </div>
       )}
       <div
         dir="rtl"
-        className="absolute top-3 z-40 rounded-full px-3 py-1 font-semibold shadow-sm"
+        className="absolute z-40 rounded-full px-3 py-1 font-semibold shadow-sm"
         title={dlg.showBadgeMetadataTooltip ? (isHuman ? p.badgeTextEn : s.badgeTextEn) : undefined}
         style={{
           ...badgeSide,
+          top: chromeTop,
           ...textLayerCss(preset, "badge", { fontFamilies: [dlg.arabicFont], baseSize: fs(12) }),
-          background: isHuman ? t.accent : t.raised,
-          color: isHuman ? t["accent-ink"] : t.ink,
-          border: `1.5px solid ${t.accent}`,
+          background: isHuman ? chromeTokens.accent : chromeTokens.raised,
+          color: isHuman ? chromeTokens["accent-ink"] : chromeTokens.ink,
+          border: `1.5px solid ${chromeTokens.accent}`,
           boxShadow:
             theme.badgeStyle === "glow-pill"
-              ? `0 0 10px ${neon ? "rgba(120,150,255,0.7)" : t.accent}`
+              ? `0 0 10px ${neon ? "rgba(120,150,255,0.7)" : chromeTokens.accent}`
               : undefined,
         }}
       >
@@ -684,11 +740,16 @@ export function StagePreview({
             left: `${bg.diagramZoneXPercent}%`,
             width: `${bg.diagramZoneWidthPercent}%`,
             borderRadius: `${dlg.diagramCardRadiusPx}px`,
-            ...textLayerCss(preset, "diagram", { fontFamilies: [dlg.monoFont], baseSize: fs(11) }),
+            ...textLayerCss(preset, "diagram", parts.box
+              ? { fontFamilies: [dlg.latinFont], baseSize: `${(bg.diagramZoneWidthPercent * BOX_EM_PER_WIDTH).toFixed(3)}cqw` }
+              : { fontFamilies: [dlg.monoFont], baseSize: fs(11) }),
           }}
           dir={textDirection(preset, "diagram")}
         >
           <EffectLayer stack={fxFor("diagram")} allowNeon={allowNeon} scope={`${fxScope}-diagram`} style={{ borderRadius: `${dlg.diagramCardRadiusPx}px` }}>
+          {parts.box ? (
+            <FrameBox tone={parts.box} radiusPx={dlg.diagramCardRadiusPx} monoFont={dlg.monoFont} animKey={animKey("diagram")} animClass={animClass("diagram")} />
+          ) : (
           <div
             className="border p-[2.4%] shadow-sm"
             style={{ background: t.surface, borderColor: t.line, borderRadius: `${dlg.diagramCardRadiusPx}px` }}
@@ -709,6 +770,7 @@ export function StagePreview({
           </div>
           </div>
           </div>
+          )}
           </EffectLayer>
           {resizeHandle("diagram")}
         </div>
@@ -737,7 +799,10 @@ export function StagePreview({
             filter={cutout ? undefined : avatarFilter}
             className="h-full w-full"
             style={
-              cutout
+              cutout && parts.background
+                ? // The studio photo has its own light: a soft shadow seats the presenter in it, with no rim outline.
+                  { filter: "drop-shadow(0 0 10px rgba(0,0,0,0.28))" }
+                : cutout
                 ? { filter: `drop-shadow(${2 + p.rimLightIntensity * 4}px 0 ${4 + p.rimLightIntensity * 6}px ${rimColor})` }
                 : {
                     borderRadius: isHuman ? "42% 42% 8% 8% / 30% 30% 4% 4%" : "46% 46% 10% 10% / 34% 34% 5% 5%",

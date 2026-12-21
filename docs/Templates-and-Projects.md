@@ -9,19 +9,61 @@ picker, the import hook and the preview bar).
 ## Templates
 
 A template is a starting stage: which layers show, where each one sits, and the **zones**
-where each layer belongs. **New from template…** (the template button in the stage toolbar,
+where each layer belongs. **New from template…** (**Whole stage** tab; the template button in the stage toolbar,
 the Layers panel, the canvas right-click menu, or `⌘N` in the Mac app's File menu) opens a
 gallery with a live thumbnail of each template; **Create** applies it.
 
 | Template | What it gives |
 | --- | --- |
 | **Lesson frame** | Today's approved lesson frame: presenter on the right, the API text box on the left with the companion drone that presents it, subtitles at the bottom. Stages made before templates existed use it. |
+| **Studio dark** and **Studio light**, each with the **real** or the **cartoon** presenter | The four approved lesson frames: the studio photo background, the large text box in the same tone, the lockup and badge inset, the drone at the top right, subtitles at the bottom. They are made of [component templates](#component-templates), so every part can be changed after. |
 | **Blank** | An empty stage: every built-in layer hidden, no imported items and no zones. Show layers from the Layers panel or import files. |
 | Your own | Templates saved with **Save as template…** (below). Marked "yours" in the gallery, with a delete button. |
 
 Applying a template replaces only the stage layout (positions, shown layers, imported items,
 subtitle edge, drone link); looks, lighting, voices and typography stay. Nothing is saved until
 **Save Preset**. The template id is kept in `stageLayout.templateId`.
+
+### Component templates
+
+The same dialog has a tab per part of the stage. Picking a card changes **only that part** and the
+dialog stays open to change another:
+
+| Part | Templates |
+| --- | --- |
+| **Background** | Studio dark, Studio light, Brand wall (the drawn wall), and your own (below) |
+| **Text box** | Dark box, Light box, Compact box |
+| **Lockup and badge** | For dark backgrounds, For light backgrounds, Corners |
+| **Presenter** | Real, Cartoon |
+| **Drone** | Sphere with the hard hat, crown or graduation cap |
+
+They are also in the right-click menus: **Background** and **Lockup and badge** on the canvas, **Box
+template** on the text box. So a light box on the dark studio is two clicks.
+
+- The choice is stored in `stageLayout.components` (`background`, `box`, `chrome`). A missing part
+  follows the **Light/Dark** setting, as every stage did before. **Save as template…** keeps them.
+- The **Light/Dark** button turns the parts that have their own tone along with the rest, and a batch
+  video export does the same for its light and dark treatments.
+- **Presenter** changes only what the preview shows and is not stored. No template grants
+  `بإشراف مصطفى`: a lesson's badge still comes from its review.
+- Over a studio photo, the drawn wall's settings (texture, shelves, plants, blur, key and fill
+  light) and the presenter's rim outline do not show; the vignette does.
+
+The two studio backgrounds are in `brand-kit/derived/backgrounds/`. They are the approved lesson
+frames with the presenter, box, drone and texts removed on a local machine (LaMa inpainting), so the
+wall and the shelves behind the presenter are reconstructed. Code: `lib/stage/componentTemplates.ts`.
+
+### Your own backgrounds
+
+**Background > Browse…** (or **Browse backgrounds…** in the canvas menu) adds an image, SVG or video
+from this computer. It goes on the stage at once, filling it behind every layer, and stays in the
+gallery marked "yours" for every preset. **Save Preset** keeps it in the preset. Up to 60; the bin
+button takes one off the list, and presets that use it keep it.
+
+The list is on this device (`localStorage` key `learn-studio.backgrounds.v1`) with the files in the
+asset library; nothing is uploaded, and a `.lstudio` project file carries the background its stage
+uses. Image and SVG backgrounds are drawn in video exports; a video background is not yet, so the
+export shows the studio background or the wall there. Code: `lib/stage/backgroundStore.ts`.
 
 ### Zones
 

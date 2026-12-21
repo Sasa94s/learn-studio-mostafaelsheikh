@@ -11,6 +11,8 @@ import { sceneStarts } from "@/lib/timeline";
 import { DEFAULT_EXPORT_PRESET_ID, EXPORT_PRESETS, GIF_MAX_SECONDS, exportPreset } from "@/lib/export/presets";
 import { exportSourceFor } from "@/lib/export/source";
 import { loadStageAssets } from "@/lib/export/assets";
+import { backgroundItem, withTone } from "@/lib/stage/componentTemplates";
+import { resolveStageLayout } from "@/lib/stage/layout";
 import { ExportCancelled, downloadBlob, renderExport, supportsVideoEncoding } from "@/lib/export/encode";
 import { ALL_TREATMENTS, planBatch, runBatch, type BatchSplit, type JobStatus, type Treatment } from "@/lib/export/batch";
 import type { StageAssets } from "@/lib/export/frame";
@@ -76,10 +78,12 @@ export function VideoExportPanel({
   const webcodecs = supportsVideoEncoding();
   const single = exportPreset(presetId);
   const assetCache = useRef(new Map<string, Promise<StageAssets>>());
+  /** In a batch, the light and dark treatments turn the stage's light or dark parts too. */
+  const presetFor = (t: Treatment) => (batchMode ? withTone(preset, t.theme) : preset);
   const assetsFor = (t: Treatment) => {
     const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
-    const key = `${preset.id}|${preset.version}|${avatar.id}|${t.theme}|${stageTheme.id}`;
-    if (!assetCache.current.has(key)) assetCache.current.set(key, loadStageAssets(preset, avatar, t.theme, stageTheme));
+    const key = `${preset.id}|${preset.version}|${avatar.id}|${t.theme}|${stageTheme.id}|${backgroundItem(preset)?.id ?? resolveStageLayout(presetFor(t)).components?.background ?? ""}`;
+    if (!assetCache.current.has(key)) assetCache.current.set(key, loadStageAssets(presetFor(t), avatar, t.theme, stageTheme));
     return assetCache.current.get(key)!;
   };
 
@@ -102,7 +106,7 @@ export function VideoExportPanel({
         async (job, onProgress, signal) =>
           renderExport(
             {
-              preset,
+              preset: presetFor(job.treatment),
               source: job.source,
               exportPreset: job.exportPreset,
               frame: { theme: job.treatment.theme, presenter: job.treatment.presenter, reducedMotion },

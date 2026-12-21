@@ -20,6 +20,7 @@
 | Cloud copy | A copy of a media file in a cloud the user linked, recorded as another location of the same SHA-256 (`CloudMediaLocation`), never a new media id. See [Cloud Storage](Cloud-Storage.md). |
 | Cursor effects | Settings on a screen recording that change how its cursor is drawn: look, size, smoothing, highlight, click effects and path edits. The recording itself is not changed. See [Cursor Effects](Cursor-Effects.md). |
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
+| Component template | A template for one part of the stage (background, text box, lockup and badge, presenter, drone), stored in `stageLayout.components`. |
 | Concept | One unit inside a lesson: reading, video with reading, exercise, quiz, code problem or project overview. |
 | Content source | A lesson's `contentSource`: `human-supervised` or `ai-generated`. |
 | Context menu | The right-click menu on a stage layer or the empty canvas, with the options for that item (for example **Change avatar…** on the presenter). |

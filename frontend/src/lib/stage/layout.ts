@@ -12,6 +12,7 @@ import type {
   StageAnimationStyle,
   StageAsset,
   StageAssetKind,
+  StageComponents,
   StageLayerId,
   StageLayout,
 } from "@/types/blueprint";
@@ -99,6 +100,16 @@ function cleanAsset(a: unknown): StageAsset | null {
   };
 }
 
+function cleanComponents(value: unknown): StageComponents | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const v = value as StageComponents;
+  const out: StageComponents = {};
+  if (v.background === "studio-dark" || v.background === "studio-light") out.background = v.background;
+  if (v.box === "light" || v.box === "dark") out.box = v.box;
+  if (v.chrome === "light" || v.chrome === "dark") out.chrome = v.chrome;
+  return Object.keys(out).length ? out : undefined;
+}
+
 export const STAGE_LAYOUT_LIMITS = {
   diagramTopPercent: { min: 14, max: 70 },
   captionBottomPercent: { min: 2, max: 24 },
@@ -184,6 +195,8 @@ export function resolveStageLayout(preset: BlueprintPreset): StageLayout {
   }
   if (assets.length) out.assets = assets;
   if (stored.showLockup === false) out.showLockup = false;
+  const components = cleanComponents(stored.components);
+  if (components) out.components = components;
   if (typeof stored.templateId === "string" && /^[a-z0-9-]{1,40}$/.test(stored.templateId)) out.templateId = stored.templateId;
   // Stages from the Lesson frame (and stages made before templates) link the drone to the text box.
   const link = stored.droneLink === undefined && (!out.templateId || out.templateId === "lesson-frame") ? "diagram" : stored.droneLink;

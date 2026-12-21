@@ -19,7 +19,7 @@ interface Options {
   onMessage: (message: string) => void;
 }
 
-function mediaSize(file: File, kind: StageAsset["kind"]): Promise<{ w: number; h: number }> {
+export function mediaSize(file: File, kind: StageAsset["kind"]): Promise<{ w: number; h: number }> {
   const url = URL.createObjectURL(file);
   const done = (v: { w: number; h: number }) => {
     URL.revokeObjectURL(url);
