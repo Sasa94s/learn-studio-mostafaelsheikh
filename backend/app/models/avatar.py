@@ -1,7 +1,7 @@
 import re
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 AvatarKind = Literal["primary-human-3d", "secondary-cartoon-3d"]
 
@@ -65,7 +65,11 @@ class AvatarProfileModel(BaseModel):
     lookDescription: str = Field("", max_length=2000)
     garmentLabel: str = Field("", max_length=120)
     garmentColorHex: str
-    noGlassesEnforced: Literal[True] = True
+    # True means no glasses (the default); the owner can switch it per avatar.
+    noGlassesEnforced: bool = True
+    palette: Literal["brand", "neon"] = "brand"
+    imageUrl: str | None = Field(None, pattern=r"^/brand-kit/derived/presenters/[a-z0-9-]+\.webp$")
+    themeId: str | None = Field(None, max_length=80)
     updatedAt: str = Field("", max_length=40)
 
     @field_validator("id")
@@ -84,9 +88,13 @@ class AvatarProfileModel(BaseModel):
 
     @field_validator("garmentColorHex")
     @classmethod
-    def _brand_color(cls, v: str) -> str:
+    def _hex_color(cls, v: str) -> str:
         if not _HEX.match(v):
             raise ValueError("garmentColorHex must be #RRGGBB")
-        if is_blue_purple(v):
-            raise ValueError("blue or purple wardrobe is off-palette")
         return v
+
+    @model_validator(mode="after")
+    def _palette(self) -> "AvatarProfileModel":
+        if self.palette == "brand" and is_blue_purple(self.garmentColorHex):
+            raise ValueError("blue or purple wardrobe needs the neon palette")
+        return self

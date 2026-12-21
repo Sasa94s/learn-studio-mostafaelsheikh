@@ -21,7 +21,9 @@ _Last reviewed: 2026-12-21._
 - [x] **Avatar library:** read-only kit avatars, owner-only create, edit, clone and delete, portrait browse and replace, in local storage, Firestore and FastAPI.
 - [x] **Stage editor:** the kit's drone SVGs on stage; select, drag and resize boxes within schema ranges; parameter highlighting both ways; layers panel with order, visibility and animation styles; full screen; side panels as a tab group.
 - [x] **Typography panel and font library (PR B):** fonts, size, weight, line height, alignment, color and direction per text layer; pick, upload, or load fonts from a direct URL; brand fonts locked as defaults.
-- [ ] **Upload the portrait and presenter designs** once Mostafa resends them.
+- [x] **Themes and kit images:** Studio and Concept themes per track, kit presenter cut-outs and drone renders per lens, Real and Cartoon avatar sections, glasses and neon palette as settings.
+- [ ] **Editable themes and drone styles:** clone a theme and edit its colors, logo motion timings and badge look; add drone styles with uploaded role variants.
+- [ ] **Per-scene looks (with PR D):** glasses and other look settings per scene, shot or paragraph.
 - [ ] **Portrait image in the Video Generator Kit** (both builders and the golden fixture).
 - [ ] **Graphic editing (PR C):** crop, annotate, text, shapes and colors on the panels and snapshots in the video.
 - [ ] **Scenes and transitions (PR D):** several previews per lesson, each explaining one reading or concept with its video segments; transitions such as fade and slide between snapshots and previews, for a whole preview or for selected components that carry into the next one.

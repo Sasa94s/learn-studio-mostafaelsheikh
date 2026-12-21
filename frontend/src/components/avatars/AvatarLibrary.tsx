@@ -5,6 +5,7 @@ import { Copy, Lock, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-reac
 import type { AvatarKind, AvatarProfile } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import {
+  AVATAR_SECTIONS,
   FRAMING_LIMITS,
   avatarSelection,
   cloneAvatar,
@@ -17,8 +18,8 @@ import { isBluePurple } from "@/lib/blueprint/contrast";
 import { AvatarPortraitView } from "./AvatarPortraitView";
 
 const KIND_LABEL: Record<AvatarKind, string> = {
-  "primary-human-3d": "Primary presenter (human-style 3D)",
-  "secondary-cartoon-3d": "AI avatar (cartoon 3D)",
+  "primary-human-3d": "Real presenter (recorded video)",
+  "secondary-cartoon-3d": "Cartoon avatar (generated animation)",
 };
 
 interface Props {
@@ -149,7 +150,7 @@ export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, o
                 onClick={() => startEdit(createAvatar(kind))}
                 className="inline-flex items-center gap-1 rounded border border-edge bg-raised px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-accent"
               >
-                <Plus className="h-3.5 w-3.5" /> {kind === "primary-human-3d" ? "New presenter" : "New AI avatar"}
+                <Plus className="h-3.5 w-3.5" /> {kind === "primary-human-3d" ? "New real avatar" : "New cartoon avatar"}
               </button>
             ))}
           </div>
@@ -160,8 +161,9 @@ export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, o
         )}
       </div>
       <p className="mb-4 text-xs text-ink-muted">
-        The two kit originals are read-only. Clone one to change its portrait or look; the clone keeps a link to its
-        source. Every avatar keeps the no-glasses portrait lock.
+        Kit originals are read-only. Clone one to change its portrait or look; the clone keeps a link to its source.
+        Glasses and the palette (brand or neon) are settings on each avatar, and the stage&apos;s parameters can change
+        them for a preset.
       </p>
 
       {error && !draft && (
@@ -170,8 +172,12 @@ export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, o
         </div>
       )}
 
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {avatars.map((a) => {
+      {AVATAR_SECTIONS.map((section) => (
+      <div key={section.kind} className="mb-5">
+        <h3 className="mb-1 text-sm font-bold text-ink">{section.label}</h3>
+        <p className="mb-2 text-xs text-ink-muted">{section.motionLabel}.</p>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={`${section.label} avatars`}>
+        {avatars.filter((a) => a.kind === section.kind).map((a) => {
           const onStage = a.id === sel.primaryId || a.id === sel.secondaryId;
           const usedBy = presetsUsingAvatar(presets, a.id);
           return (
@@ -188,7 +194,9 @@ export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, o
                   </span>
                 )}
               </div>
-              <span className="text-ink-muted">{KIND_LABEL[a.kind]}</span>
+              <span className="text-ink-muted">
+                {KIND_LABEL[a.kind]} · {a.noGlassesEnforced ? "no glasses" : "glasses"} · {a.palette === "neon" ? "neon palette" : "brand palette"}
+              </span>
               <span className="mt-1 truncate font-mono text-[10px] text-ink-muted" title={a.portraitReferenceFile}>
                 {a.portraitReferenceFile}
               </span>
@@ -244,6 +252,8 @@ export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, o
           );
         })}
       </ul>
+      </div>
+      ))}
 
       {draft && (
         <div className="mt-5 rounded-lg border border-accent bg-ground p-4 text-xs" aria-label="Avatar editor">
@@ -347,16 +357,34 @@ export function AvatarLibrary({ avatars, preset, presets, canWrite, canManage, o
                     className="w-full rounded border border-edge bg-surface px-2.5 py-1.5 font-mono text-ink"
                   />
                 </span>
-                {isBluePurple(draft.garmentColorHex) && (
-                  <span className="mt-1 block text-danger">Blue or purple is off-palette.</span>
+                {isBluePurple(draft.garmentColorHex) && draft.palette !== "neon" && (
+                  <span className="mt-1 block text-danger">Blue or purple needs the neon palette.</span>
                 )}
               </label>
-              <label className="flex items-center justify-between rounded border border-line bg-surface px-3 py-2 sm:col-span-2" title="Portrait lock">
-                <span className="flex items-center gap-1 text-ink-body">
-                  No glasses (portrait lock) <Lock className="h-3 w-3 text-ink-muted" />
-                </span>
-                <input type="checkbox" checked readOnly disabled className="h-4 w-4 accent-[var(--accent)]" />
+              <label className="flex items-center justify-between rounded border border-line bg-surface px-3 py-2">
+                <span className="text-ink-body">Wears glasses</span>
+                <input
+                  type="checkbox"
+                  checked={!draft.noGlassesEnforced}
+                  onChange={(e) => patch({ noGlassesEnforced: !e.target.checked })}
+                  className="h-4 w-4 accent-[var(--accent)]"
+                />
               </label>
+              <label className="block">
+                <span className="text-ink-muted">Palette</span>
+                <select
+                  value={draft.palette ?? "brand"}
+                  onChange={(e) => patch({ palette: e.target.value as "brand" | "neon" })}
+                  className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 text-ink"
+                >
+                  <option value="brand">Brand (no blue or purple neon)</option>
+                  <option value="neon">Neon accents allowed</option>
+                </select>
+              </label>
+              <p className="text-ink-muted sm:col-span-2">
+                These are the avatar&apos;s defaults. Putting it on stage copies them into the preset, where the Parameters tab
+                can change them for that preset.
+              </p>
             </div>
           </div>
           {error && (

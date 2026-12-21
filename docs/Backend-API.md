@@ -75,7 +75,7 @@ Custom avatars only; the kit originals live in the front end. Validated by
 | Method and path | Permission | Notes |
 | --- | --- | --- |
 | `GET /api/avatars` | `blueprint:read` | Custom avatars, newest first. |
-| `POST /api/avatars` | `avatar:manage` | Body: an avatar. 422 for a `kit-` id, `locked: true`, `noGlassesEnforced: false`, blue or purple wardrobe, out-of-range framing, or a portrait that is not a PNG, JPEG or WebP data URL. Returns all custom avatars. |
+| `POST /api/avatars` | `avatar:manage` | Body: an avatar. 422 for a `kit-` id, `locked: true`, blue or purple wardrobe without `palette: "neon"`, an `imageUrl` outside `/brand-kit/derived/presenters/`, out-of-range framing, or a portrait that is not a PNG, JPEG or WebP data URL. Returns all custom avatars. |
 | `DELETE /api/avatars/{avatar_id}` | `avatar:manage` | Returns all custom avatars. |
 
 ### Fonts (`/api/fonts`)

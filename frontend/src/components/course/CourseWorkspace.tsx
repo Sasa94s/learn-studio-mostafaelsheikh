@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_THEME_ID, THEMES } from "@/lib/themes/themes";
 import React, { useState } from "react";
 import { BookOpen, Code2, Download, Edit3, Eye, FolderGit2, HelpCircle, PlayCircle, Plus, Trash2, Wrench } from "lucide-react";
 import type { BlueprintPreset, ContentSourceType, RoleLensId } from "@/types/blueprint";
@@ -167,6 +168,23 @@ export function CourseWorkspace({
               ))}
             </select>
           </div>
+
+          <label className="mb-3 flex items-center justify-between gap-2 text-xs">
+            <span className="text-ink-muted">Track theme</span>
+            <select
+              aria-label="Track theme"
+              value={activeCourse.themeId ?? DEFAULT_THEME_ID}
+              disabled={!canWrite}
+              onChange={(e) => void onSaveCourse({ ...activeCourse, themeId: e.target.value, updatedAt: new Date().toISOString() })}
+              className="rounded border border-edge bg-ground px-2 py-1 text-ink"
+            >
+              {THEMES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
 
           <ol className="space-y-2">
             {activeCourse.lessons.map((lesson, li) => {

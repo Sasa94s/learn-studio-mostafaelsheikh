@@ -44,7 +44,7 @@ All 119 parameters, with their ranges and rules, are on the
 
 Some fields are not free to change. The schema marks them two ways:
 
-- **`guardrail`**: `equals` pins a value (for example `noGlassesEnforced` is always on), `max`
+- **`guardrail`**: `equals` pins a value (for example the primary badge is always `بإشراف مصطفى`), `max`
   or `min` caps a number (for example `exaggerationCap` is at most 0.25).
 - **`readOnly`**: the value comes from the shipped master preset, such as the drone's synced
   brand-kit motion (`switchTransitionMs` 330, its easing and origin).
@@ -66,7 +66,8 @@ Color fields can carry `contrastAgainst` (the brand colors they sit on) and `min
 (3:1 when not set). Next to each such color, the inspector shows its WCAG contrast ratio
 against each background as **Pass** or **Fail**. `contrastAdvisory` fields (the garment colors)
 show **Low** instead of **Fail**, as a warning. Any color that reads as blue or purple gets an
-**Off-palette blue/purple** badge, because blue and purple neon is off-brand.
+**Off-palette blue/purple** badge, because blue and purple neon is off-brand in the Studio
+theme (see [Themes](#themes) for the neon palette setting).
 
 ## Stage editor
 
@@ -177,13 +178,48 @@ Selecting the diagram or captions box on the stage opens its style.
   authors (`preset:manage`) add and delete fonts; everyone on staff can use them. Family names
   are limited to letters, digits, spaces, dashes and underscores so they are safe in CSS.
 
+## Themes
+
+A theme is a collection that goes together: a real presenter, a cartoon avatar, a drone style,
+a badge style and a palette (`frontend/src/lib/themes/`). Each track (course) picks one in the
+**Track theme** menu of Course & Concepts (`course.themeId`); the stage shows the selected
+lesson's track theme, and the **Theme** menu above the stage tries another without changing the
+track.
+
+| Theme | Presenters | Drone | Badge | Palette |
+| --- | --- | --- | --- | --- |
+| Studio (default) | Grey crew-neck presenter and his cartoon version | Studio sphere drone | Brand pill | Brand |
+| Concept | Navy-tee host and the cartoon avatar with glasses and hoodie | Concept quadcopter | Glow pill | Neon |
+
+Both are read-only. A preset that put its own avatars on stage (`preset.avatars`) keeps them in
+any theme; otherwise the theme's avatars are used.
+
+### Drone styles
+
+| Drone style | Kind | Images |
+| --- | --- | --- |
+| Studio sphere drone | Render | Crown (All), hard hat (Technical Lead), graduation cap (Solution Architect) |
+| Kit vector drone | Vector | The production kit's SVGs, colored by the drone domain |
+| Concept quadcopter | Render | One image for every lens |
+
+The **Drone** menu above the stage overrides the theme's drone for the preset
+(`stageLayout.droneStyleId`). Kit cut-outs are drawn whole from the head down, sized like the
+approved lesson frames, and the diagram card now starts at 36% like the frames.
+
+Editing themes (colors, logo motion timings, badge look) and adding drone styles with uploaded
+role variants is the next step on the [Roadmap](Roadmap.md).
+
 ## Avatar library
 
 The avatars a preset can put on stage, in the **Avatars** tab
 (`frontend/src/components/avatars/`, `frontend/src/lib/avatars/`).
 
-- **Kit originals:** _Primary presenter_ and _AI avatar_, described by the production kit's
-  presenter notes. They are **read-only** and are never stored, so nothing can overwrite them.
+- **Sections:** **Real** avatars move with recorded studio video; **Cartoon** avatars use
+  generated or rigged animation.
+- **Kit originals:** the Studio theme's _Primary presenter_ and _AI avatar_ and the Concept
+  theme's _Concept host_ and _Concept AI avatar_, each with a cut-out image from
+  `brand-kit/derived/presenters/`. They are **read-only** and are never stored, so nothing can
+  overwrite them.
   Both name the kit's portrait file, `88433858-F163-4683-85C2-78B6DB00058B.png`, which was not
   in the uploaded zips (see [Production Kit](Production-Kit.md#missing-files)).
 - **Custom avatars:** the owner (`avatar:manage`) can create (**New presenter**,
@@ -195,11 +231,14 @@ The avatars a preset can put on stage, in the **Avatars** tab
   700,000 characters) with its SHA-256. Choosing a new portrait for a kit original clones it
   first, so the original stays as it is.
 - **Editor fields:** name, kind, portrait reference file, framing (zoom and offsets), look
-  notes, wardrobe and wardrobe color. The no-glasses lock is always on, and blue or purple
-  wardrobe is refused.
+  notes, wardrobe, wardrobe color, **Wears glasses** and **Palette** (brand or neon). Blue or
+  purple wardrobe needs the neon palette. When the look says glasses and the kit image has
+  none, the stage draws simple frames over the eyes; when the image wears glasses and the look
+  says none, the stage says so.
 - **Put on stage** writes `preset.avatars.primaryId` or `secondaryId`. A primary avatar also
-  sets `primaryChar.portraitReferenceFile` and `garmentColorHex`, so the kit's prompts name
-  the same portrait and wardrobe. Save the preset to keep the choice.
+  sets `primaryChar.portraitReferenceFile`, `garmentColorHex`, `noGlassesEnforced` and
+  `background.forbidBluePurpleNeon` (from its palette); a cartoon avatar sets
+  `secondaryChar.noGlassesEnforced`. The kit's prompts then describe the same look. Save the preset to keep the choice.
 
 The portrait image itself is not in the Video Generator Kit yet; the prompts name its file.
 Adding it is an open item on the [Platform Plan](Platform-Plan.md#open-items).
@@ -209,7 +248,8 @@ Adding it is an open item on the [Platform Plan](Platform-Plan.md#open-items).
 A preset has an `id`, `name`, `slug`, semantic `version`, `description`, `tags`, `createdBy`,
 `updatedAt` and the five domain objects, plus two optional objects outside the domains:
 `avatars` (which library avatars are on stage), `stageLayout` (dragged positions, layer
-order, hidden layers and animation styles) and `typography` (text styles per text layer). Two master presets ship in `defaults.ts`:
+order, hidden layers, animation styles and the drone style) and `typography` (text styles per
+text layer). Two master presets ship in `defaults.ts`:
 
 | Preset | Slug | Use |
 | --- | --- | --- |

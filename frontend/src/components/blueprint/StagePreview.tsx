@@ -15,7 +15,9 @@ import {
   type DragMode,
   type StagePatch,
 } from "@/lib/stage/layout";
-import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
+import { AvatarPortraitView, GlassesOverlay } from "@/components/avatars/AvatarPortraitView";
+import type { DroneStyle, StageTheme } from "@/types/theme";
+import { THEMES, droneImageFor, stageDroneStyle } from "@/lib/themes/themes";
 import { textDirection, textLayerCss } from "@/lib/typography/style";
 
 interface Props {
@@ -39,6 +41,8 @@ interface Props {
   animationPreview?: { layer: StageLayerId; style: StageAnimationStyle } | null;
   /** Changing this replays one-shot animations (fade in, slide in). */
   replayKey?: number;
+  /** The track's theme: drone style, badge style and palette. Defaults to the Studio theme. */
+  theme?: StageTheme;
 }
 
 const ASPECT: Record<string, string> = { "16:9": "16 / 9", "9:16": "9 / 16", "1:1": "1 / 1" };
@@ -129,6 +133,7 @@ export function StagePreview({
   onPatch,
   animationPreview = null,
   replayKey = 0,
+  theme = THEMES[0],
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ layer: StageLayerId; mode: DragMode; x: number; y: number; start: BlueprintPreset; moved: boolean } | null>(null);
@@ -158,11 +163,28 @@ export function StagePreview({
     ? `saturate(${0.8 + p.skinSubsurfaceScattering * 0.4})`
     : `saturate(${1 + s.stylizationLevel * 0.35}) contrast(${1 + s.stylizationLevel * 0.12})`;
 
-  const offPalette = [p.garmentColorHex, s.garmentColorHex, d.shellHexLight, d.shellHexDark, d.bezelHex].filter(isBluePurple);
+  // Neon is allowed when the preset no longer forbids it (a theme or avatar palette setting).
+  const offPalette = bg.forbidBluePurpleNeon
+    ? [p.garmentColorHex, s.garmentColorHex, d.shellHexLight, d.shellHexDark, d.bezelHex].filter(isBluePurple)
+    : [];
+  const neon = !bg.forbidBluePurpleNeon && theme.palette === "neon";
+
+  // Glasses: the look setting for the presenter on stage, against what the image shows.
+  const wantsNoGlasses = isHuman ? p.noGlassesEnforced : s.noGlassesEnforced;
+  const imageHasGlasses = !avatar.portrait && Boolean(avatar.imageUrl) && !avatar.noGlassesEnforced;
+  const drawGlasses = !wantsNoGlasses && !imageHasGlasses && Boolean(avatar.glassesAnchor) && !avatar.portrait;
+  const glassesMismatch = wantsNoGlasses && imageHasGlasses;
+
+  // Kit cut-outs are drawn whole, from the head down, sized like the approved lesson frames.
+  const cutout = !avatar.portrait && Boolean(avatar.imageUrl);
+  const cutoutHeight = presenterW * 2.9;
+  const cutoutTop = headTopPercent - 11 * (presenterW / 30);
+  const droneStyle: DroneStyle = stageDroneStyle(preset, theme);
+  const droneRender = droneImageFor(droneStyle, d.activeLens);
 
   // Drone box height in percent of the stage height.
-  const droneHalfHeight = (d.scalePercentOfFrame * DRONE_SVG_RATIO * frameRatio) / 2;
-  const clearance = headTopPercent - (d.anchorYPercent + droneHalfHeight);
+  const droneHalfHeight = (d.scalePercentOfFrame * (droneRender ? 1 / droneStyle.aspect : DRONE_SVG_RATIO) * frameRatio) / 2;
+  const clearance = (cutout ? cutoutTop : headTopPercent) - (d.anchorYPercent + droneHalfHeight);
   const headClearanceOk = clearance >= d.minHeadClearancePercent || Math.abs(d.anchorXPercent - centerX) > 18;
   const droneSrc = useKitDrone(d.activeLens, previewTheme, isDark ? d.shellHexDark : d.shellHexLight, reducedMotion);
 
@@ -336,6 +358,10 @@ export function StagePreview({
           background: isHuman ? t.accent : t.raised,
           color: isHuman ? t["accent-ink"] : t.ink,
           border: `1.5px solid ${t.accent}`,
+          boxShadow:
+            theme.badgeStyle === "glow-pill"
+              ? `0 0 10px ${neon ? "rgba(120,150,255,0.7)" : t.accent}`
+              : undefined,
         }}
       >
         {isHuman ? p.badgeTextAr : s.badgeTextAr}
@@ -382,20 +408,32 @@ export function StagePreview({
       {!hidden("presenter") && (
         <div
           {...layerProps("presenter")}
-          className={`absolute bottom-0 flex -translate-x-1/2 flex-col items-center ${layerProps("presenter").className ?? ""}`}
-          style={{ ...layerProps("presenter").style, zIndex: z("presenter"), left: `${centerX}%`, top: `${headTopPercent}%`, width: `${presenterW}%` }}
+          className={`absolute flex -translate-x-1/2 flex-col items-center ${cutout ? "" : "bottom-0"} ${layerProps("presenter").className ?? ""}`}
+          style={{
+            ...layerProps("presenter").style,
+            zIndex: z("presenter"),
+            left: `${centerX}%`,
+            ...(cutout
+              ? { top: `${cutoutTop}%`, height: `${cutoutHeight}%`, width: `${(cutoutHeight / frameRatio) * 1.0}%` }
+              : { top: `${headTopPercent}%`, width: `${presenterW}%` }),
+          }}
         >
-          <div key={animKey("presenter")} className={`h-full w-full ${animClass("presenter")}`}>
+          <div key={animKey("presenter")} className={`relative h-full w-full ${animClass("presenter")}`}>
           <AvatarPortraitView
             avatar={avatar}
-            filter={avatarFilter}
+            filter={cutout ? undefined : avatarFilter}
             className="h-full w-full"
-            style={{
-              borderRadius: isHuman ? "42% 42% 8% 8% / 30% 30% 4% 4%" : "46% 46% 10% 10% / 34% 34% 5% 5%",
-              boxShadow: `${4 + p.rimLightIntensity * 6}px 0 ${6 + p.rimLightIntensity * 10}px -4px ${rimColor}`,
-              borderBottom: `${Math.max(4, presenterW * 0.6)}px solid ${garment}`,
-            }}
+            style={
+              cutout
+                ? { filter: `drop-shadow(${2 + p.rimLightIntensity * 4}px 0 ${4 + p.rimLightIntensity * 6}px ${rimColor})` }
+                : {
+                    borderRadius: isHuman ? "42% 42% 8% 8% / 30% 30% 4% 4%" : "46% 46% 10% 10% / 34% 34% 5% 5%",
+                    boxShadow: `${4 + p.rimLightIntensity * 6}px 0 ${6 + p.rimLightIntensity * 10}px -4px ${rimColor}`,
+                    borderBottom: `${Math.max(4, presenterW * 0.6)}px solid ${garment}`,
+                  }
+            }
           />
+          {drawGlasses && avatar.glassesAnchor && <GlassesOverlay anchor={avatar.glassesAnchor} />}
           </div>
           <span
             className="absolute bottom-1 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 font-mono text-white"
@@ -403,7 +441,7 @@ export function StagePreview({
           >
             {avatar.name} · {isHuman ? `${p.focalLengthMm}mm · ${p.renderTarget}` : `x${s.eyeScaleMultiplier} · ${s.shaderModel}`}
           </span>
-          {p.chestLogoEnabled && isHuman && (
+          {p.chestLogoEnabled && isHuman && !cutout && (
             <span className="absolute bottom-[3%] left-[62%] h-2 w-2 rounded-full" style={{ background: t.accent }} />
           )}
           {resizeHandle("presenter")}
@@ -434,7 +472,16 @@ export function StagePreview({
               } as React.CSSProperties
             }
           >
-            {droneSrc ? (
+            {droneRender ? (
+              // eslint-disable-next-line @next/next/no-img-element -- brand-kit drone render
+              <img
+                src={droneRender}
+                alt={`Companion drone (${droneStyle.name}), ${d.activeLens} lens`}
+                draggable={false}
+                className="pointer-events-none block w-full"
+                style={{ filter: neon ? "drop-shadow(0 0 6px rgba(120,150,255,0.55))" : "drop-shadow(0 6px 8px rgba(0,0,0,0.18))" }}
+              />
+            ) : droneSrc ? (
               // eslint-disable-next-line @next/next/no-img-element -- themed copy of a brand-kit SVG
               <img src={droneSrc} alt={`Companion drone, ${d.activeLens} lens`} draggable={false} className="pointer-events-none block w-full" />
             ) : (
@@ -496,9 +543,14 @@ export function StagePreview({
         </div>
       )}
 
-      {(!headClearanceOk || offPalette.length > 0 || !avatar.portrait) && (
+      {(!headClearanceOk || offPalette.length > 0 || (!avatar.portrait && !avatar.imageUrl) || glassesMismatch) && (
         <div className="pointer-events-none absolute bottom-1 right-1 z-50 space-y-0.5 text-right text-[9px] font-semibold">
-          {!avatar.portrait && (
+          {glassesMismatch && (
+            <div className="rounded px-1.5 py-0.5" style={{ background: t.raised, color: t.ink, border: `1px solid ${t.edge}` }}>
+              This image wears glasses; the look says none
+            </div>
+          )}
+          {!avatar.portrait && !avatar.imageUrl && (
             <div className="rounded px-1.5 py-0.5" style={{ background: t.raised, color: t.ink, border: `1px solid ${t.edge}` }}>
               Portrait missing: {avatar.portraitReferenceFile}
             </div>

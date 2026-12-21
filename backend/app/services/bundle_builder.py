@@ -42,10 +42,14 @@ HUMAN_BADGE_EN = "Human-supervised"
 
 ZIP_ENTRY_DATE = (1980, 1, 1, 0, 0, 0)
 
-NEGATIVE_COMMON = (
-    "Negative: glasses, eyewear, blue neon, purple neon, cyberpunk lighting, "
-    "off-palette accent colors, logos other than the supplied Role Lens."
-)
+def negative_line(no_glasses: bool, no_neon: bool) -> str:
+    """Same as negativeLine in compile.ts: glasses and neon drop out when the preset allows them."""
+    parts = [
+        no_glasses and "glasses, eyewear",
+        no_neon and "blue neon, purple neon, cyberpunk lighting",
+        "off-palette accent colors, logos other than the supplied Role Lens",
+    ]
+    return "Negative: " + ", ".join(x for x in parts if x) + "."
 
 
 @dataclass(frozen=True)
@@ -258,12 +262,12 @@ def compile_prompts(preset: dict[str, Any]) -> dict[str, str]:
 
     out["prompts/primary-presenter.prompt.txt"] = lines(
         f"Semi-realistic stylized 3D presenter modeled strictly after portrait {f(p['portraitReferenceFile'])} (likeness lock {f(p['likenessLockStrength'])}).",
-        p["noGlassesEnforced"] and "STRICT: no glasses or eyewear of any kind.",
+        "STRICT: no glasses or eyewear of any kind." if p["noGlassesEnforced"] else "Wears glasses, as set for this presenter.",
         f"Wardrobe: {f(p['garmentType'])} in {f(p['garmentColorHex'])}, understated and dark.",
         f"Camera: {f(p['aspectRatio'])}, {f(p['shotType'])}, {f(p['focalLengthMm'])}mm, subject center X {f(p['subjectCenterXPercent'])}%, eye line Y {f(p['eyeLineYPercent'])}%.",
         f"Render target: {f(p['renderTarget'])}. Rig: {f(p['rigStandard'])}, compatible with {f(dlg['visemeStandard'])}.",
         f"Content-source badge: \"{f(p['badgeTextAr'])}\" / \"{f(p['badgeTextEn'])}\". Use only for reviewed lessons.",
-        NEGATIVE_COMMON,
+        negative_line(p["noGlassesEnforced"], b["forbidBluePurpleNeon"]),
         "",
         "Parameter sheet:",
         parameter_sheet("primaryChar", p),
@@ -274,13 +278,13 @@ def compile_prompts(preset: dict[str, Any]) -> dict[str, str]:
     out["prompts/secondary-avatar.prompt.txt"] = lines(
         f"Adult educator cartoon-styled 3D avatar derived from portrait {f(p['portraitReferenceFile'])}; inherits facial proportions: {f(s['inheritProportionsFromPrimary'])}.",
         f"Exaggeration capped at {f(s['exaggerationCap'])} (max 0.25). Never a children's mascot.",
-        s["noGlassesEnforced"] and "STRICT: no glasses or eyewear of any kind.",
+        "STRICT: no glasses or eyewear of any kind." if s["noGlassesEnforced"] else "Wears glasses, as set for this avatar.",
         f"Wardrobe: {wardrobe} in {f(garment)}.",
         s["syncCameraWithPrimary"]
         and f"Camera synced with primary: {f(p['aspectRatio'])}, {f(p['shotType'])}, {f(p['focalLengthMm'])}mm, X {f(p['subjectCenterXPercent'])}%, eye line Y {f(p['eyeLineYPercent'])}%.",
         s["syncRigWithPrimary"] and f"Rig synced with primary: {f(p['rigStandard'])}, compatible with {f(dlg['visemeStandard'])}.",
         f"Content-source badge: \"{f(s['badgeTextAr'])}\" / \"{f(s['badgeTextEn'])}\". Mandatory for AI pipeline output and unreviewed drafts.",
-        NEGATIVE_COMMON,
+        negative_line(s["noGlassesEnforced"], b["forbidBluePurpleNeon"]),
         "",
         "Parameter sheet:",
         parameter_sheet("secondaryChar", s),
@@ -294,7 +298,7 @@ def compile_prompts(preset: dict[str, Any]) -> dict[str, str]:
             f"Key light {f(kelvin)}K at {f(b['keyLightAngleDeg'])} degrees, fill ratio {f(b['fillLightRatio'])}, ambient occlusion {f(b['ambientOcclusionStrength'])}, f/{f(b['apertureFStop'])}, blur {f(b['backgroundBlurPx'])}px, vignette {f(b['vignetteOpacity'])}.",
             f"Keep clear: diagram zone from X {f(b['diagramZoneXPercent'])}% (width {f(b['diagramZoneWidthPercent'])}%), bottom {f(b['captionSafeBottomPercent'])}% for captions, top {f(b['topChromeSafePercent'])}% for chrome.",
             b["forbidBluePurpleNeon"] and "STRICT: zero blue or purple neon light anywhere in frame.",
-            NEGATIVE_COMMON,
+            negative_line(p["noGlassesEnforced"] and s["noGlassesEnforced"], b["forbidBluePurpleNeon"]),
             "",
             "Parameter sheet:",
             parameter_sheet("background", b),
@@ -322,7 +326,7 @@ def compile_prompts(preset: dict[str, Any]) -> dict[str, str]:
         f"Lens switch {f(d['switchTransitionMs'])}ms {f(d['switchTransitionEasing'])} ({f(d['switchTransitionOrigin'])}).",
         d["reducedMotionStaticLens"] and "Reduced motion: static lens, no hover.",
         d["exportStillFrameAlternative"] and "Also export a still-frame alternative.",
-        NEGATIVE_COMMON,
+        negative_line(p["noGlassesEnforced"] and s["noGlassesEnforced"], b["forbidBluePurpleNeon"]),
         "",
         "Parameter sheet:",
         parameter_sheet("droneDesign", d),

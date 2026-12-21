@@ -46,7 +46,8 @@ service cloud.firestore {
     }
 
     // Avatar library. Staff read it for the stage preview; only the owner creates, edits,
-    // clones or deletes avatars, since they carry Mostafa's portrait. The kit originals
+    // clones or deletes avatars, since they carry Mostafa's portrait. Glasses and the neon
+    // palette are per-avatar settings; kit images must come from brand-kit/derived/presenters. The kit originals
     // ("kit-" ids) live in the app and are never stored, so nobody can overwrite them.
     function isValidAvatar(id) {
       let a = request.resource.data;
@@ -54,7 +55,9 @@ service cloud.firestore {
         && !id.matches("^kit-.*")
         && id.matches("^[A-Za-z0-9_-]{1,80}$")
         && a.locked == false
-        && a.noGlassesEnforced == true
+        && a.noGlassesEnforced is bool
+        && (!("palette" in a) || a.palette in ["brand", "neon"])
+        && (!("imageUrl" in a) || (a.imageUrl is string && a.imageUrl.matches("^/brand-kit/derived/presenters/[a-z0-9-]+[.]webp$")))
         && a.kind in ["primary-human-3d", "secondary-cartoon-3d"]
         && isBoundedString(a.name, 120) && a.name.size() > 0
         && isBoundedString(a.portraitReferenceFile, 120)

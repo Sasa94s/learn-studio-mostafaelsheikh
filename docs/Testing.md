@@ -36,9 +36,10 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `src/lib/defaults.test.ts` | The seeded course: solutions pass, starters fail, quizzes answerable, scripts fit their videos. |
 | `src/lib/session/session.test.ts` | Auth mode resolution and the demo allowlist; account roles; sign-off verification and content hashing. |
 | `src/lib/docs/docs.test.ts` | Docs access (owner only, never on the learner domain); link and heading-id rendering; every page in `_Sidebar.md`; no broken links or anchors between pages. |
-| `src/lib/avatars/library.test.ts` | Kit avatars are read-only and never replaced by stored copies; create, clone, assign and fall back; no-glasses and wardrobe color rules; portrait file type, size, scaling and safe names. |
+| `src/lib/avatars/library.test.ts` | Kit avatars are read-only and never replaced by stored copies; create, clone, assign and fall back; glasses and palette settings (blue or purple wardrobe only with neon) and how they reach the preset; portrait file type, size, scaling and safe names. |
 | `src/lib/typography/fonts.test.ts` | Brand fonts locked and first; stored copies of built-in fonts ignored; https font files and allowed stylesheet hosts only; CSS-safe family names; uploads checked by their bytes and data URL. |
 | `src/lib/typography/style.test.ts` | Brand defaults when unstyled; clamped values; the chosen font first in the stack; lockup and badge limited to typeface, size and weight; reset; contrast and blue/purple warnings. |
+| `src/lib/themes/themes.test.ts` | Studio is the default theme; every theme points at kit avatars and a drone style that exist; theme avatars unless the preset chose its own; drone images per lens with the `all` fallback and the preset's drone override. |
 | `src/lib/stage/layout.test.ts` | Stage layout defaults and repair; dragging writes domain fields clamped to schema ranges; guardrails after a drag; layer reordering. |
 | `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
 | `src/lib/session/firestore.emulator.test.ts` | The Firestore repository against the emulators, for owner, reviewer, author and learner flows. Skipped unless `FIREBASE_EMULATORS=1`. |
@@ -63,7 +64,7 @@ Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).
 | Test file | Covers |
 | --- | --- |
 | `test_bundle_builder.py` | The Python builder matches the TypeScript golden manifest; deterministic zip with valid checksums; guardrails applied before building; caption time rounding. |
-| `test_avatars.py` | Only the owner writes avatars; kit ids and `locked` refused; no-glasses, wardrobe color, framing and portrait data URL rules; the blue/purple rule matches the front end; presets keep `avatars` and `stageLayout`. |
+| `test_avatars.py` | Only the owner writes avatars; kit ids and `locked` refused; glasses and neon palette as settings, wardrobe color, framing and portrait data URL rules; the blue/purple rule matches the front end; presets keep `avatars` and `stageLayout`. |
 | `test_fonts.py` | Owner and author write fonts, others cannot; built-in ids and `locked` refused; link and upload rules; presets keep `typography`. |
 | `test_auth_rbac.py` | Anonymous requests are not the owner; `dev_header` refused in production; OIDC settings validation; learners cannot write courses; AI pipeline output stays AI-generated; learners submit as themselves; hidden criteria redacted; the bundle endpoint; Google sign-in cookie flags; refused tokens; forged and expired cookies; the origin check on writes. |
 

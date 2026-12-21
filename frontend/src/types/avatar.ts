@@ -1,5 +1,15 @@
-/** Which presenter slot an avatar fills on the stage. */
+/**
+ * Which presenter slot an avatar fills on the stage, and which library section it is in:
+ * "primary-human-3d" is a Real avatar (motion from recorded studio video),
+ * "secondary-cartoon-3d" is a Cartoon avatar (generated or rigged animation).
+ */
 export type AvatarKind = "primary-human-3d" | "secondary-cartoon-3d";
+
+/** Where an avatar's motion comes from. Fixed by its section. */
+export type AvatarMotionSource = "recorded-video" | "generated-animation";
+
+/** "brand" keeps the 12 tokens and forbids blue/purple; "neon" allows blue/purple neon accents. */
+export type AvatarPalette = "brand" | "neon";
 
 /** An uploaded portrait, downscaled in the browser and stored as a data URL. */
 export interface AvatarPortrait {
@@ -43,8 +53,16 @@ export interface AvatarProfile {
   lookDescription: string;
   garmentLabel: string;
   garmentColorHex: string;
-  /** Portrait lock: the presenter never wears glasses. Always true. */
-  noGlassesEnforced: true;
+  /** True: no glasses (the default). False: the presenter wears glasses by default. */
+  noGlassesEnforced: boolean;
+  /** Brand palette (default) or neon accents allowed. */
+  palette?: AvatarPalette;
+  /** Cut-out kit image under /brand-kit/derived/presenters/, drawn on the stage. Kit avatars and their clones. */
+  imageUrl?: string;
+  /** Where the eyes are in imageUrl (percent of the image), for the stage's glasses overlay. */
+  glassesAnchor?: { xPercent: number; yPercent: number; widthPercent: number };
+  /** Theme this avatar came with, if any. */
+  themeId?: string;
   updatedAt: string;
 }
 

@@ -82,9 +82,10 @@ describe("avatar library", () => {
     await assertSucceeds(getDocs(collection(as("author@example.test"), "avatars")));
     await assertFails(getDocs(collection(as("l1@example.test"), "avatars")));
   });
-  it("kit originals and the no-glasses lock cannot be overwritten", async () => {
+  it("kit originals cannot be overwritten; glasses and palette are settings", async () => {
     await assertFails(setDoc(doc(as(OWNER), "avatars", "kit-primary-presenter"), avatar("kit-primary-presenter")));
-    await assertFails(setDoc(doc(as(OWNER), "avatars", "a3"), avatar("a3", { noGlassesEnforced: false })));
+    await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "a3"), avatar("a3", { noGlassesEnforced: false, palette: "neon" })));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "a3b"), avatar("a3b", { imageUrl: "https://evil.example.test/x.webp" })));
     await assertFails(setDoc(doc(as(OWNER), "avatars", "a4"), avatar("a4", { locked: true })));
   });
   it("portraits must be image data URLs", async () => {

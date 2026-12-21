@@ -59,6 +59,10 @@ replaced; do not delete it.
 
 | 2026-12-21 | **Typography and font library (PR B):** per-text-layer styles saved in `preset.typography`, outside the 5 domains. Brand fonts stay locked as defaults and fallback; the lockup and badge keep their brand colors. Fonts come from a read-only catalog, `https` font file links, stylesheets from Google Fonts, Bunny Fonts or Fontshare, or uploads up to 520 KB stored in the font document. Owner and authors (`preset:manage`) manage the library. | Mostafa asked to choose fonts, add new fonts and load fonts from direct URLs. Allowing only font files and known font hosts keeps arbitrary stylesheets out of the studio; storing uploads in Firestore avoids paid Cloud Storage. | Implemented |
 
+| 2026-12-21 | **Themes per track.** A theme groups a real presenter, a cartoon avatar, a drone style, a badge style and a palette; each course picks one. Studio (the approved grey crew-neck set and the cream sphere drone) is the default; Concept (the earlier navy-tee set, glasses on the cartoon, quadcopter drone, neon) is the second. Kit images are background-removed cut-outs in `brand-kit/derived/`; the full images, including the ID-style portrait photo, stay in `shared/presenter-references/`, outside the public build. | Mostafa wants several themes, one per track, each with its own presenters and drone, keeping both image sets. | Implemented |
+| 2026-12-21 | **Glasses and neon are look settings, not locks.** `noGlassesEnforced` and `forbidBluePurpleNeon` lose their schema guardrails. Avatars carry **Wears glasses** and **Palette** (brand or neon); putting one on stage copies them into the preset, and the Parameters tab can change them. Prompts follow the settings; with the defaults they are unchanged, so the golden fixture is the same. The Studio theme and both master presets keep no glasses and no neon. | Mostafa may wear glasses in one shot and not another, and the Concept theme uses neon. | Implemented |
+| 2026-12-21 | The avatar library has two sections: **Real** (motion from recorded studio video) and **Cartoon** (generated or rigged animation). | Mostafa's request; the motion source differs. | Implemented |
+
 ## Where things stand
 
 | Area | Status |
@@ -67,6 +71,8 @@ replaced; do not delete it.
 | Avatar library and portrait upload | Done; waiting for Mostafa's portrait and presenter images |
 | Stage editor (select, drag, resize, layers, animation styles, full screen) | Done |
 | Typography panel and font library (PR B) | Done |
+| Themes per track, kit presenter and drone images, glasses and neon settings | Done |
+| Editable themes and drone styles (colors, logo motion, uploaded drone variants) | Planned |
 | Graphic editing of panels and snapshots (PR C) | Planned |
 | Scenes per lesson and transitions (PR D) | Planned |
 | Video Generator Kit (browser and FastAPI builders, golden fixture) | Done |
@@ -96,7 +102,7 @@ replaced; do not delete it.
 | Review the [AI Media Plan](AI-Media-Plan.md) | Mostafa to confirm: free tiers across several providers, Azure Speech for Path B, Worker gateway, Remotion for preview. Then a 1 to 2 day spike re-checks every free limit. |
 | Accounts for AI media | Modal (voice worker), Azure (Speech F0 fallback), Google AI Studio, optionally Groq and Cerebras; keys go into Worker secrets only. |
 | Mostafa's Applio voice model | Share the `.pth` and `.index` files so the RVC step can be tested on VoiceTut output. |
-| Portrait and presenter images | `88433858-F163-4683-85C2-78B6DB00058B.png` and the approved presenter and AI avatar designs were not in the uploaded zips. Mostafa to resend them, then upload them in the avatar library. See [Production Kit](Production-Kit.md#missing-files). |
+| Portrait reference file name | Mostafa sent the presenter images and an ID-style portrait photo on 2026-12-21. Confirm whether that photo is `88433858-F163-4683-85C2-78B6DB00058B.png`, which the presets name. |
 | Portrait in the Video Generator Kit | The prompts name the portrait file, but the kit does not carry the image yet. Adding it changes both builders and the golden fixture. |
 | Avatars and fonts in FastAPI | `/api/avatars` and `/api/fonts` keep their data in memory, like the other Option B data. |
 | Mac app: Google desktop OAuth client | Create a **Desktop app** client in the Firebase project and put its ID and secret in `desktop/.env`. Sign-in in the Mac app needs it. |

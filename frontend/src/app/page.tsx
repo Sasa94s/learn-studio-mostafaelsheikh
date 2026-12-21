@@ -195,6 +195,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             onSaveAvatar={handleSaveAvatar}
             onDeleteAvatar={handleDeleteAvatar}
             fonts={fonts}
+            trackThemeId={courses.find((c) => c.lessons.some((l) => l.id === selectedLesson?.id))?.themeId}
             canManageFonts={hasPermission(role, "preset:manage")}
             onSaveFont={handleSaveFont}
             onDeleteFont={handleDeleteFont}

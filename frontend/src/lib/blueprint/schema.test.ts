@@ -48,12 +48,13 @@ describe("blueprint schema", () => {
     bad.background.forbidBluePurpleNeon = false;
     bad.droneDesign.switchTransitionMs = 500;
     const { preset, violations } = applyGuardrails(bad, master);
-    expect(preset.primaryChar.noGlassesEnforced).toBe(true);
+    // Glasses and neon are look settings now (per avatar and preset), not locks.
+    expect(preset.primaryChar.noGlassesEnforced).toBe(false);
     expect(preset.secondaryChar.exaggerationCap).toBe(0.25);
     expect(preset.secondaryChar.badgeTextAr).toBe("مولّد بالذكاء الاصطناعي");
-    expect(preset.background.forbidBluePurpleNeon).toBe(true);
+    expect(preset.background.forbidBluePurpleNeon).toBe(false);
     expect(preset.droneDesign.switchTransitionMs).toBe(330);
-    expect(violations).toHaveLength(5);
+    expect(violations).toHaveLength(3);
   });
 
   it("fills fields missing from older saved presets", () => {

@@ -77,7 +77,8 @@ function sanitizeLayers(ids: unknown, fallback: StageLayerId[]): StageLayerId[] 
 export function resolveStageLayout(preset: BlueprintPreset): StageLayout {
   const stored: Partial<StageLayout> = preset.stageLayout ?? {};
   const defaults: Record<NumericLayoutKey, number> = {
-    diagramTopPercent: 28,
+    // Where the approved lesson frames put the diagram card.
+    diagramTopPercent: 36,
     // Same spot the preview used before captions could be dragged.
     captionBottomPercent: Math.max(2, preset.background.captionSafeBottomPercent - 12),
     captionWidthPercent: 82,
@@ -96,6 +97,9 @@ export function resolveStageLayout(preset: BlueprintPreset): StageLayout {
   for (const layer of STAGE_LAYERS) {
     const style = stored.animations?.[layer];
     if (style && style !== "idle" && ids.includes(style)) out.animations[layer] = style;
+  }
+  if (typeof stored.droneStyleId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(stored.droneStyleId)) {
+    out.droneStyleId = stored.droneStyleId;
   }
   return out;
 }

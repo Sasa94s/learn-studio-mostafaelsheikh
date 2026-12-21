@@ -24,7 +24,7 @@ Preset key: `primaryChar`.
 | --- | --- | --- | --- | --- |
 | `portraitReferenceFile` | Portrait reference file | text | text |  |
 | `likenessLockStrength` | Likeness lock strength | range | 0.7 to 1 (step 0.01) |  |
-| `noGlassesEnforced` | No glasses (portrait lock) | toggle | on / off | Locked to `on`: Presenter likeness is portrait-locked with no glasses. |
+| `noGlassesEnforced` | No glasses (portrait lock) | toggle | on / off |  |
 | `hairStyle` | Hair style | select | `short-cropped-dark`, `short-tapered-dark` |  |
 | `eyebrowThickness` | Eyebrow thickness | select | `natural-thick`, `medium` |  |
 | `eyeColor` | Eye color | select | `warm-brown` |  |
@@ -88,7 +88,7 @@ Preset key: `secondaryChar`.
 | Key | Label | Input | Allowed values | Rules |
 | --- | --- | --- | --- | --- |
 | `inheritProportionsFromPrimary` | Inherit facial proportions from primary | toggle | on / off |  |
-| `noGlassesEnforced` | No glasses | toggle | on / off | Locked to `on`: Both presenters share the no-glasses portrait lock. |
+| `noGlassesEnforced` | No glasses | toggle | on / off |  |
 
 ### Secondary Cartoon AI: Stylization
 
@@ -135,7 +135,7 @@ Preset key: `background`.
 | --- | --- | --- | --- | --- |
 | `themeExportMode` | Theme export | select | `light`, `dark`, `dual-export` |  |
 | `enforceBrandTokensOnly` | Lock to brand-kit tokens | toggle | on / off | Locked to `on`: Backgrounds use the 12 brand-kit tokens only. |
-| `forbidBluePurpleNeon` | Forbid blue/purple neon | toggle | on / off | Locked to `on`: Blue or purple neon is off-brand. |
+| `forbidBluePurpleNeon` | Forbid blue/purple neon | toggle | on / off |  |
 
 ### Background: Set dressing
 

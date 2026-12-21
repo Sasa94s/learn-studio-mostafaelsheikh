@@ -187,6 +187,8 @@ export interface StageLayout {
   hiddenLayers: StageLayerId[];
   /** Animation style per layer; a missing layer uses "idle". */
   animations: Partial<Record<StageLayerId, StageAnimationStyle>>;
+  /** Drone design for this preset; missing means the theme's drone. */
+  droneStyleId?: string;
 }
 
 /**

@@ -17,7 +17,7 @@ All data goes through one interface, so the UI does not know or care where it is
 | `saveSubmission(record)` | The updated list. |
 | `listAvatars()` | The two read-only kit avatars, then the custom avatars, newest first. |
 | `saveAvatar(avatar)` | The updated list. Refuses kit originals, blue or purple wardrobe and portraits over 700,000 characters. |
-| `deleteAvatar(id)` | The updated list. |
+| `deleteAvatar(id)` | The updated list. Avatars carry `noGlassesEnforced` and `palette` settings; blue or purple wardrobe needs `palette: "neon"`. |
 | `listFonts()` | The read-only brand and catalog fonts, then the team's fonts by family name. |
 | `saveFont(font)` | The updated list. Refuses built-in ids, unsafe family names, links that are not `https` font files or allowed font stylesheets, and uploads that are not font data URLs (at most 700,000 characters). |
 | `deleteFont(id)` | The updated list. |
@@ -85,7 +85,7 @@ Never commit a real address there. A signed-in user means `request.auth` with a 
 | --- | --- | --- |
 | `studio_roles` | Own document, or the owner | Owner only; the document may hold only `role`, with an assignable value. |
 | `presets` | Owner, reviewer, author, AI pipeline | Owner and author; the document `id` must match. |
-| `avatars` | Owner, reviewer, author, AI pipeline | Owner only. The `id` must match and must not start with `kit-`; `locked` false, `noGlassesEnforced` true, a known `kind`, a hex wardrobe color, bounded text, and a portrait that is a PNG, JPEG or WebP data URL of at most 700,000 characters. Delete: owner. |
+| `avatars` | Owner, reviewer, author, AI pipeline | Owner only. The `id` must match and must not start with `kit-`; `locked` false, `noGlassesEnforced` a boolean, `palette` brand or neon, an `imageUrl` only under `/brand-kit/derived/presenters/`, a known `kind`, a hex wardrobe color, bounded text, and a portrait that is a PNG, JPEG or WebP data URL of at most 700,000 characters. Delete: owner. |
 | `fonts` | Owner, reviewer, author, AI pipeline | Owner and author. The `id` must match and must not start with `brand-` or `catalog-`; `locked` false, a known `script`, a CSS-safe family name, and either an upload as a `data:font/...` URL of at most 700,000 characters or an `https` link to a font file or to a stylesheet on `fonts.googleapis.com`, `fonts.bunny.net` or `api.fontshare.com`. Delete: owner and author. |
 | `courses` | Any signed-in user | Create and update: owner, reviewer, author, AI pipeline, with matching `id`. Delete: owner. |
 | `lesson_signoffs` | Any signed-in user | Owner and reviewer, in their own name, only the four fields, a hex SHA-256 hash, `approvedAt` up to 40 characters. Delete: owner and reviewer. |

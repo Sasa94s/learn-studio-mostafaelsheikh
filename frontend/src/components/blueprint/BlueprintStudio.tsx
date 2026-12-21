@@ -19,7 +19,8 @@ import { ensureFontLoaded } from "@/lib/typography/fontLoader";
 import { usedFontFamilies } from "@/lib/typography/style";
 import { AvatarLibrary, PortraitPicker } from "@/components/avatars/AvatarLibrary";
 import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
-import { KIT_AVATARS, assignAvatar, cloneAvatar, resolveAvatar } from "@/lib/avatars/library";
+import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
+import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
 import {
   ANIMATION_STYLES,
   DOMAIN_TAB,
@@ -56,6 +57,8 @@ interface Props {
   onSaveAvatar?: (avatar: AvatarProfile) => Promise<void>;
   onDeleteAvatar?: (id: string) => Promise<void>;
   fonts?: FontAsset[];
+  /** Theme of the selected lesson's track. */
+  trackThemeId?: string;
   canManageFonts?: boolean;
   onSaveFont?: (font: FontAsset) => Promise<void>;
   onDeleteFont?: (id: string) => Promise<void>;
@@ -76,6 +79,7 @@ export function BlueprintStudio({
   onSaveAvatar = async () => {},
   onDeleteAvatar = async () => {},
   fonts = BUILT_IN_FONTS,
+  trackThemeId,
   canManageFonts = false,
   onSaveFont = async () => {},
   onDeleteFont = async () => {},
@@ -94,8 +98,12 @@ export function BlueprintStudio({
   const [fullscreen, setFullscreen] = useState(false);
   const stageBox = useRef<HTMLDivElement>(null);
 
-  const primaryAvatar = resolveAvatar(preset, "primary-human-3d", avatars);
-  const secondaryAvatar = resolveAvatar(preset, "secondary-cartoon-3d", avatars);
+  // The stage shows the track's theme; the picker tries another without changing the track.
+  const [themeOverride, setThemeOverride] = useState<string | null>(null);
+  const theme = resolveTheme(themeOverride ?? trackThemeId);
+  const primaryAvatar = themeAvatar(preset, theme, "primary-human-3d", avatars);
+  const secondaryAvatar = themeAvatar(preset, theme, "secondary-cartoon-3d", avatars);
+  const droneStyle = stageDroneStyle(preset, theme);
   const layout = resolveStageLayout(preset);
   const highlighted = new Set(
     selectedLayer ? LAYER_FIELDS[selectedLayer].flatMap(({ domain, keys }) => keys.map((k) => `${domain}.${k}`)) : []
@@ -256,6 +264,41 @@ export function BlueprintStudio({
               </button>
             </div>
           </div>
+          <div className="mb-3 grid grid-cols-2 gap-2 text-xs">
+            <label className="block">
+              <span className="text-ink-muted">Theme{trackThemeId && !themeOverride ? " (from the track)" : ""}</span>
+              <select
+                aria-label="Stage theme"
+                value={theme.id}
+                onChange={(e) => setThemeOverride(e.target.value === (trackThemeId ?? THEMES[0].id) ? null : e.target.value)}
+                className="mt-1 w-full rounded border border-edge bg-raised px-2 py-1 text-ink"
+              >
+                {THEMES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-ink-muted">Drone{preset.stageLayout?.droneStyleId ? " (this preset)" : " (from the theme)"}</span>
+              <select
+                aria-label="Drone style"
+                value={droneStyle.id}
+                disabled={!canWrite}
+                onChange={(e) =>
+                  patchStage({ stageLayout: { droneStyleId: e.target.value === theme.droneStyleId ? undefined : e.target.value } })
+                }
+                className="mt-1 w-full rounded border border-edge bg-raised px-2 py-1 text-ink"
+              >
+                {DRONE_STYLES.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
           <div
             ref={stageBox}
@@ -277,6 +320,7 @@ export function BlueprintStudio({
                 onPatch={patchStage}
                 animationPreview={animDraft}
                 replayKey={replayKey}
+                theme={theme}
               />
               <button
                 type="button"

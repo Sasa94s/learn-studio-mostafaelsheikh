@@ -19,8 +19,9 @@ import { fitWithin, portraitFileProblem, safePortraitFileName } from "./portrait
 const preset = DEFAULT_PRESETS[0];
 
 describe("avatar library", () => {
-  it("ships two read-only kit originals that name the kit portrait", () => {
-    expect(KIT_AVATARS.map((a) => a.kind)).toEqual(["primary-human-3d", "secondary-cartoon-3d"]);
+  it("ships read-only kit originals for both themes that name the kit portrait", () => {
+    expect(KIT_AVATARS.map((a) => a.kind)).toEqual(["primary-human-3d", "secondary-cartoon-3d", "primary-human-3d", "secondary-cartoon-3d"]);
+    expect(KIT_AVATARS.every((a) => a.imageUrl?.startsWith("/brand-kit/derived/presenters/"))).toBe(true);
     for (const a of KIT_AVATARS) {
       expect(a.locked).toBe(true);
       expect(a.portraitReferenceFile).toBe(KIT_PORTRAIT_FILE);
@@ -49,11 +50,23 @@ describe("avatar library", () => {
     expect(validateAvatar(a)).toEqual([]);
   });
 
-  it("refuses blue or purple wardrobe and dropping the no-glasses lock", () => {
+  it("allows blue or purple wardrobe only with the neon palette, and glasses as a setting", () => {
     const a = createAvatar("primary-human-3d");
     expect(validateAvatar({ ...a, garmentColorHex: "#3b5bff" }).join(" ")).toMatch(/blue or purple/);
-    expect(validateAvatar({ ...a, noGlassesEnforced: false as unknown as true }).join(" ")).toMatch(/no-glasses/);
-    expect(normalizeAvatar({ ...a, noGlassesEnforced: false as unknown as true }).noGlassesEnforced).toBe(true);
+    expect(validateAvatar({ ...a, garmentColorHex: "#3b5bff", palette: "neon" })).toEqual([]);
+    expect(validateAvatar({ ...a, noGlassesEnforced: false })).toEqual([]);
+    expect(normalizeAvatar({ ...a, noGlassesEnforced: false }).noGlassesEnforced).toBe(false);
+    expect(validateAvatar({ ...a, imageUrl: "https://evil.example.test/x.webp" }).join(" ")).toMatch(/kit image/);
+  });
+
+  it("putting an avatar on stage copies its glasses and palette into the preset", () => {
+    const glasses = { ...createAvatar("primary-human-3d"), noGlassesEnforced: false, palette: "neon" as const };
+    const next = assignAvatar(preset, glasses);
+    expect(next.primaryChar.noGlassesEnforced).toBe(false);
+    expect(next.background.forbidBluePurpleNeon).toBe(false);
+    const back = assignAvatar(next, KIT_AVATARS[0]);
+    expect(back.primaryChar.noGlassesEnforced).toBe(true);
+    expect(back.background.forbidBluePurpleNeon).toBe(true);
   });
 
   it("never lets a stored copy replace a kit original", () => {

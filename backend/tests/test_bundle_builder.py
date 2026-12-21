@@ -41,10 +41,11 @@ def test_guardrails_are_enforced_before_building():
     preset["secondaryChar"]["exaggerationCap"] = 0.6
     preset["dialogueTheme"]["forbidUnauthorizedVoiceClone"] = False
     fixed, violations = bb.apply_guardrails(preset)
-    assert fixed["primaryChar"]["noGlassesEnforced"] is True
+    # Glasses are a look setting now, not a lock.
+    assert fixed["primaryChar"]["noGlassesEnforced"] is False
     assert fixed["secondaryChar"]["exaggerationCap"] == 0.25
     assert fixed["dialogueTheme"]["forbidUnauthorizedVoiceClone"] is True
-    assert {v["key"] for v in violations} >= {"noGlassesEnforced", "exaggerationCap", "forbidUnauthorizedVoiceClone"}
+    assert {v["key"] for v in violations} >= {"exaggerationCap", "forbidUnauthorizedVoiceClone"}
     with zipfile.ZipFile(io.BytesIO(bb.build_video_kit_zip(preset, lesson))) as zf:
         manifest = json.loads(zf.read("manifest.json"))
         assert manifest["governance"]["forbidUnauthorizedVoiceClone"] is True
@@ -61,3 +62,14 @@ def test_unsigned_lesson_is_labelled_ai_generated():
 def test_caption_time_rounding():
     assert bb.format_vtt_time(2.9996) == "00:00:03.000"
     assert bb.format_srt_time(3725.5) == "01:02:05,500"
+
+
+def test_glasses_and_neon_settings_reach_the_prompts():
+    preset, _, _ = _input()
+    default = bb.compile_prompts(preset)
+    assert "Negative: glasses, eyewear, blue neon" in default["prompts/primary-presenter.prompt.txt"]
+    preset["primaryChar"]["noGlassesEnforced"] = False
+    preset["background"]["forbidBluePurpleNeon"] = False
+    out = bb.compile_prompts(preset)["prompts/primary-presenter.prompt.txt"]
+    assert "Wears glasses" in out and "STRICT: no glasses" not in out
+    assert "glasses, eyewear" not in out and "blue neon" not in out

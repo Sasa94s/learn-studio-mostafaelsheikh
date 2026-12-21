@@ -13,27 +13,53 @@ interface Props {
   compact?: boolean;
 }
 
+/** Simple frames drawn over a kit image when the look says glasses but the image has none. */
+export function GlassesOverlay({ anchor }: { anchor: NonNullable<AvatarProfile["glassesAnchor"]> }) {
+  return (
+    <svg
+      viewBox="0 0 100 34"
+      aria-hidden="true"
+      className="pointer-events-none absolute"
+      style={{
+        left: `${anchor.xPercent - anchor.widthPercent / 2}%`,
+        top: `calc(${anchor.yPercent}% - ${anchor.widthPercent * 0.17}%)`,
+        width: `${anchor.widthPercent}%`,
+      }}
+    >
+      <g fill="rgba(255,255,255,0.06)" stroke="#1d1e1a" strokeWidth="3.2">
+        <rect x="4" y="5" width="38" height="24" rx="9" />
+        <rect x="58" y="5" width="38" height="24" rx="9" />
+      </g>
+      <path d="M42 15 q8 -6 16 0" fill="none" stroke="#1d1e1a" strokeWidth="3" />
+    </svg>
+  );
+}
+
 /**
- * The avatar's uploaded portrait, cropped by its framing. Without an upload it shows a
- * neutral silhouette that says the portrait is missing, never an invented face.
+ * The avatar's image: an uploaded portrait cropped by its framing, or the kit's cut-out
+ * image. Without either it shows a neutral silhouette that says the portrait is missing,
+ * never an invented face.
  */
 export function AvatarPortraitView({ avatar, filter, className = "", style, compact = false }: Props) {
   const { zoom, offsetXPercent, offsetYPercent } = avatar.framing;
+  const src = avatar.portrait?.dataUrl ?? avatar.imageUrl;
+  const cutout = !avatar.portrait && Boolean(avatar.imageUrl);
   return (
     <div className={`relative overflow-hidden ${className}`} style={style}>
-      {avatar.portrait ? (
-        // eslint-disable-next-line @next/next/no-img-element -- data URL from the avatar library
-        <img
-          src={avatar.portrait.dataUrl}
-          alt={`Portrait for ${avatar.name}`}
-          draggable={false}
-          className="pointer-events-none h-full w-full select-none object-cover"
-          style={{
-            transform: `translate(${offsetXPercent}%, ${offsetYPercent}%) scale(${zoom})`,
-            transformOrigin: "50% 30%",
-            filter,
-          }}
-        />
+      {src ? (
+        <div
+          className="relative h-full w-full"
+          style={{ transform: `translate(${offsetXPercent}%, ${offsetYPercent}%) scale(${zoom})`, transformOrigin: "50% 30%" }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- data URL or brand-kit image */}
+          <img
+            src={src}
+            alt={`${cutout ? "Kit image" : "Portrait"} for ${avatar.name}`}
+            draggable={false}
+            className={`pointer-events-none h-full w-full select-none ${cutout ? "object-contain object-bottom" : "object-cover"}`}
+            style={{ filter }}
+          />
+        </div>
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-end bg-[#3a3d34]" role="img" aria-label="Portrait missing">
           <svg viewBox="0 0 100 100" className="h-[88%] w-[88%]" aria-hidden="true">
