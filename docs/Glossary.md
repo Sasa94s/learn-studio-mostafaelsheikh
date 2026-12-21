@@ -64,6 +64,8 @@
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
 | Sketch motion | An annotation outline that draws itself in, hand-drawn, when it appears. |
 | SmartFocus | Zoom-and-pan clips made from the clicks and typing of a cursor track, editable afterwards. |
+| Smart guides | Lines that appear while a layer is dragged and lines up with the stage, another layer or a zone; the layer snaps to them. ⌘ or Ctrl while dragging moves freely. |
+| Snapping | Pulling a dragged layer onto a nearby guide (within about 6 screen pixels). Turned off with **Snap to guides** in the canvas menu. |
 | Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Subtitle edge | The stage edge the subtitles sit on; they move only along it and never reach the centre. |

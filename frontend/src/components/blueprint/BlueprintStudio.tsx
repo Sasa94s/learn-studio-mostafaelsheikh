@@ -50,6 +50,7 @@ import {
   animationStylesFor,
   applyStagePatch,
   captionPlacement,
+  dragPatch,
   findAsset,
   isAssetLayer,
   layerFields,
@@ -85,6 +86,7 @@ import { fontFromUpload } from "@/lib/typography/fonts";
 import { TemplatePicker, SaveTemplateDialog } from "@/components/stage/TemplatePicker";
 import { useFileImport } from "@/components/stage/useFileImport";
 import { PlaybackBar, useLessonPlayback } from "@/components/stage/PlaybackBar";
+import { PositionFields } from "@/components/stage/PositionFields";
 
 const EDGE_LABELS: Record<CaptionEdge, string> = { bottom: "Bottom", top: "Top", left: "Left", right: "Right" };
 
@@ -171,6 +173,8 @@ export function BlueprintStudio({
   const importInput = useRef<HTMLInputElement>(null);
   const openInput = useRef<HTMLInputElement>(null);
   const [timelineId, setTimelineId] = useState<string | null>(null);
+  const [snapping, setSnapping] = useState(true);
+  const [selectedBox, setSelectedBox] = useState<Box | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -362,6 +366,30 @@ export function BlueprintStudio({
     });
     return out;
   };
+
+  // The selected layer's box, for the X and Y fields; measured after each change.
+  useEffect(() => {
+    if (!selectedLayer) {
+      setSelectedBox(null);
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      const stage = stageElement();
+      const el = stage?.querySelector<HTMLElement>(`[data-layer="${CSS.escape(selectedLayer)}"]`);
+      if (!stage || !el) return setSelectedBox(null);
+      const r = stage.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      setSelectedBox({
+        left: ((b.left - r.left) / r.width) * 100,
+        right: ((b.right - r.left) / r.width) * 100,
+        top: ((b.top - r.top) / r.height) * 100,
+        bottom: ((b.bottom - r.top) / r.height) * 100,
+      });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [preset, selectedLayer, selection.length]);
+  const selectedZone = selectedLayer ? template.zones(preset).find((z) => z.layer === selectedLayer) : undefined;
+  const captionEdge = captionPlacement(preset).edge;
 
   const saveAsTemplate = (name: string) => {
     setSaveTemplateOpen(false);
@@ -668,6 +696,7 @@ export function BlueprintStudio({
     { kind: "separator" },
     { label: "Dark preview", checked: previewTheme === "dark", onSelect: () => setPreviewTheme(previewTheme === "light" ? "dark" : "light") },
     { label: "Animated", checked: !reducedMotion, onSelect: () => setReducedMotion(!reducedMotion) },
+    { label: "Snap to guides", hint: "Hold ⌘ or Ctrl while dragging to move freely", checked: snapping, onSelect: () => setSnapping(!snapping) },
     { label: "Template zones", checked: showSafeZones, onSelect: () => setShowSafeZones(!showSafeZones) },
     {
       label: "Brand lockup",
@@ -936,6 +965,7 @@ export function BlueprintStudio({
                     replayKey={replayKey}
                     theme={theme}
                     templates={customTemplates}
+                    snapping={snapping}
                     playback={playback}
                     sampleCaption={segment?.spokenText}
                     overlay={
@@ -1305,6 +1335,19 @@ export function BlueprintStudio({
                 </button>
               ))}
             </div>
+
+            {selectedLayer && selection.length === 1 && selectedBox && findAsset(layout, selectedLayer)?.role !== "background" && (
+              <PositionFields
+                box={selectedBox}
+                zone={selectedZone?.box ?? { left: 0, top: 0, right: 100, bottom: 100 }}
+                zoneLabel={selectedZone ? `the ${selectedZone.label} zone` : "the stage"}
+                aspectRatio={preset.primaryChar.aspectRatio}
+                canWrite={canWrite}
+                lockX={selectedLayer === "captions" && (captionEdge === "left" || captionEdge === "right")}
+                lockY={selectedLayer === "captions" && (captionEdge === "top" || captionEdge === "bottom")}
+                onMove={(dx, dy) => patchStage(dragPatch(selectedLayer, "move", preset, dx, dy))}
+              />
+            )}
 
             {/* Preset Metadata Row */}
             <div className="mb-5 grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-3 rounded-lg border border-line bg-ground p-3">

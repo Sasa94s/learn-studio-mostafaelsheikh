@@ -23,7 +23,9 @@ import { AvatarPortraitView, GlassesOverlay } from "@/components/avatars/AvatarP
 import type { DroneStyle, StageTheme } from "@/types/theme";
 import { THEMES, droneImageFor, stageDroneStyle } from "@/lib/themes/themes";
 import { textDirection, textLayerCss } from "@/lib/typography/style";
-import { presentPoint, zoneChecks, type CustomTemplate } from "@/lib/stage/templates";
+import { presentPoint, stageTemplate, zoneChecks, type CustomTemplate } from "@/lib/stage/templates";
+import { measureDistances, moveBox, snapMove, snapThreshold, unionBox, type Guide, type Measure } from "@/lib/stage/snap";
+import type { Box } from "@/lib/stage/layout";
 import { assetUrl } from "@/lib/stage/assetStore";
 import type { StageAsset } from "@/types/blueprint";
 import type { MotionFrame } from "@/types/motion";
@@ -67,6 +69,8 @@ interface Props {
   /** Lesson playback: the moment's animation per layer, and the clock for imported videos. */
   /** The owner's saved templates, for their zones. */
   templates?: CustomTemplate[];
+  /** Smart guides: dragging snaps to the stage, other layers and zones. On by default. */
+  snapping?: boolean;
   playback?: { styles: Partial<Record<StageLayerId, StageAnimationStyle>>; timeSec: number; playing: boolean } | null;
   /**
    * Drawn over the stage layers and under the safe zones, filling the stage: time-based layers
@@ -255,6 +259,7 @@ export function StagePreview({
   motionPath = null,
   clipEffects,
   onEffectError,
+  snapping = true,
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{
@@ -266,7 +271,14 @@ export function StagePreview({
     moved: boolean;
     /** Layers that move together (a multiple selection). */
     group: StageLayerId[];
+    /** For smart guides: the moving box and the others, in stage percent. */
+    box: Box | null;
+    others: Box[];
+    stagePx: number;
   } | null>(null);
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const [measures, setMeasures] = useState<Measure[]>([]);
+  const [altHeld, setAltHeld] = useState(false);
   const selection = selectedLayers ?? (selectedLayer ? [selectedLayer] : []);
   const [dragging, setDragging] = useState<StageLayerId | null>(null);
 
@@ -369,6 +381,58 @@ export function StagePreview({
   const zones = showSafeZones ? zoneChecks(preset, templates) : [];
   const caption = captionPlacement(preset);
 
+  /** Every visible layer's box on the stage, in percent; backgrounds are left out. */
+  const layerBoxes = (): Partial<Record<StageLayerId, Box>> => {
+    const stage = stageRef.current;
+    const out: Partial<Record<StageLayerId, Box>> = {};
+    if (!stage) return out;
+    const r = stage.getBoundingClientRect();
+    stage.querySelectorAll<HTMLElement>("[data-layer]").forEach((el) => {
+      const id = el.dataset.layer as StageLayerId;
+      if (findAsset(layout, id)?.role === "background") return;
+      const b = el.getBoundingClientRect();
+      out[id] = {
+        left: ((b.left - r.left) / r.width) * 100,
+        right: ((b.right - r.left) / r.width) * 100,
+        top: ((b.top - r.top) / r.height) * 100,
+        bottom: ((b.bottom - r.top) / r.height) * 100,
+      };
+    });
+    return out;
+  };
+  const zoneBoxes = (): Box[] => stageTemplate(layout, templates).zones(preset).map((z) => z.box);
+
+  // Alt/Option shows the selected layer's distances to the edges and its neighbours.
+  useEffect(() => {
+    if (!interactive) return;
+    const on = (e: KeyboardEvent) => setAltHeld(e.altKey);
+    const off = () => setAltHeld(false);
+    window.addEventListener("keydown", on);
+    window.addEventListener("keyup", on);
+    window.addEventListener("blur", off);
+    return () => {
+      window.removeEventListener("keydown", on);
+      window.removeEventListener("keyup", on);
+      window.removeEventListener("blur", off);
+    };
+  }, [interactive]);
+  const selectionKey = selection.join(",");
+  useEffect(() => {
+    if (!altHeld || drag.current || selection.length !== 1) {
+      if (!drag.current) setMeasures([]);
+      return;
+    }
+    const boxes = layerBoxes();
+    const mine = boxes[selection[0]];
+    if (!mine) return;
+    const others = Object.entries(boxes)
+      .filter(([id]) => id !== selection[0])
+      .map(([, b]) => b as Box);
+    setMeasures(measureDistances(mine, others, p.aspectRatio));
+    // Measured from the page after each render while Alt is held.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [altHeld, selectionKey, preset]);
+
   const pointerPercent = (e: React.PointerEvent) => {
     const rect = stageRef.current!.getBoundingClientRect();
     // Under a camera zoom a drag covers less of the stage.
@@ -397,22 +461,47 @@ export function StagePreview({
     const group = mode === "move" && selection.length > 1 && selection.includes(layer) ? selection : [layer];
     if (group.length === 1) onSelectLayer?.(layer);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { layer, mode, x: e.clientX, y: e.clientY, start: preset, moved: false, group };
+    const boxes = mode === "move" ? layerBoxes() : {};
+    const box = unionBox(group.map((l) => boxes[l]).filter((b): b is Box => Boolean(b)));
+    const others = Object.entries(boxes)
+      .filter(([id]) => !group.includes(id as StageLayerId))
+      .map(([, b]) => b as Box);
+    const stagePx = stageRef.current?.getBoundingClientRect().width ?? 0;
+    drag.current = { layer, mode, x: e.clientX, y: e.clientY, start: preset, moved: false, group, box, others, stagePx };
     setDragging(layer);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     if (!drag.current || !onPatch) return;
-    const { x, y } = pointerPercent(e);
-    if (!drag.current.moved && Math.abs(x) + Math.abs(y) < 0.4) return;
+    const raw = pointerPercent(e);
+    if (!drag.current.moved && Math.abs(raw.x) + Math.abs(raw.y) < 0.4) return;
     drag.current.moved = true;
-    const { group, layer, mode, start } = drag.current;
+    const { group, layer, mode, start, box, others, stagePx } = drag.current;
+    // Shift locks the move to the axis that moved more.
+    const lockX = mode === "move" && e.shiftKey && Math.abs(raw.y) > Math.abs(raw.x);
+    const lockY = mode === "move" && e.shiftKey && !lockX;
+    let x = lockX ? 0 : raw.x;
+    let y = lockY ? 0 : raw.y;
+    const mod = e.metaKey || e.ctrlKey;
+    if (mode === "move" && box) {
+      // ⌘/Ctrl while dragging turns snapping off, as in Figma.
+      if (snapping && !mod) {
+        const targets = [...others.map((b) => ({ box: b })), ...zoneBoxes().map((b) => ({ box: b }))];
+        const snapped = snapMove(box, x, y, targets, snapThreshold(stagePx));
+        if (!lockX) x = snapped.dx;
+        if (!lockY) y = snapped.dy;
+        setGuides(snapped.guides.filter((g) => (g.axis === "x" ? !lockX : !lockY)));
+      } else setGuides([]);
+      setMeasures(e.altKey || mod ? measureDistances(moveBox(box, x, y), others, p.aspectRatio) : []);
+    }
     onPatch(group.length > 1 ? groupDragPatch(group, start, x, y) : dragPatch(layer, mode, start, x, y));
   };
 
   const endDrag = () => {
     drag.current = null;
     setDragging(null);
+    setGuides([]);
+    setMeasures([]);
   };
 
   /** Arrow keys nudge the selected layer by 1% (Shift: 5%); Alt+arrows resize. */
@@ -818,6 +907,42 @@ export function StagePreview({
       {overlay && (
         <div style={cameraStyle && { ...cameraStyle, zIndex: 32 }} className={cameraStyle ? "pointer-events-none" : "contents"}>
           {overlay}
+        </div>
+      )}
+
+      {/* Smart guides and distances while moving a layer (Alt/Option shows distances) */}
+      {(guides.length > 0 || measures.length > 0) && (
+        <div className="pointer-events-none absolute inset-0 z-[45]" aria-hidden="true" data-guides="true">
+          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {guides.map((g, i) =>
+              g.axis === "x" ? (
+                <line key={`g${i}`} x1={g.at} x2={g.at} y1={g.from} y2={g.to} stroke={g.centre ? t.accent : t.danger} strokeWidth={1} vectorEffect="non-scaling-stroke" data-guide={g.axis} />
+              ) : (
+                <line key={`g${i}`} y1={g.at} y2={g.at} x1={g.from} x2={g.to} stroke={g.centre ? t.accent : t.danger} strokeWidth={1} vectorEffect="non-scaling-stroke" data-guide={g.axis} />
+              )
+            )}
+            {measures.map((m, i) =>
+              m.axis === "x" ? (
+                <line key={`m${i}`} y1={m.at} y2={m.at} x1={m.from} x2={m.to} stroke={t.danger} strokeWidth={1} strokeDasharray="4 2" vectorEffect="non-scaling-stroke" />
+              ) : (
+                <line key={`m${i}`} x1={m.at} x2={m.at} y1={m.from} y2={m.to} stroke={t.danger} strokeWidth={1} strokeDasharray="4 2" vectorEffect="non-scaling-stroke" />
+              )
+            )}
+          </svg>
+          {measures.map((m, i) => (
+            <span
+              key={`l${i}`}
+              data-measure={m.px}
+              className="absolute -translate-x-1/2 -translate-y-1/2 rounded px-1 font-mono text-[10px] font-semibold text-white"
+              style={{
+                background: t.danger,
+                left: `${m.axis === "x" ? (m.from + m.to) / 2 : m.at}%`,
+                top: `${m.axis === "y" ? (m.from + m.to) / 2 : m.at}%`,
+              }}
+            >
+              {m.px}
+            </span>
+          ))}
         </div>
       )}
 

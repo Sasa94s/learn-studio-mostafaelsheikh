@@ -34,6 +34,10 @@ Lesson frame's safe areas follow the preset's own `topChromeSafePercent` and
 `captionSafeBottomPercent`. Code: `zoneChecks`, `layerAnchor` and `fitToZone` in
 `lib/stage/templates.ts`.
 
+Zones also guide moves: a dragged layer snaps to zone edges and centres, and the **X** and **Y**
+fields in Parameters keep the layer inside its zone. See
+[Smart guides, distances and exact positions](Blueprint-Studio.md#smart-guides-distances-and-exact-positions).
+
 ### Your own templates
 
 **Save as template…** (canvas right-click menu, or the Mac app's File menu) names a template
