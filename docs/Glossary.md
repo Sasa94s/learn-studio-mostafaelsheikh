@@ -15,7 +15,8 @@
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
 | Camera clip | A zoom-and-pan animation on the scene's camera track: where to look, how far to zoom, and how long to ease in and out. |
-| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Interactions, Cloud storage, Annotations, Video export, Motion, Cursor effects, Audio). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Interactions, Cloud storage, Annotations, Video export, Motion, Cursor effects, Audio, Captions). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Caption track | One language's captions for a scene: a `caption` track on the timeline with cues, optional word timings and a content source. See [Captions and Transcripts](Captions-and-Transcripts.md). |
 | Cloud copy | A copy of a media file in a cloud the user linked, recorded as another location of the same SHA-256 (`CloudMediaLocation`), never a new media id. See [Cloud Storage](Cloud-Storage.md). |
 | Cursor effects | Settings on a screen recording that change how its cursor is drawn: look, size, smoothing, highlight, click effects and path edits. The recording itself is not changed. See [Cursor Effects](Cursor-Effects.md). |
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
@@ -33,6 +34,7 @@
 | Forced alignment | Matching recorded audio to the script to time captions and lip-sync (WhisperX, MFA or Rhubarb). |
 | Golden fixture | `shared/fixtures/bundle-golden.json`: the manifest both kit builders must produce for the test input. |
 | Guardrail | A schema rule that pins or caps a parameter (for example exaggeration at most 0.25, or the human-supervised badge text). |
+| Filler word | A hesitation such as "اممم" or "um", or "يعني" between pauses, found in the Whisper words and cut with **Remove fillers**. |
 | Hand tool | Pans the canvas view: press **H**, or hold **Space**, then drag. |
 | Hotspot | A clickable box on the video, shown between two times, that jumps to a time or chapter or opens a link. |
 | Hidden test | A criterion learners see only as "Hidden test N" with pass or fail. |
@@ -63,6 +65,7 @@
 | Project file | One `.lstudio` file (a zip) with a preset, its template and its imported files. |
 | Pyodide | Python compiled to WebAssembly, used to run Python code problems in the browser. |
 | Review link | A link (`?review=<token>`) that lets a signed-in person without a studio role read and comment on one lesson's review until it expires or is revoked. It never approves. See [Review and Collaboration](Review-and-Collaboration.md). |
+| Ripple delete | Removing a time range from every unlocked track and closing the gap. Text-based editing uses it to cut words. |
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
 | Save in cloud | Linking your own OneDrive, Google Drive, Dropbox, S3-compatible store or WebDAV server and keeping cloud copies of media there. Media stays on the device by default. |

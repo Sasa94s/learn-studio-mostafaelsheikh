@@ -60,7 +60,7 @@ the reason).
 | Group clips, lock tracks, hide tracks | Layer hide; lock planned | **Partly; lock and group in PR E.** |
 | Media bin and import media (video, audio, images) | Media bin panel | **Have (PR N):** a bin per project with search, folders, tags and favourites; files stay on the user's device, records in Firestore ([Media Bin and Asset Library](Media-Library.md)). |
 | Auto sync media (align camera tracks by their audio) | Auto sync in the Audio panel | **Have (PR J):** cross-correlates the audio in the browser. |
-| Text-based video editing (cut the video by deleting words in the transcript) | None | **New, PR K:** needs word timings from Whisper (planned). |
+| Text-based video editing (cut the video by deleting words in the transcript) | Transcript tab: selected words are ripple-deleted from every track | **Have (PR K),** see [Captions and Transcripts](Captions-and-Transcripts.md). |
 | Customizable workflows (tool layout) | Floating panels and the Window menu | **Have.** |
 
 ## Visual effects, animations and transitions
@@ -105,21 +105,21 @@ the reason).
 | AI background noise removal | Remove noise | **Have (PR J):** RNNoise in WebAssembly in the browser, offline. |
 | Emphasize audio (ducking music under the voice) | Duck music under the voice | **Have (PR J)**, as editable points. |
 | Professional audio effects (compressor, EQ, noise gate, pitch, clip speed) | EQ, compressor, noise gate, pitch, clip speed | **Have (PR J)**, in plain TypeScript so renders match in every browser. |
-| Filler word and hesitation detection and removal | None | **New, PR K:** from the Whisper words (Arabic and English fillers such as "يعني", "اممم", "um"). |
+| Filler word and hesitation detection and removal | Find fillers and Remove fillers from the Whisper words ("اممم", "um", and "يعني" or "like" only between pauses) | **Have (PR K).** |
 | Audio visualizers | Bars in the Audio panel while playing | **Partly (PR J); a stage layer comes with PR M.** |
 | Sound effects and music library | Music & sound in the media bin | **Have (PR N):** files from Pixabay or Freesound (CC0 or CC BY) with the licence and source kept on each item; none ship with the app. |
-| Audio transcription | Planned (Whisper) | **Planned, Phase 2; editor in PR K.** |
+| Audio transcription | Whisper large-v3-turbo on this device (Transformers.js, WebGPU or WebAssembly), with word timings | **Have (PR K);** matching Whisper to the script spelling is still planned. |
 
 ## Captions, transcripts and translation
 
 | Camtasia feature | Studio today | Plan |
 | --- | --- | --- |
-| Generate captions from transcription | Planned (`captions.ar.vtt`) | **Planned, Phase 2; caption editor in PR K.** |
-| Closed captions and subtitles, caption editor | None | **New, PR K:** edit text and timing on the caption track, right-to-left aware. |
-| Dynamic captions (styled, word-by-word highlight) | Typography panel | **New, PR K:** caption styles from the typography panel with word highlight from the word timings. |
-| VTT and SRT caption import and export | VTT planned in the kit | **New, PR K.** |
-| AI translation (captions and narration into other languages) | None | **New, PR K:** caption translation with a local model (offline), the cloud LLM router as an option; the result is `مولّد بالذكاء الاصطناعي` until signed off. Translated narration needs the voice worker. |
-| AI-generated titles, descriptions and chapters | None | **New, PR K:** drafted from the transcript by a local model (offline). |
+| Generate captions from transcription | Whisper words grouped into cues by line length, duration, pauses and sentence ends; or from the script | **Have (PR K);** the kit still builds `captions.ar.vtt` from the script until it reads caption tracks. |
+| Closed captions and subtitles, caption editor | Captions panel: text, timing, split, merge, insert, delete; right-to-left for Arabic; pinned to the bottom or top edge | **Have (PR K).** |
+| Dynamic captions (styled, word-by-word highlight) | Word highlight from the word timings (`useCurrentCaption` for the stage); styles from the typography panel | **Partly (PR K):** the data and the panel are done; drawing the lit word on the stage comes with the canvas captions layer. |
+| VTT and SRT caption import and export | Import and download in the Captions panel; VTT and SRT in the kit | **Have (PR K).** |
+| AI translation (captions and narration into other languages) | Caption translation line by line with M2M-100 on this device, keeping cue times; `مولّد بالذكاء الاصطناعي` until signed off | **Have for captions (PR K);** translated narration needs the voice worker. |
+| AI-generated titles, descriptions and chapters | Drafted from the transcript by Qwen2.5 1.5B on this device; chapters become chapter markers | **Have (PR K).** |
 
 ## AI features
 
@@ -183,7 +183,7 @@ first because almost every other feature lives on a timeline.
 | **H** | Keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom. | E, F for auto zoom |
 | **I** | Visual effects: filters, color, background removal, shadows, borders, device frames, animated backgrounds. **Built** ([Visual Effects](Visual-Effects.md)); LUTs follow. | E |
 | **J** | Audio editing: tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync. | E |
-| **K** | Captions and transcript: caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters. | E, Whisper from Phase 2 |
+| **K** | Captions and transcript: caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters. Built: [Captions and Transcripts](Captions-and-Transcripts.md). | E, Whisper from Phase 2 |
 | **L** | Interactive player: quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2. | E, K for search |
 | **M** | Video export: MP4, WebM, GIF, audio, presets, batch, thumbnails, YouTube upload. | E |
 | **N** | Media bin, asset library, templates and packages, step capture, music and sound effects, AI images. | Storage decision |

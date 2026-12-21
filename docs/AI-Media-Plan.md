@@ -1,7 +1,8 @@
 # AI Media Plan
 
 **Status: offline plan proposed 2026-12-21, waiting for Mostafa's review. Nothing on this page
-is built yet, except the persona, the voice library and the voice preview.**
+is built yet, except the persona, the voice library, the voice preview and captions, which run
+on the device in the browser today: see [Captions and Transcripts](Captions-and-Transcripts.md).**
 
 This is the plan for Phase 2 of the [Roadmap](Roadmap.md): AI drafting of scripts, real audio,
 captions, lip-sync and avatar animation for `video-reading` concepts, and a stage preview.
@@ -164,7 +165,9 @@ flowchart LR
 3. **Captions (alignment).** The gateway runs Whisper large-v3-turbo on Workers AI to get word
    timings, then matches them to the known script words (we know the text, so this is a light
    alignment, not open transcription). Output: `captions.ar.vtt` and `.srt`, wrapped at
-   `maxCharsPerCaptionLine`.
+   `maxCharsPerCaptionLine`. _Superseded for captions by the offline decision:_ Whisper now
+   runs on the device ([Captions and Transcripts](Captions-and-Transcripts.md)). Matching the
+   words to the script is still to come.
 4. **Lip-sync cues.** Built from the word timings plus an Arabic letter-to-viseme table, in the
    browser or the Worker. No Rhubarb, no WhisperX, no GPU. Output: `lipsync-cues.json` in the
    existing format. Rhubarb on the Mac stays an optional higher-quality path.

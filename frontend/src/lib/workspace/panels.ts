@@ -27,7 +27,8 @@ export type PanelId =
   | "media"
   | "review"
   | "recording"
-  | "audio";
+  | "audio"
+  | "captions";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -216,6 +217,13 @@ export const PANELS: PanelDef[] = [
     hint: "Audio tracks: waveforms, fades, levelling, noise removal, ducking",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
+  },
+  {
+    id: "captions",
+    title: "Captions",
+    hint: "Captions, transcript editing and translation",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 440, h: null },
   },
 ];
 

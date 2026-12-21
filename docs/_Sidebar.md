@@ -23,6 +23,7 @@
 - [Review and Collaboration](Review-and-Collaboration.md)
 - [Recording](Recording.md)
 - [Audio Editing](Audio-Editing.md)
+- [Captions and Transcripts](Captions-and-Transcripts.md)
 
 **How it works**
 - [Architecture](Architecture.md)

@@ -13,9 +13,11 @@
     "test": "vitest run",
     "test:golden": "UPDATE_GOLDEN=1 vitest run src/lib/bundle",
     "prebuild:static": "node scripts/copy-mediapipe.mjs",
-    "build:static": "STATIC_EXPORT=1 next build"
+    "build:static": "STATIC_EXPORT=1 next build",
+    "models:fetch": "node scripts/fetch-local-models.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@mediapipe/tasks-vision": "1.5.0",
     "@shiguredo/rnnoise-wasm": "^2025.1.5",
     "dompurify": "^3.5.2",

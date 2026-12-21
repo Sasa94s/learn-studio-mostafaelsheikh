@@ -54,6 +54,7 @@ flowchart TB
 | Seed data | `frontend/src/lib/defaults.ts` | Master presets and the pilot course. |
 | FastAPI | `backend/app/` | Option B auth, in-memory storage, server-side kit builder, static grader. |
 | Firestore rules | `firebase/firestore.rules` | The security boundary for Option A. |
+| Captions | `frontend/src/lib/captions/`, `components/captions/` | Caption tracks on the timeline, VTT and SRT, word timings, text-based editing, translation, and the on-device models in a Web Worker (`localAi.worker.ts`). See [Captions and Transcripts](Captions-and-Transcripts.md). |
 
 ## Key flows
 

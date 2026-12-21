@@ -9,11 +9,14 @@ import { AudioPanel } from "@/components/audio/AudioPanel";
 import { AudioMixPlayer } from "@/components/audio/AudioMixPlayer";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick } from "lucide-react";
+import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import { RecordingPanel } from "@/components/recording/RecordingPanel";
 import { RecordingBar } from "@/components/recording/RecordingBar";
 import { RecordedMediaLayer } from "@/components/recording/RecordedMediaLayer";
+import { CaptionsPanel } from "@/components/captions/CaptionsPanel";
+import { StageCaption } from "@/components/captions/StageCaption";
+import type { StudioUser } from "@/types/auth";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
 import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
@@ -148,6 +151,8 @@ interface Props {
   onDeleteMediaItem?: (id: string) => Promise<void>;
   /** The Review panel's content (comments, links, verdict); it reads the shared scene. */
   reviewPanel?: React.ReactNode;
+  /** The signed-in user, for caption sign-off. */
+  user?: StudioUser | null;
 }
 
 export function BlueprintStudio({
@@ -183,6 +188,7 @@ export function BlueprintStudio({
   onSaveMediaItem = async () => {},
   onDeleteMediaItem = async () => {},
   reviewPanel,
+  user = null,
 }: Props) {
   const [domain, setDomain] = useState<DomainTab>("primary");
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
@@ -970,6 +976,8 @@ export function BlueprintStudio({
             <div style={fullscreen ? { width: "min(100%, calc((100vh - 2rem) * 16 / 9))" } : undefined} className="relative w-full">
                   <SceneStage preset={preset}>
                     {(stagePreset) => (
+                  <StageCaption>
+                    {(caption) => (
                   <SceneStagePreview
                     preset={stagePreset}
                     previewTheme={previewTheme}
@@ -991,7 +999,7 @@ export function BlueprintStudio({
                     templates={customTemplates}
                     snapping={snapping}
                     playback={playback}
-                    sampleCaption={segment?.spokenText}
+                    sampleCaption={caption?.cue.text ?? segment?.spokenText}
                     overlay={
                       <>
                         <StageTitles />
@@ -1007,6 +1015,8 @@ export function BlueprintStudio({
                     }
                     onEffectError={setEffectError}
                   />
+                    )}
+                  </StageCaption>
                     )}
                   </SceneStage>
                   <RecordedMediaLayer />
@@ -1511,6 +1521,13 @@ export function BlueprintStudio({
             <Mic className="h-3.5 w-3.5 text-accent" />,
             <VoiceLibrary voices={voiceModels} avatars={avatars} onSave={onSaveVoiceModel} onDelete={onDeleteVoiceModel} />
           )}
+          {user
+            ? panel(
+                "captions",
+                <Captions className="h-3.5 w-3.5 text-accent" />,
+                <CaptionsPanel user={user} maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />
+              )
+            : null}
           {panel(
             "timeline",
             <Film className="h-3.5 w-3.5 text-accent" />,
