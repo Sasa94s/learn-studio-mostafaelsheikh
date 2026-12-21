@@ -7,7 +7,7 @@ import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, Move, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick } from "lucide-react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
@@ -33,6 +33,9 @@ import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
 import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
 import { FloatingPanel } from "@/components/workspace/FloatingPanel";
 import { StudioCursorEffectsPanel } from "@/components/cursor/CursorEffectsPanel";
+import { MediaBin } from "@/components/media/MediaBin";
+import type { MediaItem } from "@/types/media";
+import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
 import { TOOLBAR_H, FILE_COMMANDS, type FileCommand, type PanelId, isPanelVisible, panelInsets } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
@@ -131,6 +134,12 @@ interface Props {
   /** Imports a preset (from a dropped .json or an opened project file). */
   canImportPresets?: boolean;
   onImportPreset?: (preset: BlueprintPreset) => Promise<void>;
+  /** Media bin and library records; the files stay on this device. */
+  mediaItems?: MediaItem[];
+  role?: UserRole;
+  canManageMedia?: boolean;
+  onSaveMediaItem?: (item: MediaItem) => Promise<void>;
+  onDeleteMediaItem?: (id: string) => Promise<void>;
 }
 
 export function BlueprintStudio({
@@ -160,6 +169,11 @@ export function BlueprintStudio({
   onChangeLessonVideo,
   canImportPresets = false,
   onImportPreset,
+  mediaItems = [],
+  role = "learner",
+  canManageMedia = false,
+  onSaveMediaItem = async () => {},
+  onDeleteMediaItem = async () => {},
 }: Props) {
   const [domain, setDomain] = useState<DomainTab>("primary");
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
@@ -1522,6 +1536,19 @@ export function BlueprintStudio({
           )}
           {panel("cursor", <MousePointerClick className="h-3.5 w-3.5 text-accent" />, <StudioCursorEffectsPanel canWrite={canWrite} />)}
           {panel("interactions", <ListChecks className="h-3.5 w-3.5 text-accent" />, <InteractionsPanel />)}
+          {panel(
+            "media",
+            <FolderOpen className="h-3.5 w-3.5 text-accent" />,
+            <MediaBin
+              items={mediaItems}
+              projectId={preset.id}
+              projectName={preset.name}
+              role={role}
+              canManage={canManageMedia}
+              onSave={onSaveMediaItem}
+              onDelete={onDeleteMediaItem}
+            />
+          )}
         </div>
       )}
 

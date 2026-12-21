@@ -191,6 +191,7 @@ const STUDIO_PANELS = [
   ["motion", "Motion"],
   ["cursor", "Cursor Effects"],
   ["interactions", "Interactions"],
+  ["media", "Media bin"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */
