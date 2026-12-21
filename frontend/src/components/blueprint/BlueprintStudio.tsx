@@ -5,7 +5,7 @@ import type { LessonVideo } from "@/types/timeline";
 import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { SceneStage } from "@/components/timeline/SceneStage";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film } from "lucide-react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
@@ -23,6 +23,7 @@ import { ensureFontLoaded } from "@/lib/typography/fontLoader";
 import { usedFontFamilies } from "@/lib/typography/style";
 import { AvatarLibrary, PortraitPicker } from "@/components/avatars/AvatarLibrary";
 import { VoiceLibrary } from "@/components/avatars/VoiceLibrary";
+import { CloudStoragePanel } from "@/components/cloud/CloudStoragePanel";
 import type { VoiceModelVersion } from "@/types/persona";
 import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
 import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
@@ -1394,6 +1395,7 @@ export function BlueprintStudio({
             <GitCompare className="h-3.5 w-3.5 text-accent" />,
             <PresetDiffViewer key={preset.id} presets={presets} defaultLeftId={diffPair[0]} defaultRightId={diffPair[1]} />
           )}
+          {panel("cloud", <Cloud className="h-3.5 w-3.5 text-accent" />, <CloudStoragePanel />)}
         </div>
       )}
 

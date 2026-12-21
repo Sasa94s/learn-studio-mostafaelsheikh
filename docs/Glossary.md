@@ -11,7 +11,8 @@
 | Blueprint | The full description of how a lesson's video looks and sounds, in 5 domains. |
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
-| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Avatars, Voices, Versions). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Avatars, Voices, Versions, Cloud storage). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Cloud copy | A copy of a media file in a cloud the user linked, recorded as another location of the same SHA-256 (`CloudMediaLocation`), never a new media id. See [Cloud Storage](Cloud-Storage.md). |
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
 | Concept | One unit inside a lesson: reading, video with reading, exercise, quiz, code problem or project overview. |
 | Content source | A lesson's `contentSource`: `human-supervised` or `ai-generated`. |
@@ -46,6 +47,7 @@
 | Pyodide | Python compiled to WebAssembly, used to run Python code problems in the browser. |
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
+| Save in cloud | Linking your own OneDrive, Google Drive, Dropbox, S3-compatible store or WebDAV server and keeping cloud copies of media there. Media stays on the device by default. |
 | Secondary presenter / avatar | The cartoon 3D adult educator with the same likeness, for AI-generated lessons. |
 | Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |

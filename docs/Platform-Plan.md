@@ -78,6 +78,7 @@ replaced; do not delete it.
 | 2026-12-21 | **Camtasia parity.** The studio gains the features of TechSmith Camtasia, adapted to its blueprint and kit model: every feature is listed with its status and a pull request on [Camtasia Feature Parity](Camtasia-Parity.md). Recording, effects, audio cleanup, captions and export run in the browser or the Mac app (WebCodecs, WebAssembly, MediaPipe) so they stay free; AI steps go through the planned free-tier gateway and stay `مولّد بالذكاء الاصطناعي` until signed off. All groups are built in parallel on the shared [Timeline](Timeline.md) model. | Mostafa asked for every Camtasia feature in the studio. Nearly all of them sit on a timeline, which the studio does not have yet. | Decided: Mostafa chose to build every group in parallel, one pull request each |
 | 2026-12-21 | **Recorded media stays on the user's device.** Screen, camera and audio recordings and other large media are kept on the Mac app's disk or in the browser's private file storage (OPFS); Firestore holds only metadata and SHA-256 hashes. A Save in cloud option is a later feature. | Mostafa: the app is used locally; cloud saving comes later if it is added. Firestore documents cannot hold large files on the free plan. | Decided |
 | 2026-12-21 | **The app works fully offline on the local machine.** Recording, editing, effects, audio cleanup, transcription (Whisper run locally), AI drafting with local models, rendering and export all run on the user's machine, mainly in the Mac app with bundled tools such as `ffmpeg` and `whisper.cpp`. Cloud services (sign-in sync, the free-tier media gateway, cloud storage connectors) become optional. Replaces the "free tiers only, no local resources" rule of the AI media decision above for the studio's features. | Mostafa: "I want the application to work totally offline on the local machine." | Decided; each feature PR follows it |
+| 2026-12-21 | **Save in cloud.** Media stays on the user's device by default; each user can link their own **OneDrive**, **Google Drive** or **Dropbox** (OAuth with least access: app folder or `drive.file`) and, for any other cloud, an **S3-compatible** store or a **WebDAV** server. A cloud copy is another location of the same SHA-256, never a new media id, so timelines do not change. Files go straight from the device to the provider; sign-ins and keys stay on the device (macOS keychain in the Mac app, localStorage on the website), never in Firestore. Which connectors are offered and each provider's OAuth client id are set in the app (**Cloud storage → Settings**), with build settings only as starting values. See [Cloud Storage](Cloud-Storage.md). | Mostafa: users run the app locally, and may link OneDrive, Google Drive, Dropbox "and any cloud"; he wants to add the OAuth connectors he chooses from the app's settings. S3 and WebDAV cover almost every other provider without one integration each. | Implemented; provider OAuth apps still to register |
 
 ## Where things stand
 
@@ -105,6 +106,7 @@ replaced; do not delete it.
 | Firebase sign-in, Firestore storage and rules (Option A) | Done, tested against emulators |
 | FastAPI Google OIDC (Option B) | Done; storage in memory |
 | Documentation wiki and owner-only `/docs` | Done |
+| Save in cloud: OneDrive, Google Drive, Dropbox, S3-compatible and WebDAV connectors, Cloud storage panel, Mac app keychain and browser sign-in | Done; OneDrive, Google Drive and Dropbox buttons work once their OAuth apps are registered ([setup](Cloud-Storage.md#setting-up-the-providers-owner-once)) |
 | Production deployment (Firebase project, Cloudflare Pages, domains) | Not yet; steps in [Deployment](Deployment.md) |
 | Avatar persona, voice library and performance track format | Done; see [Avatar Persona](Avatar-Persona.md) |
 | Voice preview (stored clip, pitch restyle in the browser) | Done; any-line preview waits for the voice worker |
@@ -145,6 +147,9 @@ replaced; do not delete it.
 | Editing template zones directly | Zones are measured from the layers when a template is saved; dragging zone outlines is a possible next step. |
 | Save in cloud | Later, as its own feature: an option to copy local media to cloud storage. Until then media stays on the device. |
 | Remotion licence | Free for individuals and small companies; confirm before the video export PR, or render with WebCodecs directly. |
+| Cloud storage OAuth apps | Mostafa registers a Microsoft Entra app, a Google web OAuth client with the Drive API and `drive.file`, and a Dropbox App-folder app, and pastes their client ids in **Cloud storage → Settings** (or the `NEXT_PUBLIC_*` build settings). Steps in [Cloud Storage](Cloud-Storage.md#setting-up-the-providers-owner-once). Dropbox needs production approval before more than 500 users link it. |
+| Cloud copies across devices | The list of cloud copies is per device. Syncing it (provider, remote id and SHA-256 only, no tokens) through Firestore would let a second device open the same copies after linking the same cloud. |
+| Save in cloud for recordings and the media bin | The panel saves any picked file today. Recording (group F) and the media bin (group N) call `saveInCloud` and `openFromCloud` when they land, with streaming hashes for very large files. |
 | Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |
 
 ## Cost plan
@@ -163,7 +168,7 @@ replaced; do not delete it.
 | Avatar animation (planned) | Cartoon in the browser (TalkingHead); Real lip and face re-sync on the same Modal worker at export | Free in the browser; GPU time comes out of the Modal credits, measured in the spike |
 | Path B fallback (planned) | Azure Speech F0, 500,000 characters a month | Free (about 70 ten-minute lessons a month) |
 | Captions alignment (planned) | Workers AI Whisper turbo | Free within 10,000 neurons a day |
-| Media storage (planned) | Cloudflare R2 free allowance | Free at current scale |
+| Media storage | On the user's device by default; **Save in cloud** to the user's own OneDrive, Google Drive, Dropbox, S3 store or WebDAV server | Free for us: the user's own cloud quota; provider APIs are free |
 | Stage preview (planned) | Remotion Player in the studio tab | Free licence for an individual |
 
 ## Next milestones

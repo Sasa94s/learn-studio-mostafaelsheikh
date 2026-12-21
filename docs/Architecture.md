@@ -94,6 +94,7 @@ Markdown, and sanitizes it. See [Documentation](Documentation.md#the-docs-in-the
 | Grading in browser workers | No server cost and no server-side code execution risk; timeouts stop runaway code. |
 | Demo mode refused in production | The role switcher is for development and previews only, never on the real domains. |
 | A Mac app from the same static export (Electron) | One codebase for web and Mac; the app adds browser sign-in, an offline cache and native file dialogs. See [Mac App](Mac-App.md). |
+| Media on the device, cloud copies in the user's own cloud | Users run the app locally. **Save in cloud** goes straight from the device to the user's OneDrive, Google Drive, Dropbox, S3 store or WebDAV server, with sign-ins kept on the device, so we run no storage and hold no tokens. See [Cloud Storage](Cloud-Storage.md). |
 | Docs content in Firestore, not in the build | A static site cannot hide its own files; owner-only rules can. |
 
 ## Security summary
@@ -106,6 +107,9 @@ Markdown, and sanitizes it. See [Documentation](Documentation.md#the-docs-in-the
 - The OIDC cookie is HTTP-only, `Secure`, `SameSite=Lax`, signed, and expires; writes need an
   allowed origin because the cookie is sent across subdomains.
 - Learner code runs only in browser workers, never on a server.
+- Cloud storage sign-ins, S3 keys and WebDAV passwords stay on the device (macOS keychain in the
+  Mac app), never in Firestore; OAuth asks only for an app folder or `drive.file`, and every
+  cloud copy is checked against its SHA-256.
 - Response headers (`frontend/public/_headers`): `nosniff`, `X-Frame-Options: DENY`, a strict
   referrer policy, no camera, microphone or geolocation, HSTS, and
   `Cross-Origin-Opener-Policy: same-origin-allow-popups` for the Google popup.

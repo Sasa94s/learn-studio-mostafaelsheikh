@@ -16,7 +16,8 @@ export type PanelId =
   | "avatars"
   | "voices"
   | "versions"
-  | "timeline";
+  | "timeline"
+  | "cloud";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -127,6 +128,13 @@ export const PANELS: PanelDef[] = [
     key: "9",
     defaultOpen: false,
     defaultRect: { anchor: "left", x: 324, y: 420, w: 900, h: 300 },
+  },
+  {
+    id: "cloud",
+    title: "Cloud storage",
+    hint: "Link OneDrive, Google Drive, Dropbox, S3 or WebDAV and save media copies there",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
   },
 ];
 

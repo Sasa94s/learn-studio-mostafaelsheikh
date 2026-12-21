@@ -57,6 +57,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Brand and Guardrails](Brand-and-Guardrails.md): brand tiers, tokens, Role Lens, and the rules no change may break.
 - [Authentication and Roles](Authentication-and-Roles.md): sign-in modes, the 5 roles and 10 permissions.
 - [Data and Storage](Data-and-Storage.md): the repository interface, localStorage, Firestore and FastAPI storage.
+- [Cloud Storage](Cloud-Storage.md): Save in cloud: link your own OneDrive, Google Drive, Dropbox, S3-compatible store or WebDAV server and keep media copies there.
 - [Backend API](Backend-API.md): the optional FastAPI service, endpoint by endpoint.
 
 **Running it**

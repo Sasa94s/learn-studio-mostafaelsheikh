@@ -2,10 +2,12 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, shell } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, safeStorage, shell } = require("electron");
 const { resolveConfig, isAppUrl } = require("./config");
 const { resolveStaticPath, mimeType } = require("./staticFiles");
 const { signInWithBrowser } = require("./googleAuth");
+const { cloudSignIn, cloudRefresh } = require("./cloudAuth");
+const { createSecretStore } = require("./secretStore");
 const { checkForUpdate, stageUpdate } = require("./updater");
 
 const APP_DIR = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..");
@@ -181,6 +183,7 @@ const STUDIO_PANELS = [
   ["voices", "Voices", "7"],
   ["versions", "Versions", "8"],
   ["timeline", "Timeline", "9"],
+  ["cloud", "Cloud Storage"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */
@@ -276,6 +279,40 @@ ipcMain.handle("desktop:google-sign-in", (event) => {
     clientSecret: config.googleClientSecret,
     openExternal: (url) => shell.openExternal(url),
   });
+});
+
+// Cloud storage (Save in cloud): sign-in and refresh run here; tokens go back to the page only.
+ipcMain.handle("desktop:cloud-sign-in", (event, request) => {
+  assertAppSender(event);
+  const { provider, clientId, clientSecret } = request || {};
+  return cloudSignIn({ provider, clientId, clientSecret, config, openExternal: (url) => shell.openExternal(url) });
+});
+
+ipcMain.handle("desktop:cloud-refresh", (event, request) => {
+  assertAppSender(event);
+  const { provider, clientId, clientSecret, refreshToken } = request || {};
+  return cloudRefresh({ provider, clientId, clientSecret, refreshToken, config });
+});
+
+let secretStore = null;
+function secrets() {
+  if (!secretStore) secretStore = createSecretStore({ file: path.join(app.getPath("userData"), "cloud-secrets.json"), safeStorage });
+  return secretStore;
+}
+
+ipcMain.handle("desktop:secret-get", (event, key) => {
+  assertAppSender(event);
+  return secrets().get(key);
+});
+
+ipcMain.handle("desktop:secret-set", (event, key, value) => {
+  assertAppSender(event);
+  secrets().set(key, value);
+});
+
+ipcMain.handle("desktop:secret-delete", (event, key) => {
+  assertAppSender(event);
+  secrets().delete(key);
 });
 
 ipcMain.handle("desktop:check-for-updates", (event) => {

@@ -9,6 +9,15 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
   info: () => ipcRenderer.invoke("desktop:info"),
   googleSignIn: () => ipcRenderer.invoke("desktop:google-sign-in"),
   checkForUpdates: () => ipcRenderer.invoke("desktop:check-for-updates"),
+  // Save in cloud: browser sign-in to OneDrive, Google Drive or Dropbox, and token refresh.
+  cloudSignIn: (request) => ipcRenderer.invoke("desktop:cloud-sign-in", request),
+  cloudRefresh: (request) => ipcRenderer.invoke("desktop:cloud-refresh", request),
+  // Cloud connections, encrypted with the macOS keychain.
+  secretStore: {
+    get: (key) => ipcRenderer.invoke("desktop:secret-get", key),
+    set: (key, value) => ipcRenderer.invoke("desktop:secret-set", key, value),
+    delete: (key) => ipcRenderer.invoke("desktop:secret-delete", key),
+  },
   // Commands from the native Window menu (show or hide a canvas panel). Returns an unsubscribe.
   onPanelCommand: (listener) => {
     const handler = (_event, command) => listener(command);
