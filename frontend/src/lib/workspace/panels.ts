@@ -22,7 +22,8 @@ export type PanelId =
   | "annotations"
   | "export"
   | "motion"
-  | "cursor";
+  | "cursor"
+  | "interactions";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -175,6 +176,13 @@ export const PANELS: PanelDef[] = [
     hint: "Cursor highlight, click effects, smoothing and keystroke callouts",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 380, h: null },
+  },
+  {
+    id: "interactions",
+    title: "Interactions",
+    hint: "Chapters, quizzes in the video and hotspots of the scene",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
   },
 ];
 

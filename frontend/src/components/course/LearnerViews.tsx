@@ -1,9 +1,33 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { CheckCircle2, Code2, FileUp, Lightbulb, Pause, Play, XCircle } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { CheckCircle2, Code2, FileUp, HelpCircle, Lightbulb, ListOrdered, Pause, Play, Search, XCircle } from "lucide-react";
 import type { BlueprintPreset, ContentSourceType } from "@/types/blueprint";
-import type { CodeProblemSpec, Concept, ProjectSubmissionRecord, ProjectSubmissionSpec, QuizQuestion } from "@/types/course";
+import type {
+  CodeProblemSpec,
+  Concept,
+  ProjectSubmissionRecord,
+  ProjectSubmissionSpec,
+  QuizQuestion,
+  VideoHotspot,
+  VideoInteractions,
+  VideoQuizCheckpoint,
+} from "@/types/course";
+import {
+  activeHotspots,
+  chapterAt,
+  checkpointToStopAt,
+  formatClock,
+  gradeQuiz,
+  interactionsOf,
+  overallPercent,
+  resolveHotspot,
+  searchTranscript,
+  seekLimit,
+  sortedChapters,
+} from "@/lib/interactive/player";
+import type { CheckpointResult, QuizGrade } from "@/lib/interactive/player";
+import { loadCheckpointResults, saveCheckpointResult } from "@/lib/interactive/results";
 import type { EvaluationReport } from "@/lib/evaluator";
 import { redactForLearner } from "@/lib/evaluator";
 import { runEvaluation } from "@/lib/runners/client";
@@ -116,16 +140,40 @@ export function VideoReadingPlayer({
   concept,
   preset,
   contentSource,
+  interactions,
+  learnerEmail,
+  lessonId,
 }: {
   concept: Concept;
   preset: BlueprintPreset;
   contentSource: ContentSourceType;
+  /** Chapters, quizzes and hotspots; missing means the concept's own. */
+  interactions?: VideoInteractions;
+  /** Where quiz results are kept; without them, results last for this view only. */
+  learnerEmail?: string;
+  lessonId?: string;
 }) {
   const vm = concept.videoMeta;
+  const ix = interactions ?? interactionsOf(concept);
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [results, setResults] = useState<Record<string, CheckpointResult>>(() =>
+    learnerEmail && lessonId ? loadCheckpointResults(learnerEmail, lessonId, concept.id) : {}
+  );
+  const [asking, setAsking] = useState<VideoQuizCheckpoint | null>(null);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const duration = vm?.durationSec ?? 0;
+  const tRef = useRef(0);
+  tRef.current = t;
+  const quizRef = useRef<HTMLElement>(null);
+
+  const answered = new Set([...Object.keys(results), ...skipped]);
+  const answeredRef = useRef(answered);
+  answeredRef.current = answered;
+  const limit = seekLimit(ix.quizzes, duration, answered);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -134,19 +182,100 @@ export function VideoReadingPlayer({
   }, []);
 
   useEffect(() => {
+    if (asking) quizRef.current?.focus();
+  }, [asking]);
+
+  const goTo = useCallback(
+    (to: number, fromPlayback = false) => {
+      const prev = tRef.current;
+      const cap = seekLimit(ix.quizzes, duration, answeredRef.current);
+      const next = Math.max(0, Math.min(to, cap));
+      const stop = checkpointToStopAt(ix.quizzes, prev, next, answeredRef.current);
+      if (!fromPlayback) setNotice(to > cap ? "Answer the quiz first to go further." : null);
+      if (stop) {
+        setT(stop.atSec);
+        setPlaying(false);
+        setAsking(stop);
+        return;
+      }
+      if (fromPlayback && ix.hotspots.some((h) => h.pauseUntilClicked && prev < h.startSec && next >= h.startSec)) {
+        setPlaying(false);
+      }
+      if (next >= duration) setPlaying(false);
+      setT(next);
+    },
+    [ix.quizzes, ix.hotspots, duration]
+  );
+
+  useEffect(() => {
     if (!playing) return;
-    const id = setInterval(() => {
-      setT((prev) => {
-        const next = Math.min(duration, prev + 0.25);
-        if (next >= duration) setPlaying(false);
-        return next;
-      });
-    }, 250);
+    const id = setInterval(() => goTo(Math.min(duration, tRef.current + 0.25), true), 250);
     return () => clearInterval(id);
-  }, [playing, duration]);
+  }, [playing, duration, goTo]);
 
   const segments = vm?.scriptSegments ?? [];
   const current = segments.find((s) => t >= s.startSec && t < s.endSec) ?? null;
+  const chapters = sortedChapters(ix.chapters);
+  const chapter = chapterAt(chapters, t);
+  const hits = query.trim() ? searchTranscript(segments, query) : null;
+  const shown = hits ? segments.filter((s) => hits.some((h) => h.segmentId === s.id)) : segments;
+  const hotspots = asking ? [] : activeHotspots(ix.hotspots, t);
+  const percent = overallPercent(ix.quizzes, results);
+
+  const startPlaying = () => {
+    if (asking) return;
+    if (t >= duration) setT(0);
+    if (t === 0 && !answered.size) {
+      const first = checkpointToStopAt(ix.quizzes, 0, 0.25, answered);
+      if (first && first.atSec === 0) {
+        setAsking(first);
+        return;
+      }
+    }
+    setPlaying(true);
+  };
+
+  const clickHotspot = (h: VideoHotspot) => {
+    const r = resolveHotspot(h, chapters);
+    if (!r) return;
+    if ("openUrl" in r) {
+      window.open(r.openUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+    goTo(r.seekTo);
+    setPlaying(true);
+  };
+
+  const overlay =
+    hotspots.length || asking ? (
+      <div className="absolute inset-0 z-[70]">
+        {hotspots.map((h) => (
+          <button
+            key={h.id}
+            type="button"
+            onClick={() => clickHotspot(h)}
+            dir="auto"
+            className="absolute flex items-center justify-center rounded-md border-2 border-accent px-1 text-[11px] font-semibold text-ink hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            style={{
+              left: `${h.x * 100}%`,
+              top: `${h.y * 100}%`,
+              width: `${h.w * 100}%`,
+              height: `${h.h * 100}%`,
+              background: "color-mix(in srgb, var(--accent) 18%, transparent)",
+            }}
+          >
+            {h.label}
+          </button>
+        ))}
+        {asking && (
+          <div className="absolute inset-0 flex items-center justify-center p-3" style={{ background: "color-mix(in srgb, var(--ground) 85%, transparent)" }}>
+            <p className="flex items-center gap-1.5 rounded-md border border-edge bg-surface px-3 py-1.5 text-xs font-semibold text-ink" dir="auto">
+              <HelpCircle className="h-4 w-4 text-accent" /> {asking.title || "Quiz"}: answer below to go on
+            </p>
+          </div>
+        )}
+      </div>
+    ) : undefined;
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -157,48 +286,156 @@ export function VideoReadingPlayer({
           previewSource={contentSource}
           reducedMotion={reduced || !playing}
           sampleCaption={current?.spokenText ?? segments[0]?.spokenText ?? ""}
+          overlay={overlay}
         />
         {vm && (
           <div className="flex items-center gap-2 text-xs">
             <button
               type="button"
-              onClick={() => {
-                if (t >= duration) setT(0);
-                setPlaying(!playing);
-              }}
-              className="flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent"
+              onClick={() => (playing ? setPlaying(false) : startPlaying())}
+              disabled={!!asking}
+              className="flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent disabled:opacity-40"
               aria-label={playing ? "Pause" : "Play"}
             >
               {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             </button>
-            <input
-              type="range"
-              min={0}
-              max={duration}
-              step={0.25}
-              value={t}
-              aria-label="Playback position"
-              onChange={(e) => setT(Number(e.target.value))}
-              className="w-full accent-[var(--accent)]"
-            />
-            <span className="w-20 text-right font-mono text-ink-muted">
-              {t.toFixed(1)}s / {duration}s
+            <div className="relative w-full">
+              <input
+                type="range"
+                min={0}
+                max={duration}
+                step={0.25}
+                value={t}
+                aria-label="Playback position"
+                aria-valuetext={`${formatClock(t)}${chapter ? `, ${chapter.title}` : ""}`}
+                onChange={(e) => goTo(Number(e.target.value))}
+                className="w-full accent-[var(--accent)]"
+              />
+              {duration > 0 &&
+                ix.quizzes.map((q) => (
+                  <span
+                    key={q.id}
+                    aria-hidden="true"
+                    title={q.title}
+                    className={`pointer-events-none absolute top-0 h-1.5 w-1.5 -translate-x-1/2 rounded-full ${results[q.id] ? "bg-ok" : "bg-accent"}`}
+                    style={{ left: `${(q.atSec / duration) * 100}%` }}
+                  />
+                ))}
+            </div>
+            <span className="w-24 text-right font-mono text-ink-muted" dir="ltr">
+              {formatClock(t)} / {formatClock(duration)}
             </span>
           </div>
         )}
+        {asking && (
+          <section ref={quizRef} tabIndex={-1} aria-label={asking.title || "Quiz"} className="rounded-xl border-2 border-accent bg-surface p-4 shadow-brand">
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-bold text-ink" dir="auto">
+                <HelpCircle className="h-4 w-4 text-accent" /> {asking.title || "Quiz"}
+              </p>
+              <QuestionSet
+                key={asking.id}
+                idPrefix={asking.id}
+                questions={asking.questions}
+                onChecked={(g) => {
+                  const result: CheckpointResult = { checkpointId: asking.id, score: g.score, total: g.total, answeredAt: new Date().toISOString() };
+                  setResults((r) => ({ ...r, [asking.id]: result }));
+                  if (learnerEmail && lessonId) saveCheckpointResult(learnerEmail, lessonId, concept.id, result);
+                }}
+              />
+              <div className="mt-3 flex justify-end gap-2">
+                {!asking.required && !results[asking.id] && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSkipped((x) => [...x, asking.id]);
+                      setAsking(null);
+                      setPlaying(true);
+                    }}
+                    className="rounded-md border border-edge px-3 py-1.5 text-xs text-ink-body"
+                  >
+                    Skip
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={!results[asking.id]}
+                  onClick={() => {
+                    setAsking(null);
+                    setPlaying(true);
+                  }}
+                  className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink disabled:opacity-40"
+                >
+                  Continue the video
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+        {(notice || limit < duration) && (
+          <p className="text-[11px] text-ink-muted" role="status">
+            {notice ?? `Answer the quiz at ${formatClock(limit)} to unlock the rest.`}
+          </p>
+        )}
         {vm && (
-          <p className="text-[11px] text-ink-muted">
-            Audio: {vm.audioPath === "path-a-human-recording" ? "human recording" : "synthesized narration (disclosed)"}
+          <p className="flex flex-wrap gap-x-3 text-[11px] text-ink-muted">
+            <span>Audio: {vm.audioPath === "path-a-human-recording" ? "human recording" : "synthesized narration (disclosed)"}</span>
+            {ix.quizzes.length > 0 && (
+              <span>
+                In-video quizzes: {Object.keys(results).filter((id) => ix.quizzes.some((q) => q.id === id)).length}/{ix.quizzes.length} answered, score {percent}%
+              </span>
+            )}
+          </p>
+        )}
+        {chapters.length > 0 && (
+          <nav aria-label="Chapters" className="rounded-lg border border-line bg-ground p-2">
+            <p className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-ink">
+              <ListOrdered className="h-3.5 w-3.5" /> Chapters
+            </p>
+            <ol className="space-y-0.5">
+              {chapters.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => goTo(c.atSec)}
+                    aria-current={chapter?.id === c.id ? "true" : undefined}
+                    className={`w-full rounded px-2 py-1 text-start text-xs ${chapter?.id === c.id ? "bg-raised font-semibold text-ink" : "text-ink-body hover:bg-raised"}`}
+                  >
+                    <span className="me-2 font-mono text-[10px] text-ink-muted" dir="ltr">
+                      {formatClock(c.atSec)}
+                    </span>
+                    <span dir="auto">{c.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        <label className="flex items-center gap-1.5 rounded border border-edge bg-ground px-2 py-1 text-xs">
+          <Search className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+          <span className="sr-only">Search the transcript</span>
+          <input
+            type="search"
+            dir="auto"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search the transcript"
+            className="w-full bg-transparent text-ink outline-none"
+          />
+        </label>
+        {hits && (
+          <p className="text-[11px] text-ink-muted" role="status">
+            {hits.length ? `${hits.length} match${hits.length === 1 ? "" : "es"}` : "No match."}
           </p>
         )}
         <ol className="space-y-1" aria-label="Script segments">
-          {segments.map((s) => {
+          {shown.map((s) => {
             const active = current?.id === s.id;
             return (
               <li key={s.id}>
                 <button
                   type="button"
-                  onClick={() => setT(s.startSec)}
+                  onClick={() => goTo(s.startSec)}
                   aria-current={active ? "true" : undefined}
                   className={`w-full rounded border px-2.5 py-1.5 text-start text-xs ${active ? "border-accent bg-raised text-ink" : "border-line bg-ground text-ink-body hover:border-accent"}`}
                 >
@@ -260,18 +497,14 @@ export function ExerciseView({ concept }: { concept: Concept }) {
 
 /* ------------------------------------------------------------------ Quiz */
 
-export function gradeQuiz(questions: QuizQuestion[], answers: Record<string, string[]>) {
-  const perQuestion = questions.map((q) => {
-    const picked = [...(answers[q.id] ?? [])].sort();
-    const correct = [...q.correctOptionIds].sort();
-    return { id: q.id, correct: picked.length > 0 && JSON.stringify(picked) === JSON.stringify(correct) };
-  });
-  const score = perQuestion.filter((q) => q.correct).length;
-  return { perQuestion, score, total: questions.length, percent: questions.length ? Math.round((score / questions.length) * 100) : 0 };
-}
+export { gradeQuiz } from "@/lib/interactive/player";
 
 export function QuizRunner({ concept }: { concept: Concept }) {
-  const questions = concept.quizQuestions ?? [];
+  return <QuestionSet questions={concept.quizQuestions ?? []} />;
+}
+
+/** Questions with a Check button; `onChecked` gets the grade each time the learner checks. */
+export function QuestionSet({ questions, onChecked, idPrefix = "quiz" }: { questions: QuizQuestion[]; onChecked?: (grade: QuizGrade) => void; idPrefix?: string }) {
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [checked, setChecked] = useState(false);
   const grade = gradeQuiz(questions, answers);
@@ -298,7 +531,7 @@ export function QuizRunner({ concept }: { concept: Concept }) {
                     <span className="flex items-center gap-2">
                       <input
                         type={q.multiSelect ? "checkbox" : "radio"}
-                        name={`quiz-${q.id}`}
+                        name={`${idPrefix}-${q.id}`}
                         checked={isPicked}
                         onChange={() => {
                           setChecked(false);
@@ -330,7 +563,14 @@ export function QuizRunner({ concept }: { concept: Concept }) {
         );
       })}
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => setChecked(true)} className="rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-ink">
+        <button
+          type="button"
+          onClick={() => {
+            setChecked(true);
+            onChecked?.(grade);
+          }}
+          className="rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-ink"
+        >
           Check answers
         </button>
         {checked && (

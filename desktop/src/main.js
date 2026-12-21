@@ -189,6 +189,7 @@ const STUDIO_PANELS = [
   ["export", "Video Export"],
   ["motion", "Motion"],
   ["cursor", "Cursor Effects"],
+  ["interactions", "Interactions"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */

@@ -2,7 +2,7 @@
 
 import { DEFAULT_THEME_ID, THEMES } from "@/lib/themes/themes";
 import React, { useState } from "react";
-import { BookOpen, Code2, Download, Edit3, Eye, FolderGit2, HelpCircle, PlayCircle, Plus, Trash2, Wrench } from "lucide-react";
+import { BookOpen, Code2, Download, Edit3, Eye, FolderGit2, GraduationCap, HelpCircle, PlayCircle, Plus, Trash2, Wrench } from "lucide-react";
 import type { BlueprintPreset, ContentSourceType, RoleLensId } from "@/types/blueprint";
 import type { Concept, ConceptType, Course, Lesson, LessonKind, ProjectSubmissionRecord } from "@/types/course";
 import type { StudioUser } from "@/types/auth";
@@ -10,6 +10,10 @@ import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
 import { applyLessonGovernance, NEW_LESSON_SOURCE } from "@/lib/governance";
 import { CONCEPT_LABELS, defaultProjectSpec, ensureConceptShape, moveItem, newConcept, newId } from "@/lib/course";
 import { HUMAN_BADGE_AR, AI_BADGE_AR } from "@/lib/bundle/compile";
+import { InteractionsEditor } from "@/components/interactive/InteractionsEditor";
+import { emptyInteractions } from "@/lib/interactive/player";
+import { interactionsForConcept, interactionsFromScene } from "@/lib/interactive/timeline";
+import { exportScormPackage } from "@/lib/scorm/package";
 import { CodeProblemEditor, ExerciseEditor, ProjectSpecEditor, QuizEditor, RowActions, VideoMetaEditor } from "./ConceptEditors";
 import { CodeProblemRunner, ExerciseView, Markdown, ProjectSubmissionPortal, QuizRunner, VideoReadingPlayer } from "./LearnerViews";
 
@@ -57,6 +61,7 @@ export function CourseWorkspace({
   const activeConcept = activeLesson?.concepts.find((c) => c.id === conceptId) || activeLesson?.concepts[0];
   const [mode, setMode] = useState<"study" | "author">(canWrite ? "author" : "study");
   const [toast, setToast] = useState<string | null>(null);
+  const [passMark, setPassMark] = useState("");
 
   if (!activeCourse) {
     return <div className="rounded-xl border border-line bg-surface p-6 text-sm text-ink-muted">No courses yet.</div>;
@@ -352,6 +357,38 @@ export function CourseWorkspace({
                       <Download className="h-3.5 w-3.5" /> Export lesson kit (.zip)
                     </button>
                   )}
+                  {canExport && (
+                    <div className="flex items-center gap-1 rounded-md border border-edge bg-ground p-0.5 text-xs">
+                      <label className="flex items-center gap-1 px-1.5 text-ink-muted" title="Leave empty to report completed instead of passed or failed">
+                        Pass mark
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={passMark}
+                          placeholder="—"
+                          onChange={(e) => setPassMark(e.target.value)}
+                          className="w-12 rounded border border-edge bg-surface px-1 py-0.5 text-ink"
+                          aria-label="SCORM pass mark in percent"
+                        />
+                        %
+                      </label>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const res = await exportScormPackage(activeLesson, { masteryScore: passMark.trim() ? Number(passMark) : undefined });
+                            notify(`Downloaded ${res.filename}`);
+                          } catch (err) {
+                            notify(err instanceof Error ? `SCORM export failed: ${err.message}` : "SCORM export failed.");
+                          }
+                        }}
+                        className="flex items-center gap-1.5 rounded bg-raised px-2.5 py-1 font-semibold text-ink hover:bg-accent hover:text-accent-ink"
+                      >
+                        <GraduationCap className="h-3.5 w-3.5" /> Export SCORM 1.2 (.zip)
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -491,6 +528,9 @@ export function CourseWorkspace({
                     {activeConcept.videoMeta && (activeConcept.type === "video-reading" || activeConcept.type === "project-overview") && (
                       <VideoMetaEditor concept={activeConcept} onChange={updateConcept} />
                     )}
+                    {activeConcept.videoMeta && (activeConcept.type === "video-reading" || activeConcept.type === "project-overview") && (
+                      <ConceptInteractions lesson={activeLesson} concept={activeConcept} onChange={updateConcept} />
+                    )}
                     {activeConcept.type === "exercise" && <ExerciseEditor concept={activeConcept} onChange={updateConcept} />}
                     {activeConcept.type === "quiz" && <QuizEditor concept={activeConcept} onChange={updateConcept} />}
                     {activeConcept.type === "code-problem" && activeConcept.codeProblem && <CodeProblemEditor concept={activeConcept} onChange={updateConcept} />}
@@ -504,7 +544,7 @@ export function CourseWorkspace({
                     </div>
                   </div>
                 ) : (
-                  <ConceptLearnerView concept={activeConcept} lesson={activeLesson} preset={linkedPreset} showSolution={canWrite} />
+                  <ConceptLearnerView concept={activeConcept} lesson={activeLesson} preset={linkedPreset} showSolution={canWrite} learnerEmail={user.email} />
                 )}
               </div>
             ) : (
@@ -536,12 +576,54 @@ export function CourseWorkspace({
   );
 }
 
-function ConceptLearnerView({ concept, lesson, preset, showSolution }: { concept: Concept; lesson: Lesson; preset: BlueprintPreset; showSolution: boolean }) {
+/** In-video interactions of a concept. Once the concept's scene on the canvas holds any, that scene is where they are edited. */
+function ConceptInteractions({ lesson, concept, onChange }: { lesson: Lesson; concept: Concept; onChange: (c: Concept) => void }) {
+  const vm = concept.videoMeta!;
+  const scene = lesson.video?.scenes.find((s) => s.conceptId === concept.id);
+  const fromScene = scene ? interactionsFromScene(scene) : null;
+  const onCanvas = !!fromScene && fromScene.chapters.length + fromScene.quizzes.length + fromScene.hotspots.length > 0;
+  return (
+    <fieldset className="space-y-2 rounded-lg border border-line bg-ground p-3">
+      <legend className="px-1 text-xs font-semibold text-ink">Interactive video: chapters, quizzes and hotspots</legend>
+      {onCanvas && <p className="text-[11px] text-ink-muted">These come from the scene on the canvas. Edit them in its Interactions panel (Window menu).</p>}
+      <InteractionsEditor
+        value={onCanvas && fromScene ? fromScene : (vm.interactions ?? emptyInteractions())}
+        onChange={(interactions) => onChange({ ...concept, videoMeta: { ...vm, interactions } })}
+        durationSec={vm.durationSec}
+        disabled={onCanvas}
+      />
+    </fieldset>
+  );
+}
+
+function ConceptLearnerView({
+  concept,
+  lesson,
+  preset,
+  showSolution,
+  learnerEmail,
+}: {
+  concept: Concept;
+  lesson: Lesson;
+  preset: BlueprintPreset;
+  showSolution: boolean;
+  learnerEmail?: string;
+}) {
   const stagePreset = { ...preset, droneDesign: { ...preset.droneDesign, activeLens: concept.lensOverride ?? lesson.activeLens } };
   switch (concept.type) {
     case "video-reading":
     case "project-overview":
-      return <VideoReadingPlayer key={concept.id} concept={concept} preset={stagePreset} contentSource={lesson.contentSource} />;
+      return (
+        <VideoReadingPlayer
+          key={concept.id}
+          concept={concept}
+          preset={stagePreset}
+          contentSource={lesson.contentSource}
+          interactions={interactionsForConcept(lesson, concept)}
+          learnerEmail={learnerEmail}
+          lessonId={lesson.id}
+        />
+      );
     case "exercise":
       return <ExerciseView key={concept.id} concept={concept} />;
     case "quiz":

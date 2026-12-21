@@ -67,7 +67,8 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [ ] **Effects follow-ups:** LUT (`.cube`) color grading; background removal on recorded camera video (with PR F); effects that change over time (with PR H).
 - [ ] **PR J, audio editing:** tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync by audio.
 - [ ] **PR K, captions and transcript:** caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters.
-- [ ] **PR L, interactive player:** quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2 export.
+- [x] **PR L, interactive player:** quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2 export ([Interactive Player](Interactive-Player.md)).
+- [ ] **Interactive player follow-ups:** hotspot boxes drawn and dragged on the canvas stage; transcript search over Whisper words (with PR K); the rendered MP4 from Video Export inside the SCORM package; SCORM 2004 and xAPI only if an LMS needs them.
 - [x] **PR M, video export:** MP4 (H.264), WebM (VP9), GIF and PNG thumbnails rendered on the device with WebCodecs, Mediabunny and gifenc; seven presets; batch by preset, treatment and scene or concept; reads the shared timeline ([Video Export](Video-Export.md)).
 - [ ] **Video export, next:** narration audio and audio-only export once the local media store exists, scene transitions, recorded clips, tech-term accent in captions, YouTube upload, native ffmpeg in the Mac app.
 - [ ] **PR N, media and library:** media bin, asset library, templates and packages, step capture, music and sound effects, AI images.
