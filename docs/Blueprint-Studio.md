@@ -249,6 +249,12 @@ The avatars a preset can put on stage, in the **Avatars** tab
   once. An avatar that already holds its slot but is not shown offers **Show on stage**, which
   goes through the same dialog and changes only the preview (`stageSwitchChanges` in
   `lib/avatars/library.ts` builds the list).
+- **Persona:** the editor's **Persona** section sets how the avatar speaks, teaches and
+  performs: speaking style, teaching style, voice version and pitch restyle, mood, gestures,
+  pointing at the panel, and up to 10 real examples of Mostafa's explanations. Each card shows
+  the avatar's dialogue role and pace. See [Avatar Persona](Avatar-Persona.md).
+- **Voice library:** under the avatars, the owner adds versions of his own voice (an Applio
+  `.pth`, optional `.index`, and own-voice consent). Only hashes and names are saved.
 
 The portrait image itself is not in the Video Generator Kit yet; the prompts name its file.
 Adding it is an open item on the [Platform Plan](Platform-Plan.md#open-items).

@@ -17,6 +17,7 @@ import { CourseWorkspace } from "@/components/course/CourseWorkspace";
 import { PresetVault } from "@/components/presets/PresetVault";
 import { GovernancePanel } from "@/components/governance/GovernancePanel";
 import type { AvatarProfile } from "@/types/avatar";
+import type { VoiceModelVersion } from "@/types/persona";
 import { KIT_AVATARS } from "@/lib/avatars/library";
 import type { FontAsset } from "@/types/typography";
 import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
@@ -40,6 +41,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const [submissions, setSubmissions] = useState<ProjectSubmissionRecord[]>([]);
   const [avatars, setAvatars] = useState<AvatarProfile[]>(KIT_AVATARS);
   const [fonts, setFonts] = useState<FontAsset[]>(BUILT_IN_FONTS);
+  const [voiceModels, setVoiceModels] = useState<VoiceModelVersion[]>([]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -47,15 +49,17 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
 
   useEffect(() => {
     (async () => {
-      const [p, c, s, a, f] = await Promise.all([
+      const [p, c, s, a, f, v] = await Promise.all([
         repo.listPresets(),
         repo.listCourses(),
         repo.listSubmissions(),
         repo.listAvatars(),
         repo.listFonts(),
+        hasPermission(role, "voice:manage") ? repo.listVoiceModels() : Promise.resolve([] as VoiceModelVersion[]),
       ]);
       setAvatars(a);
       setFonts(f);
+      setVoiceModels(v);
       if (p.length) {
         setPresets(p);
         setActivePresetId(p[0].id);
@@ -127,6 +131,15 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setAvatars(await repo.deleteAvatar(id));
   });
 
+  /** Throws on refusal so the voice library can keep the owner's unsaved edits. */
+  const handleSaveVoiceModel = async (voice: VoiceModelVersion) => {
+    setVoiceModels(await repo.saveVoiceModel(voice));
+  };
+
+  const handleDeleteVoiceModel = guarded(async (id: string) => {
+    setVoiceModels(await repo.deleteVoiceModel(id));
+  });
+
   /** Throws on refusal so the typography panel can show why. */
   const handleSaveFont = async (font: FontAsset) => {
     setFonts(await repo.saveFont(font));
@@ -155,6 +168,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setSubmissions([]);
     setAvatars(KIT_AVATARS);
     setFonts(BUILT_IN_FONTS);
+    setVoiceModels([]);
   });
 
   return (
@@ -194,6 +208,10 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             canManageAvatars={hasPermission(role, "avatar:manage")}
             onSaveAvatar={handleSaveAvatar}
             onDeleteAvatar={handleDeleteAvatar}
+            voiceModels={voiceModels}
+            canManageVoices={hasPermission(role, "voice:manage")}
+            onSaveVoiceModel={handleSaveVoiceModel}
+            onDeleteVoiceModel={handleDeleteVoiceModel}
             fonts={fonts}
             trackThemeId={courses.find((c) => c.lessons.some((l) => l.id === selectedLesson?.id))?.themeId}
             canManageFonts={hasPermission(role, "preset:manage")}

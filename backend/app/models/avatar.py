@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.models.persona import AvatarPersonaModel
+
 AvatarKind = Literal["primary-human-3d", "secondary-cartoon-3d"]
 
 # Mirrors frontend/src/lib/avatars/library.ts.
@@ -70,6 +72,7 @@ class AvatarProfileModel(BaseModel):
     palette: Literal["brand", "neon"] = "brand"
     imageUrl: str | None = Field(None, pattern=r"^/brand-kit/derived/presenters/[a-z0-9-]+\.webp$")
     themeId: str | None = Field(None, max_length=80)
+    persona: AvatarPersonaModel | None = None
     updatedAt: str = Field("", max_length=40)
 
     @field_validator("id")

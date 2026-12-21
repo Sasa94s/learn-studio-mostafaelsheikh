@@ -62,6 +62,10 @@ replaced; do not delete it.
 | 2026-12-21 | **Themes per track.** A theme groups a real presenter, a cartoon avatar, a drone style, a badge style and a palette; each course picks one. Studio (the approved grey crew-neck set and the cream sphere drone) is the default; Concept (the earlier navy-tee set, glasses on the cartoon, quadcopter drone, neon) is the second. Kit images are background-removed cut-outs in `brand-kit/derived/`; the full images, including the ID-style portrait photo, stay in `shared/presenter-references/`, outside the public build. | Mostafa wants several themes, one per track, each with its own presenters and drone, keeping both image sets. | Implemented |
 | 2026-12-21 | **Glasses and neon are look settings, not locks.** `noGlassesEnforced` and `forbidBluePurpleNeon` lose their schema guardrails. Avatars carry **Wears glasses** and **Palette** (brand or neon); putting one on stage copies them into the preset, and the Parameters tab can change them. Prompts follow the settings; with the defaults they are unchanged, so the golden fixture is the same. The Studio theme and both master presets keep no glasses and no neon. | Mostafa may wear glasses in one shot and not another, and the Concept theme uses neon. | Implemented |
 | 2026-12-21 | The avatar library has two sections: **Real** (motion from recorded studio video) and **Cartoon** (generated or rigged animation). | Mostafa's request; the motion source differs. | Implemented |
+| 2026-12-21 | **Avatar persona.** Each avatar has a persona: speaking style, teaching style, delivery (voice version, pitch restyle, mood, gestures, pointing) and up to 10 real examples of Mostafa's explanations used as few-shot examples. No model is trained. Real avatars default to the expert, Cartoon avatars to the curious learner who asks and sums up. See [Avatar Persona](Avatar-Persona.md). | Mostafa asked for a model of how the avatars speak and explain. Rules plus examples work on every free LLM tier and can be changed in the studio; fine-tuning would cost GPU time for no gain at this volume. | Implemented (editor and checks); script drafting comes with the media gateway |
+| 2026-12-21 | **The Cartoon speaks with Mostafa's own voice, restyled** (pitch shift on top of a voice version), not a stock or third-party voice. | Mostafa's choice. It stays inside his own-voice consent. | Decided |
+| 2026-12-21 | **Voice library:** several versions of Mostafa's own voice (Applio RVC models) are kept as voice versions, and each avatar picks one. Only names, SHA-256 hashes and his own-voice consent are stored; the model files are not uploaded until the voice worker exists. Owner only (`voice:manage`), reads included. | Mostafa has more than one model of his voice and wants to choose per avatar. Owner-only reads keep `forbidUnauthorizedVoiceClone` strict. | Implemented |
+| 2026-12-21 | **The script carries the performance.** The script LLM returns a performance track (speaker, mood, gesture, point target, gesture word, pauses) checked against both personas. Cartoon: TalkingHead (MIT) in the browser with Arabic visemes and aiming at the target box. Real: recorded gesture clips stitched per beat, then lips and face re-synced on the GPU worker at export (LatentSync, or InfiniteTalk if it fits the credits). Fully generated avatar video (OmniAvatar, Kandinsky S2V) stays an experiment. See [AI Media Plan](AI-Media-Plan.md#avatar-performance). | Mostafa wants the avatar to follow the meaning and feeling of the speech and point at what is on the panel. Audio-only models cannot know where the panel is; the stage layout does. | Format and checks implemented; playback planned |
 
 ## Where things stand
 
@@ -85,6 +89,8 @@ replaced; do not delete it.
 | FastAPI Google OIDC (Option B) | Done; storage in memory |
 | Documentation wiki and owner-only `/docs` | Done |
 | Production deployment (Firebase project, Cloudflare Pages, domains) | Not yet; steps in [Deployment](Deployment.md) |
+| Avatar persona, voice library and performance track format | Done; see [Avatar Persona](Avatar-Persona.md) |
+| Avatar performance (voice per avatar, lip-sync, gestures, pointing at the panel) | Planned; see [AI Media Plan](AI-Media-Plan.md#avatar-performance) |
 | AI media (scripts, audio, captions, lip-sync, stage preview) | Planned; see [AI Media Plan](AI-Media-Plan.md) |
 | Mac app (Electron) and Learn Studio Preview | Built; needs a Google desktop client for sign-in, and a first build on Mostafa's Mac. See [Mac App](Mac-App.md). |
 
@@ -103,7 +109,10 @@ replaced; do not delete it.
 | AI pipeline reading submissions in Firestore | The UI asks for all submissions; the rules refuse. See [Troubleshooting](Troubleshooting.md#known-issues). |
 | Review the [AI Media Plan](AI-Media-Plan.md) | Mostafa to confirm: free tiers across several providers, Azure Speech for Path B, Worker gateway, Remotion for preview. Then a 1 to 2 day spike re-checks every free limit. |
 | Accounts for AI media | Modal (voice worker), Azure (Speech F0 fallback), Google AI Studio, optionally Groq and Cerebras; keys go into Worker secrets only. |
-| Mostafa's Applio voice model | Share the `.pth` and `.index` files so the RVC step can be tested on VoiceTut output. |
+| Mostafa's Applio voice model | Share the `.pth` and `.index` files so the RVC step can be tested on VoiceTut output. He can already add each version to the voice library (hashes only). |
+| Examples of Mostafa's explanations | 3 to 5 videos or transcripts of his own teaching, to fill the personas' examples. |
+| Real gesture clips | Record short studio clips (idle, point left, right and up, count on fingers, open hands) for the Real avatar's gesture library. |
+| Rigged cartoon model | A rigged 3D model (GLB with ARKit or Oculus visemes) made from the cartoon design, for TalkingHead. |
 | Portrait reference file name | Mostafa sent the presenter images and an ID-style portrait photo on 2026-12-21. Confirm whether that photo is `88433858-F163-4683-85C2-78B6DB00058B.png`, which the presets name. |
 | Portrait in the Video Generator Kit | The prompts name the portrait file, but the kit does not carry the image yet. Adding it changes both builders and the golden fixture. |
 | Avatars and fonts in FastAPI | `/api/avatars` and `/api/fonts` keep their data in memory, like the other Option B data. |
@@ -125,6 +134,7 @@ replaced; do not delete it.
 | FastAPI (only if Option B is used) | Any container host | Paid; outside Cloudflare's free tier |
 | AI text (planned) | Workers AI, Gemini, Groq, Cerebras free tiers behind one router | Free within daily quotas |
 | Path B speech (planned) | VoiceTut-TTS + Mostafa's RVC voice on Modal Starter credits (30 USD a month) | Free (roughly 50 hours of audio a month) |
+| Avatar animation (planned) | Cartoon in the browser (TalkingHead); Real lip and face re-sync on the same Modal worker at export | Free in the browser; GPU time comes out of the Modal credits, measured in the spike |
 | Path B fallback (planned) | Azure Speech F0, 500,000 characters a month | Free (about 70 ten-minute lessons a month) |
 | Captions alignment (planned) | Workers AI Whisper turbo | Free within 10,000 neurons a day |
 | Media storage (planned) | Cloudflare R2 free allowance | Free at current scale |

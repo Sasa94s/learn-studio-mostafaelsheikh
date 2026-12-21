@@ -78,6 +78,21 @@ Custom avatars only; the kit originals live in the front end. Validated by
 | `POST /api/avatars` | `avatar:manage` | Body: an avatar. 422 for a `kit-` id, `locked: true`, blue or purple wardrobe without `palette: "neon"`, an `imageUrl` outside `/brand-kit/derived/presenters/`, out-of-range framing, or a portrait that is not a PNG, JPEG or WebP data URL. Returns all custom avatars. |
 | `DELETE /api/avatars/{avatar_id}` | `avatar:manage` | Returns all custom avatars. |
 
+An avatar may carry a `persona` (`app/models/persona.py`): out-of-range pace, English share,
+pitch or gesture intensity, more than 10 examples or 20 phrases, or an unknown dialogue role
+return 422.
+
+### Voice library (`/api/voice-models`)
+
+Versions of the owner's own voice ([Avatar Persona](Avatar-Persona.md#voice-library)). Metadata
+and consent only; the model files are never sent.
+
+| Route | Permission | Notes |
+| --- | --- | --- |
+| `GET /api/voice-models` | `voice:manage` | Voice versions, newest first. Owner only. |
+| `POST /api/voice-models` | `voice:manage` | Body: a voice version. 422 without `consent.ownVoice: true`, with an engine other than `rvc-applio`, a model file that is not `.pth`, or a hash that is not 64 hex characters. |
+| `DELETE /api/voice-models/{voice_id}` | `voice:manage` | Returns all voice versions. |
+
 ### Fonts (`/api/fonts`)
 
 Fonts added to the library; brand and catalog fonts live in the front end. Validated by

@@ -18,6 +18,8 @@ import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
 import { ensureFontLoaded } from "@/lib/typography/fontLoader";
 import { usedFontFamilies } from "@/lib/typography/style";
 import { AvatarLibrary, PortraitPicker } from "@/components/avatars/AvatarLibrary";
+import { VoiceLibrary } from "@/components/avatars/VoiceLibrary";
+import type { VoiceModelVersion } from "@/types/persona";
 import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
 import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
 import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
@@ -56,6 +58,11 @@ interface Props {
   canManageAvatars?: boolean;
   onSaveAvatar?: (avatar: AvatarProfile) => Promise<void>;
   onDeleteAvatar?: (id: string) => Promise<void>;
+  /** Versions of the owner's own voice; empty for anyone else. */
+  voiceModels?: VoiceModelVersion[];
+  canManageVoices?: boolean;
+  onSaveVoiceModel?: (voice: VoiceModelVersion) => Promise<void>;
+  onDeleteVoiceModel?: (id: string) => Promise<void>;
   fonts?: FontAsset[];
   /** Theme of the selected lesson's track. */
   trackThemeId?: string;
@@ -78,6 +85,10 @@ export function BlueprintStudio({
   canManageAvatars = false,
   onSaveAvatar = async () => {},
   onDeleteAvatar = async () => {},
+  voiceModels = [],
+  canManageVoices = false,
+  onSaveVoiceModel = async () => {},
+  onDeleteVoiceModel = async () => {},
   fonts = BUILT_IN_FONTS,
   trackThemeId,
   canManageFonts = false,
@@ -542,7 +553,12 @@ export function BlueprintStudio({
             onShow={showSlot}
             onSave={onSaveAvatar}
             onDelete={onDeleteAvatar}
+            voiceModels={voiceModels}
+            canSeeVoices={canManageVoices}
           />
+        )}
+        {sideTab === "avatars" && canManageVoices && (
+          <VoiceLibrary voices={voiceModels} avatars={avatars} onSave={onSaveVoiceModel} onDelete={onDeleteVoiceModel} />
         )}
 
         {sideTab === "parameters" && (<>

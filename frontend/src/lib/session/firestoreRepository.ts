@@ -15,7 +15,14 @@ import type { StudioUser } from "@/types/auth";
 import { hasPermission } from "@/lib/auth";
 import { normalizePreset } from "@/lib/blueprint/schema";
 import { DEFAULT_COURSES, DEFAULT_PRESETS } from "@/lib/defaults";
-import { assertSavableAvatar, assertSavableFont, type StudioRepository } from "@/lib/storage";
+import {
+  assertSavableAvatar,
+  assertSavableFont,
+  assertSavableVoiceModel,
+  sortVoiceModels,
+  type StudioRepository,
+} from "@/lib/storage";
+import type { VoiceModelVersion } from "@/types/persona";
 import type { FontAsset } from "@/types/typography";
 import { mergeWithBuiltIns } from "@/lib/typography/fonts";
 import type { AvatarProfile } from "@/types/avatar";
@@ -23,7 +30,7 @@ import { mergeWithKit } from "@/lib/avatars/library";
 import { applySignoffs, signoffsToWrite, type SignoffRecord } from "./signoffs";
 
 /**
- * Option A storage. Collections: presets, avatars, fonts, courses, lesson_signoffs, submissions, studio_roles.
+ * Option A storage. Collections: presets, avatars, fonts, voice_models, courses, lesson_signoffs, submissions, studio_roles.
  * firestore.rules enforces the same RBAC as the UI; this class only avoids requests the
  * rules would refuse.
  */
@@ -89,6 +96,23 @@ export class FirestoreRepository implements StudioRepository {
   async deleteFont(id: string): Promise<FontAsset[]> {
     await deleteDoc(doc(this.db, "fonts", id));
     return this.listFonts();
+  }
+
+  async listVoiceModels(): Promise<VoiceModelVersion[]> {
+    if (!hasPermission(this.user.role, "voice:manage")) return [];
+    const snap = await getDocs(collection(this.db, "voice_models"));
+    return sortVoiceModels(snap.docs.map((d) => d.data() as VoiceModelVersion));
+  }
+
+  async saveVoiceModel(input: VoiceModelVersion): Promise<VoiceModelVersion[]> {
+    const voice = assertSavableVoiceModel(input);
+    await setDoc(doc(this.db, "voice_models", voice.id), voice);
+    return this.listVoiceModels();
+  }
+
+  async deleteVoiceModel(id: string): Promise<VoiceModelVersion[]> {
+    await deleteDoc(doc(this.db, "voice_models", id));
+    return this.listVoiceModels();
   }
 
   private async loadSignoffs(): Promise<void> {

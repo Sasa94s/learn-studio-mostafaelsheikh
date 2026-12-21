@@ -70,6 +70,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 **Project**
 
 - [Platform Plan](Platform-Plan.md): vision, decisions, current status, open items and costs.
+- [Avatar Persona](Avatar-Persona.md): how each avatar speaks, teaches and performs, the library of Mostafa's voice versions, and the performance track that drives voice, lip-sync, gestures and pointing at the panel.
 - [AI Media Plan](AI-Media-Plan.md): proposed free-tier plan for AI scripts, audio, captions, lip-sync and stage previews (Phase 2).
 - [Roadmap](Roadmap.md): the phased feature plan, ticked off as work lands.
 - [Contributing](Contributing.md): workflow, checks, and the documentation rule.

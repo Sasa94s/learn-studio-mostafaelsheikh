@@ -1,0 +1,66 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.routers import avatars as avatars_router
+from app.routers import voice_models as voices_router
+from tests.test_avatars import avatar, hdr
+
+client = TestClient(app)
+
+
+def voice(**over) -> dict:
+    data = {
+        "id": "voice_1",
+        "name": "Mostafa",
+        "versionLabel": "v2",
+        "engine": "rvc-applio",
+        "modelFileName": "mostafa_v2.pth",
+        "modelSha256": "b" * 64,
+        "indexFileName": "mostafa_v2.index",
+        "indexSha256": "c" * 64,
+        "consent": {"ownVoice": True, "confirmedAt": "2026-12-21T12:00:00Z"},
+        "notes": "",
+        "createdAt": "2026-12-21T12:00:00Z",
+    }
+    data.update(over)
+    return data
+
+
+def setup_function():
+    voices_router._VOICES_DB.clear()
+    avatars_router._AVATARS_DB.clear()
+
+
+def test_only_owner_reads_and_writes_voices():
+    for role in ("reviewer", "author", "ai_pipeline", "learner"):
+        assert client.get("/api/voice-models", headers=hdr(role)).status_code == 403
+        assert client.post("/api/voice-models", json=voice(), headers=hdr(role)).status_code == 403
+    res = client.post("/api/voice-models", json=voice(), headers=hdr("owner"))
+    assert res.status_code == 200
+    assert [v["id"] for v in res.json()] == ["voice_1"]
+    assert client.delete("/api/voice-models/voice_1", headers=hdr("owner")).json() == []
+
+
+def test_voice_needs_own_voice_consent_and_hashes():
+    bad = voice()
+    bad["consent"] = {"ownVoice": False, "confirmedAt": "x"}
+    assert client.post("/api/voice-models", json=bad, headers=hdr("owner")).status_code == 422
+    assert client.post("/api/voice-models", json=voice(modelSha256="nothex"), headers=hdr("owner")).status_code == 422
+    assert client.post("/api/voice-models", json=voice(modelFileName="voice.wav"), headers=hdr("owner")).status_code == 422
+    assert client.post("/api/voice-models", json=voice(engine="elevenlabs"), headers=hdr("owner")).status_code == 422
+
+
+def test_avatar_keeps_its_persona():
+    persona = {
+        "speaking": {"pacingWpm": 145, "humor": "light", "signaturePhrases": ["خلّينا نشوف"]},
+        "teaching": {"dialogueRole": "curious-asker"},
+        "delivery": {"voiceModelId": "voice_1", "pitchShiftSemitones": 3},
+        "examples": [{"source": "Lesson 1", "text": "النهارده هنتكلم عن الـ idempotency."}],
+    }
+    res = client.post("/api/avatars", json=avatar(persona=persona), headers=hdr("owner"))
+    assert res.status_code == 200
+    saved = res.json()[0]["persona"]
+    assert saved["delivery"]["pitchShiftSemitones"] == 3
+    assert saved["teaching"]["dialogueRole"] == "curious-asker"
+    too_fast = {"speaking": {"pacingWpm": 300}}
+    assert client.post("/api/avatars", json=avatar(persona=too_fast), headers=hdr("owner")).status_code == 422

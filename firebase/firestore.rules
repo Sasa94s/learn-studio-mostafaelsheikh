@@ -66,13 +66,53 @@ service cloud.firestore {
         && (!("portrait" in a) || (
           isBoundedString(a.portrait.dataUrl, 700000)
           && a.portrait.dataUrl.matches("^data:image/(png|jpeg|webp);base64,.*")
-        ));
+        ))
+        && (!("persona" in a) || isValidPersona(a.persona));
+    }
+
+    // How an avatar speaks, teaches and performs (docs/Avatar-Persona.md). The app checks
+    // every field; the rules bound the sizes and the numbers that drive voice and pacing.
+    function isValidPersona(p) {
+      return p is map
+        && p.speaking is map && p.teaching is map && p.delivery is map
+        && p.examples is list && p.examples.size() <= 10
+        && p.speaking.pacingWpm is number && p.speaking.pacingWpm >= 115 && p.speaking.pacingWpm <= 165
+        && p.speaking.englishTermsShare is number && p.speaking.englishTermsShare >= 0 && p.speaking.englishTermsShare <= 0.6
+        && p.speaking.signaturePhrases is list && p.speaking.signaturePhrases.size() <= 20
+        && p.speaking.avoidPhrases is list && p.speaking.avoidPhrases.size() <= 20
+        && p.teaching.dialogueRole in ["expert", "curious-asker", "summarizer"]
+        && p.delivery.pitchShiftSemitones is number && p.delivery.pitchShiftSemitones >= -12 && p.delivery.pitchShiftSemitones <= 12
+        && p.delivery.gestureIntensity is number && p.delivery.gestureIntensity >= 0 && p.delivery.gestureIntensity <= 1
+        && (!("voiceModelId" in p.delivery) || (p.delivery.voiceModelId is string && p.delivery.voiceModelId.matches("^[A-Za-z0-9_-]{1,80}$")));
     }
 
     match /avatars/{avatarId} {
       allow read: if hasRole(["owner", "reviewer", "author", "ai_pipeline"]);
       allow create, update: if isOwner() && isValidAvatar(avatarId);
       allow delete: if isOwner();
+    }
+
+    // Voice library: versions of the owner's own voice (RVC models from Applio). Metadata and
+    // the owner's own-voice consent only; the model files are never stored here. Owner only,
+    // reads included, so nobody else can even list them (forbidUnauthorizedVoiceClone).
+    function isValidVoiceModel(id) {
+      let v = request.resource.data;
+      return v.id == id
+        && id.matches("^[A-Za-z0-9_-]{1,80}$")
+        && isBoundedString(v.name, 120) && v.name.size() > 0
+        && isBoundedString(v.versionLabel, 40) && v.versionLabel.size() > 0
+        && v.engine == "rvc-applio"
+        && isBoundedString(v.modelFileName, 126) && v.modelFileName.lower().matches("^[^/]+[.]pth$")
+        && v.modelSha256.matches("^[0-9a-f]{64}$")
+        && (!("indexSha256" in v) || v.indexSha256.matches("^[0-9a-f]{64}$"))
+        && v.consent.ownVoice == true
+        && isBoundedString(v.consent.confirmedAt, 40)
+        && isBoundedString(v.notes, 1000);
+    }
+
+    match /voice_models/{voiceId} {
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && isValidVoiceModel(voiceId);
     }
 
     // Font library. Staff read it for the stage; owner and authors (preset:manage) add and

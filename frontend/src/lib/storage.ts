@@ -7,12 +7,15 @@ import type { AvatarProfile } from "@/types/avatar";
 import { mergeWithKit, normalizeAvatar, validateAvatar } from "./avatars/library";
 import type { FontAsset } from "@/types/typography";
 import { mergeWithBuiltIns, validateFont } from "./typography/fonts";
+import type { VoiceModelVersion } from "@/types/persona";
+import { validateVoiceModel } from "./avatars/persona";
 
 const PRESETS_KEY = "me_learn_studio_presets_v1";
 const COURSES_KEY = "me_learn_studio_courses_v1";
 const SUBMISSIONS_KEY = "me_learn_studio_submissions_v1";
 const AVATARS_KEY = "me_learn_studio_avatars_v1";
 const FONTS_KEY = "me_learn_studio_fonts_v1";
+const VOICES_KEY = "me_learn_studio_voice_models_v1";
 
 export interface StudioRepository {
   listPresets(): Promise<BlueprintPreset[]>;
@@ -30,6 +33,10 @@ export interface StudioRepository {
   listFonts(): Promise<FontAsset[]>;
   saveFont(font: FontAsset): Promise<FontAsset[]>;
   deleteFont(id: string): Promise<FontAsset[]>;
+  /** Versions of the owner's own voice (metadata and consent only). Owner only; others get []. */
+  listVoiceModels(): Promise<VoiceModelVersion[]>;
+  saveVoiceModel(voice: VoiceModelVersion): Promise<VoiceModelVersion[]>;
+  deleteVoiceModel(id: string): Promise<VoiceModelVersion[]>;
   resetDemoData(): Promise<void>;
 }
 
@@ -47,6 +54,18 @@ export function assertSavableFont(font: FontAsset): FontAsset {
   const problems = validateFont(clean);
   if (problems.length) throw new Error(problems.join(" "));
   return { ...clean, updatedAt: new Date().toISOString() };
+}
+
+/** Throws with the reasons a voice version can't be saved (no consent, no model file, ...). */
+export function assertSavableVoiceModel(voice: VoiceModelVersion): VoiceModelVersion {
+  const clean = JSON.parse(JSON.stringify(voice)) as VoiceModelVersion;
+  const problems = validateVoiceModel(clean);
+  if (problems.length) throw new Error(problems.join(" "));
+  return clean;
+}
+
+export function sortVoiceModels(list: VoiceModelVersion[]): VoiceModelVersion[] {
+  return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 class LocalStorageRepository implements StudioRepository {
@@ -165,8 +184,24 @@ class LocalStorageRepository implements StudioRepository {
     return this.listFonts();
   }
 
+  async listVoiceModels(): Promise<VoiceModelVersion[]> {
+    return sortVoiceModels(this.read<VoiceModelVersion[]>(VOICES_KEY, []));
+  }
+
+  async saveVoiceModel(input: VoiceModelVersion): Promise<VoiceModelVersion[]> {
+    const voice = assertSavableVoiceModel(input);
+    this.write(VOICES_KEY, [voice, ...this.read<VoiceModelVersion[]>(VOICES_KEY, []).filter((v) => v.id !== voice.id)]);
+    return this.listVoiceModels();
+  }
+
+  async deleteVoiceModel(id: string): Promise<VoiceModelVersion[]> {
+    this.write(VOICES_KEY, this.read<VoiceModelVersion[]>(VOICES_KEY, []).filter((v) => v.id !== id));
+    return this.listVoiceModels();
+  }
+
   async resetDemoData(): Promise<void> {
     if (typeof window === "undefined") return;
+    window.localStorage.setItem(VOICES_KEY, JSON.stringify([]));
     window.localStorage.setItem(FONTS_KEY, JSON.stringify([]));
     window.localStorage.setItem(AVATARS_KEY, JSON.stringify([]));
     window.localStorage.setItem(PRESETS_KEY, JSON.stringify(DEFAULT_PRESETS));
@@ -241,6 +276,16 @@ export class FastApiRepository implements StudioRepository {
   }
   async deleteFont(id: string) {
     return mergeWithBuiltIns(await this.req<FontAsset[]>(`/api/fonts/${encodeURIComponent(id)}`, { method: "DELETE" }));
+  }
+  async listVoiceModels() {
+    return sortVoiceModels(await this.req<VoiceModelVersion[]>("/api/voice-models"));
+  }
+  async saveVoiceModel(voice: VoiceModelVersion) {
+    const clean = assertSavableVoiceModel(voice);
+    return sortVoiceModels(await this.req<VoiceModelVersion[]>("/api/voice-models", { method: "POST", body: JSON.stringify(clean) }));
+  }
+  async deleteVoiceModel(id: string) {
+    return sortVoiceModels(await this.req<VoiceModelVersion[]>(`/api/voice-models/${encodeURIComponent(id)}`, { method: "DELETE" }));
   }
   async resetDemoData() {
     await this.req("/api/presets/reset", { method: "POST" });

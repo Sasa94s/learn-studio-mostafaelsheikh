@@ -100,7 +100,7 @@ These are enforced in code by the blueprint guardrails (see
 | Synthesized narration is disclosed | `primaryChar.discloseSynthesizedAudioIfUsed` | Path B audio must always be disclosed. |
 | Cartoon exaggeration at most 0.25 | `secondaryChar.exaggerationCap` | Above 0.25 reads as a children's mascot. |
 | Brand tokens only | `background.enforceBrandTokensOnly` | Backgrounds use the 12 tokens. |
-| No unauthorized voice clone | `dialogueTheme.forbidUnauthorizedVoiceClone` | Voice cloning without consent is never allowed. |
+| No unauthorized voice clone | `dialogueTheme.forbidUnauthorizedVoiceClone` | Voice cloning without consent is never allowed. The [voice library](Avatar-Persona.md#voice-library) holds only versions of Mostafa's own voice, each with his consent and the model file's SHA-256; only the owner can see or change it. |
 | Audio, captions and lip-sync stay separate | `dialogueTheme.separateAudioCaptionsLipsync` | Audio can be swapped without re-timing. |
 | Exact Role Lens SVG paths | `droneDesign.useExactBrandKitSvgPaths` | Lens geometry is Tier 1. |
 | Synced brand-kit motion | `droneDesign` motion fields and `brandKitCommitRef` (read-only) | They come from the brand kit, not the studio. |

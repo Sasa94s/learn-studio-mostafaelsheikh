@@ -10,6 +10,7 @@
 - [Content Governance](Content-Governance.md)
 - [Video Generator Kit](Video-Generator-Kit.md)
 - [Production Kit](Production-Kit.md)
+- [Avatar Persona](Avatar-Persona.md)
 
 **How it works**
 - [Architecture](Architecture.md)
