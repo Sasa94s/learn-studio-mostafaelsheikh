@@ -73,6 +73,7 @@ replaced; do not delete it.
 | Typography panel and font library (PR B) | Done |
 | Themes per track, kit presenter and drone images, glasses and neon settings | Done |
 | Kit presenter cut-outs re-framed so heads, shoulders and hands are not cropped; Concept AI avatar's missing body drawn in | Done |
+| Confirmation dialog listing the affected settings when Put on stage switches between Real and Cartoon | Done |
 | Editable themes and drone styles (colors, logo motion, uploaded drone variants) | Planned |
 | Graphic editing of panels and snapshots (PR C) | Planned |
 | Scenes per lesson and transitions (PR D) | Planned |

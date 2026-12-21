@@ -260,3 +260,56 @@ export function presetsUsingAvatar(presets: BlueprintPreset[], avatarId: string)
     return sel.primaryId === avatarId || sel.secondaryId === avatarId;
   });
 }
+
+export interface StageChange {
+  label: string;
+  from: string;
+  to: string;
+}
+
+/** What the stage preview shows for one avatar under a preset: the rows a switch can change. */
+function stageLook(preset: BlueprintPreset, avatar: AvatarProfile): Record<string, [string, string]> {
+  const primary = avatar.kind === "primary-human-3d";
+  const char = primary ? preset.primaryChar : preset.secondaryChar;
+  const section = AVATAR_SECTIONS.find((s) => s.kind === avatar.kind)!;
+  return {
+    preview: ["Stage preview", `${section.label} avatar`],
+    presenter: ["Presenter on stage", avatar.name],
+    motion: ["Motion", section.motionLabel],
+    badge: ["Content badge in the preview", char.badgeTextAr],
+    glasses: ["Glasses", char.noGlassesEnforced ? "No glasses" : "Glasses"],
+    palette: ["Palette", avatar.palette === "neon" ? "Neon" : "Brand"],
+    wardrobe: ["Wardrobe color", char.garmentColorHex],
+    portrait: ["Portrait reference file", primary ? preset.primaryChar.portraitReferenceFile : avatar.portraitReferenceFile],
+    neon: [
+      "Blue or purple neon in the background",
+      preset.background.forbidBluePurpleNeon ? "Not allowed" : "Allowed",
+    ],
+  };
+}
+
+/**
+ * The settings that change when `target` goes on stage in place of the avatar shown now.
+ * `slotAvatar` is the avatar that holds the target's slot (Real or Cartoon) in the preset today.
+ * Only rows whose value changes are returned.
+ */
+export function stageSwitchChanges(
+  preset: BlueprintPreset,
+  shown: AvatarProfile,
+  target: AvatarProfile,
+  slotAvatar: AvatarProfile
+): StageChange[] {
+  const before = stageLook(preset, shown);
+  const after = stageLook(slotAvatar.id === target.id ? preset : assignAvatar(preset, target), target);
+  const rows: StageChange[] = [];
+  for (const key of Object.keys(after)) {
+    const [label, to] = after[key];
+    const from = before[key][1];
+    if (from !== to) rows.push({ label, from, to });
+  }
+  if (shown.kind !== target.kind && slotAvatar.id !== target.id) {
+    const section = AVATAR_SECTIONS.find((s) => s.kind === target.kind)!;
+    rows.push({ label: `${section.label} slot of this preset`, from: slotAvatar.name, to: target.name });
+  }
+  return rows;
+}
