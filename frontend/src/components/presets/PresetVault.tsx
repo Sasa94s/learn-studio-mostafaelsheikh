@@ -5,6 +5,7 @@ import { Download, Trash2, Upload, Copy, Check } from "lucide-react";
 import { BlueprintPreset } from "@/types/blueprint";
 import { Lesson } from "@/types/course";
 import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
+import { parsePresetJson } from "@/lib/stage/importFiles";
 
 interface Props {
   presets: BlueprintPreset[];
@@ -37,24 +38,13 @@ export function PresetVault({
     if (!file) return;
     const text = await file.text();
     e.target.value = "";
-    let parsed: BlueprintPreset;
-    try {
-      parsed = JSON.parse(text) as BlueprintPreset;
-    } catch {
-      setImportError(`${file.name} is not valid JSON.`);
-      return;
-    }
-    if (!parsed || typeof parsed !== "object" || !parsed.primaryChar || !parsed.droneDesign) {
-      setImportError(`${file.name} is not a blueprint preset.`);
+    const result = parsePresetJson(text, file.name);
+    if ("error" in result) {
+      setImportError(result.error);
       return;
     }
     setImportError(null);
-    // Storage fills missing fields and re-applies guardrails on save.
-    await onImportPreset({
-      ...parsed,
-      id: `preset_imp_${Date.now()}`,
-      updatedAt: new Date().toISOString(),
-    });
+    await onImportPreset(result.preset);
   };
 
   return (

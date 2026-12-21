@@ -179,8 +179,13 @@ export interface BlueprintPreset {
  */
 export interface StageLayout {
   diagramTopPercent: number; // 14 - 70
-  captionBottomPercent: number; // 2 - 40
-  captionWidthPercent: number; // 40 - 96
+  /** Distance of the subtitles from their edge (named for the bottom edge, the default). */
+  captionBottomPercent: number; // 2 - 24 (top: from the top chrome line; sides: 2 - 8)
+  captionWidthPercent: number; // 40 - 96 on the top or bottom edge, 20 - 40 on a side
+  /** The edge the subtitles sit on. They move only along it and never reach the centre. */
+  captionEdge?: CaptionEdge;
+  /** Centre of the subtitles along their edge, in percent (x for top and bottom, y for the sides). */
+  captionAlongPercent?: number;
   /** Stage layers from back to front. */
   layerOrder: StageLayerId[];
   /** Layers hidden in the preview and the exported layout. */
@@ -189,13 +194,58 @@ export interface StageLayout {
   animations: Partial<Record<StageLayerId, StageAnimationStyle>>;
   /** Drone design for this preset; missing means the theme's drone. */
   droneStyleId?: string;
+  /**
+   * The template this stage started from ("lesson-frame", "blank", ...). Its zones (where the
+   * portrait, the text box, the subtitles and the drone go) are drawn on the stage.
+   */
+  templateId?: string;
+  /**
+   * The box the companion drone belongs to: it moves with that box, leans toward it and can
+   * present it. Missing means the template's link (the Lesson frame links the text box); null means none.
+   */
+  droneLink?: StageLayerId | null;
+  /** Imported images, SVGs and videos, from back to front in layerOrder as `asset:<id>`. */
+  assets?: StageAsset[];
+  /** False hides the "Mostafa ElSheikh | Learn" lockup, for a template with its own logo. The content-source badge always shows. */
+  showLockup?: boolean;
+}
+
+export type CaptionEdge = "bottom" | "top" | "left" | "right";
+
+export type StageAssetKind = "image" | "svg" | "video";
+
+/**
+ * A file imported onto the stage. The file itself is kept in this device's asset library
+ * (IndexedDB) under `id`; the preset only keeps where it sits, so presets stay small.
+ */
+export interface StageAsset {
+  id: string;
+  kind: StageAssetKind;
+  /** The file name it was imported from. */
+  name: string;
+  mimeType: string;
+  /** Centre of the asset, in percent of the stage width and height. */
+  xPercent: number;
+  yPercent: number;
+  /** Width in percent of the stage width; the height follows the aspect ratio. */
+  widthPercent: number;
+  /** Width / height of the file. */
+  aspect: number;
+  /** "background" fills the whole stage behind every layer and is not dragged. */
+  role?: "background";
 }
 
 /**
  * "idle" is each layer's own calm loop (drone hover from the drone domain, a slow breathe
  * for the presenter, still for cards and captions).
  */
-export type StageAnimationStyle = "idle" | "none" | "float" | "pulse" | "fade-in" | "slide-in";
+export type StageAnimationStyle = "idle" | "none" | "float" | "pulse" | "fade-in" | "slide-in" | "drone-presents";
+
+/** The stage's own boxes, which every template knows. */
+export type BuiltinLayerId = "diagram" | "presenter" | "drone" | "captions";
+
+/** An imported asset's layer. */
+export type AssetLayerId = `asset:${string}`;
 
 /** Boxes on the stage that can be selected, dragged, resized and reordered. */
-export type StageLayerId = "diagram" | "presenter" | "drone" | "captions";
+export type StageLayerId = BuiltinLayerId | AssetLayerId;

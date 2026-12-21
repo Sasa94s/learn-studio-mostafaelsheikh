@@ -280,7 +280,12 @@ export type PanelCommand =
   | { type: "hide-all" }
   | { type: "show-all" }
   | { type: "reset" }
-  | { type: "canvas"; command: CanvasCommand };
+  | { type: "canvas"; command: CanvasCommand }
+  | { type: "file"; command: FileCommand };
+
+/** The Mac app's File menu: templates, import, project files and the lesson preview. */
+export const FILE_COMMANDS = ["new-from-template", "save-template", "import", "open-project", "save-project", "play-preview"] as const;
+export type FileCommand = (typeof FILE_COMMANDS)[number];
 
 export function parsePanelCommand(value: unknown): PanelCommand | null {
   if (!value || typeof value !== "object") return null;
@@ -289,5 +294,6 @@ export function parsePanelCommand(value: unknown): PanelCommand | null {
   if (v.type === "hide-all" || v.type === "show-all" || v.type === "reset") return { type: v.type };
   const c = (value as { command?: unknown }).command;
   if (v.type === "canvas" && CANVAS_COMMANDS.includes(c as CanvasCommand)) return { type: "canvas", command: c as CanvasCommand };
+  if (v.type === "file" && FILE_COMMANDS.includes(c as FileCommand)) return { type: "file", command: c as FileCommand };
   return null;
 }

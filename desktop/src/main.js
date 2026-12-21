@@ -110,6 +110,8 @@ function createWindow() {
   mainWindow.webContents.on("will-navigate", (event, url) => {
     if (isAppUrl(url, config)) return;
     event.preventDefault();
+    // A file dropped outside the canvas would open in place of the app; the canvas imports drops itself.
+    if (url.startsWith("file:")) return;
     openOutside(url);
   });
 
@@ -203,7 +205,22 @@ function buildMenu() {
         { role: "quit" },
       ],
     },
-    { role: "fileMenu" },
+    {
+      label: "File",
+      submenu: [
+        { label: "New from Template…", accelerator: "CmdOrCtrl+N", click: () => sendPanelCommand({ type: "file", command: "new-from-template" }) },
+        { label: "Open Project…", accelerator: "CmdOrCtrl+O", click: () => sendPanelCommand({ type: "file", command: "open-project" }) },
+        { type: "separator" },
+        { label: "Save Project As…", accelerator: "CmdOrCtrl+Shift+S", click: () => sendPanelCommand({ type: "file", command: "save-project" }) },
+        { label: "Save as Template…", click: () => sendPanelCommand({ type: "file", command: "save-template" }) },
+        { type: "separator" },
+        { label: "Import…", accelerator: "CmdOrCtrl+Shift+I", click: () => sendPanelCommand({ type: "file", command: "import" }) },
+        { type: "separator" },
+        { label: "Play Preview", accelerator: "K", registerAccelerator: false, click: () => sendPanelCommand({ type: "file", command: "play-preview" }) },
+        { type: "separator" },
+        { role: "close" },
+      ],
+    },
     { role: "editMenu" },
     {
       // The canvas zooms itself; page zoom would blur the stage and the panels together.

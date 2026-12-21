@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  FILE_COMMANDS,
   PANELS,
   PANEL_MIN_W,
   bringToFront,
@@ -118,5 +119,18 @@ describe("workspace panels", () => {
     const main = readFileSync(resolve(__dirname, "../../../../desktop/src/main.js"), "utf8");
     const native = [...main.matchAll(/\["(\w+)", "[^"]+", "(\d)"\]/g)].map((m) => [m[1], m[2]]);
     expect(native).toEqual(PANELS.map((p) => [p.id, p.key]));
+  });
+});
+
+describe("File menu commands", () => {
+  it("parses the Mac app's File menu commands and refuses others", () => {
+    expect(parsePanelCommand({ type: "file", command: "import" })).toEqual({ type: "file", command: "import" });
+    expect(parsePanelCommand({ type: "file", command: "rm -rf" })).toBeNull();
+  });
+
+  it("matches the Mac app's native File menu", () => {
+    const main = readFileSync(resolve(__dirname, "../../../../desktop/src/main.js"), "utf8");
+    const sent = [...main.matchAll(/type: "file", command: "([a-z-]+)"/g)].map((m) => m[1]).sort();
+    expect(sent).toEqual([...FILE_COMMANDS].sort());
   });
 });
