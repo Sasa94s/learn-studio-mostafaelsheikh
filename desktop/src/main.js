@@ -179,6 +179,7 @@ const STUDIO_PANELS = [
   ["parameters", "Parameters", "3"],
   ["animation", "Animation", "4"],
   ["typography", "Typography", "5"],
+  ["effects", "Effects"],
   ["avatars", "Avatars", "6"],
   ["voices", "Voices", "7"],
   ["versions", "Versions", "8"],

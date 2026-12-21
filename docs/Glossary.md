@@ -14,7 +14,7 @@
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
 | Camera clip | A zoom-and-pan animation on the scene's camera track: where to look, how far to zoom, and how long to ease in and out. |
-| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Avatars, Voices, Versions, Timeline, Cloud storage, Annotations, Video export, Motion). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Cloud storage, Annotations, Video export, Motion). Moved, resized, collapsed and hidden from the **Window** menu. |
 | Cloud copy | A copy of a media file in a cloud the user linked, recorded as another location of the same SHA-256 (`CloudMediaLocation`), never a new media id. See [Cloud Storage](Cloud-Storage.md). |
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
 | Concept | One unit inside a lesson: reading, video with reading, exercise, quiz, code problem or project overview. |
@@ -25,6 +25,7 @@
 | Drone | The companion drone in the video, carrying the Role Lens mark. |
 | Drone link | The box the companion drone belongs to (`stageLayout.droneLink`): it moves with that box and presents it. |
 | Drone style | A drone design with an image per Role Lens: the Studio sphere, the kit vector drone or the Concept quadcopter. |
+| Effect stack | The ordered visual effects on a stage layer or a timeline clip (color, filters, background removal, frames, shadows), saved in the preset or the clip. See [Visual Effects](Visual-Effects.md). |
 | Font library | The read-only brand and catalog fonts plus the fonts the owner and authors add from a link or an uploaded file, in the studio's **Typography** tab. |
 | Forced alignment | Matching recorded audio to the script to time captions and lip-sync (WhisperX, MFA or Rhubarb). |
 | Golden fixture | `shared/fixtures/bundle-golden.json`: the manifest both kit builders must produce for the test input. |

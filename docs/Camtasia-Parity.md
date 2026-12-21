@@ -74,10 +74,10 @@ the reason).
 | Zoom and pan (zoom-n-pan) | Camera clips on a camera track | **Have (PR H).** |
 | AI auto zoom and pan / SmartFocus | SmartFocus from a cursor track, editable afterwards | **Have (PR H);** runs on recordings once PR F lands, a sample track until then. No AI service needed. |
 | Customizable animations, Lottie files with color changes | None | **New, PR C follow-up:** Lottie layers (lottie-web, MIT) with colors mapped to the theme palette. |
-| Filters and color adjustment (brightness, contrast, saturation, LUT) | None | **New, PR I.** |
-| Background removal for camera video (green screen and AI) | Kit cut-outs made offline | **New, PR I:** chroma key and MediaPipe selfie segmentation in the browser, free. |
-| Video effects: drop shadow, border, rounded corners, device frame, reflection, colorize, blur | None | **New, PR I.** Device frames are drawn as derived assets, never in `original/`. |
-| Dynamic backgrounds and motion backgrounds | Background domain in the blueprint | **Partly; animated backgrounds in PR I.** |
+| Filters and color adjustment (brightness, contrast, saturation, LUT) | Color adjust, temperature, nine filter looks, blur, colorize ([Visual Effects](Visual-Effects.md)) | **Have** except LUT files, which are a follow-up. |
+| Background removal for camera video (green screen and AI) | Chroma key and MediaPipe selfie segmentation in the browser, on the presenter's image | **Have** for images; recorded camera video uses the same functions with PR F. |
+| Video effects: drop shadow, border, rounded corners, device frame, reflection, colorize, blur | All of them, per layer and per timeline clip; device frames drawn in CSS | **Have.** |
+| Dynamic backgrounds and motion backgrounds | Five animated backgrounds (drift, aurora, waves, bokeh, grid) in the theme's colors | **Have.** |
 | Customizable titles, templates and themes | Themes per track, typography panel, presets | **Partly; title templates (intros, outros, lower thirds) in PR N.** |
 | Quick layouts | Stage layout and presets | **Partly; layout presets in PR F.** |
 
@@ -181,7 +181,7 @@ first because almost every other feature lives on a timeline.
 | **F** | Recording: screen, camera, mic, system audio, cursor track, layout presets. | E |
 | **G** | Cursor effects and keystroke callouts. | F |
 | **H** | Keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom. | E, F for auto zoom |
-| **I** | Visual effects: filters, color, background removal, shadows, borders, device frames, animated backgrounds. | E |
+| **I** | Visual effects: filters, color, background removal, shadows, borders, device frames, animated backgrounds. **Built** ([Visual Effects](Visual-Effects.md)); LUTs follow. | E |
 | **J** | Audio editing: tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync. | E |
 | **K** | Captions and transcript: caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters. | E, Whisper from Phase 2 |
 | **L** | Interactive player: quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2. | E, K for search |

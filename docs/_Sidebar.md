@@ -16,6 +16,7 @@
 - [Annotations](Annotations.md)
 - [Video Export](Video-Export.md)
 - [Motion](Motion.md)
+- [Visual Effects](Visual-Effects.md)
 
 **How it works**
 - [Architecture](Architecture.md)

@@ -185,6 +185,24 @@ body {
   [class*="stage-anim-"] { animation: none !important; }
 }
 
+/* Animated stage backgrounds (Effects panel, lib/effects/backgrounds.ts). The period comes
+   from the background's speed; reduced motion and the Static switch show the first frame. */
+.fx-bg { will-change: transform, background-position; }
+.fx-bg-drift { animation: fxBgDrift var(--fx-bg-period, 24s) ease-in-out infinite alternate; }
+.fx-bg-aurora { animation: fxBgAurora var(--fx-bg-period, 18s) ease-in-out infinite alternate; }
+.fx-bg-waves { animation: fxBgWaves var(--fx-bg-period, 14s) linear infinite; }
+.fx-bg-bokeh { animation: fxBgBokeh var(--fx-bg-period, 20s) ease-in-out infinite alternate; }
+.fx-bg-grid { animation: fxBgGrid var(--fx-bg-period, 16s) linear infinite; }
+@keyframes fxBgDrift { from { transform: translate(-6%, -3%); } to { transform: translate(6%, 4%); } }
+@keyframes fxBgAurora { from { transform: translateX(-8%) skewX(-4deg); } to { transform: translateX(8%) skewX(4deg); } }
+@keyframes fxBgWaves { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+@keyframes fxBgBokeh { from { transform: translateY(4%); } to { transform: translateY(-6%); } }
+@keyframes fxBgGrid { from { background-position: 0 0; } to { background-position: 0 100%; } }
+.fx-bg[data-paused="true"] { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-bg { animation: none !important; }
+}
+
 .role-lens-mark[data-paused="true"] *,
 .drone-hover-motion[data-paused="true"] {
   animation-play-state: paused !important;

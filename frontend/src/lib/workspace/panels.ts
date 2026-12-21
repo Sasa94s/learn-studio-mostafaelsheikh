@@ -13,6 +13,7 @@ export type PanelId =
   | "layers"
   | "animation"
   | "typography"
+  | "effects"
   | "avatars"
   | "voices"
   | "versions"
@@ -98,6 +99,13 @@ export const PANELS: PanelDef[] = [
     key: "5",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: 424, y: PANEL_GAP, w: 380, h: null },
+  },
+  {
+    id: "effects",
+    title: "Effects",
+    hint: "Color, filters, background removal, frames, shadows and animated backgrounds",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: 424, y: PANEL_GAP, w: 360, h: null },
   },
   {
     id: "avatars",

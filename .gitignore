@@ -17,3 +17,6 @@ ui-debug.log
 
 # MkDocs build of docs/
 /site/
+
+# MediaPipe WebAssembly copied from node_modules by frontend/scripts/copy-mediapipe.mjs
+/frontend/public/vendor/mediapipe/wasm/

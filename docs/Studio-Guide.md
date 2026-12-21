@@ -50,7 +50,9 @@ floating panel over it that you show and hide as you need. Covered in depth on
   **Download AI Video Generator Kit (.zip)**, **Export all pilot treatments**, **Export video**), **Layers**
   (reorder, hide), **Parameters** (one tab per domain, with **Browse portrait…** on Primary and
   Secondary), **Animation** (style of the selected layer, with **Apply**, **Revert** and
-  **Replay**), **Typography**, **Avatars** (**New real avatar**, **New cartoon avatar**,
+  **Replay**), **Typography**, **Effects** (color, filters, background removal, device frames,
+  shadows and the animated background of the selected layer and its timeline clip; see
+  [Visual Effects](Visual-Effects.md)), **Avatars** (**New real avatar**, **New cartoon avatar**,
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),
   **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer),
   **Timeline** (the lesson video's scenes and clips, see below), **Video export** (**One file** or

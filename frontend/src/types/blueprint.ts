@@ -1,5 +1,6 @@
 import type { PresetAvatarSelection } from "./avatar";
 import type { PresetTypography } from "./typography";
+import type { PresetEffects } from "./effects";
 
 export type RoleLensId = "all" | "technical-lead" | "solution-architect";
 
@@ -171,6 +172,8 @@ export interface BlueprintPreset {
   stageLayout?: StageLayout;
   /** Per-text-layer typography from the Typography panel. Missing means the brand defaults. */
   typography?: PresetTypography;
+  /** Visual effects per stage layer and the animated background, from the Effects panel. */
+  effects?: PresetEffects;
 }
 
 /**

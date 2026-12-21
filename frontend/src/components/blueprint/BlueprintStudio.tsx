@@ -6,11 +6,13 @@ import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
 import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { SceneStage } from "@/components/timeline/SceneStage";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, Move, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool } from "lucide-react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, Move, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2 } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
 import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
+import { SceneStagePreview } from "@/components/effects/SceneStagePreview";
+import { EffectsPanel } from "./EffectsPanel";
 import { SchemaField } from "./SchemaField";
 import { PresetDiffViewer } from "./PresetDiffViewer";
 import { DOMAINS, DomainKey, DomainTab, applyGuardrails, compareVersions } from "@/lib/blueprint/schema";
@@ -38,7 +40,6 @@ import { ChangeAvatarDialog } from "@/components/avatars/ChangeAvatarDialog";
 import { SceneAnnotationsPanel, StageAnnotations } from "@/components/annotations/SceneAnnotations";
 import { BRAND_TOKENS } from "@/lib/bundle/compile";
 import { MotionPanel } from "@/components/motion/MotionPanel";
-import { MotionStagePreview } from "@/components/motion/MotionStagePreview";
 import {
   CAPTION_EDGES,
   DOMAIN_TAB,
@@ -183,6 +184,7 @@ export function BlueprintStudio({
   const [hoverLayer, setHoverLayer] = useState<StageLayerId | null>(null);
   const [animDraft, setAnimDraft] = useState<{ layer: StageLayerId; style: StageAnimationStyle } | null>(null);
   const [replayKey, setReplayKey] = useState(0);
+  const [effectError, setEffectError] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const stageBox = useRef<HTMLDivElement>(null);
   /** The selected annotation (a clip id); selecting a layer clears it and the other way round. */
@@ -803,6 +805,7 @@ export function BlueprintStudio({
       { label: "Edit parameters", onSelect: () => openPanel("parameters", layer) },
       { label: "Animation…", onSelect: () => openPanel("animation", layer) },
       { label: "Motion (keyframes, path)…", onSelect: () => openPanel("motion", layer) },
+      { label: "Effects…", onSelect: () => openPanel("effects", layer) },
       { kind: "separator" },
       ...arrangeItems([layer]),
       { kind: "separator" },
@@ -912,7 +915,7 @@ export function BlueprintStudio({
             <div style={fullscreen ? { width: "min(100%, calc((100vh - 2rem) * 16 / 9))" } : undefined} className="relative w-full">
                   <SceneStage preset={preset}>
                     {(stagePreset) => (
-                  <MotionStagePreview
+                  <SceneStagePreview
                     preset={stagePreset}
                     previewTheme={previewTheme}
                     previewSource={previewSource}
@@ -943,6 +946,7 @@ export function BlueprintStudio({
                         onSelect={selectAnnotation}
                       />
                     }
+                    onEffectError={setEffectError}
                   />
                     )}
                   </SceneStage>
@@ -1392,6 +1396,18 @@ export function BlueprintStudio({
               onChangePreset={onChangePreset}
               onSaveFont={onSaveFont}
               onDeleteFont={onDeleteFont}
+            />
+          )}
+          {panel(
+            "effects",
+            <Wand2 className="h-3.5 w-3.5 text-accent" />,
+            <EffectsPanel
+              preset={preset}
+              canWrite={canWrite}
+              selectedLayer={selectedLayer}
+              onSelectLayer={(l) => selectLayer(l)}
+              onChangePreset={onChangePreset}
+              effectError={effectError}
             />
           )}
           {panel(

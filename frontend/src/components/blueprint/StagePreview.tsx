@@ -31,6 +31,11 @@ import { cameraTransform } from "@/lib/motion/camera";
 import { layerFrameStyle } from "@/lib/motion/layer";
 import { pathSvgD } from "@/lib/motion/motionPath";
 import { layerAnchor } from "@/lib/motion/anchors";
+import { layerEffects } from "@/lib/effects/effects";
+import { backgroundLayers, cleanBackground } from "@/lib/effects/backgrounds";
+import { removeBackgroundFromImage } from "@/lib/effects/removeBackground";
+import type { BackgroundRemovalEffect, EffectStack } from "@/types/effects";
+import { EffectLayer } from "@/components/effects/EffectLayer";
 
 interface Props {
   preset: BlueprintPreset;
@@ -72,6 +77,10 @@ interface Props {
   motionFrame?: MotionFrame | null;
   /** The selected layer's motion path, drawn as a guide. */
   motionPath?: { layer: StageLayerId; points: { x: number; y: number }[] } | null;
+  /** Effects of the timeline clips at the playhead, drawn after each layer's preset effects. */
+  clipEffects?: Partial<Record<StageLayerId, EffectStack>>;
+  /** Tells the studio when background removal fails, so it can say why. */
+  onEffectError?: (message: string | null) => void;
 }
 
 /** An imported image, SVG or video, from this device's asset library. */
@@ -143,6 +152,41 @@ function highlightTerms(text: string, accent: string, enabled: boolean): React.R
   );
 }
 
+/**
+ * The presenter image with its background removed, or null while it is being made (or when
+ * there is no removal). Errors go to `onError` and the original image stays on stage.
+ */
+function useRemovedBackground(src: string | undefined, effect: BackgroundRemovalEffect | null, onError?: (m: string | null) => void) {
+  const [out, setOut] = useState<string | null>(null);
+  const key = effect && effect.enabled ? JSON.stringify(effect) : "";
+  useEffect(() => {
+    let alive = true;
+    if (!src || !key) {
+      setOut(null);
+      return;
+    }
+    const e = JSON.parse(key) as BackgroundRemovalEffect;
+    removeBackgroundFromImage(src, e).then(
+      (url) => {
+        if (!alive) return;
+        setOut(url);
+        onError?.(null);
+      },
+      (err: unknown) => {
+        if (!alive) return;
+        setOut(null);
+        onError?.(err instanceof Error ? err.message : String(err));
+      }
+    );
+    return () => {
+      alive = false;
+    };
+    // onError is a callback prop; re-running on its identity would loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src, key]);
+  return out;
+}
+
 const droneSvgCache = new Map<string, Promise<string>>();
 
 /**
@@ -209,6 +253,8 @@ export function StagePreview({
   overlay,
   motionFrame = null,
   motionPath = null,
+  clipEffects,
+  onEffectError,
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{
@@ -253,6 +299,14 @@ export function StagePreview({
     ? [p.garmentColorHex, s.garmentColorHex, d.shellHexLight, d.shellHexDark, d.bezelHex].filter(isBluePurple)
     : [];
   const neon = !bg.forbidBluePurpleNeon && theme.palette === "neon";
+  // Effect colors may be blue or purple only where the preset allows neon.
+  const allowNeon = !bg.forbidBluePurpleNeon;
+  const fxScope = React.useId().replace(/[^A-Za-z0-9_-]/g, "");
+  const fxFor = (layer: StageLayerId): EffectStack => [...layerEffects(preset, layer), ...(clipEffects?.[layer] ?? [])];
+  const presenterRemoval =
+    (fxFor("presenter").find((e) => e.kind === "background-removal" && e.enabled) as BackgroundRemovalEffect | undefined) ?? null;
+  const removedSrc = useRemovedBackground(avatar.portrait?.dataUrl ?? avatar.imageUrl, presenterRemoval, onEffectError);
+  const motionLayers = backgroundLayers(cleanBackground(preset.effects?.background), { accent: t.accent, allowNeon });
 
   // Glasses: the look setting for the presenter on stage, against what the image shows.
   const wantsNoGlasses = isHuman ? p.noGlassesEnforced : s.noGlassesEnforced;
@@ -466,6 +520,10 @@ export function StagePreview({
       {bg.plantAccents && (
         <div className="absolute bottom-[18%] left-[3%] h-[16%] w-[5%] rounded-t-full opacity-50" style={{ background: t.ok, filter: `blur(${bg.backgroundBlurPx * 0.25}px)` }} />
       )}
+      {/* Animated background (Effects panel): over the wall, under every layer */}
+      {motionLayers.map((l, i) => (
+        <div key={i} aria-hidden="true" data-paused={reducedMotion ? "true" : undefined} className={`pointer-events-none absolute ${l.className}`} style={l.style} />
+      ))}
       {/* Fill light: darker shadow side as fill ratio drops; ambient occlusion in corners */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -485,7 +543,9 @@ export function StagePreview({
             className={`absolute inset-0 ${interactive ? "cursor-default" : ""}`}
             style={{ ...layerProps(assetLayerId(a.id)).style, zIndex: 1, outlineOffset: -2 }}
           >
-            <AssetMedia asset={a} still={reducedMotion} playback={playback} cover />
+            <EffectLayer stack={fxFor(assetLayerId(a.id))} allowNeon={allowNeon} scope={`${fxScope}-${a.id}`} className="h-full w-full">
+              <AssetMedia asset={a} still={reducedMotion} playback={playback} cover />
+            </EffectLayer>
           </div>
         ))}
       </div>
@@ -526,7 +586,7 @@ export function StagePreview({
         <div
           key={presented === "diagram" ? `present-${replayKey}` : "diagram"}
           {...layerProps("diagram")}
-          className={`absolute border p-[2.4%] shadow-sm ${layerProps("diagram").className ?? ""}`}
+          className={`absolute ${layerProps("diagram").className ?? ""}`}
           style={{
             ...layerProps("diagram").style,
             ...motionStyle("diagram"),
@@ -534,13 +594,16 @@ export function StagePreview({
             top: `${layout.diagramTopPercent}%`,
             left: `${bg.diagramZoneXPercent}%`,
             width: `${bg.diagramZoneWidthPercent}%`,
-            background: t.surface,
-            borderColor: t.line,
             borderRadius: `${dlg.diagramCardRadiusPx}px`,
             ...textLayerCss(preset, "diagram", { fontFamilies: [dlg.monoFont], baseSize: fs(11) }),
           }}
           dir={textDirection(preset, "diagram")}
         >
+          <EffectLayer stack={fxFor("diagram")} allowNeon={allowNeon} scope={`${fxScope}-diagram`} style={{ borderRadius: `${dlg.diagramCardRadiusPx}px` }}>
+          <div
+            className="border p-[2.4%] shadow-sm"
+            style={{ background: t.surface, borderColor: t.line, borderRadius: `${dlg.diagramCardRadiusPx}px` }}
+          >
           <div key={animKey("diagram")} className={animClass("diagram")}>
           <div className="flex items-center justify-between gap-2" style={{ fontSize: "1em" }}>
             <span className="rounded px-1.5 py-0.5 font-bold" style={{ background: isDark ? t.raised : t.ink, color: isDark ? t.ink : t.surface }}>
@@ -556,6 +619,8 @@ export function StagePreview({
             Idempotency-Key: pay_9481
           </div>
           </div>
+          </div>
+          </EffectLayer>
           {resizeHandle("diagram")}
         </div>
       )}
@@ -576,8 +641,10 @@ export function StagePreview({
           }}
         >
           <div key={animKey("presenter")} className={`relative h-full w-full ${animClass("presenter")}`}>
+          <EffectLayer stack={fxFor("presenter")} allowNeon={allowNeon} scope={`${fxScope}-presenter`} className="relative h-full w-full">
           <AvatarPortraitView
             avatar={avatar}
+            srcOverride={removedSrc ?? undefined}
             filter={cutout ? undefined : avatarFilter}
             className="h-full w-full"
             style={
@@ -591,6 +658,7 @@ export function StagePreview({
             }
           />
           {drawGlasses && avatar.glassesAnchor && <GlassesOverlay anchor={avatar.glassesAnchor} />}
+          </EffectLayer>
           </div>
           <span
             className="absolute bottom-1 whitespace-nowrap rounded bg-black/60 px-1.5 py-0.5 font-mono text-white"
@@ -632,6 +700,7 @@ export function StagePreview({
               } as React.CSSProperties
             }
           >
+            <EffectLayer stack={fxFor("drone")} allowNeon={allowNeon} scope={`${fxScope}-drone`}>
             {droneRender ? (
               // eslint-disable-next-line @next/next/no-img-element -- brand-kit drone render
               <img
@@ -647,6 +716,7 @@ export function StagePreview({
             ) : (
               <div className="aspect-[420/300] w-full rounded-full" style={{ background: isDark ? d.shellHexDark : d.shellHexLight, border: `2px solid ${t.edge}` }} />
             )}
+            </EffectLayer>
           </div>
           </div>
           </div>
@@ -667,7 +737,9 @@ export function StagePreview({
             style={{ ...props.style, ...motionStyle(id), zIndex: z(id), left: `${a.xPercent}%`, top: `${a.yPercent}%`, width: `${a.widthPercent}%`, aspectRatio: `${a.aspect}` }}
           >
             <div key={animKey(id)} className={`h-full w-full ${animClass(id)}`}>
-              <AssetMedia asset={a} still={reducedMotion} playback={playback} />
+              <EffectLayer stack={fxFor(id)} allowNeon={allowNeon} scope={`${fxScope}-${a.id}`} className="h-full w-full">
+                <AssetMedia asset={a} still={reducedMotion} playback={playback} />
+              </EffectLayer>
             </div>
             {resizeHandle(id)}
           </div>
@@ -699,7 +771,7 @@ export function StagePreview({
           key={presented === "captions" ? `present-${replayKey}` : "captions"}
           {...layerProps("captions")}
           dir={textDirection(preset, "captions") ?? dlg.defaultDirection}
-          className={`absolute rounded-md px-3 py-1.5 leading-snug ${
+          className={`absolute rounded-md leading-snug ${
             caption.edge === "left" || caption.edge === "right"
               ? "-translate-y-1/2 text-start"
               : `-translate-x-1/2 ${dlg.captionPosition === "bottom-center" || caption.edge === "top" ? "text-center" : "text-start"}`
@@ -712,7 +784,6 @@ export function StagePreview({
             ...(caption.edge === "left" || caption.edge === "right"
               ? { [caption.edge]: `${caption.inset}%`, top: `${caption.along}%`, width: `${caption.width}%` }
               : { [caption.edge]: `${caption.inset}%`, left: `${caption.along}%`, maxWidth: `${caption.width}%`, width: "max-content" }),
-            background: `rgba(14, 15, 12, ${dlg.captionBgOpacity})`,
             color: "#f2f3ee",
             ...textLayerCss(preset, "captions", {
               fontFamilies: [dlg.arabicFont, dlg.latinFont],
@@ -720,11 +791,19 @@ export function StagePreview({
             }),
           }}
         >
+          <EffectLayer
+            stack={fxFor("captions")}
+            allowNeon={allowNeon}
+            scope={`${fxScope}-captions`}
+            className="rounded-md px-3 py-1.5"
+            style={{ background: `rgba(14, 15, 12, ${dlg.captionBgOpacity})` }}
+          >
           <div key={animKey("captions")} className={animClass("captions")}>
             {captionLines.map((line, i) => (
               <div key={i}>{highlightTerms(line, BRAND_TOKENS.dark.accent, dlg.highlightTechTermsWithAccent)}</div>
             ))}
           </div>
+          </EffectLayer>
           {resizeHandle("captions")}
         </div>
       )}

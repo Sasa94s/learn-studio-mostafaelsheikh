@@ -62,7 +62,8 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [ ] **PR G, cursor effects:** highlight, spotlight, magnify, click effects, scaling, smoothing, path editing, keystroke callouts.
 - [x] **PR H, motion:** keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom from the cursor track ([Motion](Motion.md)).
 - [ ] **Motion follow-ups:** drag path points and camera frames on the stage, SmartFocus on real recordings (with PR F), motion in the video export (PR M), the drone-presents reveal at the end of a delivery path.
-- [ ] **PR I, visual effects:** filters, color, background removal in the browser, shadows, borders, device frames, animated backgrounds.
+- [x] **PR I, visual effects:** filters, color, background removal in the browser (green screen and AI), shadows, borders, rounded corners, reflections, device frames, animated backgrounds, per layer and per timeline clip ([Visual Effects](Visual-Effects.md)).
+- [ ] **Effects follow-ups:** LUT (`.cube`) color grading; background removal on recorded camera video (with PR F); effects that change over time (with PR H).
 - [ ] **PR J, audio editing:** tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync by audio.
 - [ ] **PR K, captions and transcript:** caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters.
 - [ ] **PR L, interactive player:** quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2 export.

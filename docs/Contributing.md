@@ -30,6 +30,7 @@ without the other is not finished.
 | `frontend/src/types/timeline.ts` or `frontend/src/lib/timeline/` | [Timeline](Timeline.md) |
 | `frontend/src/lib/annotations/`, `frontend/src/components/annotations/` or `frontend/src/types/annotation.ts` | [Annotations](Annotations.md) |
 | `frontend/src/lib/export/` or the Video export panel | [Video Export](Video-Export.md) |
+| `frontend/src/lib/effects/` or the Effects panel | [Visual Effects](Visual-Effects.md) |
 | Course, lesson or concept types and editors | [Course Authoring](Course-Authoring.md) |
 | Criteria, runners, timeouts, the grader | [Code Evaluation](Code-Evaluation.md) |
 | Governance or sign-off logic | [Content Governance](Content-Governance.md) |

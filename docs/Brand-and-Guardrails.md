@@ -131,6 +131,9 @@ theme uses neon accents).
   cyberpunk lighting" leaves it too. With the defaults, prompts are unchanged.
 - A blue or purple wardrobe needs the neon palette; the stage flags blue or purple only while
   the preset forbids neon.
+- Effect colors (shadow, border, colorize, animated background) follow the same rule: while the
+  preset forbids neon, a blue or purple pick is drawn as a brand color and the Effects panel
+  warns ([Visual Effects](Visual-Effects.md#brand-rules)).
 - Per-scene or per-paragraph overrides (glasses on in one shot, off in the next) come with
   scenes (PR D).
 

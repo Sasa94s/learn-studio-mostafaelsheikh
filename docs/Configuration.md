@@ -26,6 +26,8 @@ public**. None of them is a secret, and a change needs a rebuild.
 | `NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` | empty | Save in cloud: starting value for the Google **web** client id (Drive API, `drive.file`); also settable in the app. The Mac app uses a desktop client instead. |
 | `NEXT_PUBLIC_DROPBOX_APP_KEY` | empty | Save in cloud: starting value for the Dropbox App-folder app key (PKCE, no secret); also settable in the app. |
 | `NEXT_PUBLIC_PYODIDE_INDEX_URL` | jsDelivr, Pyodide 314.0.8 | Where the Python runner loads Pyodide from. |
+| `NEXT_PUBLIC_MEDIAPIPE_WASM_URL` | `/vendor/mediapipe/wasm` (bundled) | Folder of MediaPipe's WebAssembly for AI background removal ([Visual Effects](Visual-Effects.md#background-removal)). Leave empty to stay offline. |
+| `NEXT_PUBLIC_MEDIAPIPE_SELFIE_MODEL_URL` | `/vendor/mediapipe/models/selfie_segmenter.tflite` (bundled) | The selfie segmentation model for AI background removal. Leave empty to stay offline. |
 | `NEXT_PUBLIC_APP_DOMAIN` | `studio.learn.mostafaelsheikh.com` | Deployment metadata. |
 | `NEXT_PUBLIC_PARENT_DOMAIN` | `mostafaelsheikh.com` | Deployment metadata. |
 

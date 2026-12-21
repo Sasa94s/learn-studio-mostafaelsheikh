@@ -3,16 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-mediapipe.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-mediapipe.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:golden": "UPDATE_GOLDEN=1 vitest run src/lib/bundle",
+    "prebuild:static": "node scripts/copy-mediapipe.mjs",
     "build:static": "STATIC_EXPORT=1 next build"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.5.0",
     "dompurify": "^3.5.2",
     "firebase": "^13.5.1",
     "gifenc": "^1.0.3",

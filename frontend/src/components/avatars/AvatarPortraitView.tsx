@@ -11,6 +11,8 @@ interface Props {
   style?: React.CSSProperties;
   /** Hides the "portrait missing" text, for very small frames. */
   compact?: boolean;
+  /** A processed copy of the image (such as one with its background removed) to draw instead. */
+  srcOverride?: string;
 }
 
 /** Simple frames drawn over a kit image when the look says glasses but the image has none. */
@@ -40,9 +42,9 @@ export function GlassesOverlay({ anchor }: { anchor: NonNullable<AvatarProfile["
  * image. Without either it shows a neutral silhouette that says the portrait is missing,
  * never an invented face.
  */
-export function AvatarPortraitView({ avatar, filter, className = "", style, compact = false }: Props) {
+export function AvatarPortraitView({ avatar, filter, className = "", style, compact = false, srcOverride }: Props) {
   const { zoom, offsetXPercent, offsetYPercent } = avatar.framing;
-  const src = avatar.portrait?.dataUrl ?? avatar.imageUrl;
+  const src = srcOverride ?? avatar.portrait?.dataUrl ?? avatar.imageUrl;
   const cutout = !avatar.portrait && Boolean(avatar.imageUrl);
   return (
     <div className={`relative overflow-hidden ${className}`} style={style}>
