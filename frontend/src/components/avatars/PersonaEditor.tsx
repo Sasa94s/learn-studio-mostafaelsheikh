@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import type { AvatarKind } from "@/types/avatar";
 import type { AvatarPersona, VoiceModelVersion } from "@/types/persona";
 import { PERSONA_LIMITS, PERSONA_MOODS, normalizePersona } from "@/lib/avatars/persona";
+import { VoicePreviewButton } from "./VoicePreviewButton";
 
 interface Props {
   kind: AvatarKind;
@@ -254,6 +255,7 @@ export function PersonaEditor({ kind, persona, voiceModels, canSeeVoices, onChan
             shown={`${p.delivery.pitchShiftSemitones > 0 ? "+" : ""}${p.delivery.pitchShiftSemitones} st`}
             onChange={(pitchShiftSemitones) => delivery({ pitchShiftSemitones })}
           />
+          {canSeeVoices && <VoicePreviewButton voice={pickedVoice} semitones={p.delivery.pitchShiftSemitones} />}
           <Select
             label="Default mood"
             value={p.delivery.defaultMood}

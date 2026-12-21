@@ -64,3 +64,12 @@ def test_avatar_keeps_its_persona():
     assert saved["teaching"]["dialogueRole"] == "curious-asker"
     too_fast = {"speaking": {"pacingWpm": 300}}
     assert client.post("/api/avatars", json=avatar(persona=too_fast), headers=hdr("owner")).status_code == 422
+
+
+def test_voice_keeps_a_short_wav_preview_clip():
+    sample = {"dataUrl": "data:audio/wav;base64,UklGRg==", "durationSec": 4.2, "text": "أهلاً بيكم", "sha256": "d" * 64}
+    res = client.post("/api/voice-models", json=voice(previewSample=sample), headers=hdr("owner"))
+    assert res.status_code == 200
+    assert res.json()[0]["previewSample"]["durationSec"] == 4.2
+    for bad in ({"dataUrl": "data:audio/mpeg;base64,AAAA"}, {"durationSec": 30}):
+        assert client.post("/api/voice-models", json=voice(previewSample={**sample, **bad}), headers=hdr("owner")).status_code == 422

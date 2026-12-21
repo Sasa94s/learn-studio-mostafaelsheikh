@@ -3,6 +3,7 @@
  * and the style check for performance tracks. See docs/Avatar-Persona.md.
  */
 import type { AvatarKind, AvatarProfile } from "@/types/avatar";
+import { MAX_PREVIEW_DATA_URL_CHARS, MAX_PREVIEW_SECONDS, PREVIEW_DATA_URL } from "@/lib/audio/voicePreview";
 import type { StageLayerId } from "@/types/blueprint";
 import type {
   AvatarPersona,
@@ -181,6 +182,15 @@ export function validateVoiceModel(v: VoiceModelVersion): string[] {
     problems.push("Confirm this is your own voice. Other people's voices are never accepted.");
   }
   if (v.notes.length > 1000) problems.push("Notes are at most 1000 characters.");
+  const s = v.previewSample;
+  if (s) {
+    if (!PREVIEW_DATA_URL.test(s.dataUrl) || s.dataUrl.length > MAX_PREVIEW_DATA_URL_CHARS) {
+      problems.push("The preview clip must be a stored WAV of at most 10 seconds. Pick it again.");
+    }
+    if (!(s.durationSec > 0 && s.durationSec <= MAX_PREVIEW_SECONDS)) problems.push("The preview clip is at most 10 seconds.");
+    if (s.text.length > 300) problems.push("The preview clip's line is at most 300 characters.");
+    if (!SHA256.test(s.sha256)) problems.push("The preview clip has no valid hash. Pick it again.");
+  }
   return problems;
 }
 

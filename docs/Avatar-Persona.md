@@ -54,6 +54,28 @@ speaks with in its persona.
 - Deleting a version that an avatar uses leaves the avatar with no voice picked; its editor says
   so.
 
+### Voice preview
+
+Each voice version can carry a **preview clip**: a short line (up to 10 seconds) that Mostafa
+made with that model in Applio, plus what it says. **Preview** plays it:
+
+- in the voice library, as the version sounds;
+- in an avatar's persona, next to **Restyle pitch**, with that avatar's pitch shift, so the
+  cartoon's +3 semitones can be heard before saving.
+
+Everything runs in the studio tab, free and without a server: the clip is decoded by the
+browser, stored as 16-bit mono WAV at 22.05 kHz inside the voice document (at most 700,000
+characters as a data URL, with its SHA-256), and shifted with a WSOLA time stretch plus
+resampling, which changes the pitch and keeps the length
+(`frontend/src/lib/audio/voicePreview.ts`).
+
+The clip is fixed: Preview cannot say a new line yet. Saying any line in a voice version needs
+the voice worker from the [AI Media Plan](AI-Media-Plan.md#voice-gateway): a Modal account,
+a Hugging Face token for the base model's download, the version's `.pth` and `.index` files in
+the worker's private storage, and the `media-gateway` Worker. Preview will then call the
+gateway with the line, the voice version and the pitch, and fall back to the clip when the
+worker is out of credits.
+
 ## Performance track
 
 The script LLM does not return plain text. It returns a **performance track**: the script split
@@ -126,4 +148,4 @@ where they run and what they cost. In short:
 | What | Firestore | FastAPI | Demo (browser) |
 | --- | --- | --- | --- |
 | Persona | `avatars/{id}.persona` | `POST /api/avatars` body | `me_learn_studio_avatars_v1` |
-| Voice versions | `voice_models/{id}` (owner only) | `/api/voice-models` (owner only) | `me_learn_studio_voice_models_v1` |
+| Voice versions and their preview clips | `voice_models/{id}` (owner only) | `/api/voice-models` (owner only) | `me_learn_studio_voice_models_v1` |

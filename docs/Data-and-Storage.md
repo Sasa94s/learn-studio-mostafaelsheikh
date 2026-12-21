@@ -65,7 +65,7 @@ network is back. The website keeps the default in-memory cache.
 | --- | --- | --- |
 | `presets` | preset `id` | A full preset. |
 | `avatars` | avatar `id` | A custom avatar, with its portrait as a data URL (kept small enough for Firestore's 1 MiB document limit, so no paid Cloud Storage is needed). Kit originals are never stored. |
-| `voice_models` | voice `id` | One version of the owner's own voice: name, version label, `.pth` (and optional `.index`) file name and SHA-256, own-voice consent, notes. The model files are not stored. |
+| `voice_models` | voice `id` | One version of the owner's own voice: name, version label, `.pth` (and optional `.index`) file name and SHA-256, own-voice consent, notes, and an optional preview clip (16-bit mono WAV data URL, at most 10 seconds). The model files are not stored. |
 | `courses` | course `id` | A full course with lessons and concepts. |
 | `lesson_signoffs` | lesson `id` | `{ lessonId, approvedBy, approvedAt, contentHash }` (see [Content Governance](Content-Governance.md#firestore-option-a)). |
 | `submissions` | submission `id` | A `ProjectSubmissionRecord`; `learnerEmail` is always the signed-in user. |
@@ -91,7 +91,7 @@ Never commit a real address there. A signed-in user means `request.auth` with a 
 | `studio_roles` | Own document, or the owner | Owner only; the document may hold only `role`, with an assignable value. |
 | `presets` | Owner, reviewer, author, AI pipeline | Owner and author; the document `id` must match. |
 | `avatars` | Owner, reviewer, author, AI pipeline | Owner only. The `id` must match and must not start with `kit-`; `locked` false, `noGlassesEnforced` a boolean, `palette` brand or neon, an `imageUrl` only under `/brand-kit/derived/presenters/`, a known `kind`, a hex wardrobe color, bounded text, and a portrait that is a PNG, JPEG or WebP data URL of at most 700,000 characters. An optional `persona` must have its three parts, at most 10 examples and 20 phrases per list, pace 115 to 165, English share 0 to 0.6, pitch -12 to 12, gesture intensity 0 to 1, a known dialogue role and a safe voice id. Delete: owner. |
-| `voice_models` | Owner only | Owner only. The `id` must match; engine `rvc-applio`, a `.pth` file name, hex SHA-256 hashes, `consent.ownVoice == true` with a date, bounded text. |
+| `voice_models` | Owner only | Owner only. The `id` must match; engine `rvc-applio`, a `.pth` file name, hex SHA-256 hashes, `consent.ownVoice == true` with a date, bounded text, and an optional preview clip that is a `data:audio/wav` URL of at most 700,000 characters, 0 to 10 seconds, with a hex SHA-256. |
 | `fonts` | Owner, reviewer, author, AI pipeline | Owner and author. The `id` must match and must not start with `brand-` or `catalog-`; `locked` false, a known `script`, a CSS-safe family name, and either an upload as a `data:font/...` URL of at most 700,000 characters or an `https` link to a font file or to a stylesheet on `fonts.googleapis.com`, `fonts.bunny.net` or `api.fontshare.com`. Delete: owner and author. |
 | `courses` | Any signed-in user | Create and update: owner, reviewer, author, AI pipeline, with matching `id`. Delete: owner. |
 | `lesson_signoffs` | Any signed-in user | Owner and reviewer, in their own name, only the four fields, a hex SHA-256 hash, `approvedAt` up to 40 characters. Delete: owner and reviewer. |

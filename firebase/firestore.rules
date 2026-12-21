@@ -94,7 +94,8 @@ service cloud.firestore {
 
     // Voice library: versions of the owner's own voice (RVC models from Applio). Metadata and
     // the owner's own-voice consent only; the model files are never stored here. Owner only,
-    // reads included, so nobody else can even list them (forbidUnauthorizedVoiceClone).
+    // reads included, so nobody else can even list them (forbidUnauthorizedVoiceClone). A version
+    // may carry a short WAV preview clip (at most 10 s) for the Preview button.
     function isValidVoiceModel(id) {
       let v = request.resource.data;
       return v.id == id
@@ -107,7 +108,15 @@ service cloud.firestore {
         && (!("indexSha256" in v) || v.indexSha256.matches("^[0-9a-f]{64}$"))
         && v.consent.ownVoice == true
         && isBoundedString(v.consent.confirmedAt, 40)
-        && isBoundedString(v.notes, 1000);
+        && isBoundedString(v.notes, 1000)
+        && (!("previewSample" in v) || (
+          isBoundedString(v.previewSample.dataUrl, 700000)
+          && v.previewSample.dataUrl.matches("^data:audio/wav;base64,.*")
+          && v.previewSample.durationSec is number
+          && v.previewSample.durationSec > 0 && v.previewSample.durationSec <= 10
+          && isBoundedString(v.previewSample.text, 300)
+          && v.previewSample.sha256.matches("^[0-9a-f]{64}$")
+        ));
     }
 
     match /voice_models/{voiceId} {

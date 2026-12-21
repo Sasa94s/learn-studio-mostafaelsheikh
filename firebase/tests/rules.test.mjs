@@ -139,6 +139,12 @@ describe("avatar persona and voice library", () => {
       await assertFails(setDoc(doc(as(email), "voice_models", "voice_2"), voice("voice_2")));
     }
   });
+  it("a voice version may carry a short WAV preview clip", async () => {
+    const sample = { dataUrl: "data:audio/wav;base64,UklGRg==", durationSec: 4.2, text: "أهلاً بيكم", sha256: "d".repeat(64) };
+    await assertSucceeds(setDoc(doc(as(OWNER), "voice_models", "v7"), voice("v7", { previewSample: sample })));
+    await assertFails(setDoc(doc(as(OWNER), "voice_models", "v8"), voice("v8", { previewSample: { ...sample, dataUrl: "data:text/html;base64,PHNjcmlwdD4=" } })));
+    await assertFails(setDoc(doc(as(OWNER), "voice_models", "v9"), voice("v9", { previewSample: { ...sample, durationSec: 60 } })));
+  });
   it("a voice version needs own-voice consent, an RVC .pth and its hash", async () => {
     await assertFails(setDoc(doc(as(OWNER), "voice_models", "v3"), voice("v3", { consent: { ownVoice: false, confirmedAt: "x" } })));
     await assertFails(setDoc(doc(as(OWNER), "voice_models", "v4"), voice("v4", { modelFileName: "someone.wav" })));

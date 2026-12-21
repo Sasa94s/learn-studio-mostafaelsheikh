@@ -12,6 +12,8 @@ import {
   sha256OfFile,
   validateVoiceModel,
 } from "@/lib/avatars/persona";
+import { ACCEPTED_PREVIEW_TYPES, readVoiceSampleFile } from "@/lib/audio/voicePreview";
+import { VoicePreviewButton } from "./VoicePreviewButton";
 
 interface Props {
   voices: VoiceModelVersion[];
@@ -34,7 +36,17 @@ function emptyVoice(): VoiceModelVersion {
   };
 }
 
-function FilePick({ label, accept, onPicked }: { label: string; accept: string; onPicked: (f: File) => Promise<void> }) {
+function FilePick({
+  label,
+  accept,
+  onPicked,
+  busyLabel = "Hashing…",
+}: {
+  label: string;
+  accept: string;
+  onPicked: (f: File) => Promise<void>;
+  busyLabel?: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -45,7 +57,7 @@ function FilePick({ label, accept, onPicked }: { label: string; accept: string; 
         onClick={() => input.current?.click()}
         className="inline-flex items-center gap-1.5 rounded border border-edge bg-raised px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-accent disabled:opacity-40"
       >
-        <Upload className="h-3.5 w-3.5" /> {busy ? "Hashing…" : label}
+        <Upload className="h-3.5 w-3.5" /> {busy ? busyLabel : label}
       </button>
       <input
         ref={input}
@@ -78,6 +90,7 @@ export function VoiceLibrary({ voices, avatars, onSave, onDelete }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [sampleText, setSampleText] = useState("");
 
   const patch = (v: Partial<VoiceModelVersion>) => setDraft((d) => (d ? { ...d, ...v } : d));
 
@@ -110,6 +123,7 @@ export function VoiceLibrary({ voices, avatars, onSave, onDelete }: Props) {
           type="button"
           onClick={() => {
             setError(null);
+            setSampleText("");
             setDraft(emptyVoice());
           }}
           className="inline-flex items-center gap-1 rounded border border-edge bg-raised px-2.5 py-1.5 font-semibold text-ink hover:border-accent"
@@ -119,8 +133,8 @@ export function VoiceLibrary({ voices, avatars, onSave, onDelete }: Props) {
       </div>
       <p className="mb-3 text-ink-muted">
         Versions of your own voice (RVC models from Applio). Each avatar picks one in its persona and can restyle it. Only
-        the file names, their SHA-256 and your consent are saved; the model files stay on your machine for now. Other
-        people&apos;s voices are never accepted.
+        the file names, their SHA-256, your consent and an optional short preview clip are saved; the model files stay on
+        your machine for now. Other people&apos;s voices are never accepted.
       </p>
 
       {voices.length === 0 && !draft && <p className="text-ink-muted">No voice versions yet.</p>}
@@ -141,6 +155,19 @@ export function VoiceLibrary({ voices, avatars, onSave, onDelete }: Props) {
                   {v.notes ? ` · ${v.notes}` : ""}
                 </div>
               </div>
+              <div className="flex flex-wrap items-start gap-1.5">
+              <VoicePreviewButton voice={v} />
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setSampleText(v.previewSample?.text ?? "");
+                  setDraft(JSON.parse(JSON.stringify(v)));
+                }}
+                className="inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent"
+              >
+                Edit
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -153,6 +180,7 @@ export function VoiceLibrary({ voices, avatars, onSave, onDelete }: Props) {
               >
                 <Trash2 className="h-3 w-3" /> {confirmDelete === v.id ? "Confirm delete" : "Delete"}
               </button>
+              </div>
             </li>
           );
         })}
@@ -194,6 +222,50 @@ export function VoiceLibrary({ voices, avatars, onSave, onDelete }: Props) {
                 patch({ indexFileName: f.name, indexSha256: await sha256OfFile(f) });
               }}
             />
+          </div>
+          <div className="rounded border border-line bg-surface p-3 sm:col-span-2">
+            <span className="mb-1 block font-semibold text-ink">Preview clip</span>
+            <p className="mb-2 text-ink-muted">
+              A short line (up to 10 seconds) you made with this model in Applio. Preview plays it here and in each
+              avatar&apos;s persona with its pitch restyle.
+            </p>
+            <input
+              dir="auto"
+              placeholder="What the clip says"
+              value={sampleText}
+              maxLength={300}
+              onChange={(e) => {
+                setSampleText(e.target.value);
+                if (draft?.previewSample) patch({ previewSample: { ...draft.previewSample, text: e.target.value } });
+              }}
+              className="mb-2 w-full rounded border border-edge bg-ground px-2.5 py-1.5 text-ink"
+              aria-label="What the clip says"
+            />
+            <div className="flex flex-wrap items-start gap-2">
+              <FilePick
+                label={draft.previewSample ? `Clip: ${draft.previewSample.durationSec} s` : "Pick a clip (WAV, MP3, M4A)…"}
+                accept={ACCEPTED_PREVIEW_TYPES.join(",")}
+                busyLabel="Reading…"
+                onPicked={async (f) => {
+                  try {
+                    setError(null);
+                    patch({ previewSample: await readVoiceSampleFile(f, sampleText) });
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : String(err));
+                  }
+                }}
+              />
+              <VoicePreviewButton voice={draft} />
+              {draft.previewSample && (
+                <button
+                  type="button"
+                  onClick={() => patch({ previewSample: undefined })}
+                  className="rounded border border-edge px-2 py-1 text-danger hover:border-danger"
+                >
+                  Remove clip
+                </button>
+              )}
+            </div>
           </div>
           <label className="sm:col-span-2">
             <span className="text-ink-muted">Notes</span>

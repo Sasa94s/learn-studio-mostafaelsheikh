@@ -90,7 +90,7 @@ and consent only; the model files are never sent.
 | Route | Permission | Notes |
 | --- | --- | --- |
 | `GET /api/voice-models` | `voice:manage` | Voice versions, newest first. Owner only. |
-| `POST /api/voice-models` | `voice:manage` | Body: a voice version. 422 without `consent.ownVoice: true`, with an engine other than `rvc-applio`, a model file that is not `.pth`, or a hash that is not 64 hex characters. |
+| `POST /api/voice-models` | `voice:manage` | Body: a voice version. 422 without `consent.ownVoice: true`, with an engine other than `rvc-applio`, a model file that is not `.pth`, a hash that is not 64 hex characters, or a preview clip that is not a WAV data URL of at most 10 seconds. |
 | `DELETE /api/voice-models/{voice_id}` | `voice:manage` | Returns all voice versions. |
 
 ### Fonts (`/api/fonts`)

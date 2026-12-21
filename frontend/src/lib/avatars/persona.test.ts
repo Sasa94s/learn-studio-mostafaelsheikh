@@ -145,3 +145,12 @@ describe("performance track", () => {
     expect(prompt).toContain("No sales filler");
   });
 });
+
+describe("voice preview clip", () => {
+  const sample = { dataUrl: "data:audio/wav;base64,UklGRg==", durationSec: 4.2, text: "أهلاً بيكم", sha256: "d".repeat(64) };
+  it("accepts a stored WAV clip and refuses other audio", () => {
+    expect(validateVoiceModel(voice({ previewSample: sample }))).toEqual([]);
+    expect(validateVoiceModel(voice({ previewSample: { ...sample, dataUrl: "data:audio/mpeg;base64,AAAA" } })).join(" ")).toMatch(/stored WAV/);
+    expect(validateVoiceModel(voice({ previewSample: { ...sample, durationSec: 30 } })).join(" ")).toMatch(/10 seconds/);
+  });
+});
