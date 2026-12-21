@@ -2,7 +2,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, safeStorage, shell } = require("electron");
+const { app, BrowserWindow, Menu, desktopCapturer, dialog, ipcMain, protocol, safeStorage, screen, session, shell, systemPreferences } = require("electron");
 const { resolveConfig, isAppUrl } = require("./config");
 const { resolveStaticPath, mimeType } = require("./staticFiles");
 const { signInWithBrowser } = require("./googleAuth");
@@ -10,6 +10,7 @@ const { cloudSignIn, cloudRefresh } = require("./cloudAuth");
 const { createSecretStore } = require("./secretStore");
 const { checkForUpdate, stageUpdate } = require("./updater");
 const { createMediaFolder } = require("./media");
+const { CAPTURE_TYPES, describeSources, pickSource, displayFor, createCursorPoller } = require("./recording");
 
 const APP_DIR = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..");
 const WEB_ROOT = path.join(APP_DIR, "web");
@@ -193,6 +194,7 @@ const STUDIO_PANELS = [
   ["interactions", "Interactions"],
   ["media", "Media bin"],
   ["review", "Review"],
+  ["recording", "Recording"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */
@@ -350,8 +352,90 @@ ipcMain.handle("desktop:media-list", (event) => {
   return media().list();
 });
 
+// Screen recording: the page picks a screen or window in its own picker (desktop:recording-sources
+// and desktop:recording-choose), then calls getDisplayMedia, which this handler answers.
+let chosenCapture = { id: null, systemAudio: false };
+let cursorPoller = null;
+
+/** macOS 14.2+ can record system audio for the app (CoreAudio tap), with the user's consent. */
+function supportsSystemAudio() {
+  if (process.platform !== "darwin") return process.platform === "win32";
+  const [major, minor] = String(process.getSystemVersion ? process.getSystemVersion() : "0").split(".").map(Number);
+  return major > 14 || (major === 14 && minor >= 2);
+}
+
+async function captureSources() {
+  return desktopCapturer.getSources({ types: CAPTURE_TYPES, thumbnailSize: { width: 320, height: 200 }, fetchWindowIcons: false });
+}
+
+ipcMain.handle("desktop:recording-sources", async (event) => {
+  assertAppSender(event);
+  return { sources: describeSources(await captureSources()), systemAudio: supportsSystemAudio() };
+});
+
+ipcMain.handle("desktop:recording-choose", (event, id, options) => {
+  assertAppSender(event);
+  chosenCapture = { id: typeof id === "string" ? id : null, systemAudio: !!(options && options.systemAudio) };
+  return true;
+});
+
+ipcMain.handle("desktop:recording-permissions", async (event, kinds) => {
+  assertAppSender(event);
+  const out = {};
+  for (const kind of Array.isArray(kinds) ? kinds : []) {
+    if (process.platform !== "darwin") out[kind] = "granted";
+    else if (kind === "camera" || kind === "microphone") out[kind] = (await systemPreferences.askForMediaAccess(kind)) ? "granted" : "denied";
+    else if (kind === "screen") out[kind] = systemPreferences.getMediaAccessStatus("screen");
+  }
+  return out;
+});
+
+ipcMain.handle("desktop:cursor-start", async (event) => {
+  assertAppSender(event);
+  if (cursorPoller) cursorPoller.stop();
+  cursorPoller = null;
+  const sources = await captureSources();
+  const display = displayFor(pickSource(sources, chosenCapture.id), screen.getAllDisplays(), screen.getPrimaryDisplay());
+  if (!display) return false;
+  cursorPoller = createCursorPoller({ getPoint: () => screen.getCursorScreenPoint(), bounds: display.bounds, scale: display.scaleFactor });
+  cursorPoller.start();
+  return true;
+});
+ipcMain.handle("desktop:cursor-pause", (event) => {
+  assertAppSender(event);
+  if (cursorPoller) cursorPoller.pause();
+});
+ipcMain.handle("desktop:cursor-resume", (event) => {
+  assertAppSender(event);
+  if (cursorPoller) cursorPoller.resume();
+});
+ipcMain.handle("desktop:cursor-stop", (event) => {
+  assertAppSender(event);
+  const result = cursorPoller ? cursorPoller.stop() : null;
+  cursorPoller = null;
+  return result;
+});
+
+function setUpCapture() {
+  const ses = session.defaultSession;
+  // Camera, microphone and screen are only for the app's own pages.
+  ses.setPermissionRequestHandler((webContents, _permission, callback) => callback(isAppUrl(webContents.getURL(), config)));
+  ses.setDisplayMediaRequestHandler(async (request, callback) => {
+    try {
+      if (!request.frame || !isAppUrl(request.frame.url, config)) return callback({});
+      const source = pickSource(await captureSources(), chosenCapture.id);
+      if (!source) return callback({});
+      const audio = chosenCapture.systemAudio && request.audioRequested && supportsSystemAudio() ? { audio: "loopback" } : {};
+      callback({ video: source, ...audio });
+    } catch {
+      callback({});
+    }
+  });
+}
+
 app.whenReady().then(() => {
   serveBundledExport();
+  setUpCapture();
   buildMenu();
   createWindow();
   if (config.updateFeedUrl) {

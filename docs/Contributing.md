@@ -33,6 +33,7 @@ without the other is not finished.
 | `frontend/src/lib/effects/` or the Effects panel | [Visual Effects](Visual-Effects.md) |
 | `frontend/src/lib/media/` (bin, titles, packages), `components/media/`, `/api/media`, `media_items` rules | [Media Bin and Asset Library](Media-Library.md) |
 | `frontend/src/lib/review/`, `frontend/src/components/review/` or the review rules | [Review and Collaboration](Review-and-Collaboration.md) |
+| `frontend/src/lib/recording/`, `frontend/src/lib/media/localStore.ts` or `frontend/src/components/recording/` | [Recording](Recording.md) |
 | Course, lesson or concept types and editors | [Course Authoring](Course-Authoring.md) |
 | Criteria, runners, timeouts, the grader | [Code Evaluation](Code-Evaluation.md) |
 | Governance or sign-off logic | [Content Governance](Content-Governance.md) |

@@ -71,9 +71,14 @@ floating panel over it that you show and hide as you need. Covered in depth on
   [Cloud Storage](Cloud-Storage.md)), **Motion** (keyframes,
   behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)) and **Cursor effects**
   (cursor look, smoothing, highlight, click effects and keystroke callouts of the scene's screen
-  recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), and **Review**
+  recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), **Review**
   (comments pinned to a time, review files, review links and the verdict; owner, reviewer,
-  author and AI pipeline; see [Review and Collaboration](Review-and-Collaboration.md)).
+  author and AI pipeline; see [Review and Collaboration](Review-and-Collaboration.md)) and
+  **Recording** (screen, camera, microphone, system audio and the cursor track, layouts,
+  **Record**, **Pause**, **Stop** and the takes on this device; see [Recording](Recording.md)).
+  While a take records, a red bar near the bottom shows the time with **Pause**, **Resume** and
+  **Stop**.
+
   Preset & export, Layers and Parameters are open the first time.
 - **Moving panels:** drag a panel's title bar to move it, drag its bottom-right corner to resize
   it, double-click the title (or the arrow) to collapse it to its title, and **×** to hide it.

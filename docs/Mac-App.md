@@ -33,7 +33,9 @@ flowchart LR
 | File | Role |
 | --- | --- |
 | `desktop/src/main.js` | Creates the window, serves `app://studio/`, guards navigation, builds the menu (its **Window** menu shows and hides the canvas panels), answers the bridge. |
-| `desktop/src/preload.js` | Exposes `window.learnStudioDesktop` (`info`, `googleSignIn`, `checkForUpdates`, `onPanelCommand`, `cloudSignIn`, `cloudRefresh`, `secretStore`) to the page. |
+| `desktop/src/preload.js` | Exposes `window.learnStudioDesktop` (`info`, `googleSignIn`, `checkForUpdates`, `onPanelCommand`, `cloudSignIn`, `cloudRefresh`, `secretStore`, `media`, `recording`) to the page. |
+| `desktop/src/media.js` | The local media folder (`Media/` in the app data folder) for recordings and uploads; only `<sha256>.<ext>` names, bytes checked against the name. |
+| `desktop/src/recording.js` | Screen and window sources for the studio's own picker, and the whole-screen cursor sampling while a screen records. |
 | `desktop/src/staticFiles.js` | Maps URLs to export files the way the static host does (`/docs` to `docs.html`, unknown paths to `404.html`); refuses paths outside the export. |
 | `desktop/src/googleAuth.js` | Google sign-in through the system browser (OAuth 2.0 with PKCE and a loopback redirect). |
 | `desktop/src/cloudAuth.js` | Save in cloud sign-in for OneDrive, Google Drive and Dropbox: system browser, PKCE, fixed loopback `http://localhost:53682/cloud/callback`; token exchange and refresh in the main process. Endpoints and scopes are fixed in the file. Google Drive uses the built-in desktop client, or the one set in the studio's Cloud storage settings when the app has none. See [Cloud Storage](Cloud-Storage.md#sign-in-flows). |
@@ -118,7 +120,16 @@ Saving and opening files works through the Mac's own dialogs, with no extra perm
 - **Save Project As…** opens a **Save** dialog for the `.lstudio` file.
 - Files dragged onto the window are imported (see [Templates, Import and Project Files](Templates-and-Projects.md#import)).
 
-The page never gets general disk access; it only sees the files you pick.
+The page never gets general disk access; it only sees the files you pick, plus its own media
+folder for recordings ([Recording](Recording.md#where-recordings-are-kept)).
+
+## Recording permissions
+
+Recording the screen, camera, microphone or system audio needs macOS's consent, asked once per
+app: **Camera**, **Microphone**, **Screen & System Audio Recording** and, on macOS 14.2 or later,
+**System Audio Recording**. Only the app's own pages may use them. If one was refused, turn it
+on in **System Settings > Privacy & Security** and restart the app. Details:
+[Recording](Recording.md#mac-app-permissions).
 
 ## Updates
 

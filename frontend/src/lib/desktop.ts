@@ -37,6 +37,28 @@ export interface DesktopMediaBridge {
   list(): Promise<string[]>;
 }
 
+export interface DesktopCaptureSource {
+  id: string;
+  name: string;
+  kind: "screen" | "window";
+  displayId: string | null;
+  /** A small preview as a data URL. */
+  thumbnail: string | null;
+}
+
+/** Screen recording in the Mac app: its own source picker and the whole-screen cursor. */
+export interface DesktopRecordingBridge {
+  sources(): Promise<{ sources: DesktopCaptureSource[]; systemAudio: boolean }>;
+  /** The source the next getDisplayMedia call records. */
+  choose(id: string, options: { systemAudio: boolean }): Promise<boolean>;
+  permissions(kinds: ("camera" | "microphone" | "screen")[]): Promise<Record<string, string>>;
+  /** Starts sampling the cursor over the chosen screen; false for a window source. */
+  cursorStart(): Promise<boolean>;
+  cursorPause(): Promise<void>;
+  cursorResume(): Promise<void>;
+  cursorStop(): Promise<{ width: number; height: number; scale: number; samples: { t: number; x: number; y: number }[] } | null>;
+}
+
 export interface DesktopBridge {
   platform: string;
   info(): Promise<{ version: string; mode: "bundled" | "preview"; platform: string }>;
@@ -53,6 +75,8 @@ export interface DesktopBridge {
   secretStore?: DesktopSecretStore;
   /** Local media files (recordings, uploads). Older app builds do not have it. */
   media?: DesktopMediaBridge;
+  /** Screen recording helpers. Older app builds do not have it. */
+  recording?: DesktopRecordingBridge;
 }
 
 declare global {
