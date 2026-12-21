@@ -83,6 +83,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Interactive Player and SCORM](Interactive-Player.md): quizzes inside the video, hotspots, chapters, transcript search, and the SCORM 1.2 export for learning management systems.
 - [Review and Collaboration](Review-and-Collaboration.md): comments pinned to a time in the lesson video, review links for people outside the studio, and the owner or reviewer verdict.
 - [Recording](Recording.md): screen, camera, microphone and system audio recording, the cursor track (`cursor-v1`) and where recordings are kept on the device.
+- [Audio Editing](Audio-Editing.md): the Audio panel, the offline mixer, loudness levelling, noise removal, ducking and auto sync.
 - [Camtasia Feature Parity](Camtasia-Parity.md): every Camtasia feature, what the studio has, and the pull request that adds the rest.
 - [AI Media Plan](AI-Media-Plan.md): proposed offline plan (open models on the Mac) for AI scripts, audio, captions, lip-sync, avatar animation and stage previews (Phase 2).
 - [Roadmap](Roadmap.md): the phased feature plan, ticked off as work lands.

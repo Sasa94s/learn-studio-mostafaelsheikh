@@ -12,6 +12,11 @@ import { resample } from "./voicePreview";
 
 export const RNNOISE_RATE = 48000;
 export const RNNOISE_FRAME = 480;
+/**
+ * How late RNNoise's output is, in samples at 48 kHz: two frames (20 ms), measured in the
+ * browser against the input (docs/Audio-Editing.md#noise-removal).
+ */
+export const RNNOISE_DELAY = 2 * RNNOISE_FRAME;
 
 /** One RNNoise state: cleans a 480-sample frame in place and returns the voice probability. */
 export interface FrameDenoiser {
@@ -42,8 +47,8 @@ export function denoiseChannels(
   const out = channels.map((ch, ci) => {
     const x48 = fs === RNNOISE_RATE ? ch : resample(ch, fs / RNNOISE_RATE);
     const state = makeState();
-    // One frame of lead-in so the output (delayed by one frame) lines up with the input.
-    const padded = new Float32Array(x48.length + RNNOISE_FRAME);
+    // Extra frames at the end so the delayed output can be cut back into line with the input.
+    const padded = new Float32Array(x48.length + RNNOISE_DELAY);
     const frame = new Float32Array(RNNOISE_FRAME);
     try {
       for (let s = 0; s < padded.length; s += RNNOISE_FRAME) {
@@ -57,7 +62,7 @@ export function denoiseChannels(
     } finally {
       state.destroy();
     }
-    const cleaned48 = padded.subarray(RNNOISE_FRAME, RNNOISE_FRAME + x48.length);
+    const cleaned48 = padded.subarray(RNNOISE_DELAY, RNNOISE_DELAY + x48.length);
     const cleaned = fs === RNNOISE_RATE ? cleaned48.slice() : resample(cleaned48, RNNOISE_RATE / fs);
     const y = new Float32Array(ch.length);
     for (let i = 0; i < y.length; i++) y[i] = mix * (cleaned[i] ?? 0) + (1 - mix) * ch[i];

@@ -9,12 +9,13 @@
 | Annotation | A callout, arrow, line, shape, highlight, spotlight, blur or pixelate box drawn over the stage for a time in a scene; a clip on an annotation track. See [Annotations](Annotations.md). |
 | Avatar | A presenter look in the avatar library: a kind (primary or AI), a portrait, framing, look notes and wardrobe. |
 | Avatar library | The kit's two read-only avatars plus the owner's custom avatars, created, edited and cloned in the studio's **Avatars** panel. |
+| Ducking | Lowering music (and optionally sound effects) while someone speaks, so the voice stays clear. Done in the **Audio** panel as editable volume points. |
 | Behavior | A ready-made animation for the start, middle or end of a clip (for example Fade in, Float, Fly out). See [Motion](Motion.md). |
 | Blueprint | The full description of how a lesson's video looks and sounds, in 5 domains. |
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
 | Camera clip | A zoom-and-pan animation on the scene's camera track: where to look, how far to zoom, and how long to ease in and out. |
-| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Interactions, Cloud storage, Annotations, Video export, Motion, Cursor effects). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Interactions, Cloud storage, Annotations, Video export, Motion, Cursor effects, Audio). Moved, resized, collapsed and hidden from the **Window** menu. |
 | Cloud copy | A copy of a media file in a cloud the user linked, recorded as another location of the same SHA-256 (`CloudMediaLocation`), never a new media id. See [Cloud Storage](Cloud-Storage.md). |
 | Cursor effects | Settings on a screen recording that change how its cursor is drawn: look, size, smoothing, highlight, click effects and path edits. The recording itself is not changed. See [Cursor Effects](Cursor-Effects.md). |
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
@@ -41,6 +42,8 @@
 | SCORM 1.2 | The packaging standard learning management systems import; the studio's export reports status, score and resume data through it. |
 | Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
 | Layer (stage) | A box on the stage preview that can be selected, dragged, resized, hidden and reordered: diagram card, presenter, drone or captions. |
+| Levelling | Setting a clip's or the mix's gain so its loudness hits a target in LUFS (EBU R128), with the true peak kept under a ceiling. |
+| LUFS | Loudness units relative to full scale, the loudness measure of ITU-R BS.1770 and EBU R128. Online video aims at about −16 LUFS. |
 | Lesson | A unit of a course: `standard` or `project`. |
 | Lesson preview | Playing a lesson's video segments on the canvas with their subtitles and animations. |
 | Mac app | The Electron app in `desktop/` that wraps the static export. **Learn Studio Preview** is its twin that shows the local web preview. |

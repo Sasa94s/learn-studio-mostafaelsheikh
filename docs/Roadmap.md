@@ -67,7 +67,8 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [ ] **Motion follow-ups:** drag path points and camera frames on the stage, SmartFocus on real recordings (with PR F), motion in the video export (PR M), the drone-presents reveal at the end of a delivery path.
 - [x] **PR I, visual effects:** filters, color, background removal in the browser (green screen and AI), shadows, borders, rounded corners, reflections, device frames, animated backgrounds, per layer and per timeline clip ([Visual Effects](Visual-Effects.md)).
 - [ ] **Effects follow-ups:** LUT (`.cube`) color grading; background removal on recorded camera video (with PR F); effects that change over time (with PR H).
-- [ ] **PR J, audio editing:** tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync by audio.
+- [x] **PR J, audio editing:** audio tracks with roles, mute and solo, waveforms, volume points, fades, loudness levelling (EBU R128), RNNoise noise removal in WebAssembly, ducking, EQ, compressor, noise gate, pitch, auto sync by audio, a visualizer in the panel and WAV export, all offline ([Audio Editing](Audio-Editing.md)).
+- [ ] **Audio follow-ups:** a visualizer layer on the stage (with PR M), keeping noise-removed audio between sessions, and processing long files in a worker thread.
 - [ ] **PR K, captions and transcript:** caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters.
 - [x] **PR L, interactive player:** quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2 export ([Interactive Player](Interactive-Player.md)).
 - [ ] **Interactive player follow-ups:** hotspot boxes drawn and dragged on the canvas stage; transcript search over Whisper words (with PR K); the rendered MP4 from Video Export inside the SCORM package; SCORM 2004 and xAPI only if an LMS needs them.

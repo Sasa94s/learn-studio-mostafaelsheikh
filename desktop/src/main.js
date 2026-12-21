@@ -195,6 +195,7 @@ const STUDIO_PANELS = [
   ["media", "Media bin"],
   ["review", "Review"],
   ["recording", "Recording"],
+  ["audio", "Audio"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */

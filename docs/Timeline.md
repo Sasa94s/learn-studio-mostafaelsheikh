@@ -104,6 +104,10 @@ registerClipEditHook("motion", {
 });
 ```
 
+Settings added so far: `clip.audio` and `track.audioTrack` from
+`frontend/src/lib/audio/timelineAudio.ts`, with the `audio-volume-points` edit hook
+([Audio Editing](Audio-Editing.md#on-the-timeline)). `kinds.ts` imports that module.
+
 Clips of a kind that is not registered, and fields the model does not know, are kept as they
 are when a timeline is cleaned, so data from a newer studio is never lost by an older one.
 

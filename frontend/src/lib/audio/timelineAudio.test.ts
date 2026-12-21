@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Clip } from "@/types/timeline";
-import { createScene, createTrack, normalizeScene } from "@/lib/timeline";
+import { createScene, createTrack, normalizeScene, splitClip, trimClip } from "@/lib/timeline";
 import { defaultClipSettings, defaultTrackSettings } from "./mix";
-import { sceneAudioProject, updateSceneClipAudio, withClipAudio, withTrackAudio } from "./timelineAudio";
+import { sceneAudioProject, sliceVolume, updateSceneClipAudio, withClipAudio, withTrackAudio } from "./timelineAudio";
 
 const SHA = "a".repeat(64);
 
@@ -59,5 +59,17 @@ describe("audio on the lesson timeline", () => {
     expect(t.muted).toBe(true);
     expect(t.audioTrack).toEqual({ role: "sfx", gainDb: 0, solo: false });
     expect(withClipAudio(audioClip("x", 0, 1000), defaultClipSettings()).payload.volume).toBe(1);
+  });
+
+  it("keeps volume points in place through splits and front trims", () => {
+    const pts = [{ t: 0, gainDb: 0 }, { t: 2, gainDb: -12 }];
+    expect(sliceVolume(pts, 1)).toEqual([{ t: 0, gainDb: -6 }, { t: 1, gainDb: -12 }]);
+    let s = updateSceneClipAudio(scene(), "c1", (a) => ({ ...a, volume: pts }));
+    const { scene: split, rightId } = splitClip(s, "c1", 2000); // 1 s into the clip
+    const all = split.tracks.flatMap((t) => t.clips);
+    expect(all.find((c) => c.id === "c1")?.audio?.volume).toEqual([{ t: 0, gainDb: 0 }, { t: 1, gainDb: -6 }]);
+    expect(all.find((c) => c.id === rightId)?.audio?.volume).toEqual([{ t: 0, gainDb: -6 }, { t: 1, gainDb: -12 }]);
+    s = trimClip(s, "c1", "start", 1500, 60_000);
+    expect(s.tracks.flatMap((t) => t.clips).find((c) => c.id === "c1")?.audio?.volume).toEqual([{ t: 0, gainDb: -3 }, { t: 1.5, gainDb: -12 }]);
   });
 });
