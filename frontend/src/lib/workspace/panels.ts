@@ -23,7 +23,8 @@ export type PanelId =
   | "export"
   | "motion"
   | "cursor"
-  | "interactions";
+  | "interactions"
+  | "media";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -183,6 +184,13 @@ export const PANELS: PanelDef[] = [
     hint: "Chapters, quizzes in the video and hotspots of the scene",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
+  },
+  {
+    id: "media",
+    title: "Media bin",
+    hint: "The project's video, audio, images and titles, and the shared library",
+    defaultOpen: false,
+    defaultRect: { anchor: "left", x: 324, y: PANEL_GAP, w: 420, h: 560 },
   },
 ];
 

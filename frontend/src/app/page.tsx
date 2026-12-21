@@ -22,6 +22,7 @@ import type { AvatarProfile } from "@/types/avatar";
 import type { VoiceModelVersion } from "@/types/persona";
 import { KIT_AVATARS } from "@/lib/avatars/library";
 import type { FontAsset } from "@/types/typography";
+import type { MediaItem } from "@/types/media";
 import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
 import { useWorkspaceLayout } from "@/components/workspace/useWorkspaceLayout";
 import { WindowMenu } from "@/components/workspace/WindowMenu";
@@ -46,6 +47,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const [avatars, setAvatars] = useState<AvatarProfile[]>(KIT_AVATARS);
   const [fonts, setFonts] = useState<FontAsset[]>(BUILT_IN_FONTS);
   const [voiceModels, setVoiceModels] = useState<VoiceModelVersion[]>([]);
+  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const workspace = useWorkspaceLayout({ canManageVoices: hasPermission(role, "voice:manage"), active: activeTab === "blueprint" });
   const onCanvas = activeTab === "blueprint";
 
@@ -55,14 +57,16 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
 
   useEffect(() => {
     (async () => {
-      const [p, c, s, a, f, v] = await Promise.all([
+      const [p, c, s, a, f, v, m] = await Promise.all([
         repo.listPresets(),
         repo.listCourses(),
         repo.listSubmissions(),
         repo.listAvatars(),
         repo.listFonts(),
         hasPermission(role, "voice:manage") ? repo.listVoiceModels() : Promise.resolve([] as VoiceModelVersion[]),
+        hasPermission(role, "blueprint:read") ? repo.listMediaItems() : Promise.resolve([] as MediaItem[]),
       ]);
+      setMediaItems(m);
       setAvatars(a);
       setFonts(f);
       setVoiceModels(v);
@@ -155,6 +159,15 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setFonts(await repo.deleteFont(id));
   });
 
+  /** Throws on refusal so the media bin can show why. */
+  const handleSaveMediaItem = async (item: MediaItem) => {
+    setMediaItems(await repo.saveMediaItem(item));
+  };
+
+  const handleDeleteMediaItem = async (id: string) => {
+    setMediaItems(await repo.deleteMediaItem(id));
+  };
+
   const handleSaveCourse = guarded(async (course: Course) => {
     const next = await repo.saveCourse(course);
     setCourses(next);
@@ -186,6 +199,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setAvatars(KIT_AVATARS);
     setFonts(BUILT_IN_FONTS);
     setVoiceModels([]);
+    setMediaItems([]);
   });
 
   const noticeBar = notice && (
@@ -243,6 +257,11 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             canManageFonts={hasPermission(role, "preset:manage")}
             onSaveFont={handleSaveFont}
             onDeleteFont={handleDeleteFont}
+            mediaItems={mediaItems}
+            role={role}
+            canManageMedia={hasPermission(role, "media:manage")}
+            onSaveMediaItem={handleSaveMediaItem}
+            onDeleteMediaItem={handleDeleteMediaItem}
             onChangeLessonVideo={(id, video) => void handleChangeLessonVideo(id, video)}
             canImportPresets={hasPermission(role, "preset:manage")}
             onImportPreset={handleSavePreset}
