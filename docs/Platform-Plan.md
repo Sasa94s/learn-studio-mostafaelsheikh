@@ -75,6 +75,9 @@ replaced; do not delete it.
 | 2026-12-21 | **Import like design tools, files on the device.** Files are dropped anywhere on the app (placed at the drop point), pasted, or picked with Import (⌘⇧I): images, SVG and video become stage items; fonts, preset JSON and project files go to their place; PSD, AI and XD files get a hint to export PNG or SVG. Imported files stay in the device's IndexedDB asset library and presets keep only a reference, so no paid storage is used. | Mostafa asked for drag and drop for fast import and an Import feature following XD, Photoshop, Illustrator and Pixelmator, on the web and in the Mac app. Firestore documents are limited to about 1 MB and paid storage is ruled out. | Implemented |
 | 2026-12-21 | **One project file.** A project saves as one `.lstudio` file (a zip like `.xd` and `.sketch`: `project.json` with the preset and its template, plus the imported files), with Save Project As (⌘⇧S) and Open Project (⌘O) or a drop. Mostafa chose `.lstudio` for now; it is temporary and may change. | Mostafa wants to save a project as a single file, with an extension to agree on. | Implemented; extension temporary |
 | 2026-12-21 | **Lesson preview on the canvas.** **Preview** (or K) plays the selected lesson's video segments on the stage with their subtitles, drone cues and the layers' animation styles, with a segment timeline. No audio until voice rendering exists. | Mostafa wants to test the segments, subtitles and animations easily from the main canvas. | Implemented |
+| 2026-12-21 | **Camtasia parity.** The studio gains the features of TechSmith Camtasia, adapted to its blueprint and kit model: every feature is listed with its status and a pull request on [Camtasia Feature Parity](Camtasia-Parity.md). Recording, effects, audio cleanup, captions and export run in the browser or the Mac app (WebCodecs, WebAssembly, MediaPipe) so they stay free; AI steps go through the planned free-tier gateway and stay `مولّد بالذكاء الاصطناعي` until signed off. All groups are built in parallel on the shared [Timeline](Timeline.md) model. | Mostafa asked for every Camtasia feature in the studio. Nearly all of them sit on a timeline, which the studio does not have yet. | Decided: Mostafa chose to build every group in parallel, one pull request each |
+| 2026-12-21 | **Recorded media stays on the user's device.** Screen, camera and audio recordings and other large media are kept on the Mac app's disk or in the browser's private file storage (OPFS); Firestore holds only metadata and SHA-256 hashes. A Save in cloud option is a later feature. | Mostafa: the app is used locally; cloud saving comes later if it is added. Firestore documents cannot hold large files on the free plan. | Decided |
+| 2026-12-21 | **The app works fully offline on the local machine.** Recording, editing, effects, audio cleanup, transcription (Whisper run locally), AI drafting with local models, rendering and export all run on the user's machine, mainly in the Mac app with bundled tools such as `ffmpeg` and `whisper.cpp`. Cloud services (sign-in sync, the free-tier media gateway, cloud storage connectors) become optional. Replaces the "free tiers only, no local resources" rule of the AI media decision above for the studio's features. | Mostafa: "I want the application to work totally offline on the local machine." | Decided; each feature PR follows it |
 
 ## Where things stand
 
@@ -92,7 +95,9 @@ replaced; do not delete it.
 | Confirmation dialog listing the affected settings when Put on stage switches between Real and Cartoon | Done |
 | Editable themes and drone styles (colors, logo motion, uploaded drone variants) | Planned |
 | Graphic editing of panels and snapshots (PR C) | Planned |
-| Scenes per lesson and transitions (PR D) | Planned |
+| Scenes per lesson and transitions (PR D) | Scenes done in the timeline panel; transition rendering planned |
+| Timeline model and panel (scenes, tracks, clips, markers, edits, undo/redo, playback on the stage) | Done; rendering transitions next. See [Timeline](Timeline.md) |
+| Camtasia parity (timeline, recording, cursor effects, audio, captions, interactive player, video export) | Feature list done; PRs C to O planned, see [Camtasia Feature Parity](Camtasia-Parity.md) |
 | Video Generator Kit (browser and FastAPI builders, golden fixture) | Done |
 | Course engine (6 concept types, editors, learner views) | Done |
 | JavaScript and Python grading in the browser | Done |
@@ -120,6 +125,7 @@ replaced; do not delete it.
 | Project file uploads | Submissions record the file name and size, not the file. |
 | Course create, rename and delete screens | The studio edits lessons within existing courses only. |
 | AI pipeline reading submissions in Firestore | The UI asks for all submissions; the rules refuse. See [Troubleshooting](Troubleshooting.md#known-issues). |
+| Offline-first follow-ups | Sign-in and storage that work with no network at all (the Mac app's demo mode does today), local models for scripts, transcription and translation, and which local tools the Mac app bundles. |
 | Review the [AI Media Plan](AI-Media-Plan.md) | Mostafa to confirm: free tiers across several providers, Azure Speech for Path B, Worker gateway, Remotion for preview. Then a 1 to 2 day spike re-checks every free limit. |
 | Accounts for AI media | Modal (voice worker), Azure (Speech F0 fallback), Google AI Studio, optionally Groq and Cerebras; keys go into Worker secrets only. |
 | Mostafa's Applio voice model | Share the `.pth` and `.index` files so the RVC step can be tested on VoiceTut output. He can already add each version to the voice library (hashes only). |
@@ -137,6 +143,8 @@ replaced; do not delete it.
 | Project file extension | `.lstudio` is temporary (Mostafa, 2026-12-21). Changing it is one constant (`PROJECT_EXT` in `frontend/src/lib/stage/projectFile.ts`); older files would need to keep opening. |
 | Imported files across devices | Imported files live on the device that imported them (IndexedDB); project files carry them between devices. Syncing them needs a storage choice within the free tiers. |
 | Editing template zones directly | Zones are measured from the layers when a template is saved; dragging zone outlines is a possible next step. |
+| Save in cloud | Later, as its own feature: an option to copy local media to cloud storage. Until then media stays on the device. |
+| Remotion licence | Free for individuals and small companies; confirm before the video export PR, or render with WebCodecs directly. |
 | Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |
 
 ## Cost plan

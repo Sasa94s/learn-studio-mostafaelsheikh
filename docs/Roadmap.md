@@ -28,7 +28,7 @@ _Last reviewed: 2026-12-21._
 - [x] **Canvas controls:** Space/Hand/middle-button pan, Ctrl/Cmd + scroll and pinch zoom toward the pointer, Cmd + = - 0 1, right-click menus per layer (Change avatar… with the Real/Cartoon confirmation, drone style and lens, text style, arrange, hide), a selection window, Shift-click and group moves, and a canvas View menu in the Mac app.
 - [x] **Templates and import:** Lesson frame and Blank templates with zones, Save as template (background, logo, lockup switch), the drone presenting its box, subtitles on an edge, drag-and-drop, paste and Import (⌘⇧I) for images, SVG, video, fonts, presets and projects, `.lstudio` project files, and the lesson preview on the canvas.
 - [ ] **Templates next:** drag zone outlines to edit them, sync templates and imported files across devices, open `.lstudio` files from Finder in the Mac app, and audio in the lesson preview once voices render.
-- [ ] **More canvas options:** align and distribute selected layers, copy and paste styles between layers, a lock per layer, and undo/redo.
+- [ ] **More canvas options:** align and distribute selected layers, copy and paste styles between layers, a lock per layer, and undo/redo of stage edits (timeline edits already have it).
 - [ ] **Canvas follow-ups:** saved panel arrangements per task, docking panels side by side, and syncing the layout across devices (after Mostafa's feedback).
 - [ ] **Editable themes and drone styles:** clone a theme and edit its colors, logo motion timings and badge look; add drone styles with uploaded role variants.
 - [ ] **Per-scene looks (with PR D):** glasses and other look settings per scene, shot or paragraph.
@@ -46,6 +46,26 @@ _Last reviewed: 2026-12-21._
 - [ ] **Course management screens:** create, rename and delete courses in the studio.
 - [ ] **Project file storage:** keep uploaded project files, not just their name and size.
 - [ ] **TypeScript type syntax** in code problems (strip types before running).
+
+## Camtasia parity
+Every Camtasia feature, what the studio has and the pull request for the rest: [Camtasia Feature Parity](Camtasia-Parity.md) (all groups built in parallel).
+- [x] **Feature list:** every Camtasia 2026 to 2027 feature mapped to the studio, with a status and a pull request.
+- [x] **Timeline model:** scenes, tracks, clips, markers and transitions in `lesson.video`, with split, trim, move, ripple delete, speed, freeze frame, snapping and undo/redo, open to other features through module augmentation ([Timeline](Timeline.md)).
+- [x] **Timeline panel (PR D + E, part 1):** scenes per lesson (add, rename, reorder, delete), tracks and clips with move, trim, split, ripple delete, speed, freeze frame, markers and snapping, undo and redo, playback with the stage following the playhead, and a transition type per scene.
+- [ ] **PR D + E, part 2:** render transitions on the stage during playback, transitions for chosen layers that carry over, marker editing, clip copy and paste, and keyboard trimming.
+- [ ] **PR C, annotations:** callouts, arrows, shapes, highlights, sketch motion, blur and pixelate, Lottie layers, emoji in callouts.
+- [ ] **PR F, recording:** screen, camera, mic and system audio in the browser and the Mac app, a cursor track, layout presets.
+- [ ] **PR G, cursor effects:** highlight, spotlight, magnify, click effects, scaling, smoothing, path editing, keystroke callouts.
+- [ ] **PR H, motion:** keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom from the cursor track.
+- [ ] **PR I, visual effects:** filters, color, background removal in the browser, shadows, borders, device frames, animated backgrounds.
+- [ ] **PR J, audio editing:** tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync by audio.
+- [ ] **PR K, captions and transcript:** caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters.
+- [ ] **PR L, interactive player:** quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2 export.
+- [ ] **PR M, video export:** MP4, WebM, GIF, audio only, presets, batch, thumbnails, YouTube upload.
+- [ ] **PR N, media and library:** media bin, asset library, templates and packages, step capture, music and sound effects, AI images.
+- [ ] **PR O, collaboration:** comments pinned to a time, shared collections, presence.
+- [ ] **Save in cloud and cloud connectors (later):** the user links their own OneDrive, Google Drive, Dropbox or another cloud and saves or opens media there; a cloud copy is another place for the same file hash.
+- [ ] **Mac app update channels:** stable and early updates, with the update host.
 
 ## Phase 2: Real Audio, Forced Alignment & Interactive Video Rendering (weeks 3 to 6)
 Free tiers only, no local machines. Full plan, budget and open decisions: [AI Media Plan](AI-Media-Plan.md) (proposed).

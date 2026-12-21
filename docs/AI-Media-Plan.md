@@ -9,6 +9,8 @@ in [Decisions to make](#decisions-to-make) and on the [Platform Plan](Platform-P
 
 _Last reviewed: 2026-12-21._
 
+> **Changed 2026-12-21:** Mostafa wants the app to work fully offline on the local machine. The cloud and free-tier parts of this plan are now optional; local tools (Whisper, `ffmpeg`, local models) come first. See the [Platform Plan](Platform-Plan.md#decisions).
+
 ## Goals and limits
 
 - **Free to run.** Every piece runs inside a provider's free tier at Learn Studio's expected

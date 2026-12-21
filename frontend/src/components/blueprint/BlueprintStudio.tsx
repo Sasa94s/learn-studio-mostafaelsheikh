@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard } from "lucide-react";
+import type { LessonVideo } from "@/types/timeline";
+import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
+import { TimelinePanel } from "@/components/timeline/TimelinePanel";
+import { SceneStage } from "@/components/timeline/SceneStage";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
@@ -112,6 +116,8 @@ interface Props {
   canManageFonts?: boolean;
   onSaveFont?: (font: FontAsset) => Promise<void>;
   onDeleteFont?: (id: string) => Promise<void>;
+  /** Saves the selected lesson's video timeline. */
+  onChangeLessonVideo?: (lessonId: string, video: LessonVideo) => void;
   /** Imports a preset (from a dropped .json or an opened project file). */
   canImportPresets?: boolean;
   onImportPreset?: (preset: BlueprintPreset) => Promise<void>;
@@ -141,6 +147,7 @@ export function BlueprintStudio({
   canManageFonts = false,
   onSaveFont = async () => {},
   onDeleteFont = async () => {},
+  onChangeLessonVideo,
   canImportPresets = false,
   onImportPreset,
 }: Props) {
@@ -856,6 +863,7 @@ export function BlueprintStudio({
   const tool = "rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent";
 
   return (
+    <StudioSceneProvider lesson={selectedLesson ?? null} canEdit={canWrite} onChangeLessonVideo={onChangeLessonVideo}>
     <div
       ref={canvasRef}
       className="relative isolate h-full w-full overflow-hidden"
@@ -888,8 +896,10 @@ export function BlueprintStudio({
             }
           >
             <div style={fullscreen ? { width: "min(100%, calc((100vh - 2rem) * 16 / 9))" } : undefined} className="relative w-full">
+                  <SceneStage preset={preset}>
+                    {(stagePreset) => (
                   <StagePreview
-                    preset={preset}
+                    preset={stagePreset}
                     previewTheme={previewTheme}
                     previewSource={previewSource}
                     reducedMotion={reducedMotion}
@@ -910,6 +920,8 @@ export function BlueprintStudio({
                     playback={playback}
                     sampleCaption={segment?.spokenText}
                   />
+                    )}
+                  </SceneStage>
               {fullscreen && (
                 <button
                   type="button"
@@ -1373,6 +1385,11 @@ export function BlueprintStudio({
             <VoiceLibrary voices={voiceModels} avatars={avatars} onSave={onSaveVoiceModel} onDelete={onDeleteVoiceModel} />
           )}
           {panel(
+            "timeline",
+            <Film className="h-3.5 w-3.5 text-accent" />,
+            <TimelinePanel />
+          )}
+          {panel(
             "versions",
             <GitCompare className="h-3.5 w-3.5 text-accent" />,
             <PresetDiffViewer key={preset.id} presets={presets} defaultLeftId={diffPair[0]} defaultRightId={diffPair[1]} />
@@ -1524,6 +1541,7 @@ export function BlueprintStudio({
         />
       )}
     </div>
+    </StudioSceneProvider>
   );
 }
 

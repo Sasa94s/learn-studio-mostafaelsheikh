@@ -15,7 +15,8 @@ export type PanelId =
   | "typography"
   | "avatars"
   | "voices"
-  | "versions";
+  | "versions"
+  | "timeline";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -35,8 +36,11 @@ export interface PanelDef {
   title: string;
   /** What the panel holds, shown in the Window menu. */
   hint: string;
-  /** Alt + this digit toggles the panel. */
-  key: string;
+  /**
+   * Alt + this digit toggles the panel. Only the first nine panels have one; panels added
+   * later are opened from the Window menu.
+   */
+  key?: string;
   defaultOpen: boolean;
   defaultRect: PanelRect;
   /** Only shown to roles that can use it. */
@@ -115,6 +119,14 @@ export const PANELS: PanelDef[] = [
     key: "8",
     defaultOpen: false,
     defaultRect: { anchor: "left", x: PANEL_GAP, y: PANEL_GAP, w: 720, h: null },
+  },
+  {
+    id: "timeline",
+    title: "Timeline",
+    hint: "Scenes, tracks and clips of the lesson video",
+    key: "9",
+    defaultOpen: false,
+    defaultRect: { anchor: "left", x: 324, y: 420, w: 900, h: 300 },
   },
 ];
 

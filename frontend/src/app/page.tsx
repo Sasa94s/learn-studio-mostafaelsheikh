@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import { BlueprintPreset } from "@/types/blueprint";
 import { Course, Lesson, ProjectSubmissionRecord } from "@/types/course";
 import type { StudioUser } from "@/types/auth";
+import type { LessonVideo } from "@/types/timeline";
+import { applyLessonGovernance } from "@/lib/governance";
 import { hasPermission } from "@/lib/auth";
 import { DEFAULT_COURSES, DEFAULT_PRESETS } from "@/lib/defaults";
 import type { StudioRepository } from "@/lib/storage";
@@ -158,6 +160,17 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setCourses(next);
   });
 
+  /** Timeline edits from the canvas save the lesson through review governance, like course edits. */
+  const handleChangeLessonVideo = guarded(async (lessonId: string, video: LessonVideo) => {
+    const course = courses.find((c) => c.lessons.some((l) => l.id === lessonId));
+    const prev = course?.lessons.find((l) => l.id === lessonId);
+    if (!course || !prev) return;
+    const { lesson, notice: governanceNotice } = applyLessonGovernance(prev, { ...prev, video }, user);
+    setSelectedLesson(lesson);
+    setCourses(await repo.saveCourse({ ...course, lessons: course.lessons.map((l) => (l.id === lessonId ? lesson : l)) }));
+    if (governanceNotice) setNotice(governanceNotice);
+  });
+
   const handleSaveSubmission = guarded(async (record: ProjectSubmissionRecord) => {
     const next = await repo.saveSubmission(record);
     setSubmissions(next);
@@ -230,6 +243,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             canManageFonts={hasPermission(role, "preset:manage")}
             onSaveFont={handleSaveFont}
             onDeleteFont={handleDeleteFont}
+            onChangeLessonVideo={(id, video) => void handleChangeLessonVideo(id, video)}
             canImportPresets={hasPermission(role, "preset:manage")}
             onImportPreset={handleSavePreset}
           />

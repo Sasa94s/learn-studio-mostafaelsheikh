@@ -52,16 +52,39 @@ floating panel over it that you show and hide as you need. Covered in depth on
   Secondary), **Animation** (style of the selected layer, with **Apply**, **Revert** and
   **Replay**), **Typography**, **Avatars** (**New real avatar**, **New cartoon avatar**,
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),
-  **Voices** (owner only, **Add voice version**, **Preview**) and **Versions** (the version diff viewer).
+  **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer)
+  and **Timeline** (the lesson video's scenes and clips, see below).
   Preset & export, Layers and Parameters are open the first time.
 - **Moving panels:** drag a panel's title bar to move it, drag its bottom-right corner to resize
   it, double-click the title (or the arrow) to collapse it to its title, and **×** to hide it.
   A panel dropped on the right half sticks to the right edge when the window resizes.
 - **Window menu:** a check per panel to show or hide it, **Show all panels**, **Close all
   panels**, **Hide interface (canvas only)** and **Reset panel layout**. Shortcuts:
-  `Alt+1` to `Alt+8` toggle the panels in menu order, and `Ctrl+\` (`⌘\` on a Mac)
+  `Alt+1` to `Alt+9` toggle the first nine panels in menu order (panels added later have no shortcut and open from the menu), and `Ctrl+\` (`⌘\` on a Mac)
   hides or shows the whole interface. In the Mac app the same items are in the menu bar's
   **Window** menu. The layout is kept per browser.
+
+### Timeline panel
+
+The **Timeline** panel (Window menu or `Alt+9`) edits the selected lesson's video as scenes on a
+timeline ([Timeline](Timeline.md)). Pick the lesson in Course & Concepts first.
+
+- **Scenes (top row):** a tab per scene; **+ Scene** adds one after the current scene, the
+  arrows reorder it, the box renames it, and the bin deletes it. **Add the first scene** appears
+  when the lesson has none; a new scene has one clip per stage layer for its whole length.
+- **Transport and tools:** **Play**/**Pause** and the playhead time; **Undo** and **Redo**
+  (`⌘Z` and `⇧⌘Z`, or `Ctrl+Z` and `Ctrl+Shift+Z`, anywhere on the canvas); **Split** the
+  selected clip at the playhead (`S`); **Ripple delete** it and close the gap (`Delete`);
+  **Speed** of a media or audio clip; **Freeze 1s** to hold the frame at the playhead;
+  **Marker** at the playhead; **In**, the transition this scene comes in with; and **Zoom**.
+- **Tracks:** click the ruler to move the playhead, drag a clip to move it, drag its edges to
+  trim it; moves and trims snap to clip edges, markers and the playhead. Each track can be
+  hidden, locked, and (audio and video) muted.
+- **Stage:** while a scene is open the stage shows the moment at the playhead: a layer with no
+  clip there is hidden, and a clip's animation style applies. Playing moves the playhead.
+
+Timeline edits save the lesson as you make them and go through content governance, like
+course edits.
 
 Roles: owner and author edit and save, and drag boxes on the stage. Only the owner manages
 avatars, personas and voice versions, and uploads portraits. Owner and author add and delete library fonts. Reviewer and AI pipeline see the Parameters panel as

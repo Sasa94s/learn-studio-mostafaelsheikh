@@ -1,0 +1,209 @@
+# Camtasia Feature Parity
+
+Mostafa asked (2026-12-21) for a list of every feature in TechSmith **Camtasia** and for the
+studio to gain them too. This page is that list: each Camtasia feature, what the studio has
+today, and the pull request that adds the rest. Mostafa chose to build every group in parallel, one pull request each, on the shared
+[Timeline](Timeline.md) model; the work items are on the [Roadmap](Roadmap.md#camtasia-parity) and the
+decision is on the [Platform Plan](Platform-Plan.md#decisions).
+
+_Last reviewed: 2026-12-21, against Camtasia 2026.2 and 2027.0 (November 2026)._
+
+## How the studio differs from Camtasia
+
+Camtasia is a desktop screen recorder and timeline video editor. Learn Studio is a course
+platform whose videos are built from a versioned blueprint, partly by AI, and exported as a
+deterministic kit. So the parity work keeps the studio's own rules:
+
+- **Everything works fully offline on the user's own machine** (Mostafa, 2026-12-21). The
+  Mac app is the main target: recording, effects, audio cleanup, transcription, rendering and
+  export run locally (WebCodecs and WebAssembly in the app, and local tools such as `ffmpeg`
+  and `whisper.cpp` bundled with the Mac app), with no cloud service needed. Cloud services,
+  including the free tiers in the [AI Media Plan](AI-Media-Plan.md), become optional extras.
+- Timeline edits, effects and captions are **data in the preset or lesson**, rendered by the
+  stage, so a kit export stays reproducible. Recorded media is kept as files with SHA-256
+  hashes, like the rest of the kit.
+- Content governance does not change: AI-made narration, captions, translations and images are
+  `مولّد بالذكاء الاصطناعي` until the owner or a reviewer signs off; no voice except
+  Mostafa's own or a stock voice (`forbidUnauthorizedVoiceClone`).
+- The brand rules hold: no blue or purple neon in the Studio theme, and nothing in
+  `brand-kit/original/` changes.
+
+Status words below: **Have** (built), **Partly** (some of it is built), **Planned** (already on
+the roadmap before this page), **New** (added by this page), **Skip** (not worth building, with
+the reason).
+
+## Recording
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| Screen recording (full screen, window, region) | None | **New, PR F:** `getDisplayMedia` + `MediaRecorder` in the browser and the Mac app, saved as WebM into the media bin. |
+| Camera recording | None | **New, PR F:** webcam track recorded with the screen. |
+| Microphone (audio) recording | Path A upload of a WAV is planned | **New, PR F:** record narration straight into an audio track. |
+| System audio recording | None | **New, PR F:** tab or system audio where the browser allows it; full system audio in the Mac app (macOS 13+ ScreenCaptureKit through Electron). |
+| Multi-track screen recording (screen, camera and mic as separate tracks) | None | **New, PR F:** each source on its own timeline track. |
+| Mouse paths, clicks and keystrokes recorded as data | None | **New, PR F:** a cursor track (position, clicks, keys) recorded inside the studio window in the browser, and for the whole screen in the Mac app. Keystrokes are only recorded while the recorder is visibly on, and never in password fields. |
+| Rev looks and layouts (screen-focused, camera-focused, balanced) | Stage layout of presenter, avatar and panel boxes | **New, PR F:** one-click layout presets for recorded media on the stage. |
+| Step capture to video (Snagit) | None | **New, PR N:** a series of screenshots becomes clips with transitions and titles. |
+| Zoom cloud recording import | None | **Skip for now:** needs a Zoom app and OAuth; uploading the file works. |
+
+## Timeline and editing
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| Multi-track timeline (video, audio, annotations, captions) | None; the stage shows one moment | **New, PR E:** a timeline per scene with tracks for each stage layer, recorded media, audio and captions. |
+| Cut, split, trim, ripple delete, copy and paste clips | None | **New, PR E.** |
+| Several scenes per lesson | Planned as PR D | **Planned, PR D, built together with PR E** (a scene is a timeline). |
+| Markers and chapters | None | **New, PR E:** markers on the timeline; chapters feed the player and the kit. |
+| Clip speed, freeze frame, extend frame | None | **New, PR E.** |
+| Snapping, magnetic tracks, zoom on the timeline | None | **New, PR E.** |
+| Undo and redo | Planned on the canvas | **Planned, built in PR E** for the canvas and the timeline together. |
+| Group clips, lock tracks, hide tracks | Layer hide; lock planned | **Partly; lock and group in PR E.** |
+| Media bin and import media (video, audio, images) | Portrait and font uploads only | **New, PR N:** a media bin per project. Files stay on the user's device (see open questions); small images stay in Firestore. |
+| Auto sync media (align camera tracks by their audio) | None | **New, PR J:** cross-correlate audio tracks in the browser. |
+| Text-based video editing (cut the video by deleting words in the transcript) | None | **New, PR K:** needs word timings from Whisper (planned). |
+| Customizable workflows (tool layout) | Floating panels and the Window menu | **Have.** |
+
+## Visual effects, animations and transitions
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| Transitions between clips and scenes | Planned as PR D | **Planned, PR D** (fade, slide, wipe, zoom; for a whole scene or for selected layers that carry over). |
+| Animations (scale, position, rotation, opacity over time) | Per-layer animation styles (one style per layer) | **Partly; keyframes in PR H.** |
+| Behaviors (ready-made in, during and out animations for text and media) | Animation styles | **Partly; in, during and out phases in PR H.** |
+| Motion path animations | None | **New, PR H:** a curved path drawn on the canvas for a layer. |
+| Zoom and pan (zoom-n-pan) | Canvas zoom for editing only | **New, PR H:** animated camera zoom and pan in the video. |
+| AI auto zoom and pan / SmartFocus | None | **New, PR H:** zooms made from the cursor track (clicks and typing), editable afterwards. No AI service needed. |
+| Customizable animations, Lottie files with color changes | None | **New, PR C:** Lottie layers (lottie-web, MIT) with colors mapped to the theme palette. |
+| Filters and color adjustment (brightness, contrast, saturation, LUT) | None | **New, PR I.** |
+| Background removal for camera video (green screen and AI) | Kit cut-outs made offline | **New, PR I:** chroma key and MediaPipe selfie segmentation in the browser, free. |
+| Video effects: drop shadow, border, rounded corners, device frame, reflection, colorize, blur | None | **New, PR I.** Device frames are drawn as derived assets, never in `original/`. |
+| Dynamic backgrounds and motion backgrounds | Background domain in the blueprint | **Partly; animated backgrounds in PR I.** |
+| Customizable titles, templates and themes | Themes per track, typography panel, presets | **Partly; title templates (intros, outros, lower thirds) in PR N.** |
+| Quick layouts | Stage layout and presets | **Partly; layout presets in PR F.** |
+
+## Annotations and cursor effects
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| On-screen annotations: callouts, arrows, lines, shapes, highlights, sketch motion | Planned as PR C | **Planned, PR C.** |
+| Blur and pixelate (redact) regions | None | **New, PR C.** |
+| Keystroke callouts | None | **New, PR G:** made from the cursor track's keys. |
+| Emojis in callouts as single characters | Text layers render emoji | **Partly; callouts in PR C keep emoji as one character when editing.** |
+| Cursor highlight, spotlight, magnify | None | **New, PR G.** |
+| Click effects (ripples, rings, sounds) | None | **New, PR G.** |
+| Cursor scaling, smoothing, hiding, replacing the cursor image | None | **New, PR G.** |
+| Cursor path editing (fix a shaky path, straighten moves) | None | **New, PR G:** edit cursor points on the canvas. |
+| Cursor optimizations (remove jitter, idle cursor) | None | **New, PR G.** |
+
+## Audio
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| AI voices (text to speech) | Voice library and voice preview; voice gateway planned | **Partly; any-line speech with the voice worker (Planned, Phase 2).** |
+| Audio tracks, volume points, fade in and out, mute | None | **New, PR J.** |
+| Audio leveling and normalization (loudness to a target) | None | **New, PR J:** EBU R128 loudness measured and fixed in the browser. |
+| AI background noise removal | None | **New, PR J:** RNNoise in WebAssembly in the browser, free. |
+| Emphasize audio (ducking music under the voice) | None | **New, PR J.** |
+| Professional audio effects (compressor, EQ, noise gate, pitch, clip speed) | Pitch restyle for voice preview | **Partly; Web Audio effects in PR J.** |
+| Filler word and hesitation detection and removal | None | **New, PR K:** from the Whisper words (Arabic and English fillers such as "يعني", "اممم", "um"). |
+| Audio visualizers | None | **New, PR J:** a waveform or bars layer driven by the audio. |
+| Sound effects and music library | None | **New, PR N:** only royalty-free sources whose licence allows reuse, with the licence kept next to each file. |
+| Audio transcription | Planned (Whisper) | **Planned, Phase 2; editor in PR K.** |
+
+## Captions, transcripts and translation
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| Generate captions from transcription | Planned (`captions.ar.vtt`) | **Planned, Phase 2; caption editor in PR K.** |
+| Closed captions and subtitles, caption editor | None | **New, PR K:** edit text and timing on the caption track, right-to-left aware. |
+| Dynamic captions (styled, word-by-word highlight) | Typography panel | **New, PR K:** caption styles from the typography panel with word highlight from the word timings. |
+| VTT and SRT caption import and export | VTT planned in the kit | **New, PR K.** |
+| AI translation (captions and narration into other languages) | None | **New, PR K:** caption translation with a local model (offline), the cloud LLM router as an option; the result is `مولّد بالذكاء الاصطناعي` until signed off. Translated narration needs the voice worker. |
+| AI-generated titles, descriptions and chapters | None | **New, PR K:** drafted from the transcript by a local model (offline). |
+
+## AI features
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| AI script writing | Planned in the media gateway | **Planned, Phase 2.** |
+| Script and narration generation (send a script, get narration) | Planned | **Planned, Phase 2** (voice gateway). |
+| AI avatars | Avatar library, personas, performance track format | **Partly; playback Planned, Phase 2.** |
+| AI image creator | None | **New, PR N:** images from a local image model, labelled AI-generated (cloud models optional). |
+| Generative AI video | Video Generator Kit for outside tools | **Partly; full generated video stays an experiment** ([AI Media Plan](AI-Media-Plan.md#avatar-performance)). |
+
+## Interactivity and learning
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| Quizzes inside the video | Quiz concepts in the course engine, outside the video | **New, PR L:** a quiz marker on the timeline pauses the player and shows a course quiz. Results are kept in the studio's own storage; Camtasia retired its quiz results service. |
+| Hotspots (clickable areas that jump to a time or open a link) | None | **New, PR L.** |
+| Table of contents and chapters in the player | None | **New, PR L** (from PR E's markers). |
+| Search inside the video transcript | None | **New, PR L.** |
+| SCORM package for a learning management system | None | **New, PR L:** SCORM 1.2 zip of a lesson, with the content-source badge kept. |
+
+## Export and sharing
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| Export MP4 | Planned (Remotion web renderer) | **Planned, Phase 2; renderer chosen in PR M.** |
+| Export WebM, GIF, audio only, still frame | None | **New, PR M:** WebCodecs and `ffmpeg.wasm` in the browser. |
+| Export presets (resolution, frame rate, quality) and batch export | Export all pilot treatments (kits) | **Partly; video presets and batch in PR M.** |
+| Share to YouTube, Screencast, Vimeo, Google Drive | None | **New, PR M:** YouTube upload through the owner's Google sign-in (free API quota). Others skipped unless asked. |
+| Local file export | Kit `.zip` download, native Save dialog in the Mac app | **Have** for kits; video files in PR M. |
+| Thumbnail from a frame | None | **New, PR M.** |
+
+## Library, templates and collaboration
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| Library of reusable assets, favorites | Avatar and font libraries | **Partly; asset library in PR N.** |
+| Templates and packages (import and export a set of themes, templates and assets) | Preset JSON import, themes | **Partly; packages in PR N.** |
+| Shareable brand elements and shareable collections | Themes per track, shared through Firestore | **Partly; shared collections in PR O.** |
+| Collaborative video creation | Roles (owner, reviewer, author, AI pipeline) on the same data | **Partly; live presence in PR O.** |
+| Comments and reviews on a time in the video | None | **New, PR O:** comments pinned to a time and a layer; the reviewer's sign-off stays the governance step. |
+
+## App
+
+| Camtasia feature | Studio today | Plan |
+| --- | --- | --- |
+| Delayed update option (standard or delayed updates) | Mac app self-updater (off until an update host exists) | **New, small, with the update host:** a stable and an early channel. |
+| Reduced startup time | Static export | **Skip:** no separate work item; watched in each PR. |
+
+## Pull requests
+
+PR C and PR D were planned before this page. The new ones, in the recommended order. PR E comes
+first because almost every other feature lives on a timeline.
+
+| PR | Scope | Depends on |
+| --- | --- | --- |
+| **D + E** | Scenes per lesson and the timeline: tracks, clips, split, trim, ripple delete, markers, speed, freeze frame, snapping, undo and redo, transitions. | None |
+| **C** | Annotations: callouts, arrows, shapes, highlights, sketch motion, blur and pixelate, Lottie layers, emoji in callouts. | E (timing) |
+| **F** | Recording: screen, camera, mic, system audio, cursor track, layout presets. | E |
+| **G** | Cursor effects and keystroke callouts. | F |
+| **H** | Keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom. | E, F for auto zoom |
+| **I** | Visual effects: filters, color, background removal, shadows, borders, device frames, animated backgrounds. | E |
+| **J** | Audio editing: tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync. | E |
+| **K** | Captions and transcript: caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters. | E, Whisper from Phase 2 |
+| **L** | Interactive player: quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2. | E, K for search |
+| **M** | Video export: MP4, WebM, GIF, audio, presets, batch, thumbnails, YouTube upload. | E |
+| **N** | Media bin, asset library, templates and packages, step capture, music and sound effects, AI images. | Storage decision |
+| **O** | Collaboration: time-pinned comments, shared collections, presence. | E |
+
+## Open questions
+
+- **Order of work (decided 2026-12-21).** Every group is built in parallel, one pull request
+  each, on the shared timeline model that landed first.
+- **Where recorded media lives (decided 2026-12-21).** The app is used locally, so
+  recordings and other large media stay on the user's own device: the Mac app's disk, or the
+  browser's private file storage (OPFS) on the web. Firestore keeps only metadata and SHA-256
+  hashes. A **Save in cloud** option comes later, as its own feature, with connectors to the user's own
+  OneDrive, Google Drive, Dropbox or another cloud.
+- **Renderer licence.** Remotion is free for individuals and small companies; confirm that fits
+  before PR M, or render with WebCodecs directly.
+
+## Sources
+
+- [Camtasia features](https://techsmith.com/camtasia/features) (TechSmith)
+- [What's new in Camtasia](https://www.techsmith.com/camtasia/whats-new/) (2026.1 to 2027.0)
+- [Camtasia 2026: what's new in Camtasia Editor](https://www.unic.ac.cy/ai-lc/2026/04/02/camtasia-2026-what-s-new-in-camtasia-editor-and-upcoming-training/) (University of Nicosia)
+- [Changes to quizzing in TechSmith apps](https://support.techsmith.com/hc/en-us/articles/14539861012237-Changes-to-Quizzing-in-TechSmith-Apps)

@@ -55,6 +55,8 @@ New lessons start as unreviewed drafts (`ai-generated`), using the course's defa
 the `technical-lead` lens. A new standard lesson gets one reading concept; a new project
 lesson gets one project overview.
 
+A lesson's video, when it has one, is a timeline of scenes in `lesson.video` ([Timeline](Timeline.md)).
+
 ### Concept
 
 Every concept has `id`, `title`, `type`, `estimatedMinutes` and `readingMarkdown`, plus the

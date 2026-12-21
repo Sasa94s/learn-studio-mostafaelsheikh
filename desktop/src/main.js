@@ -180,6 +180,7 @@ const STUDIO_PANELS = [
   ["avatars", "Avatars", "6"],
   ["voices", "Voices", "7"],
   ["versions", "Versions", "8"],
+  ["timeline", "Timeline", "9"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */
@@ -244,7 +245,8 @@ function buildMenu() {
       submenu: [
         ...STUDIO_PANELS.map(([id, label, key]) => ({
           label: `Show/Hide ${label}`,
-          accelerator: `Alt+${key}`,
+          // Only the first nine panels have an Alt+digit shortcut.
+          ...(key ? { accelerator: `Alt+${key}` } : {}),
           click: () => sendPanelCommand({ type: "toggle", id }),
         })),
         { type: "separator" },

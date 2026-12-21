@@ -25,7 +25,9 @@ const canvas = { width: 1400, height: 800 };
 describe("workspace panels", () => {
   it("has one Alt shortcut per panel and unique ids", () => {
     expect(new Set(PANELS.map((p) => p.id)).size).toBe(PANELS.length);
-    expect(new Set(PANELS.map((p) => p.key)).size).toBe(PANELS.length);
+    const keys = PANELS.flatMap((p) => (p.key ? [p.key] : []));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.every((k) => /^[1-9]$/.test(k))).toBe(true);
   });
 
   it("opens the preset, layers and parameters panels by default", () => {
@@ -117,8 +119,9 @@ describe("workspace panels", () => {
 
   it("matches the Mac app's native Window menu", () => {
     const main = readFileSync(resolve(__dirname, "../../../../desktop/src/main.js"), "utf8");
-    const native = [...main.matchAll(/\["(\w+)", "[^"]+", "(\d)"\]/g)].map((m) => [m[1], m[2]]);
-    expect(native).toEqual(PANELS.map((p) => [p.id, p.key]));
+    // Rows look like ["id", "Label", "9"], or ["id", "Label"] for a panel with no shortcut.
+    const native = [...main.matchAll(/\["(\w+)", "[^"]+"(?:, "(\d)")?\]/g)].map((m) => [m[1], m[2] ?? null]);
+    expect(native).toEqual(PANELS.map((p) => [p.id, p.key ?? null]));
   });
 });
 
