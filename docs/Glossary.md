@@ -9,10 +9,12 @@
 | Annotation | A callout, arrow, line, shape, highlight, spotlight, blur or pixelate box drawn over the stage for a time in a scene; a clip on an annotation track. See [Annotations](Annotations.md). |
 | Avatar | A presenter look in the avatar library: a kind (primary or AI), a portrait, framing, look notes and wardrobe. |
 | Avatar library | The kit's two read-only avatars plus the owner's custom avatars, created, edited and cloned in the studio's **Avatars** panel. |
+| Behavior | A ready-made animation for the start, middle or end of a clip (for example Fade in, Float, Fly out). See [Motion](Motion.md). |
 | Blueprint | The full description of how a lesson's video looks and sounds, in 5 domains. |
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
-| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Avatars, Voices, Versions, Cloud storage). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Camera clip | A zoom-and-pan animation on the scene's camera track: where to look, how far to zoom, and how long to ease in and out. |
+| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Avatars, Voices, Versions, Timeline, Cloud storage, Annotations, Video export, Motion). Moved, resized, collapsed and hidden from the **Window** menu. |
 | Cloud copy | A copy of a media file in a cloud the user linked, recorded as another location of the same SHA-256 (`CloudMediaLocation`), never a new media id. See [Cloud Storage](Cloud-Storage.md). |
 | Completion criterion | One weighted test for a code problem: `io-case`, `js-assertion`, `py-assertion`, `regex-required` or `regex-forbidden`. |
 | Concept | One unit inside a lesson: reading, video with reading, exercise, quiz, code problem or project overview. |
@@ -30,11 +32,13 @@
 | Hand tool | Pans the canvas view: press **H**, or hold **Space**, then drag. |
 | Hidden test | A criterion learners see only as "Hidden test N" with pass or fail. |
 | Imported item | An image, SVG or video placed on the stage by drop, paste or Import; the file stays in the device's asset library. |
+| Keyframe | A value of a layer property (move, scale, rotate, opacity) at a time in its clip; the stage eases between keys. |
 | Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
 | Layer (stage) | A box on the stage preview that can be selected, dragged, resized, hidden and reordered: diagram card, presenter, drone or captions. |
 | Lesson | A unit of a course: `standard` or `project`. |
 | Lesson preview | Playing a lesson's video segments on the canvas with their subtitles and animations. |
 | Mac app | The Electron app in `desktop/` that wraps the static export. **Learn Studio Preview** is its twin that shows the local web preview. |
+| Motion path | A smooth curve a layer follows over time, from a template or its own points. |
 | Option A | Firebase Auth and Firestore: the chosen sign-in and storage. |
 | Option B | FastAPI with Google OIDC and (later) PostgreSQL: the fallback. |
 | Owner | The single administrator, set by the configured owner email. |
@@ -53,6 +57,7 @@
 | Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
 | Sketch motion | An annotation outline that draws itself in, hand-drawn, when it appears. |
+| SmartFocus | Zoom-and-pan clips made from the clicks and typing of a cursor track, editable afterwards. |
 | Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Subtitle edge | The stage edge the subtitles sit on; they move only along it and never reach the centre. |

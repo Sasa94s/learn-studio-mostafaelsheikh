@@ -100,6 +100,7 @@ replaced; do not delete it.
 | Scenes per lesson and transitions (PR D) | Scenes done in the timeline panel; transition rendering planned |
 | Timeline model and panel (scenes, tracks, clips, markers, edits, undo/redo, playback on the stage) | Done; rendering transitions next. See [Timeline](Timeline.md) |
 | Annotations (callouts, arrows, shapes, highlights, spotlight, blur, pixelate, sketch motion) | Done on the timeline; Lottie layers and export next. See [Annotations](Annotations.md) |
+| Motion: keyframes, behaviors, motion paths, zoom and pan, SmartFocus (PR H) | Done on the timeline, with the **Motion** panel; SmartFocus uses a sample track until recordings land. See [Motion](Motion.md) |
 | Camtasia parity (timeline, recording, cursor effects, audio, captions, interactive player, video export) | Feature list done; PRs C to O planned, see [Camtasia Feature Parity](Camtasia-Parity.md) |
 | Video export: MP4, WebM, GIF, thumbnails, presets, batch (PR M) | Done; audio waits for narration files and the local media store. See [Video Export](Video-Export.md) |
 | Video Generator Kit (browser and FastAPI builders, golden fixture) | Done |

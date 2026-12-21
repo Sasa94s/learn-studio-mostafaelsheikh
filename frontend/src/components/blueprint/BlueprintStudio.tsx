@@ -6,12 +6,11 @@ import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
 import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { SceneStage } from "@/components/timeline/SceneStage";
-import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool } from "lucide-react";
+import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, Cloud, Move, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
 import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
-import { StagePreview } from "./StagePreview";
 import { SchemaField } from "./SchemaField";
 import { PresetDiffViewer } from "./PresetDiffViewer";
 import { DOMAINS, DomainKey, DomainTab, applyGuardrails, compareVersions } from "@/lib/blueprint/schema";
@@ -38,6 +37,8 @@ import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu"
 import { ChangeAvatarDialog } from "@/components/avatars/ChangeAvatarDialog";
 import { SceneAnnotationsPanel, StageAnnotations } from "@/components/annotations/SceneAnnotations";
 import { BRAND_TOKENS } from "@/lib/bundle/compile";
+import { MotionPanel } from "@/components/motion/MotionPanel";
+import { MotionStagePreview } from "@/components/motion/MotionStagePreview";
 import {
   CAPTION_EDGES,
   DOMAIN_TAB,
@@ -801,6 +802,7 @@ export function BlueprintStudio({
     items.push(
       { label: "Edit parameters", onSelect: () => openPanel("parameters", layer) },
       { label: "Animation…", onSelect: () => openPanel("animation", layer) },
+      { label: "Motion (keyframes, path)…", onSelect: () => openPanel("motion", layer) },
       { kind: "separator" },
       ...arrangeItems([layer]),
       { kind: "separator" },
@@ -910,7 +912,7 @@ export function BlueprintStudio({
             <div style={fullscreen ? { width: "min(100%, calc((100vh - 2rem) * 16 / 9))" } : undefined} className="relative w-full">
                   <SceneStage preset={preset}>
                     {(stagePreset) => (
-                  <StagePreview
+                  <MotionStagePreview
                     preset={stagePreset}
                     previewTheme={previewTheme}
                     previewSource={previewSource}
@@ -1442,6 +1444,19 @@ export function BlueprintStudio({
               previewPresenter={previewSource === "human-supervised" ? "primary" : "secondary"}
               reducedMotion={reducedMotion}
               canExport={canExport}
+            />
+          )}
+          {panel(
+            "motion",
+            <Move className="h-3.5 w-3.5 text-accent" />,
+            <MotionPanel
+              preset={preset}
+              selectedLayer={selectedLayer}
+              reducedMotion={reducedMotion}
+              onStatus={(msg) => {
+                setStatusMsg(msg);
+                setTimeout(() => setStatusMsg(null), 4000);
+              }}
             />
           )}
         </div>

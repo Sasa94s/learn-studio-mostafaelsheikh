@@ -186,6 +186,7 @@ const STUDIO_PANELS = [
   ["cloud", "Cloud Storage"],
   ["annotations", "Annotations"],
   ["export", "Video Export"],
+  ["motion", "Motion"],
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */

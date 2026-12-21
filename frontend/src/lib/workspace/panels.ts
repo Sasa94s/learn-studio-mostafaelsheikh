@@ -19,7 +19,8 @@ export type PanelId =
   | "timeline"
   | "cloud"
   | "annotations"
-  | "export";
+  | "export"
+  | "motion";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -151,6 +152,13 @@ export const PANELS: PanelDef[] = [
     hint: "Render MP4, WebM, GIF and thumbnails on this device; batch export",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 380, h: null },
+  },
+  {
+    id: "motion",
+    title: "Motion",
+    hint: "Keyframes, behaviors, motion paths, zoom and pan, SmartFocus",
+    defaultOpen: false,
+    defaultRect: { anchor: "left", x: 324, y: PANEL_GAP, w: 360, h: null },
   },
 ];
 
