@@ -37,6 +37,8 @@ _Last reviewed: 2026-12-21._
 - [ ] **Graphic editing (PR C):** crop, annotate, text, shapes and colors on the panels and snapshots in the video. Annotate, text, shapes and colors are done as [Annotations](Annotations.md); crop is left.
 - [ ] **Scenes and transitions (PR D):** several previews per lesson, each explaining one reading or concept with its video segments; transitions such as fade and slide between snapshots and previews, for a whole preview or for selected components that carry into the next one.
 - [x] **Mac app:** Electron app from the same static export, with browser-based Google sign-in, an offline Firestore cache, native file dialogs, a free self-updater, and **Learn Studio Preview** for `localhost:3100` ([Mac App](Mac-App.md)).
+- [x] **Fonts offline:** the brand fonts and the font catalog ship inside the app; only fonts added by link need the network.
+- [ ] **Python problems offline:** bundle Pyodide in the app instead of loading it from jsDelivr.
 - [x] **Mac app first build** on Mostafa's Mac mini, both apps in `~/Applications`.
 - [ ] **Mac app setup:** Google desktop OAuth client, and `mac-refresh.sh` back in the local preview job (the web export now builds outside `frontend/`).
 - [ ] **Mac app updates for other Macs:** publish the zip and `latest.json` on a free public host.

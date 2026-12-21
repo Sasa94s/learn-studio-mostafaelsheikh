@@ -275,11 +275,12 @@ Selecting the diagram or captions box on the stage opens its style.
 ### Font library
 
 - **Brand fonts:** IBM Plex Sans Arabic, Plus Jakarta Sans and JetBrains Mono. Read-only, the
-  defaults, and loaded by the app layout.
+  defaults, and loaded by the app layout from the app itself (`@fontsource` packages), so they
+  work offline.
 - **Catalog:** Cairo, Readex Pro, Tajawal, Almarai, Noto Kufi Arabic, Noto Naskh Arabic,
-  IBM Plex Sans, Inter, Manrope, IBM Plex Mono and Fira Code, read-only, loaded from Google
-  Fonts when first used.
-- **Add from link:** a direct `https` link to a `.woff2`, `.woff`, `.ttf` or `.otf` file, or a
+  IBM Plex Sans, Inter, Manrope, IBM Plex Mono and Fira Code, read-only. They ship inside the
+  app (`lib/typography/bundledFonts.ts`) and load when first used, with no network.
+- **Add from link** (needs the network): a direct `https` link to a `.woff2`, `.woff`, `.ttf` or `.otf` file, or a
   stylesheet link from `fonts.googleapis.com`, `fonts.bunny.net` or `api.fontshare.com`. The
   family name comes from the stylesheet link when left empty.
 - **Upload font file:** `.woff2`, `.woff`, `.ttf` or `.otf` up to 520 KB. The browser checks the

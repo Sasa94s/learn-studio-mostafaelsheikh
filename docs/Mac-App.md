@@ -105,7 +105,8 @@ The app supports the Firebase sign-in mode (Option A). Option B's HTTP-only cook
 
 ## Offline use
 
-- The whole UI ships inside the app, so it opens with no network.
+- The whole UI ships inside the app, so it opens with no network, including the brand fonts and
+  the font catalog.
 - In the Mac app, Firestore uses a **persistent local cache** (IndexedDB). Courses that were
   opened once stay readable offline, and edits are queued and synced when the Mac is back online.
 - Firebase keeps the sign-in between launches, so an offline launch stays signed in.
