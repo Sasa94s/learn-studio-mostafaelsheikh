@@ -88,7 +88,8 @@ the same time and last as long as the take. Screen and camera clips carry
 When the scene plays (or the playhead is moved) in the [Timeline](Timeline.md) panel, the stage
 shows the recorded screen and camera in their boxes, under the stage layers (presenter, drone,
 diagram card, captions and the badge stay in front; hide or trim a layer's clip to show the
-recording alone), and plays the mic and system audio with them. A hidden track is not shown and a muted track is not heard. The
+recording alone). The mic and system audio play through the audio mixer, with the levels, fades,
+noise removal and effects set in the [Audio](Audio-Editing.md) panel. A hidden track is not shown and a muted track is not heard. The
 files are read from the device, so this works offline.
 
 *Mirror for an Arabic lesson* flips the layout left to right. `applyLayout` in

@@ -6,6 +6,7 @@ import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
 import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { AudioPanel } from "@/components/audio/AudioPanel";
+import { AudioMixPlayer } from "@/components/audio/AudioMixPlayer";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
 import { Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick } from "lucide-react";
@@ -1009,6 +1010,7 @@ export function BlueprintStudio({
                     )}
                   </SceneStage>
                   <RecordedMediaLayer />
+                  <AudioMixPlayer />
               {fullscreen && (
                 <button
                   type="button"

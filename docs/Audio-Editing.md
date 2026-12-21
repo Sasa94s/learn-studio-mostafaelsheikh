@@ -25,13 +25,14 @@ _Last reviewed: 2026-12-21._
 
 ## Where the audio lives
 
-An imported file is hashed (SHA-256) and kept in the browser's private file storage (OPFS),
-which the Mac app has too. The timeline stores only a `LocalMediaRef` (id, hash, length and
-type), like every other recorded media ([Platform Plan](Platform-Plan.md#decisions)). The id is
-made from the hash, so adding the same file again on another device relinks it. A clip whose
-file is not on this device shows **Not on this device** and is left out of the mix, with a
-message. If a browser has no OPFS, the file is kept in memory for the session and the panel
-says so.
+Audio files go into the shared local media store (`frontend/src/lib/media/localStore.ts`), the
+same one recordings and the media bin use: the Mac app's disk, or the browser's private file
+storage (OPFS). Files are named by their SHA-256, so the same file is stored once, and the
+timeline stores only a `LocalMediaRef` (id, hash, length and type)
+([Platform Plan](Platform-Plan.md#decisions)). Recorded mic and system-audio tracks show up in
+the Audio panel like imported ones. A clip whose file is not on this device shows **Not on
+this device** and is left out of the mix, with a message. If neither OPFS nor the Mac app is
+there, files are kept in memory for the session and the panel says so.
 
 Scene-wide mix settings (ducking and the loudness target) are a per-browser setting in
 `localStorage` (`learn-studio.audio-mix.v1`), keyed by scene id.
@@ -43,9 +44,10 @@ Open **Window → Audio**. It works on the scene the [Timeline](Timeline.md) pan
 - **Add audio**: a WAV, MP3, M4A, AAC, OGG, FLAC or WebM file. It becomes a new audio track
   with one clip at the playhead. A file name with "music" (or "موسيقى") becomes a music track
   at a quarter of its level; anything else is a voice track.
-- **Play / Stop**: plays the scene's mix from the playhead. It starts and stops with the
-  timeline's own Play, because the scene provider owns the playback clock. A bar visualizer
-  shows the mix while it plays.
+- **Play / Stop**: plays the scene from the playhead, the same as the Timeline's Play. The
+  processed mix is heard whenever the scene plays, with this panel open or closed
+  (`AudioMixPlayer` on the canvas starts and stops with the scene provider's clock). A bar
+  visualizer shows the mix while it plays.
 - **Export WAV**: the whole scene's mix as 48 kHz 16-bit stereo, levelled to the target,
   with its loudness and peak in the message.
 - **Tracks**: role (**voice**, **music**, **sfx**, **other**), **M** (mute, the timeline
@@ -83,8 +85,9 @@ Every change is one undoable step on the timeline (⌘Z / Ctrl+Z) and is saved w
 | `frontend/src/lib/audio/loudness.ts` | ITU-R BS.1770-4 / EBU R128 loudness, true peak, levelling gain. |
 | `frontend/src/lib/audio/analysis.ts` | Waveform peaks, speech detection, ducking points, auto sync, visualizer bars (FFT). |
 | `frontend/src/lib/audio/denoise.ts` | RNNoise framing and the lazy WebAssembly loader. |
-| `frontend/src/lib/audio/localAudio.ts` | Import, SHA-256, OPFS storage and decoding of local files. |
+| `frontend/src/lib/audio/localAudio.ts` | Import into the local media store, decoding, and noise removal once per session. |
 | `frontend/src/components/audio/AudioPanel.tsx` | The panel. |
+| `frontend/src/components/audio/AudioMixPlayer.tsx` | Plays the mix with the scene; keeps the scene-wide mix settings. |
 
 ### On the timeline
 

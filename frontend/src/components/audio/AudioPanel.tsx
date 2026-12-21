@@ -6,18 +6,17 @@
  * Everything runs on this device; edits go through the shared timeline (`editScene`) so they
  * can be undone and are saved with the lesson.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AudioLines, Download, FilePlus2, Play, Sparkles, Square, Wand2 } from "lucide-react";
 import type { Clip, Scene } from "@/types/timeline";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
+import { loadMix, playingMix, saveMix, type MixSettings } from "@/components/audio/AudioMixPlayer";
 import { addClip, createTrack, locateClip, moveClip, newId } from "@/lib/timeline";
 import {
   AUDIO_ROLES,
-  DEFAULT_TARGET_LUFS,
   PITCH_LIMIT,
   clipDuration,
   clipGainAt,
-  defaultDucking,
   defaultTrackSettings,
   projectDuration,
   removeVolumePoint,
@@ -25,42 +24,15 @@ import {
   voiceClarityPreset,
   type AudioClip,
   type AudioClipSettings,
-  type AudioProject,
   type AudioRole,
   type AudioTrackSettings,
   type DuckingSettings,
 } from "@/lib/audio/mix";
 import { sceneAudioProject, trackAudioSettings, updateSceneClipAudio, withTrackAudio } from "@/lib/audio/timelineAudio";
-import { ACCEPTED_AUDIO, cachedAudio, importAudioFile, loadLocalAudio, setDenoised } from "@/lib/audio/localAudio";
+import { ACCEPTED_AUDIO, cachedAudio, ensureDenoised, importAudioFile, loadLocalAudio } from "@/lib/audio/localAudio";
 import { renderProject, encodeWavChannels, processClip, MIX_RATE } from "@/lib/audio/render";
 import { measureLoudness, levelGainDb } from "@/lib/audio/loudness";
 import { autoSync, duckDbAt, visualizerBars, waveformPeaks } from "@/lib/audio/analysis";
-import { denoiseChannels, loadRnnoise } from "@/lib/audio/denoise";
-
-type MixSettings = Pick<AudioProject, "ducking" | "masterTargetLufs" | "ceilingDbtp">;
-const MIX_KEY = "learn-studio.audio-mix.v1";
-
-function loadMix(sceneId: string | null): MixSettings {
-  const base: MixSettings = { ducking: defaultDucking(), masterTargetLufs: DEFAULT_TARGET_LUFS, ceilingDbtp: -1 };
-  if (!sceneId || typeof localStorage === "undefined") return base;
-  try {
-    const all = JSON.parse(localStorage.getItem(MIX_KEY) ?? "{}") as Record<string, Partial<MixSettings>>;
-    const s = all[sceneId];
-    return s ? { ...base, ...s, ducking: { ...base.ducking, ...(s.ducking ?? {}) } } : base;
-  } catch {
-    return base;
-  }
-}
-
-function saveMix(sceneId: string, mix: MixSettings) {
-  try {
-    const all = JSON.parse(localStorage.getItem(MIX_KEY) ?? "{}") as Record<string, MixSettings>;
-    all[sceneId] = mix;
-    localStorage.setItem(MIX_KEY, JSON.stringify(all));
-  } catch {
-    /* storage full or blocked: the mix settings stay for this session */
-  }
-}
 
 /** The theme's accent, read as the canvas's own resolved text color (it has `text-accent`). */
 const accentOf = (el: Element) => getComputedStyle(el).color || "#7a4e0d";
@@ -191,19 +163,19 @@ function TrackWave(props: {
   );
 }
 
-function Visualizer({ getSamples }: { getSamples: () => { mono: Float32Array; t: number } | null }) {
+function Visualizer() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let raf = 0;
     const draw = () => {
       const cv = ref.current;
-      const s = getSamples();
+      const s = playingMix();
       if (cv && s) {
         const g = cv.getContext("2d");
         const w = (cv.width = cv.clientWidth || 200);
         const h = (cv.height = 28);
         if (g) {
-          const bars = visualizerBars(s.mono, MIX_RATE, s.t, 24);
+          const bars = visualizerBars(s.mono, s.sampleRate, s.t, 24);
           g.fillStyle = accentOf(cv);
           const bw = w / bars.length;
           bars.forEach((v, i) => g.fillRect(i * bw + 1, h - v * h, bw - 2, v * h));
@@ -213,7 +185,7 @@ function Visualizer({ getSamples }: { getSamples: () => { mono: Float32Array; t:
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [getSamples]);
+  }, []);
   return <canvas ref={ref} aria-label="Audio visualizer" className="h-7 w-full rounded bg-surface text-accent" />;
 }
 
@@ -225,7 +197,6 @@ export function AudioPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(0); // bumps when decoded media arrives
   const fileRef = useRef<HTMLInputElement>(null);
-  const play = useRef<{ ctx: AudioContext; src: AudioBufferSourceNode; startedAt: number; fromS: number; mono: Float32Array } | null>(null);
 
   useEffect(() => setMix(loadMix(sceneId)), [sceneId]);
   const updateMix = (m: MixSettings) => {
@@ -259,11 +230,7 @@ export function AudioPanel() {
     if (!m || m.denoised) return;
     setBusy("Removing background noise on this device…");
     try {
-      const make = await loadRnnoise();
-      // Let the label paint before the CPU work starts.
-      await new Promise((r) => setTimeout(r, 30));
-      const r = denoiseChannels(m.channels, m.sampleRate, make);
-      setDenoised(mediaId, r.channels);
+      await ensureDenoised(mediaId);
       if (!quiet) setMessage("Background noise removed.");
     } catch (err) {
       setMessage(`Noise removal failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -273,49 +240,7 @@ export function AudioPanel() {
     }
   };
 
-  // The scene provider owns the playback clock; the mix plays along whenever the scene plays.
-  const stopAudio = useCallback(() => {
-    const p = play.current;
-    play.current = null;
-    if (p) {
-      p.src.onended = null;
-      try {
-        p.src.stop();
-      } catch {
-        /* already stopped */
-      }
-      p.ctx.close();
-    }
-  }, []);
-  useEffect(() => () => stopAudio(), [stopAudio]);
   const render = (from = 0) => renderProject(project!, cachedAudio, { from });
-
-  const startAudio = async (fromS: number) => {
-    if (!project || !project.tracks.length) return;
-    stopAudio();
-    const r = render(fromS);
-    if (r.missing.length) setMessage(`${r.missing.length} clip(s) are not on this device and were left out. Add the files again to relink them.`);
-    const ctx = new AudioContext({ sampleRate: r.sampleRate });
-    const buf = ctx.createBuffer(2, r.channels[0].length, r.sampleRate);
-    buf.copyToChannel(r.channels[0] as Float32Array<ArrayBuffer>, 0);
-    buf.copyToChannel(r.channels[1] as Float32Array<ArrayBuffer>, 1);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.connect(ctx.destination);
-    const mono = new Float32Array(r.channels[0].length);
-    for (let i = 0; i < mono.length; i++) mono[i] = (r.channels[0][i] + r.channels[1][i]) / 2;
-    src.start();
-    play.current = { ctx, src, startedAt: ctx.currentTime, fromS, mono };
-  };
-
-  // Start the mix when the scene starts playing (from this panel or the timeline), stop with it.
-  const timeRef = useRef(timeMs);
-  timeRef.current = timeMs;
-  useEffect(() => {
-    if (playing) void startAudio(timeRef.current / 1000);
-    else stopAudio();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing]);
 
   const exportWav = async () => {
     if (!project) return;
@@ -406,10 +331,6 @@ export function AudioPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project, mix.ducking, loaded]);
 
-  const getSamples = useCallback(() => {
-    const p = play.current;
-    return p ? { mono: p.mono, t: p.ctx.currentTime - p.startedAt } : null;
-  }, []);
 
   if (!project) {
     return (
@@ -446,7 +367,7 @@ export function AudioPanel() {
         </button>
         <span className="ml-auto tabular-nums text-ink-muted">{fmt(timeMs / 1000)}</span>
       </div>
-      {playing && <Visualizer getSamples={getSamples} />}
+      {playing && <Visualizer />}
       {(busy || message) && (
         <p role="status" className={busy ? "text-accent" : "text-ink-muted"}>
           {busy ?? message}
