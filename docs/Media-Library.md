@@ -26,8 +26,10 @@ bin works offline: the files are local, and the records use Firestore's offline 
 app or localStorage in demo mode.
 
 A record whose file is not on this device (made on another computer) shows **file not on this
-device**. A later **Save in cloud** feature will link OneDrive, Google Drive or Dropbox; it is not
-built yet ([Platform Plan](Platform-Plan.md#open-items)).
+device**. Until the bin has its own **Save in cloud** and **Open from cloud** buttons
+(planned, see [Platform Plan](Platform-Plan.md#open-items)), move files between computers with a
+`.lspkg` package, or save and download a copy through the **Cloud storage** panel
+([Cloud Storage](Cloud-Storage.md)); both check the SHA-256.
 
 ## Using the bin
 
