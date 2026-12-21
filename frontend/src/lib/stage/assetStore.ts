@@ -1,8 +1,12 @@
 /**
- * This device's asset library: the files imported onto the stage (images, SVGs, videos),
- * kept in IndexedDB so presets only carry a reference. Nothing is uploaded: there is no paid
- * storage, and a preset opened on another device shows a placeholder for a file it lacks.
+ * This device's stage assets: the files imported onto the stage (images, SVGs, videos). Presets
+ * carry only an asset id; the bytes go to the local media store (lib/media/localStore.ts: the
+ * Mac app's disk or the browser's OPFS), keyed by SHA-256 like the media bin, and an index here
+ * maps each asset id to its hash. Files saved by older builds in IndexedDB are moved over the
+ * first time they are read. Nothing is uploaded, and a preset opened on another device shows a
+ * placeholder for a file it lacks.
  */
+import { getMediaStore, mediaIdFor } from "@/lib/media/localStore";
 
 const DB_NAME = "learn-studio-assets";
 const STORE = "files";
@@ -35,23 +39,67 @@ function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<
   );
 }
 
-export async function putAssetFile(id: string, file: Blob): Promise<void> {
+/** Asset id to the SHA-256 of its file in the local media store. */
+export const ASSET_INDEX_KEY = "learn-studio.asset-index.v1";
+
+function readIndex(): Record<string, string> {
+  if (typeof localStorage === "undefined") return {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(ASSET_INDEX_KEY) ?? "{}");
+    return raw && typeof raw === "object" ? (raw as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function indexAsset(id: string, sha256: string): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(ASSET_INDEX_KEY, JSON.stringify({ ...readIndex(), [id]: sha256 }));
+  } catch {
+    // Without the index the file is still in memory for this session.
+  }
+}
+
+/** Stores the file on this device and returns its SHA-256 (undefined if only memory took it). */
+export async function putAssetFile(id: string, file: Blob): Promise<string | undefined> {
   memory.set(id, file);
   try {
-    await run("readwrite", (s) => s.put(file, id));
+    const name = typeof File !== "undefined" && file instanceof File && file.name ? file.name : id;
+    const record = await getMediaStore().putMedia(file, { name, source: "upload" });
+    indexAsset(id, record.sha256);
+    return record.sha256;
   } catch {
     // The copy in memory still shows it for this session.
+    return undefined;
   }
+}
+
+/** The SHA-256 of an asset's file, when this device has stored it. */
+export function assetSha256(id: string): string | undefined {
+  const sha = readIndex()[id];
+  return typeof sha === "string" && /^[0-9a-f]{64}$/.test(sha) ? sha : undefined;
 }
 
 export async function getAssetFile(id: string): Promise<Blob | undefined> {
   if (memory.has(id)) return memory.get(id);
+  const sha = assetSha256(id);
   try {
-    const blob = await run<Blob>("readonly", (s) => s.get(id) as IDBRequest<Blob>);
-    if (blob) memory.set(id, blob);
-    return blob;
+    if (sha) {
+      const stored = await getMediaStore().getMedia(mediaIdFor(sha));
+      if (stored) {
+        memory.set(id, stored.blob);
+        return stored.blob;
+      }
+    }
+    // An older build kept it in IndexedDB: move it to the media store.
+    const legacy = await run<Blob>("readonly", (s) => s.get(id) as IDBRequest<Blob>);
+    if (!legacy) return undefined;
+    memory.set(id, legacy);
+    await putAssetFile(id, legacy);
+    return legacy;
   } catch {
-    return undefined;
+    return memory.get(id);
   }
 }
 

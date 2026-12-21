@@ -43,8 +43,9 @@ built yet ([Platform Plan](Platform-Plan.md#open-items)).
   has makes it a library item, so both use one copy.
 - **Add to timeline:** from the details, or pick several items and use *Add to timeline*. Each
   item goes after the last clip of the matching track (video and images on a video track, audio
-  on an audio track, titles on a Titles track). Items can also be dragged out of the bin with the
-  `application/x-learn-studio-media` data type for the timeline panel.
+  on an audio track, titles on a Titles track). Items can also be dragged from the bin onto a
+  track row of the **Timeline** panel: the clip lands where it is dropped (snapped like a moved
+  clip), or on a matching track when that row takes another kind of clip or the spot is taken.
 - **Delete:** removes the record, and the file too when no other record uses it.
 
 ## Title templates
@@ -60,7 +61,9 @@ in blue or purple neon. Arabic text reads right to left automatically.
 | Lower third | Name and role, or a term and its meaning; sits above the caption band | 5 s |
 | Chapter | A chapter number and name between parts | 3 s |
 
-On the timeline a title is a `title` clip on a `title` track (see [Timeline](Timeline.md)). Whole
+On the timeline a title is a `title` clip on a `title` track (see [Timeline](Timeline.md)). The
+stage draws the titles playing at the playhead over the layers (`StageTitles`, through the stage
+preview's `overlay`), with the clip's transition in. Whole
 stage templates (layer placement, zones) are a different feature, in `lib/stage/templates.ts`.
 
 ## Music and sound effects
@@ -86,6 +89,9 @@ track, starting at the playhead, each held for a set time (1 to 20 s) with a fad
 into the next one. They are ordered by name (Step 1, Step 2, ... with numbers sorted as numbers),
 by when they were added, or as picked; a title item can open the sequence. Transitions play over
 the start of the incoming clip and are stored as the clip's `transitionIn`.
+
+Stage imports (dropping an image or video on the canvas) use the same local media store, so a
+file imported on the stage and in the bin is kept once.
 
 ## Packages
 
@@ -127,5 +133,6 @@ Adding and editing needs the `media:manage` permission ([Authentication and Role
 | `frontend/src/lib/media/package.ts` | `.lspkg` export and import |
 | `frontend/src/lib/media/probe.ts` | Size, length and preview image in the browser |
 | `frontend/src/components/media/MediaBin.tsx` | The panel |
+| `frontend/src/components/media/StageTitles.tsx` | Title clips over the stage at the playhead |
 | `backend/app/routers/media.py`, `backend/app/models/media.py` | `/api/media` |
 | `firebase/firestore.rules` | `media_items` rules |

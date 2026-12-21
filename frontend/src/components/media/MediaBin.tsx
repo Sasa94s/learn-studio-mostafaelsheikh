@@ -35,7 +35,7 @@ import {
 import { LICENCE_LABELS, SOUND_SOURCES, isCleared } from "@/lib/media/licences";
 import { TITLE_TEMPLATES, guessDirection, titleStyle, titleTemplate } from "@/lib/media/titleTemplates";
 import { DEFAULT_STEP_OPTIONS, STEP_TRANSITIONS, planStepCapture, type StepTransition } from "@/lib/media/stepCapture";
-import { appendItem, applyStepPlan } from "@/lib/media/timelineClips";
+import { MEDIA_DRAG_TYPE, appendItem, applyStepPlan } from "@/lib/media/timelineClips";
 import { buildPackage, packageFileName, readPackage, PACKAGE_EXTENSION } from "@/lib/media/package";
 import { getMediaStore } from "@/lib/media/localStore";
 import { probeMedia } from "@/lib/media/probe";
@@ -44,8 +44,6 @@ import type { UserRole } from "@/types/auth";
 import type { Scene } from "@/types/timeline";
 import { createScene } from "@/lib/timeline";
 
-/** dataTransfer type for dragging a bin item onto the timeline. */
-export const MEDIA_DRAG_TYPE = "application/x-learn-studio-media";
 
 interface Props {
   items: MediaItem[];

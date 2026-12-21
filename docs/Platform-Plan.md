@@ -155,7 +155,7 @@ replaced; do not delete it.
 | Mac app: update host | Choose a free public place for the zip and `latest.json` (a public releases repository, Cloudflare R2 or Pages). Until then the updater is off; Mostafa's Mac is kept current by the rebuild script. |
 | Panel presets and docking | Possible next steps for the canvas: saved panel arrangements per task (for example "Avatars" or "Typography"), docking panels side by side, and syncing the layout across devices. Waiting on Mostafa's feedback on the canvas. |
 | Project file extension | `.lstudio` is temporary (Mostafa, 2026-12-21). Changing it is one constant (`PROJECT_EXT` in `frontend/src/lib/stage/projectFile.ts`); older files would need to keep opening. |
-| Imported files across devices | Imported files live on the device that imported them (IndexedDB); project files carry them between devices. Syncing them needs a storage choice within the free tiers. |
+| Imported files across devices | Imported files live on the device that imported them (the local media store, shared with the media bin); project files carry them between devices. Syncing them needs a storage choice within the free tiers. |
 | Editing template zones directly | Zones are measured from the layers when a template is saved; dragging zone outlines is a possible next step. |
 | Save in cloud | Later, as its own feature: an option to copy local media to cloud storage. Until then media stays on the device. |
 | Media bin across devices | The bin's records sync through Firestore but files do not; moving media between computers is by `.lspkg` package until Save in cloud exists. |
