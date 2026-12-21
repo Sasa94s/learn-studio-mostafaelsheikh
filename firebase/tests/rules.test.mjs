@@ -247,3 +247,66 @@ describe("documentation pages", () => {
     await assertFails(setDoc(doc(as(OWNER), "docs_pages", "README"), { slug: "README", markdown: "x" }));
   });
 });
+
+describe("media bin and library", () => {
+  const SHA = "b".repeat(64);
+  const media = (over = {}) => ({
+    id: SHA,
+    kind: "image",
+    name: "Step 1.png",
+    origin: "upload",
+    sha256: SHA,
+    mime: "image/png",
+    bytes: 2048,
+    projectId: "p1",
+    inLibrary: false,
+    favorite: false,
+    folder: "",
+    tags: [],
+    licence: { kind: "own" },
+    aiGenerated: false,
+    createdAt: "2026-12-21T10:00:00Z",
+    updatedAt: "2026-12-21T10:00:00Z",
+    ...over,
+  });
+  const title = (over = {}) => {
+    const t = media({ id: "title-1", kind: "title", origin: "title-template", title: { templateId: "intro-card", heading: "مقدمة", direction: "rtl" }, ...over });
+    delete t.sha256;
+    delete t.mime;
+    delete t.bytes;
+    return t;
+  };
+  it("staff read it; owner, authors and the pipeline add items; reviewers and learners do not", async () => {
+    await assertSucceeds(setDoc(doc(as(OWNER), "media_items", SHA), media()));
+    await assertSucceeds(setDoc(doc(as("author@example.test"), "media_items", "title-1"), title()));
+    await assertSucceeds(getDocs(collection(as("rev@example.test"), "media_items")));
+    await assertFails(getDocs(collection(as("l1@example.test"), "media_items")));
+    await assertFails(setDoc(doc(as("rev@example.test"), "media_items", SHA), media()));
+    await assertFails(setDoc(doc(as("l1@example.test"), "media_items", SHA), media()));
+  });
+  it("whatever the pipeline saves, and every AI image, is AI-generated", async () => {
+    const bot = as("bot@example.test");
+    await assertFails(setDoc(doc(bot, "media_items", SHA), media()));
+    await assertSucceeds(setDoc(doc(bot, "media_items", SHA), media({ origin: "ai-image", aiGenerated: true })));
+    await assertFails(setDoc(doc(as(OWNER), "media_items", SHA), media({ origin: "ai-image" })));
+  });
+  it("file items are keyed by their SHA-256 and carry no media bytes", async () => {
+    await assertFails(setDoc(doc(as(OWNER), "media_items", "x1"), media({ id: "x1" })));
+    await assertFails(setDoc(doc(as(OWNER), "media_items", SHA), media({ sha256: "nope", id: SHA })));
+    await assertFails(setDoc(doc(as(OWNER), "media_items", SHA), media({ thumbDataUrl: "data:video/webm;base64,AAAA" })));
+    await assertFails(setDoc(doc(as(OWNER), "media_items", SHA), media({ projectId: null, inLibrary: false })));
+    await assertSucceeds(setDoc(doc(as(OWNER), "media_items", SHA), media({ projectId: null, inLibrary: true })));
+  });
+  it("music and sound effects need a reusable licence and a source page", async () => {
+    const sound = { kind: "audio", mime: "audio/mpeg", origin: "sound-library" };
+    await assertFails(setDoc(doc(as(OWNER), "media_items", SHA), media({ ...sound, licence: { kind: "unknown" } })));
+    await assertFails(setDoc(doc(as(OWNER), "media_items", SHA), media({ ...sound, licence: { kind: "pixabay", sourceUrl: "http://pixabay.com/x" } })));
+    await assertSucceeds(setDoc(doc(as(OWNER), "media_items", SHA), media({ ...sound, licence: { kind: "pixabay", sourceUrl: "https://pixabay.com/music/x" } })));
+  });
+  it("only owner and authors delete", async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "media_items", SHA), media()));
+    const { deleteDoc } = await import("firebase/firestore");
+    await assertFails(deleteDoc(doc(as("bot@example.test"), "media_items", SHA)));
+    await assertSucceeds(deleteDoc(doc(as("author@example.test"), "media_items", SHA)));
+  });
+});

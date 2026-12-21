@@ -18,6 +18,7 @@ export type Permission =
   | "preset:manage"
   | "avatar:manage"
   | "voice:manage"
+  | "media:manage"
   | "bundle:export"
   | "governance:approve_human"
   | "governance:assign_ai"

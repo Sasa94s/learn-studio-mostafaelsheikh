@@ -157,6 +157,43 @@ service cloud.firestore {
       allow delete: if hasRole(["owner", "author"]);
     }
 
+    // Media bin and asset library (docs/Media-Library.md). Metadata only: the files stay on the
+    // user's device, keyed by SHA-256, so a document never holds media bytes beyond a small
+    // preview image. Staff read it; owner, authors and the AI pipeline add items, and whatever
+    // the pipeline saves, and every AI image, is labelled AI-generated.
+    function isValidMediaItem(id) {
+      let m = request.resource.data;
+      return m.id == id
+        && m.kind in ["video", "audio", "image", "title"]
+        && m.origin in ["upload", "recording", "step-capture", "ai-image", "sound-library", "title-template"]
+        && isBoundedString(m.name, 160) && m.name.size() > 0
+        && (m.projectId == null || (m.projectId is string && m.projectId.matches("^[A-Za-z0-9_-]{1,80}$")))
+        && m.inLibrary is bool && m.favorite is bool
+        && (m.projectId != null || m.inLibrary == true)
+        && isBoundedString(m.folder, 120)
+        && m.tags is list && m.tags.size() <= 12
+        && m.licence is map && m.licence.kind in ["own", "cc0", "cc-by", "pixabay", "unknown"]
+        && (!("sourceUrl" in m.licence) || (isBoundedString(m.licence.sourceUrl, 2000) && m.licence.sourceUrl.matches("^https://.*")))
+        && (m.origin != "sound-library" || (m.licence.kind in ["cc0", "cc-by", "pixabay"] && "sourceUrl" in m.licence))
+        && m.aiGenerated is bool
+        && (m.origin != "ai-image" || m.aiGenerated == true)
+        && (role() != "ai_pipeline" || m.aiGenerated == true)
+        && (!("thumbDataUrl" in m) || (isBoundedString(m.thumbDataUrl, 60000) && m.thumbDataUrl.matches("^data:image/(webp|png|jpeg);base64,.*")))
+        && (m.kind == "title"
+          ? (id.matches("^title-[A-Za-z0-9_-]{1,60}$") && m.origin == "title-template" && m.title is map
+              && isBoundedString(m.title.heading, 200) && !("sha256" in m))
+          : (m.sha256 is string && m.sha256.matches("^[0-9a-f]{64}$") && id == m.sha256
+              && m.origin != "title-template"
+              && m.mime is string && m.mime.size() <= 100
+              && m.bytes is number && m.bytes > 0 && m.bytes <= 4294967296));
+    }
+
+    match /media_items/{itemId} {
+      allow read: if hasRole(["owner", "reviewer", "author", "ai_pipeline"]);
+      allow create, update: if hasRole(["owner", "author", "ai_pipeline"]) && isValidMediaItem(itemId);
+      allow delete: if hasRole(["owner", "author"]);
+    }
+
     // Courses are readable by every signed-in learner. The بإشراف مصطفى label is only trusted
     // when lesson_signoffs holds a matching record (checked on read in signoffs.ts).
     match /courses/{courseId} {

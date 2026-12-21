@@ -7,3 +7,4 @@ import "@/lib/annotations/timeline";
 import "@/lib/motion/timeline";
 import "@/lib/cursor/timeline";
 import "@/lib/interactive/timeline";
+import "@/lib/media/timelineClips";

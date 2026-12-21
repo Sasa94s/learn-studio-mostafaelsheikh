@@ -9,6 +9,8 @@ import type { FontAsset } from "@/types/typography";
 import { mergeWithBuiltIns, validateFont } from "./typography/fonts";
 import type { VoiceModelVersion } from "@/types/persona";
 import { validateVoiceModel } from "./avatars/persona";
+import type { MediaItem } from "@/types/media";
+import { assertSavableItem, sortItems } from "./media/bin";
 
 const PRESETS_KEY = "me_learn_studio_presets_v1";
 const COURSES_KEY = "me_learn_studio_courses_v1";
@@ -16,6 +18,7 @@ const SUBMISSIONS_KEY = "me_learn_studio_submissions_v1";
 const AVATARS_KEY = "me_learn_studio_avatars_v1";
 const FONTS_KEY = "me_learn_studio_fonts_v1";
 const VOICES_KEY = "me_learn_studio_voice_models_v1";
+const MEDIA_KEY = "me_learn_studio_media_items_v1";
 
 export interface StudioRepository {
   listPresets(): Promise<BlueprintPreset[]>;
@@ -37,6 +40,13 @@ export interface StudioRepository {
   listVoiceModels(): Promise<VoiceModelVersion[]>;
   saveVoiceModel(voice: VoiceModelVersion): Promise<VoiceModelVersion[]>;
   deleteVoiceModel(id: string): Promise<VoiceModelVersion[]>;
+  /**
+   * Media bin and library records (metadata only; the files stay on this device). Every
+   * project's items and the library, newest first. Staff only; others get [].
+   */
+  listMediaItems(): Promise<MediaItem[]>;
+  saveMediaItem(item: MediaItem): Promise<MediaItem[]>;
+  deleteMediaItem(id: string): Promise<MediaItem[]>;
   resetDemoData(): Promise<void>;
 }
 
@@ -199,8 +209,28 @@ class LocalStorageRepository implements StudioRepository {
     return this.listVoiceModels();
   }
 
+  async listMediaItems(): Promise<MediaItem[]> {
+    return sortItems(this.read<MediaItem[]>(MEDIA_KEY, []), "recent");
+  }
+
+  async saveMediaItem(input: MediaItem): Promise<MediaItem[]> {
+    const item = assertSavableItem(input);
+    try {
+      this.write(MEDIA_KEY, [item, ...this.read<MediaItem[]>(MEDIA_KEY, []).filter((i) => i.id !== item.id)]);
+    } catch {
+      throw new Error("This browser's storage is full. Delete some media bin items.");
+    }
+    return this.listMediaItems();
+  }
+
+  async deleteMediaItem(id: string): Promise<MediaItem[]> {
+    this.write(MEDIA_KEY, this.read<MediaItem[]>(MEDIA_KEY, []).filter((i) => i.id !== id));
+    return this.listMediaItems();
+  }
+
   async resetDemoData(): Promise<void> {
     if (typeof window === "undefined") return;
+    window.localStorage.setItem(MEDIA_KEY, JSON.stringify([]));
     window.localStorage.setItem(VOICES_KEY, JSON.stringify([]));
     window.localStorage.setItem(FONTS_KEY, JSON.stringify([]));
     window.localStorage.setItem(AVATARS_KEY, JSON.stringify([]));
@@ -286,6 +316,16 @@ export class FastApiRepository implements StudioRepository {
   }
   async deleteVoiceModel(id: string) {
     return sortVoiceModels(await this.req<VoiceModelVersion[]>(`/api/voice-models/${encodeURIComponent(id)}`, { method: "DELETE" }));
+  }
+  async listMediaItems() {
+    return sortItems(await this.req<MediaItem[]>("/api/media"), "recent");
+  }
+  async saveMediaItem(item: MediaItem) {
+    const clean = assertSavableItem(item);
+    return sortItems(await this.req<MediaItem[]>("/api/media", { method: "POST", body: JSON.stringify(clean) }), "recent");
+  }
+  async deleteMediaItem(id: string) {
+    return sortItems(await this.req<MediaItem[]>(`/api/media/${encodeURIComponent(id)}`, { method: "DELETE" }), "recent");
   }
   async resetDemoData() {
     await this.req("/api/presets/reset", { method: "POST" });
