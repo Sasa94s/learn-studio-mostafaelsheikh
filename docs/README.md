@@ -73,6 +73,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 
 - [Platform Plan](Platform-Plan.md): vision, decisions, current status, open items and costs.
 - [Avatar Persona](Avatar-Persona.md): how each avatar speaks, teaches and performs, the library of Mostafa's voice versions, and the performance track that drives voice, lip-sync, gestures and pointing at the panel.
+- [Avatar Motion](Avatar-Motion.md): study of how avatar products and animation tools move hands, lips and eyes, and the proposed offline design: motion layers, configurable motion styles, gestures on words and pointing at the stage.
 - [Media Bin and Asset Library](Media-Library.md): the project media bin, shared library, title templates, music and sound licences, step capture and packages.
 - [Timeline](Timeline.md): the lesson video timeline (scenes, tracks, clips, markers, transitions), its edits and how features extend it.
 - [Annotations](Annotations.md): callouts, arrows, shapes, highlights, spotlights and blur or pixelate boxes over the stage, on the timeline.

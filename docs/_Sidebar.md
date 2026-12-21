@@ -12,6 +12,7 @@
 - [Video Generator Kit](Video-Generator-Kit.md)
 - [Production Kit](Production-Kit.md)
 - [Avatar Persona](Avatar-Persona.md)
+- [Avatar Motion](Avatar-Motion.md)
 - [Timeline](Timeline.md)
 - [Annotations](Annotations.md)
 - [Video Export](Video-Export.md)

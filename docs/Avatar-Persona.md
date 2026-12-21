@@ -131,6 +131,9 @@ writes is still saved as `مولّد بالذكاء الاصطناعي` until a 
 
 ## How the avatars will move
 
+The study of other tools and the proposed motion layers and motion styles are in
+[Avatar Motion](Avatar-Motion.md).
+
 See [AI Media Plan → Avatar performance](AI-Media-Plan.md#avatar-performance) for the models,
 where they run and what they cost. In short:
 
