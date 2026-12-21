@@ -58,6 +58,12 @@ The main process refuses bridge calls that do not come from the app's own page.
 
 ## Sign-in
 
+**For now Learn Studio is an experimental demo app** (Mostafa, 2026-12-21). `mac-refresh.sh`
+builds it with `LEARN_STUDIO_DEMO=1`: the same role switcher and demo users as the local preview,
+with data kept on this Mac (the app's own storage, separate from the browser's). Demo sign-in is
+allowed only on the app's own host, `studio`. The Google flow below is used once
+`LEARN_STUDIO_DEMO=0` and a desktop client are set.
+
 Google refuses sign-in inside embedded app windows, so the popup the website uses cannot work in
 the Mac app. Instead:
 

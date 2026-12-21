@@ -71,6 +71,7 @@ environment at launch, which overrides the file. See [Mac App](Mac-App.md).
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `LEARN_STUDIO_MODE` | `bundled` | `bundled` serves the built-in export at `app://studio/`; `preview` builds and runs **Learn Studio Preview**. |
+| `LEARN_STUDIO_DEMO` | empty (`1` in `mac-refresh.sh`) | `1` builds the experimental demo app: role switcher, demo users, data kept on this Mac. Allowed only on the app's own host `studio`; the real domains always refuse demo sign-in. `0` or empty builds the Firebase sign-in app. |
 | `LEARN_STUDIO_PREVIEW_URL` | `http://localhost:3100` | What the preview app shows. Must be http or https. |
 | `LEARN_STUDIO_GOOGLE_CLIENT_ID` | empty | Google OAuth client of type **Desktop app**, in the Firebase project. Needed for sign-in in the app. |
 | `LEARN_STUDIO_GOOGLE_CLIENT_SECRET` | empty | That desktop client's secret. Not confidential to Google, but never committed. |

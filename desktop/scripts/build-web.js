@@ -25,7 +25,14 @@ fs.cpSync(path.join(repo, "shared"), path.join(work, "shared"), { recursive: tru
 fs.cpSync(path.join(repo, "docs"), path.join(work, "docs"), { recursive: true });
 fs.symlinkSync(path.join(repo, "frontend", "node_modules"), path.join(work, "frontend", "node_modules"), "dir");
 
-execSync("npm run build:static", { cwd: path.join(work, "frontend"), stdio: "inherit", env: { ...process.env, STATIC_EXPORT: "1" } });
+// LEARN_STUDIO_DEMO=1 builds the experimental demo app: the role switcher with demo users and
+// data kept on this Mac, allowed only on the app's own host ("studio", from app://studio/).
+// The real domains always refuse demo sign-in (frontend/src/lib/session/authMode.ts).
+const demo = process.env.LEARN_STUDIO_DEMO === "1"
+  ? { NEXT_PUBLIC_AUTH_MODE: "demo", NEXT_PUBLIC_ALLOW_DEMO_AUTH: "1", NEXT_PUBLIC_DEMO_AUTH_HOSTS: "studio" }
+  : {};
+if (process.env.LEARN_STUDIO_DEMO === "1") console.log("Building the demo app (role switcher, data on this Mac).");
+execSync("npm run build:static", { cwd: path.join(work, "frontend"), stdio: "inherit", env: { ...process.env, ...demo, STATIC_EXPORT: "1" } });
 fs.rmSync(target, { recursive: true, force: true });
 fs.cpSync(path.join(work, "frontend", "out"), target, { recursive: true });
 fs.rmSync(work, { recursive: true, force: true });

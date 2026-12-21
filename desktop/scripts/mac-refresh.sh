@@ -32,6 +32,9 @@ echo "$LOG_PREFIX building $HEAD"
 mkdir -p "$(dirname "$STAMP")"
 echo "$HEAD" > "$FAILED_STAMP"   # cleared below once the build succeeds
 cd "$REPO/desktop"
+# Until Google sign-in is set up for the Mac app, Learn Studio is the experimental demo app
+# (role switcher, data on this Mac). Set LEARN_STUDIO_DEMO=0 to build the Firebase sign-in app.
+export LEARN_STUDIO_DEMO="${LEARN_STUDIO_DEMO:-1}"
 npm ci --no-audit --no-fund
 if [ "$(uname -m)" = "arm64" ]; then ARCH="--arm64"; ARCH_DIR="mac-arm64"; else ARCH="--x64"; ARCH_DIR="mac"; fi
 npm run dist:mac -- --dir "$ARCH"

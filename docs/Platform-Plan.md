@@ -98,7 +98,7 @@ replaced; do not delete it.
 | Voice preview (stored clip, pitch restyle in the browser) | Done; any-line preview waits for the voice worker |
 | Avatar performance (voice per avatar, lip-sync, gestures, pointing at the panel) | Planned; see [AI Media Plan](AI-Media-Plan.md#avatar-performance) |
 | AI media (scripts, audio, captions, lip-sync, stage preview) | Planned; see [AI Media Plan](AI-Media-Plan.md) |
-| Mac app (Electron) and Learn Studio Preview | Built and installed on Mostafa's Mac mini (2026-12-21). Sign-in needs a Google desktop client. Automatic rebuild after each merge is switched back on once the isolated web build is merged. See [Mac App](Mac-App.md). |
+| Mac app (Electron) and Learn Studio Preview | Installed on Mostafa's Mac mini. For now **Learn Studio is an experimental demo app** (demo sign-in, data on the Mac) with every studio feature on `main`; Google sign-in follows once a desktop client exists. Automatic rebuild after each merge: back on once the isolated web build is merged. See [Mac App](Mac-App.md). |
 
 ## Open items
 
