@@ -73,7 +73,7 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [x] **PR N, media bin and library:** bin per project, shared library and favourites, title templates (intro, outro, lower third, chapter), music and sound with licences, step capture, `.lspkg` packages; files on the device, records in Firestore ([Media Bin and Asset Library](Media-Library.md)).
 - [ ] **AI image creator:** generate images with a local image model (cloud models optional); the AI-generated label rule is already in place.
 - [x] **PR M, video export:** MP4 (H.264), WebM (VP9), GIF and PNG thumbnails rendered on the device with WebCodecs, Mediabunny and gifenc; seven presets; batch by preset, treatment and scene or concept; reads the shared timeline ([Video Export](Video-Export.md)).
-- [ ] **Video export, next:** narration audio and audio-only export once the local media store exists, scene transitions, recorded clips, tech-term accent in captions, YouTube upload, native ffmpeg in the Mac app.
+- [ ] **Video export, next:** narration audio and audio-only export once the local media store exists, scene transitions, recorded clips, title clips from the media bin, tech-term accent in captions, YouTube upload, native ffmpeg in the Mac app.
 - [ ] **PR O, collaboration:** comments pinned to a time, shared collections, presence.
 - [ ] **Save in cloud and cloud connectors (later):** the user links their own OneDrive, Google Drive, Dropbox or another cloud and saves or opens media there; a cloud copy is another place for the same file hash.
 - [ ] **Mac app update channels:** stable and early updates, with the update host.

@@ -65,7 +65,8 @@ in blue or purple neon. Arabic text reads right to left automatically.
 
 On the timeline a title is a `title` clip on a `title` track (see [Timeline](Timeline.md)). The
 stage draws the titles playing at the playhead over the layers (`StageTitles`, through the stage
-preview's `overlay`), with the clip's transition in. Whole
+preview's `overlay`, under the annotations), with the clip's transition in. Video export does
+not draw title clips yet; that is a follow-up for the export renderer. Whole
 stage templates (layer placement, zones) are a different feature, in `lib/stage/templates.ts`.
 
 ## Music and sound effects
