@@ -105,6 +105,9 @@ picture were mirrored; camera takes are not mirrored, and the studio corrects fo
 - **Missing frames:** a frame where a part was not seen (for example a hand out of shot) holds the
   last value. A channel seen in under a fifth of the frames is dropped as noise.
 - `coverage` is the share of frames where the face, a hand and the body were found.
+- `emotions` is optional and only in a script made for a lesson (`source.kind` is `generated`): the
+  emotion of each phrase, as `{ "startMs": 0, "endMs": 1800, "emotion": "curious" }`, in time order.
+  The channels do not hold the emotion; it is added when the script plays ([below](#emotions)).
 - **Limits:** at most 30 minutes, at most 160 channels, and channel names that match
   `face|head|hand|arm|body|leg.<name>`. `parseAnimationScript` refuses anything else.
 
@@ -158,7 +161,7 @@ picture has a transparent background, so the stage shows behind it.
 
 **Add to timeline** puts the open script on the current scene at the playhead, as a
 **Performance** clip on a Performance track (clip kind `performance`, payload `script` as a
-`LocalMediaRef`, `scriptId` and an optional `visibleParts` override). Clips can be moved,
+`LocalMediaRef`, `scriptId` and optional `visibleParts` and `emotions` overrides). Clips can be moved,
 trimmed, split and sped up like any clip; the script time follows. When clips overlap, the
 topmost visible track wins.
 
@@ -179,6 +182,31 @@ script:
 
 The preview and the export use the same code: the export renders each frame at its exact time
 (`lib/avatars/performer.ts`). A script that is not on this device leaves the presenter still.
+
+### Emotions
+
+A script from the Hybrid Agent OS connector says what each phrase feels like: calm, warm, happy,
+excited, surprised, curious, thinking, serious, confident, doubtful, or sad or worried. How an
+emotion looks, how strong it is and whether it is allowed are decided while the script plays
+(`lib/avatars/emotions.ts`), so a changed setting shows at once and the lesson is not animated again.
+
+| Mode | What it does |
+| --- | --- |
+| **Auto, for teaching** (default) | Plays the emotion chosen from the meaning of the words. Sadness is off: an error, a problem or a missing value looks serious. |
+| **Custom** | A level for each emotion, from off to 150%. It starts from the Auto levels, so sadness is off until it is turned on. |
+
+- **Overall strength** (0 to 150%) works in both modes.
+- An emotion that is off is replaced by the nearest one that is on: sad by serious, excited by
+  happy, doubtful by thinking, and so on down to calm.
+- Only the sad look pulls the corners of the mouth down.
+- **For the avatar:** the persona's **Motion style > Advanced: emotions** (`delivery.emotions`).
+  Kit originals are read-only, so clone one first.
+- **For one lesson scene:** select its Performance clip and pick **Emotions** in the timeline's tools
+  (the clip's `emotions`). It wins over the avatar's setting. The connector can set it too.
+
+The setting changes the face, the head's tilt and the body's lean to the side. Hand gestures and
+the glances of a thinking phrase are part of the script and stay. Captured scripts have no
+`emotions` and play as recorded.
 
 ## The Cartoon pictures
 
@@ -241,6 +269,8 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 | `frontend/src/lib/avatars/liveMirror.ts` | Follows the camera: reads each picture once and steadies the values. |
 | `frontend/src/lib/avatars/animationLibrary.ts` | Saving, listing, loading and deleting scripts; TalkingHead values for a frame. |
 | `frontend/src/lib/avatars/performance.ts` | The Performance clip kind, the clip at a time, visible parts of a frame, the pose of a flat picture. |
+| `frontend/src/lib/avatars/emotions.ts` | How each emotion looks, the settings, and the emotion added to a frame. |
+| `frontend/src/components/avatars/EmotionControls.tsx` | The emotion settings, for the avatar and for a clip. |
 | `frontend/src/lib/avatars/pictureFace.ts` | The lips, eyelids and head of the kit's Cartoon pictures. |
 | `frontend/src/lib/avatars/rigPose.ts`, `rigPlayer.ts` | Posing a rigged model from a frame, and drawing it. |
 | `frontend/src/lib/avatars/performer.ts` | The export's presenter at each frame. |

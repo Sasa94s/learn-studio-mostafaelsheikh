@@ -16,6 +16,7 @@ import {
 import type { MotionPresetId } from "@/types/avatarMotion";
 import { VISIBLE_PARTS_IDS, VISIBLE_PARTS_LABELS } from "@/lib/avatars/animationScript";
 import type { VisibleParts } from "@/types/animationScript";
+import { EmotionControls } from "./EmotionControls";
 import { MotionPreview } from "./MotionPreview";
 import { VoicePreviewButton } from "./VoicePreviewButton";
 
@@ -375,6 +376,12 @@ export function PersonaEditor({ kind, persona, voiceModels, canSeeVoices, onChan
             className={field}
           />
         </label>
+        <details className="rounded border border-line bg-ground p-2">
+          <summary className="cursor-pointer font-semibold text-ink">Advanced: emotions</summary>
+          <div className="mt-2">
+            <EmotionControls value={p.delivery.emotions} onChange={(emotions) => delivery({ emotions })} />
+          </div>
+        </details>
         <MotionPreview kind={kind} persona={p} />
       </fieldset>
 

@@ -144,6 +144,10 @@ describe("avatar persona and voice library", () => {
     const withParts = (visibleParts) => persona({ delivery: { pitchShiftSemitones: 3, gestureIntensity: 0.7, visibleParts } });
     await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "v1"), avatar("v1", withParts("face-hands"))));
     await assertFails(setDoc(doc(as(OWNER), "avatars", "v2"), avatar("v2", withParts("tail"))));
+    const withEmotions = (emotions) => persona({ delivery: { pitchShiftSemitones: 3, gestureIntensity: 0.7, emotions } });
+    await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "e1"), avatar("e1", withEmotions({ mode: "custom", strength: 1, levels: { happy: 0.5 } }))));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "e2"), avatar("e2", withEmotions({ mode: "sad", strength: 1, levels: {} }))));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "e3"), avatar("e3", withEmotions({ mode: "auto", strength: 9, levels: {} }))));
   });
   it("only the owner reads and writes voice versions", async () => {
     await assertSucceeds(setDoc(doc(as(OWNER), "voice_models", "voice_1"), voice("voice_1")));

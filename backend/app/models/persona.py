@@ -1,6 +1,6 @@
 """Persona and voice library models. Mirror frontend/src/types/persona.ts and lib/avatars/persona.ts."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -54,6 +54,19 @@ class MotionStyleModel(BaseModel):
     prompt: str | None = Field(None, max_length=200)
 
 
+EmotionId = Literal[
+    "neutral", "warm", "happy", "excited", "surprised", "curious", "thinking", "serious", "confident", "doubtful", "concerned"
+]
+
+
+class EmotionSettingsModel(BaseModel):
+    """Which emotions a performance may show. Mirrors EmotionSettings in frontend/src/types/animationScript.ts."""
+
+    mode: Literal["auto", "custom"] = "auto"
+    strength: float = Field(1, ge=0, le=1.5)
+    levels: dict[EmotionId, Annotated[float, Field(ge=0, le=1.5)]] = Field(default_factory=dict)
+
+
 class PersonaDeliveryModel(BaseModel):
     voiceModelId: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{1,80}$")
     pitchShiftSemitones: int = Field(0, ge=-12, le=12)
@@ -62,6 +75,7 @@ class PersonaDeliveryModel(BaseModel):
     pointAtPanels: bool = True
     motion: MotionStyleModel | None = None
     visibleParts: Literal["face", "face-hands", "upper-body", "full-body"] = "upper-body"
+    emotions: EmotionSettingsModel | None = None
 
 
 class PersonaExampleModel(BaseModel):

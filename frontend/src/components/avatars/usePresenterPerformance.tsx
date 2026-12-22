@@ -91,8 +91,9 @@ export function usePresenterPerformance(scene: Scene | null, timeMs: number, ava
   }, [rigId, rigVersion]);
 
   if (!hit || !avatar || !script || script.id !== mediaId || !script.s) return null;
-  const visible = hit.clip.payload.visibleParts ?? personaFor(avatar).delivery.visibleParts;
-  const frame = visibleFrame(script.s, hit.scriptMs, visible);
+  const { delivery } = personaFor(avatar);
+  const visible = hit.clip.payload.visibleParts ?? delivery.visibleParts;
+  const frame = visibleFrame(script.s, hit.scriptMs, visible, hit.clip.payload.emotions ?? delivery.emotions);
   const p = rigId && player?.id === rigId ? player.p : null;
   if (p) return { pose: null, rig: <RigView player={p} frame={frame} visible={visible} />, face: null };
   if (faceMapFor(avatar)) return { pose: bodyPose(frame), rig: null, face: frame };

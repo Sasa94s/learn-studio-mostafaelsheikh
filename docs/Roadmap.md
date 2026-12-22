@@ -123,6 +123,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [ ] **Our own tracker:** a tracking model of our own in place of MediaPipe.
 - [ ] **Live capture** from the camera, without recording a take first.
 - [ ] **Performance lane** on the lesson timeline to edit visemes, blinks and gestures (the persona preview shows a read-only one).
+- [x] **Emotion settings:** Auto for teaching (no sadness) or a level for each emotion, for an avatar or one Performance clip, shown at once ([Emotions](Motion-Capture.md#emotions)).
 - [ ] **The Cartoon model points** at the real stage box position.
 - [ ] **Phase 2, full generation:** spike on the Mac for open generative motion models (MLX or MPS), then generated body, hand and face motion from the voice and the performance track.
 - [x] **MP4 export in the browser:** done with WebCodecs and Mediabunny instead of Remotion's web renderer ([Video Export](Video-Export.md)).

@@ -5,7 +5,7 @@
  * and any other picture follows the head and body as a whole.
  * See docs/Motion-Capture.md#on-the-timeline-and-in-the-export.
  */
-import type { AnimationScript, VisibleParts } from "@/types/animationScript";
+import type { AnimationScript, EmotionSettings, VisibleParts } from "@/types/animationScript";
 import type { LocalMediaRef } from "@/types/timeline";
 import type { PresenterPerformer } from "@/lib/export/frame";
 import { performanceAtSec, type ExportSource } from "@/lib/export/source";
@@ -26,14 +26,14 @@ export interface FaceRenderer {
  * A performer from loaded scripts (by media id), an optional model renderer and an optional
  * picture-face renderer, used when there is no model. Pure, so it is tested without files or WebGL.
  */
-export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts: VisibleParts, rig: Renderer | null, face: FaceRenderer | null = null): PresenterPerformer {
+export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts: VisibleParts, rig: Renderer | null, face: FaceRenderer | null = null, avatarEmotions?: EmotionSettings): PresenterPerformer {
   return {
     at(source: ExportSource, t: number, box: { w: number; h: number }) {
       const hit = performanceAtSec(source, t);
       const script = hit ? scripts.get(hit.performance.media.mediaId) : undefined;
       if (!hit || !script) return null;
       const visible = hit.performance.visibleParts ?? avatarParts;
-      const frame = visibleFrame(script, hit.scriptMs, visible);
+      const frame = visibleFrame(script, hit.scriptMs, visible, hit.performance.emotions ?? avatarEmotions);
       if (rig) {
         rig.resize(box.w, box.h);
         const image = rig.render(frame, visible);
