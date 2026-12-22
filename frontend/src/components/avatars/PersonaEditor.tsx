@@ -14,6 +14,8 @@ import {
   updateMotionStyle,
 } from "@/lib/avatars/motionStyles";
 import type { MotionPresetId } from "@/types/avatarMotion";
+import { VISIBLE_PARTS_IDS, VISIBLE_PARTS_LABELS } from "@/lib/avatars/animationScript";
+import type { VisibleParts } from "@/types/animationScript";
 import { MotionPreview } from "./MotionPreview";
 import { VoicePreviewButton } from "./VoicePreviewButton";
 
@@ -289,6 +291,20 @@ export function PersonaEditor({ kind, persona, voiceModels, canSeeVoices, onChan
               onChange={(e) => delivery({ pointAtPanels: e.target.checked })}
               className="h-4 w-4 accent-[var(--accent)]"
             />
+          </label>
+          <label className="block">
+            <span className="text-ink-muted">Parts it shows (an animation script moves only these)</span>
+            <select
+              value={p.delivery.visibleParts}
+              onChange={(e) => delivery({ visibleParts: e.target.value as VisibleParts })}
+              className="w-full rounded border border-edge bg-surface px-2 py-1 text-ink"
+            >
+              {VISIBLE_PARTS_IDS.map((v) => (
+                <option key={v} value={v}>
+                  {VISIBLE_PARTS_LABELS[v]}
+                </option>
+              ))}
+            </select>
           </label>
         </fieldset>
       </div>

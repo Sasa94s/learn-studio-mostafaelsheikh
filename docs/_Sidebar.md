@@ -13,6 +13,7 @@
 - [Production Kit](Production-Kit.md)
 - [Avatar Persona](Avatar-Persona.md)
 - [Avatar Motion](Avatar-Motion.md)
+- [Motion Capture](Motion-Capture.md)
 - [Timeline](Timeline.md)
 - [Annotations](Annotations.md)
 - [Video Export](Video-Export.md)

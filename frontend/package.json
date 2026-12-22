@@ -14,7 +14,8 @@
     "test:golden": "UPDATE_GOLDEN=1 vitest run src/lib/bundle",
     "prebuild:static": "node scripts/copy-mediapipe.mjs",
     "build:static": "STATIC_EXPORT=1 next build",
-    "models:fetch": "node scripts/fetch-local-models.mjs"
+    "models:fetch": "node scripts/fetch-local-models.mjs",
+    "models:fetch:capture": "node scripts/fetch-mediapipe-models.mjs"
   },
   "dependencies": {
     "@fontsource/almarai": "^5.3.1",

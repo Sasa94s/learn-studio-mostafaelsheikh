@@ -19,3 +19,13 @@ for (const name of ["vision_wasm_internal.js", "vision_wasm_internal.wasm"]) {
   copyFileSync(from, to);
 }
 copyFileSync(join(pkg, "LICENSE"), join(target, "LICENSE"));
+
+// The motion capture models are fetched once, best effort, so the local preview and the Mac
+// app get them with no extra step. With no network the studio still runs, and the Motion
+// capture panel says to run `npm run models:fetch:capture`. LEARN_STUDIO_SKIP_MODEL_FETCH=1 skips it.
+if (process.env.LEARN_STUDIO_SKIP_MODEL_FETCH !== "1") {
+  const { spawnSync } = await import("node:child_process");
+  const script = join(dirname(fileURLToPath(import.meta.url)), "fetch-mediapipe-models.mjs");
+  const run = spawnSync(process.execPath, [script], { stdio: "inherit", timeout: 120_000 });
+  if (run.status !== 0) console.warn("Motion capture models were not fetched; run `npm run models:fetch:capture` later.");
+}

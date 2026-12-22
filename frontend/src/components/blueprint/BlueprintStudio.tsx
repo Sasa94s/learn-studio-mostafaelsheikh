@@ -7,10 +7,12 @@ import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { TimelineDock } from "@/components/timeline/TimelineDock";
 import { AudioPanel } from "@/components/audio/AudioPanel";
+import { MotionCapturePanel } from "@/components/avatars/MotionCapturePanel";
+import { MOTION_CAPTURE_EVENT } from "@/lib/avatars/captureRequest";
 import { AudioMixPlayer } from "@/components/audio/AudioMixPlayer";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
-import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick } from "lucide-react";
+import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick, ScanFace } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import { RecordingPanel } from "@/components/recording/RecordingPanel";
 import { RecordingBar } from "@/components/recording/RecordingBar";
@@ -770,6 +772,14 @@ export function BlueprintStudio({
     if (layer) selectLayer(layer);
     workspace.show(id);
   };
+  // "Make animation script" in the Recording panel or the script reader opens Motion capture.
+  const showPanel = useRef(workspace.show);
+  showPanel.current = workspace.show;
+  useEffect(() => {
+    const onCapture = () => showPanel.current("mocap");
+    window.addEventListener(MOTION_CAPTURE_EVENT, onCapture);
+    return () => window.removeEventListener(MOTION_CAPTURE_EVENT, onCapture);
+  }, []);
 
   const canvasItems = (): MenuEntry[] => [
     { kind: "heading", label: "Canvas" },
@@ -1653,6 +1663,7 @@ export function BlueprintStudio({
           {reviewPanel && panel("review", <MessageSquare className="h-3.5 w-3.5 text-accent" />, reviewPanel)}
           {panel("recording", <Circle className="h-3.5 w-3.5 text-danger" />, <RecordingPanel maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />)}
           {panel("audio", <AudioLines className="h-3.5 w-3.5 text-accent" />, <AudioPanel />)}
+          {panel("mocap", <ScanFace className="h-3.5 w-3.5 text-accent" />, <MotionCapturePanel avatars={avatars} />)}
         </div>
       )}
 

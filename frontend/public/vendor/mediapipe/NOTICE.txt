@@ -8,3 +8,21 @@ models/selfie_segmenter.tflite
 wasm/ (not committed)
   Copied from the npm package @mediapipe/tasks-vision 1.5.0 (Apache License 2.0) by
   frontend/scripts/copy-mediapipe.mjs before dev, build and static export.
+
+MediaPipe face, hand and pose landmarkers, for motion capture (Motion capture panel). Not
+committed: `npm run models:fetch:capture` downloads them once and checks each SHA-256.
+
+models/face_landmarker.task
+  Source: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
+  SHA-256: 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+  Licence: Apache License 2.0 (Google MediaPipe)
+
+models/hand_landmarker.task
+  Source: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+  SHA-256: fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+  Licence: Apache License 2.0 (Google MediaPipe)
+
+models/pose_landmarker_full.task
+  Source: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task
+  SHA-256: 4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad
+  Licence: Apache License 2.0 (Google MediaPipe)

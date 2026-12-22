@@ -158,6 +158,9 @@ Still to do in phase 1: the editable performance lane on the lesson timeline, th
 Cartoon model, pointing at the real stage box position, real word timings from Whisper, and the
 Real presenter's gesture clips with MuseTalk.
 
+Motion captured from a video of Mostafa is a third driver next to the planner and recorded
+clips: see [Motion Capture](Motion-Capture.md).
+
 ## Phase 2: full generation
 
 After phase 1, the avatars move by a generative model instead of templates: a model makes the
