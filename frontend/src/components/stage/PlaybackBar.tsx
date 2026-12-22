@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, SkipBack, Square } from "lucide-react";
-import { playbackHeld } from "@/lib/audio/playbackGate";
+import { playClock, playheadJumped } from "@/lib/audio/playbackGate";
 import { formatClock, segmentIndexAt, type Timeline } from "@/lib/stage/playback";
 
 /** A clock for the lesson preview, driven by animation frames. */
@@ -17,9 +17,8 @@ export function useLessonPlayback(timeline: Timeline | null) {
     if (!playing) return;
     let raf = 0;
     const tick = () => {
-      // Not the frame's own time, which can be from before the page was busy mixing the sound.
-      const now = performance.now();
-      const prev = playbackHeld() ? now : (last.current ?? now);
+      const now = playClock();
+      const prev = last.current ?? now;
       last.current = now;
       setTime((t) => {
         const next = t + (now - prev) / 1000;
@@ -49,7 +48,13 @@ export function useLessonPlayback(timeline: Timeline | null) {
     setTime(0);
     setOpen(false);
   }, []);
-  const seek = useCallback((t: number) => setTime(Math.max(0, Math.min(duration, t))), [duration]);
+  const seek = useCallback(
+    (t: number) => {
+      playheadJumped();
+      setTime(Math.max(0, Math.min(duration, t)));
+    },
+    [duration]
+  );
   const index = timeline ? segmentIndexAt(timeline.segments, time) : -1;
   return { open, playing, time, duration, index, play, pause, stop, seek, toggle: playing ? pause : play };
 }
