@@ -57,6 +57,11 @@ export interface PanelDef {
   defaultRect: PanelRect;
   /** Only shown to roles that can use it. */
   needs?: "voices" | "review";
+  /**
+   * Docked to the bottom edge across the whole canvas, like the timeline of a video editor,
+   * instead of floating. The Window menu shows and hides it like any panel.
+   */
+  docked?: "bottom";
 }
 
 export const PANEL_MIN_W = 260;
@@ -142,10 +147,11 @@ export const PANELS: PanelDef[] = [
   {
     id: "timeline",
     title: "Timeline",
-    hint: "Scenes, tracks and clips of the lesson video",
+    hint: "The lesson video's scenes, tracks and clips, docked under the stage",
     key: "9",
-    defaultOpen: false,
-    defaultRect: { anchor: "left", x: 324, y: 420, w: 900, h: 300 },
+    defaultOpen: true,
+    defaultRect: { anchor: "left", x: 0, y: 0, w: 900, h: 280 },
+    docked: "bottom",
   },
   {
     id: "cloud",
@@ -240,6 +246,38 @@ export interface WorkspaceLayout {
   order: PanelId[];
   /** Hide every panel and the toolbar at once (Cmd/Ctrl + \), keeping which ones were open. */
   hideAll: boolean;
+  /** The bottom dock (the timeline): its height in px and whether only its header shows. */
+  dock: DockState;
+}
+
+export interface DockState {
+  height: number;
+  collapsed: boolean;
+}
+
+/** Sizes of the bottom dock, in px. It never takes more than `maxShare` of the canvas height. */
+export const DOCK = { defaultHeight: 280, minHeight: 150, headerHeight: 36, maxShare: 0.7 } as const;
+
+/** Whether a panel lives in the bottom dock instead of floating. */
+export function isDocked(id: PanelId): boolean {
+  return panelDef(id).docked === "bottom";
+}
+
+/** The dock height kept within its limits for this canvas. */
+export function clampDockHeight(height: number, canvasHeight: number): number {
+  const max = Math.max(DOCK.minHeight, Math.round(canvasHeight * DOCK.maxShare));
+  return Math.round(Math.min(max, Math.max(DOCK.minHeight, Number.isFinite(height) ? height : DOCK.defaultHeight)));
+}
+
+/** How much of the canvas bottom the dock covers now: 0 when hidden, the header when collapsed. */
+export function dockInset(layout: WorkspaceLayout, available: PanelId[], canvasHeight: number): number {
+  const shown = available.some((id) => isDocked(id) && isPanelVisible(layout, id));
+  if (!shown) return 0;
+  return layout.dock.collapsed ? DOCK.headerHeight : clampDockHeight(layout.dock.height, canvasHeight);
+}
+
+export function setDock(layout: WorkspaceLayout, patch: Partial<DockState>): WorkspaceLayout {
+  return { ...layout, dock: { ...layout.dock, ...patch } };
 }
 
 export function defaultLayout(): WorkspaceLayout {
@@ -248,6 +286,7 @@ export function defaultLayout(): WorkspaceLayout {
     rects: Object.fromEntries(PANELS.map((p) => [p.id, { ...p.defaultRect }])) as Record<PanelId, PanelRect>,
     order: [...PANEL_IDS],
     hideAll: false,
+    dock: { height: DOCK.defaultHeight, collapsed: false },
   };
 }
 
@@ -350,7 +389,19 @@ export function parseLayout(raw: string | null): WorkspaceLayout {
     const known = (d.order as unknown[]).filter((id): id is PanelId => PANEL_IDS.includes(id as PanelId));
     order = [...new Set([...PANEL_IDS.filter((id) => !known.includes(id)), ...known])];
   }
-  return { open, rects, order, hideAll: d.hideAll === true };
+  // Layouts saved before the timeline was docked had it closed as a floating panel; it now
+  // starts open under the stage, like a video editor's timeline.
+  let dock = base.dock;
+  if (d.dock && typeof d.dock === "object") {
+    const k = d.dock as Partial<DockState>;
+    dock = {
+      height: typeof k.height === "number" && Number.isFinite(k.height) ? Math.max(DOCK.minHeight, Math.round(k.height)) : base.dock.height,
+      collapsed: k.collapsed === true,
+    };
+  } else {
+    for (const id of PANEL_IDS) if (isDocked(id)) open[id] = base.open[id];
+  }
+  return { open, rects, order, hideAll: d.hideAll === true, dock };
 }
 
 export function serializeLayout(layout: WorkspaceLayout): string {
@@ -373,7 +424,7 @@ export function panelInsets(
   let right = 0;
   const dock = canvasWidth * dockShare;
   for (const id of ids) {
-    if (!isPanelVisible(layout, id)) continue;
+    if (!isPanelVisible(layout, id) || isDocked(id)) continue;
     const r = layout.rects[id];
     const l = rectLeft(r, canvasWidth);
     if (l + r.w <= dock) left = Math.max(left, l + r.w + PANEL_GAP);

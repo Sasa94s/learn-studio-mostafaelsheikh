@@ -44,7 +44,7 @@ flowchart LR
 | `desktop/src/config.js` | Reads `app-config.json` and environment overrides; decides the mode. |
 | `frontend/src/lib/desktop.ts` | The web side of the bridge. The web app uses it only when it runs inside the Mac app. |
 
-The menu bar's **Window** menu has **Show/Hide** for each canvas panel (Alt+1 to Alt+9 for the first nine; later panels such as Cloud Storage have no shortcut), **Show
+The menu bar's **Window** menu has **Show/Hide** for each canvas panel (Alt+1 to Alt+9 for the first nine, where Alt+9 shows or hides the timeline docked under the stage; later panels such as Cloud Storage have no shortcut), **Show
 All Panels**, **Hide Interface (Canvas Only)** (`⌘\`) and **Reset Panel Layout**. Each item sends
 a command on the `studio:panel-command` channel; the page checks it against the known panels and
 ignores anything else. Inside the app, the page leaves these keys to the menu so a key press does

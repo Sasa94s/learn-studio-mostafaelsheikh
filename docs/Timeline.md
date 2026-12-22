@@ -143,5 +143,29 @@ but the owner or a reviewer sends a supervised lesson back to `مولّد بال
 | `snapTime` | The nearest clip edge, marker, playhead or scene edge within a threshold. |
 | `createHistory`, `pushHistory`, `undo`, `redo` | Undo and redo, up to 200 steps. |
 
-The **Timeline** panel (`frontend/src/components/timeline/TimelinePanel.tsx`) is the editor for
-all of this; `SceneStage` shows the stage at the playhead. How to use it: [Studio Guide](Studio-Guide.md#timeline-panel).
+The **Timeline** (`frontend/src/components/timeline/TimelinePanel.tsx`) is the editor for all of
+this; `SceneStage` shows the stage at the playhead. How to use it: [Studio Guide](Studio-Guide.md#timeline).
+
+### The docked timeline
+
+As in video editors, the timeline is not a floating panel: `TimelineDock` docks it under the
+stage across the whole canvas. In `frontend/src/lib/workspace/panels.ts` the timeline entry has
+`docked: "bottom"`, so `panelInsets` leaves it out and the dock is laid out on its own:
+
+| Piece | What it does |
+| --- | --- |
+| `layout.dock` | `{ height, collapsed }`, saved with the panel layout. A layout saved before the dock opens the timeline once. |
+| `DOCK` | Default height 280 px, at least 150 px, header 36 px, at most 70% of the canvas. |
+| `dockInset(layout, available, canvasHeight)` | The room the dock takes at the bottom: 0 when hidden or with the whole interface hidden, the header when collapsed. The stage's free area, the status bar, the lesson preview bar and the floating panels all keep above it. |
+| `setDock(layout, patch)` | Resize or collapse; `Workspace.setDock` in `useWorkspaceLayout`. |
+
+Timecode and zoom helpers are in `frontend/src/lib/timeline/view.ts`: `formatTimecode` (MM:SS:FF
+at `EDIT_FPS` = 25, hours past one hour), `stepFrames`, `fitZoom`, `zoomStep`, `clampZoom`
+(4 to 800 px per second) and `rulerTicks` (a readable tick step for the zoom, with a labelled
+major tick every five).
+
+The tools and keys follow the common ground of Final Cut Pro, Premiere Pro, DaVinci Resolve and
+CapCut: Select `A`, Blade `B`, snapping `N`, split at the playhead `⌘B`, `Delete` leaves a gap
+and `⇧Delete` ripples, freeze frame `⌥F`, marker `M`, `Space`/`K`/`L` to play and pause, the
+arrows to step frames, `⌘=`/`⌘−`/`⇧Z` to zoom. They act only while the timeline has focus, and
+stop there, so the canvas keeps its own keys elsewhere.

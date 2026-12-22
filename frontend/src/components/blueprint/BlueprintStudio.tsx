@@ -5,6 +5,7 @@ import type { LessonVideo } from "@/types/timeline";
 import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
 import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
+import { TimelineDock } from "@/components/timeline/TimelineDock";
 import { AudioPanel } from "@/components/audio/AudioPanel";
 import { AudioMixPlayer } from "@/components/audio/AudioMixPlayer";
 import { SceneStage } from "@/components/timeline/SceneStage";
@@ -46,7 +47,7 @@ import { StageTitles } from "@/components/media/StageTitles";
 import type { MediaItem } from "@/types/media";
 import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
-import { TOOLBAR_H, FILE_COMMANDS, type FileCommand, type PanelId, isPanelVisible, panelInsets } from "@/lib/workspace/panels";
+import { TOOLBAR_H, FILE_COMMANDS, type FileCommand, type PanelId, clampDockHeight, dockInset, isDocked, isPanelVisible, panelInsets } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
 import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
@@ -302,6 +303,10 @@ export function BlueprintStudio({
     ? { left: 0, right: 0 }
     : panelInsets(workspace.layout, workspace.available, canvasSize.width);
   const freeCenter = insets.left + (canvasSize.width - insets.left - insets.right) / 2;
+  // The timeline is docked under the stage, as in video editors; the stage, the floating panels
+  // and the status bar keep to the room above it.
+  const dockH = fullscreen ? 0 : dockInset(workspace.layout, workspace.available, canvasSize.height);
+  const panelCanvas = { width: canvasSize.width, height: Math.max(200, canvasSize.height - dockH) };
   const nav = useCanvasView({
     canvasRef,
     aspectRatio: preset.primaryChar.aspectRatio,
@@ -310,7 +315,7 @@ export function BlueprintStudio({
       left: insets.left,
       right: insets.right,
       top: hideUi ? 0 : toolbarH + 12,
-      bottom: hideUi ? 0 : 48,
+      bottom: hideUi ? 0 : dockH + 48,
     },
     enabled: !fullscreen,
   });
@@ -989,13 +994,13 @@ export function BlueprintStudio({
   };
 
   const panel = (id: PanelId, icon: React.ReactNode, children: React.ReactNode, actions?: React.ReactNode) =>
-    workspace.available.includes(id) && isPanelVisible(workspace.layout, id) ? (
+    workspace.available.includes(id) && !isDocked(id) && isPanelVisible(workspace.layout, id) ? (
       <FloatingPanel
         key={id}
         id={id}
         rect={workspace.layout.rects[id]}
         z={20 + workspace.layout.order.indexOf(id)}
-        canvas={canvasSize}
+        canvas={panelCanvas}
         onMove={(r) => workspace.move(id, r)}
         onFocus={() => workspace.focus(id)}
         onClose={() => workspace.hide(id)}
@@ -1598,11 +1603,6 @@ export function BlueprintStudio({
               )
             : null}
           {panel(
-            "timeline",
-            <Film className="h-3.5 w-3.5 text-accent" />,
-            <TimelinePanel mediaItems={mediaItems} />
-          )}
-          {panel(
             "versions",
             <GitCompare className="h-3.5 w-3.5 text-accent" />,
             <PresetDiffViewer key={preset.id} presets={presets} defaultLeftId={diffPair[0]} defaultRightId={diffPair[1]} />
@@ -1656,9 +1656,27 @@ export function BlueprintStudio({
         </div>
       )}
 
+      {/* The timeline, docked under the stage */}
+      {dockH > 0 && (
+        <TimelineDock
+          height={workspace.layout.dock.collapsed ? dockH : clampDockHeight(workspace.layout.dock.height, canvasSize.height)}
+          collapsed={workspace.layout.dock.collapsed}
+          canvasHeight={canvasSize.height}
+          onResize={(height) => workspace.setDock({ height, collapsed: false })}
+          onToggleCollapsed={() => workspace.setDock({ collapsed: !workspace.layout.dock.collapsed })}
+        >
+          <TimelinePanel
+            mediaItems={mediaItems}
+            collapsed={workspace.layout.dock.collapsed}
+            onToggleCollapsed={() => workspace.setDock({ collapsed: !workspace.layout.dock.collapsed })}
+            onHide={() => workspace.hide("timeline")}
+          />
+        </TimelineDock>
+      )}
+
       {/* Lesson preview transport, above the status bar */}
       {player.open && timeline && !fullscreen && (
-        <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-2" style={{ bottom: hideUi ? 8 : 48 }}>
+        <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-2" style={{ bottom: hideUi ? 8 : dockH + 48 }}>
           <PlaybackBar playback={player} timelines={allTimelines} timeline={timeline} onPickTimeline={setTimelineId} />
         </div>
       )}
@@ -1705,7 +1723,7 @@ export function BlueprintStudio({
 
       {/* Status bar: hint, messages and zoom */}
       {!hideUi ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-2">
+        <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-2" style={{ bottom: dockH + 8 }}>
           <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-edge bg-surface px-3 py-1.5 text-[11px] text-ink-muted shadow-brand">
             <span role="status" className={statusMsg ? "font-medium text-ok" : undefined}>
               {statusMsg ??

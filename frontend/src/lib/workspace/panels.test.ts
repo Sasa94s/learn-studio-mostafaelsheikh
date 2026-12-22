@@ -30,9 +30,9 @@ describe("workspace panels", () => {
     expect(keys.every((k) => /^[1-9]$/.test(k))).toBe(true);
   });
 
-  it("opens the preset, layers and parameters panels by default", () => {
+  it("opens the preset, layers and parameters panels and the docked timeline by default", () => {
     const l = defaultLayout();
-    expect(PANELS.filter((p) => l.open[p.id]).map((p) => p.id)).toEqual(["preset", "layers", "parameters"]);
+    expect(PANELS.filter((p) => l.open[p.id]).map((p) => p.id)).toEqual(["preset", "layers", "parameters", "timeline"]);
   });
 
   it("toggles a panel and brings a shown panel to the front", () => {
@@ -135,5 +135,28 @@ describe("File menu commands", () => {
     const main = readFileSync(resolve(__dirname, "../../../../desktop/src/main.js"), "utf8");
     const sent = [...main.matchAll(/type: "file", command: "([a-z-]+)"/g)].map((m) => m[1]).sort();
     expect(sent).toEqual([...FILE_COMMANDS].sort());
+  });
+});
+
+describe("bottom dock", () => {
+  it("docks the timeline open by default and keeps it out of the side insets", async () => {
+    const { DOCK, dockInset, isDocked, setDock } = await import("@/lib/workspace/panels");
+    const l = defaultLayout();
+    expect(isDocked("timeline")).toBe(true);
+    expect(l.open.timeline).toBe(true);
+    expect(dockInset(l, ["timeline"], 900)).toBe(DOCK.defaultHeight);
+    expect(dockInset(setDock(l, { collapsed: true }), ["timeline"], 900)).toBe(DOCK.headerHeight);
+    expect(dockInset(setDock(l, { height: 5000 }), ["timeline"], 900)).toBe(630);
+    expect(dockInset(togglePanel(l, "timeline"), ["timeline"], 900)).toBe(0);
+    expect(dockInset(toggleHideAll(l), ["timeline"], 900)).toBe(0);
+  });
+
+  it("opens the dock for layouts saved before it existed, and keeps its size after", () => {
+    const old = JSON.stringify({ ...defaultLayout(), open: { ...defaultLayout().open, timeline: false }, dock: undefined });
+    expect(parseLayout(old).open.timeline).toBe(true);
+    const saved = serializeLayout({ ...togglePanel(defaultLayout(), "timeline"), dock: { height: 320, collapsed: true } });
+    const back = parseLayout(saved);
+    expect(back.open.timeline).toBe(false);
+    expect(back.dock).toEqual({ height: 320, collapsed: true });
   });
 });

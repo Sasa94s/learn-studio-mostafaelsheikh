@@ -9,13 +9,14 @@
 | Annotation | A callout, arrow, line, shape, highlight, spotlight, blur or pixelate box drawn over the stage for a time in a scene; a clip on an annotation track. See [Annotations](Annotations.md). |
 | Avatar | A presenter look in the avatar library: a kind (primary or AI), a portrait, framing, look notes and wardrobe. |
 | Avatar library | The kit's two read-only avatars plus the owner's custom avatars, created, edited and cloned in the studio's **Avatars** panel. |
+| Blade | The timeline tool (`B`) that cuts a clip where you click it; `⌘B` cuts the selected clip at the playhead. |
 | Ducking | Lowering music (and optionally sound effects) while someone speaks, so the voice stays clear. Done in the **Audio** panel as editable volume points. |
 | Behavior | A ready-made animation for the start, middle or end of a clip (for example Fade in, Float, Fly out). See [Motion](Motion.md). |
 | Blueprint | The full description of how a lesson's video looks and sounds, in 5 domains. |
 | Blueprint preset | A saved, versioned blueprint with a name and slug. |
 | Brand kit | The `mostafaelsheikh.com` brand assets at commit `d328f34`, kept unmodified in `brand-kit/original/`. |
 | Camera clip | A zoom-and-pan animation on the scene's camera track: where to look, how far to zoom, and how long to ease in and out. |
-| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Timeline, Interactions, Cloud storage, Annotations, Video export, Motion, Cursor effects, Audio, Captions). Moved, resized, collapsed and hidden from the **Window** menu. |
+| Canvas panel | A floating window over the stage on the **Stage Canvas** tab (Preset & export, Layers, Parameters, Animation, Typography, Effects, Avatars, Voices, Versions, Interactions, Cloud storage, Annotations, Video export, Motion, Cursor effects, Audio, Captions). Moved, resized, collapsed and hidden from the **Window** menu. The **Timeline** is not floating: it is docked under the stage. |
 | Caption track | One language's captions for a scene: a `caption` track on the timeline with cues, optional word timings and a content source. See [Captions and Transcripts](Captions-and-Transcripts.md). |
 | Cloud copy | A copy of a media file in a cloud the user linked, recorded as another location of the same SHA-256 (`CloudMediaLocation`), never a new media id. See [Cloud Storage](Cloud-Storage.md). |
 | Cursor effects | Settings on a screen recording that change how its cursor is drawn: look, size, smoothing, highlight, click effects and path edits. The recording itself is not changed. See [Cursor Effects](Cursor-Effects.md). |
@@ -84,6 +85,8 @@
 | Title template | Intro, outro, lower third or chapter: a reusable title whose look comes from the brand tokens. |
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Subtitle edge | The stage edge the subtitles sit on; they move only along it and never reach the centre. |
+| Timecode | A time shown as minutes:seconds:frames (MM:SS:FF, hours added past one hour) at the timeline's 25 frames per second. |
+| Timeline dock | The bottom of the Stage Canvas where the timeline lives, across the whole width, as in video editors: resize it from its top edge, collapse it to its header or hide it (`Alt+9`). |
 | Template | A starting stage: which layers show, where they sit, and their zones. **Lesson frame**, **Blank**, or one saved with **Save as template**. |
 | Treatment | One of the four pilot renders: primary or secondary presenter, in light or dark theme. |
 | Video Generator Kit | The deterministic `.zip` exported for a preset and lesson. |
