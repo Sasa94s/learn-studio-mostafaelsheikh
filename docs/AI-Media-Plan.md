@@ -81,6 +81,28 @@ Cerebras, Modal and the `media-gateway` Worker.
 - **One-time download:** the models come from Hugging Face and Ollama once, at setup. Gated
   models need a Hugging Face token then, and never after.
 
+### Voice settings in the studio
+
+Mostafa asked on 2026-12-21 to choose the voice in the platform, not in code. Under the offline
+plan this is an owner-only **Voice settings** panel next to the
+[voice library](Avatar-Persona.md#voice-library):
+
+- **Base voice model and fallback order**, all local: VoiceTut-TTS, then NAMAA (Chatterbox),
+  then Piper as a draft voice only. Each has an on/off switch, its base speaker (for example
+  VoiceTut's male or female voice) and whether its model files are installed on this Mac. The
+  local media service follows this order when a model is missing or fails.
+- **Voice versions** stay in the voice library, which already keeps Mostafa's Applio models
+  with their hashes and his own-voice consent; one version is the default, and each avatar can
+  pick its own.
+- **Per-lesson override.** The `video-reading` editor can pick another base model, speaker or
+  voice version for one lesson. The choice is written to `lesson-metadata.json`, so a lesson can
+  be made again with the same voice.
+
+Only the owner can change these settings (`voice:manage`). They live in Firestore
+(`settings/voice`), readable and writable by the owner only, with an offline copy in the Mac
+app. No cloud voice provider is listed: Azure, Modal and the `media-gateway` Worker are out
+under the offline decision.
+
 ### Offline delivery steps
 
 | Step | Work | Size |
@@ -89,6 +111,7 @@ Cerebras, Modal and the `media-gateway` Worker.
 | 1. Local media service | FastAPI on `127.0.0.1`, started by the Mac app; model download and setup script; local file store; one job at a time with progress. | 3 days |
 | 2. Script drafting | "Draft script" with the local LLM, returning a performance track, saved as `مولّد بالذكاء الاصطناعي`. | 1 to 2 days |
 | 3. Voice | VoiceTut, then Applio with the avatar's voice version and pitch; Preview says any line. | 2 to 3 days |
+| 3a. Voice settings | Owner-only panel: local base model order and speaker, default voice version, per-lesson override; Firestore rules and tests. | 1 to 2 days |
 | 4. Captions and cues | Whisper MLX alignment to VTT and SRT, viseme cues, kit integration. | 2 to 3 days |
 | 5. Avatar performance | TalkingHead with Arabic visemes and aiming for the Cartoon; gesture-clip library, stitcher and MuseTalk re-sync for the Real presenter. | 5 to 7 days, plus recording the clips |
 | 6. Stage preview and MP4 | Preview of the four tracks; MP4 export with ffmpeg. | 3 to 4 days |
