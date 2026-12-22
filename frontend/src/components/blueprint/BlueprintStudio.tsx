@@ -14,10 +14,12 @@ import { NarrationHost } from "@/components/voice/NarrationHost";
 import { narratedTimeline } from "@/lib/voice/narration";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
-import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, RefreshCw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick, ScanFace } from "lucide-react";
+import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, RefreshCw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick, ScanFace, Radio } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import { RecordingPanel } from "@/components/recording/RecordingPanel";
 import { RecordingBar } from "@/components/recording/RecordingBar";
+import { LiveBar } from "@/components/live/LiveBar";
+import { LivePanel } from "@/components/live/LivePanel";
 import { RecordedMediaLayer } from "@/components/recording/RecordedMediaLayer";
 import { CaptionsPanel } from "@/components/captions/CaptionsPanel";
 import { StageCaption } from "@/components/captions/StageCaption";
@@ -1049,6 +1051,14 @@ export function BlueprintStudio({
   return (
     <StudioSceneProvider lesson={selectedLesson ?? null} preset={preset} canEdit={canWrite} memory={memory} onChangeLessonVideo={onChangeLessonVideo}>
     <RecordingBar />
+    <LiveBar
+      preset={preset}
+      avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar}
+      stageTheme={theme}
+      theme={previewTheme}
+      presenter={previewSource === "human-supervised" ? "primary" : "secondary"}
+      reducedMotion={reducedMotion}
+    />
     <div
       ref={canvasRef}
       className="relative isolate h-full w-full overflow-hidden"
@@ -1741,6 +1751,7 @@ export function BlueprintStudio({
           )}
           {reviewPanel && panel("review", <MessageSquare className="h-3.5 w-3.5 text-accent" />, reviewPanel)}
           {panel("recording", <Circle className="h-3.5 w-3.5 text-danger" />, <RecordingPanel maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />)}
+          {panel("live", <Radio className="h-3.5 w-3.5 text-danger" />, <LivePanel />)}
           {panel("audio", <AudioLines className="h-3.5 w-3.5 text-accent" />, <AudioPanel />)}
           {panel("mocap", <ScanFace className="h-3.5 w-3.5 text-accent" />, <MotionCapturePanel avatars={avatars} />)}
           {(["left", "right"] as const).map((side) => (

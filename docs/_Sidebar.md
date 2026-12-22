@@ -40,6 +40,7 @@
 - [Media Bin and Asset Library](Media-Library.md)
 - [Review and Collaboration](Review-and-Collaboration.md)
 - [Recording](Recording.md)
+- [Live Streaming](Live-Streaming.md)
 - [Audio Editing](Audio-Editing.md)
 - [Voice Engine](Voice-Engine.md)
 - [Captions and Transcripts](Captions-and-Transcripts.md)

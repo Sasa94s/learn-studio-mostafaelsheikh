@@ -61,6 +61,66 @@ export interface DesktopRecordingBridge {
   cursorStop(): Promise<{ width: number; height: number; scale: number; samples: { t: number; x: number; y: number }[] } | null>;
 }
 
+export type LiveShape = "landscape" | "portrait";
+
+/** One platform of a live, as the Mac app needs it. With `accountId` the app makes the live itself; without, it uses the saved key. */
+export interface DesktopLiveOutput {
+  id: string;
+  platform: string;
+  shape: LiveShape;
+  accountId?: string;
+  title?: string;
+  description?: string;
+  privacy?: "public" | "unlisted" | "private";
+  madeForKids?: boolean;
+}
+
+export interface DesktopLiveOutputStatus {
+  id: string;
+  shape: LiveShape;
+  state: "connecting" | "live" | "reconnecting" | "failed" | "ended";
+  error: string | null;
+  kbps: number;
+  dropped: number;
+  droppedNow: number;
+  behind: boolean;
+  reconnects: number;
+}
+
+export type DesktopLivePacket =
+  | {
+      kind: "config";
+      shape: LiveShape;
+      avcC: ArrayBuffer;
+      asc: ArrayBuffer;
+      metadata: { width: number; height: number; framerate: number; videoBitrate: number; audioBitrate: number; sampleRate: number };
+    }
+  | { kind: "video"; shape: LiveShape; key: boolean; timestamp: number; data: ArrayBuffer }
+  | { kind: "audio"; timestamp: number; data: ArrayBuffer };
+
+export type DesktopLiveKeys = Record<string, { url: string; hasKey: boolean }>;
+
+/** What `learnStudioDesktop.live.call` answers (desktop/src/live/service.js). */
+export interface DesktopLiveCalls {
+  savedKeys: () => DesktopLiveKeys;
+  /** A saved key is never given back. A blank key keeps the saved one; null forgets both. */
+  saveKey: (id: string, value: { url: string; key: string } | null) => DesktopLiveKeys;
+  start: (request: { outputs: DesktopLiveOutput[]; bitrates: Partial<Record<LiveShape, number>> }) => { watch: Record<string, string>; failures: Record<string, string> };
+  stop: () => { problems: string[] };
+  stopOne: (id: string) => void;
+  again: (id: string) => void;
+  status: () => { active: boolean; startedAt?: number; outputs: DesktopLiveOutputStatus[] };
+  setBitrate: (shape: LiveShape, bitsPerSecond: number) => void;
+  /** Bits per second, from macOS's own networkQuality tool. */
+  measureUpload: () => number;
+}
+
+export interface DesktopLiveBridge {
+  call<M extends keyof DesktopLiveCalls>(method: M, ...args: Parameters<DesktopLiveCalls[M]>): Promise<ReturnType<DesktopLiveCalls[M]>>;
+  packet(packet: DesktopLivePacket): void;
+  onChange(listener: () => void): () => void;
+}
+
 /**
  * The voice engine on this Mac (frontend/src/lib/voice/engine.ts). The main process only calls the
  * engine's own loopback address and a short list of paths. Null means the engine is not running.
@@ -77,7 +137,8 @@ export interface DesktopVoiceBridge {
 /** What the Mac app's social service answers. Tokens and secrets are never in it. */
 export interface SocialCalls {
   snapshot(): SocialSnapshot;
-  /** `fields` is what the person typed, such as a bot token; it goes to the keychain, never back. */
+  /** `fields` is what the person typed, such as a bot token; it goes to the keychain, never back.
+   * `live` also asks for the permission to go live (docs/Live-Streaming.md). */
   connect(target: ConnectTarget, options?: { fields?: Record<string, string>; feature?: "live" }): SocialSnapshot;
   disconnect(accountId: string): SocialSnapshot;
   saveApp(provider: SocialProvider, app: { clientId: string; clientSecret?: string; configId?: string }): SocialSnapshot;
@@ -137,6 +198,8 @@ export interface DesktopBridge {
   media?: DesktopMediaBridge;
   /** Screen recording helpers. Older app builds do not have it. */
   recording?: DesktopRecordingBridge;
+  /** Live streaming to several platforms. Older app builds do not have it. */
+  live?: DesktopLiveBridge;
   /** The local voice engine. Older app builds do not have it. */
   voice?: DesktopVoiceBridge;
   /** Social publishing. Older app builds do not have it. */

@@ -53,7 +53,7 @@ function makeCanvas(width: number, height: number): { canvas: HTMLCanvasElement 
 }
 
 /** Waits for the preset's fonts so the first frames do not draw with a fallback font. */
-async function loadFonts(preset: BlueprintPreset): Promise<void> {
+export async function loadFonts(preset: BlueprintPreset): Promise<void> {
   if (typeof document === "undefined" || !document.fonts) return;
   const d = preset.dialogueTheme;
   const families = [d.arabicFont, d.latinFont, d.monoFont, ...Object.values(preset.typography ?? {}).map((s) => s?.fontFamily)].filter(
@@ -69,7 +69,7 @@ function checkAbort(signal?: AbortSignal) {
 const SAMPLE_RATE = 48_000;
 
 /** Mixes the source's audio clips into one buffer, or returns null when there is no audio. */
-async function mixAudio(req: RenderRequest): Promise<AudioBuffer | null> {
+export async function mixAudio(req: Pick<RenderRequest, "source" | "resolveMedia">): Promise<AudioBuffer | null> {
   const clips = req.source.audio;
   if (!clips.length || typeof OfflineAudioContext === "undefined") return null;
   const length = Math.max(1, Math.ceil(req.source.durationSec * SAMPLE_RATE));

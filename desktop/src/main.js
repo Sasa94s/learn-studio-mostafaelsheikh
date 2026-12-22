@@ -9,6 +9,8 @@ const { signInWithBrowser } = require("./googleAuth");
 const { cloudSignIn, cloudRefresh } = require("./cloudAuth");
 const { createSecretStore } = require("./secretStore");
 const { createSocialService } = require("./social/service");
+const { createLiveService } = require("./live/service");
+const { measureUpload } = require("./live/uploadSpeed");
 const { checkForUpdate, stageUpdate } = require("./updater");
 const { readBuildInfo, isNewBuild } = require("./buildInfo");
 const { createMediaFolder } = require("./media");
@@ -84,6 +86,8 @@ It reloads by itself as soon as the preview is up again.</p></body>`;
 function watchPreview(win) {
   let up = true;
   const timer = setInterval(async () => {
+    // Reloading would cut a live off.
+    if (live && live.active) return;
     let nowUp = false;
     try {
       const res = await fetch(config.previewUrl, { method: "HEAD", cache: "no-store" });
@@ -205,6 +209,7 @@ const STUDIO_PANELS = [
   ["media", "Media bin"],
   ["review", "Review"],
   ["recording", "Recording"],
+  ["live", "Live stream"],
   ["audio", "Audio"],
   ["mocap", "Motion capture"],
   ["captions", "Captions"],
@@ -452,6 +457,66 @@ ipcMain.handle("desktop:social", async (event, method, ...args) => {
   return { ...social.snapshot(), openAtLogin: app.getLoginItemSettings().openAtLogin };
 });
 
+// Live streaming (docs/Live-Streaming.md): the page sends encoded packets, this side sends them to
+// every chosen platform. Stream keys and tokens stay here.
+let live = null;
+let liveAwake = null;
+
+/** While live the window must keep drawing at full speed when it is hidden, and the Mac must stay awake. */
+function liveActive(on) {
+  if (on && liveAwake === null) liveAwake = powerSaveBlocker.start("prevent-display-sleep");
+  if (!on && liveAwake !== null) {
+    powerSaveBlocker.stop(liveAwake);
+    liveAwake = null;
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.setBackgroundThrottling(!on);
+}
+
+function startLive() {
+  live = createLiveService({
+    secrets: createSecretStore({ file: path.join(app.getPath("userData"), "live-secrets.json"), safeStorage: keychain }),
+    social,
+    onActive: liveActive,
+    onChange: () => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("studio:live-changed");
+    },
+  });
+  // Quitting ends the live on every platform first.
+  let ending = false;
+  app.on("before-quit", (event) => {
+    if (!live.active && !ending) return;
+    event.preventDefault();
+    if (ending) return;
+    const choice = dialog.showMessageBoxSync({
+      type: "warning",
+      message: "You are live now",
+      detail: "Quitting ends the live on every platform.",
+      buttons: ["Keep Streaming", "End Live and Quit"],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (choice !== 1) return;
+    ending = true;
+    const timeout = new Promise((resolve) => setTimeout(resolve, 10_000));
+    void Promise.race([live.stop(), timeout]).finally(() => {
+      ending = false;
+      app.quit();
+    });
+  });
+}
+
+const LIVE_CALLS = ["savedKeys", "saveKey", "start", "stop", "stopOne", "again", "status", "setBitrate"];
+ipcMain.handle("desktop:live", (event, method, ...args) => {
+  assertAppSender(event);
+  if (method === "measureUpload") return measureUpload();
+  if (!LIVE_CALLS.includes(method)) throw new Error("Refused: unknown request.");
+  return live[method](...args);
+});
+ipcMain.on("desktop:live-packet", (event, packet) => {
+  assertAppSender(event);
+  live.packet(packet);
+});
+
 // Screen recording: the page picks a screen or window in its own picker (desktop:recording-sources
 // and desktop:recording-choose), then calls getDisplayMedia, which this handler answers.
 let chosenCapture = { id: null, systemAudio: false };
@@ -568,6 +633,7 @@ app.whenReady().then(() => {
   watchInstalledBuild();
   setUpCapture();
   startSocial();
+  startLive();
   buildMenu();
   createWindow();
   if (config.updateFeedUrl) {

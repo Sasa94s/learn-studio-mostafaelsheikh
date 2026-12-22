@@ -95,10 +95,11 @@ Export) arranges them for the job. Covered in depth on
   (cursor look, smoothing, highlight, click effects and keystroke callouts of the scene's screen
   recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), **Review**
   (comments pinned to a time, review files, review links and the verdict; owner, reviewer,
-  author and AI pipeline; see [Review and Collaboration](Review-and-Collaboration.md)) and
+  author and AI pipeline; see [Review and Collaboration](Review-and-Collaboration.md)),
   **Recording** (screen, camera, microphone, system audio and the cursor track, layouts,
   **Record**, **Pause**, **Stop** and the takes on this device, and a script reader for recording
-  yourself on video or voice only while reading the lesson; see [Recording](Recording.md)).
+  yourself on video or voice only while reading the lesson; see [Recording](Recording.md)) and **Live stream** (go live on several
+  platforms at the same time, in the Mac app; see [Live Streaming](Live-Streaming.md)).
   While a take records, a red bar near the bottom shows the time with **Pause**, **Resume** and
   **Stop**.
 

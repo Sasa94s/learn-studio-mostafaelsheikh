@@ -46,6 +46,16 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
       return () => ipcRenderer.removeListener("studio:social-changed", handler);
     },
   },
+  // Live streaming: the page sends encoded packets; keys and connections stay in the main process.
+  live: {
+    call: (method, ...args) => ipcRenderer.invoke("desktop:live", method, ...args),
+    packet: (packet) => ipcRenderer.send("desktop:live-packet", packet),
+    onChange: (listener) => {
+      const handler = () => listener();
+      ipcRenderer.on("studio:live-changed", handler);
+      return () => ipcRenderer.removeListener("studio:live-changed", handler);
+    },
+  },
   // Screen recording: the page's own source picker, permissions and the whole-screen cursor.
   recording: {
     sources: () => ipcRenderer.invoke("desktop:recording-sources"),

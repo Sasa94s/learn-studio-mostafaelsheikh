@@ -180,7 +180,7 @@ the video elsewhere and add the file.
 | `frontend/src/lib/social/` | `limits.ts` (the numbers above), `plan.ts` (what each account gets), `outputs.ts` and `prepare.ts` (making the files) |
 | `frontend/src/components/social/` | The Publish tab |
 
-**Live streaming** can use the same accounts: `connect("meta", { feature: "live" })` also asks for
+**[Live streaming](Live-Streaming.md)** uses the same accounts: `connect("meta", { feature: "live" })` also asks for
 `publish_video`, and `accessToken(accountId)` gives a fresh token inside the main process.
 
 ## Tested, and not

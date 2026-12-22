@@ -74,6 +74,7 @@
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
 | Save in cloud | Linking your own OneDrive, Google Drive, Dropbox, S3-compatible store or WebDAV server and keeping cloud copies of media there. Media stays on the device by default. |
 | Script reader | The full-screen teleprompter in the Recording panel: shows the lesson's script while the camera and microphone, or the microphone alone, record. See [Recording](Recording.md#reading-the-script). |
+| Live bar | The bar at the bottom of the studio while a live runs: time, platforms connected, mute, Break and End. See [Live Streaming](Live-Streaming.md). |
 | Script track | A `script-v1` file saved with a take from the script reader: which script line was at the reading mark when. |
 | Secondary presenter / avatar | The cartoon 3D adult educator with the same likeness, for AI-generated lessons. |
 | Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |

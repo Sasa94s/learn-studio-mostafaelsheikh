@@ -89,6 +89,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Interactive Player and SCORM](Interactive-Player.md): quizzes inside the video, hotspots, chapters, transcript search, and the SCORM 1.2 export for learning management systems.
 - [Review and Collaboration](Review-and-Collaboration.md): comments pinned to a time in the lesson video, review links for people outside the studio, and the owner or reviewer verdict.
 - [Recording](Recording.md): screen, camera, microphone and system audio recording, the cursor track (`cursor-v1`) and where recordings are kept on the device.
+- [Live Streaming](Live-Streaming.md): going live on YouTube, Facebook, Instagram, X and other platforms at the same time from the Mac app, what each platform needs, and the upload speed it takes.
 - [Voice Engine](Voice-Engine.md): speech from the script on this Mac: setup, making a lesson's voice, word times and licences.
 - [Audio Editing](Audio-Editing.md): the Audio panel, the offline mixer, loudness levelling, noise removal, ducking and auto sync.
 - [Captions and Transcripts](Captions-and-Transcripts.md): caption tracks, the transcript editor (text-based editing, fillers), translation, AI titles and chapters, all on the device with no network.
