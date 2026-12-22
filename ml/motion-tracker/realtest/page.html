@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار موديل الحركة</title>
+<style>
+:root { color-scheme: dark; --bg: #16171a; --panel: #202226; --line: #3a3d44; --ink: #f1efe9; --muted: #b3b0a8; --accent: #f2b84b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 "SF Arabic", "Geeza Pro", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 26px; margin: 0 0 8px; } h2 { font-size: 21px; margin: 0 0 8px; }
+p { margin: 0 0 16px; color: var(--muted); max-width: 62ch; }
+canvas { display: block; width: 100%; border-radius: 10px; background: #111; touch-action: none; cursor: crosshair; }
+#pad { max-width: 640px; aspect-ratio: 1; margin: 0 auto 14px; }
+#start { margin-bottom: 14px; }
+button, .file { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 18px; min-height: 44px; cursor: pointer; display: inline-block; }
+button:hover:not(:disabled), .file:hover { border-color: var(--accent); }
+button:disabled { opacity: .4; cursor: default; }
+.main { background: var(--accent); color: #1b1608; border-color: var(--accent); font-weight: 600; }
+:focus-visible, .file:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+#ask { font-size: 20px; font-weight: 600; color: var(--ink); min-height: 2.6em; margin: 0 0 8px; max-width: none; }
+label.tag { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+progress { width: 100%; height: 14px; accent-color: var(--accent); }
+.wrap { overflow-x: auto; margin-bottom: 18px; }
+table { width: 100%; border-collapse: collapse; } th, td { text-align: start; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+tbody th { font-weight: 400; } td { font-variant-numeric: tabular-nums; }
+video { position: fixed; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="intro">
+    <h1>اختبار موديل الحركة</h1>
+    <p>اختار التسجيل. الموديلين هيقروه على جهازك، وبعدها هتعلّم 8 نقط في كل صورة من 60 صورة، والمقارنة هتطلع في الآخر. الفيديو مش بيخرج من الجهاز.</p>
+    <label class="file main">اختار الفيديو<input id="file" type="file" accept="video/*,.mov"></label>
+    <p id="start-note" role="alert"></p>
+  </section>
+  <section id="pick" hidden>
+    <h2>ارسم مربع حوالين وشك</h2>
+    <p>اسحب من فوق الحواجب لحد تحت الدقن.</p>
+    <canvas id="start"></canvas>
+    <button id="read" class="main" disabled>ابدأ القراية</button>
+  </section>
+  <section id="reading" hidden>
+    <h2>الموديلين بيقروا الفيديو <span id="count" dir="ltr">0%</span></h2>
+    <p>سيب الصفحة دي مفتوحة قدامك لحد ما تخلص.</p>
+    <div class="row"><progress id="bar" max="1" value="0"></progress></div>
+    <button id="stop">وقّف</button>
+  </section>
+  <section id="mark" hidden>
+    <div class="row"><strong id="done-count"></strong></div>
+    <p id="ask" aria-live="polite"></p>
+    <canvas id="pad" width="960" height="960"></canvas>
+    <div class="row">
+      <label class="tag"><input type="checkbox" id="tongue">اللسان باين (1)</label>
+      <label class="tag"><input type="checkbox" id="teeth">الشفة تحت السنان (2)</label>
+      <label class="tag"><input type="checkbox" id="hand">إيد قدام الوش (3)</label>
+    </div>
+    <div class="row">
+      <button id="next" class="main" disabled>التالي (Enter)</button>
+      <button id="undo" disabled>امسح آخر نقطة (Backspace)</button>
+      <button id="skip">فوّت الصورة</button>
+      <button id="early" disabled>كفاية كده، اعرض النتيجة</button>
+    </div>
+    <p>اللي علّمته بيتحفظ. لو قفلت الصفحة، افتح نفس الفيديو وكمّل.</p>
+  </section>
+  <section id="result" hidden>
+    <h2>النتيجة</h2>
+    <p id="compared"></p>
+    <div class="wrap"><table><thead><tr><th>القياس</th><th>موديلنا</th><th>MediaPipe</th><th>الأحسن</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p>الخطأ نسبة من المسافة بين العينين، والأقل أحسن. في اللسان والشفة، 1 يعني بيميّزها دايماً و 0.5 يعني تخمين.</p>
+    <button id="save" class="main">احفظ النتيجة (أرقام بس)</button>
+  </section>
+</main>
+<video id="video" muted playsinline preload="auto"></video>
+<span id="model-name" hidden>__MODEL_NAME__</span>
+<script type="application/json" id="shape-names">__SHAPES__</script>
+__ASSETS__
+<script type="module">__APP__</script>
+</body>
+</html>

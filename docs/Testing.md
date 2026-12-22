@@ -102,6 +102,13 @@ Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).
 | `test_fonts.py` | Owner and author write fonts, others cannot; built-in ids and `locked` refused; link and upload rules; presets keep `typography`. |
 | `test_auth_rbac.py` | Anonymous requests are not the owner; `dev_header` refused in production; OIDC settings validation; learners cannot write courses; AI pipeline output stays AI-generated; learners submit as themselves; hidden criteria redacted; the bundle endpoint; Google sign-in cookie flags; refused tokens; forged and expired cookies; the origin check on writes. |
 
+## Motion tracker (`ml/motion-tracker/`)
+
+`pip install -r requirements.txt`, then `python -m pytest -q tests`. The tests check that the label
+names match the app's, that left is the person's left, that head signs match `headChannels`, and
+that the same seed draws the same picture. The first run downloads the 3D head (33 MB). The scoring of
+the real-test page has its own tests: `npm install && npm test` in `realtest/`.
+
 ## Firestore (`firebase/`)
 
 Both commands start the emulators for the duration of the run (Java required).

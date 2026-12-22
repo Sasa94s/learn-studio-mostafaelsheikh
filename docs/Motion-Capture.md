@@ -283,6 +283,7 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 
 - Measuring reading speed on the Mac, for videos and live. The cloud test container, with no GPU,
   followed the camera at only 3 pictures a second.
-- A tracking model of our own in place of MediaPipe.
+- **Our own tracking model** in place of MediaPipe: started, not in the app yet. See
+  [Motion Tracker Model](Motion-Tracker-Model.md).
 - A model for the Concept AI avatar.
 - Lip-sync from the voice blended with a captured face, and a model for the drone.
