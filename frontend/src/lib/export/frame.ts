@@ -50,13 +50,13 @@ export interface StageAssets {
   performer?: PresenterPerformer | null;
 }
 
-/** What the presenter does at a time: a rigged model's picture, or a pose for the flat picture. */
+/** What the presenter does at a time: a rigged model's picture, or a pose for the flat picture and, for a kit Cartoon picture, the picture with its face moved. */
 export interface PresenterPerformer {
   at(
     source: ExportSource,
     t: number,
     box: { w: number; h: number }
-  ): { image: CanvasImageSource; width: number; height: number } | { pose: { rotateDeg: number; dx: number; dy: number; scale: number } } | null;
+  ): { image: CanvasImageSource; width: number; height: number } | { pose: { rotateDeg: number; dx: number; dy: number; scale: number }; picture?: FrameAsset } | null;
 }
 
 /** The large text box's em, in percent of the stage width per percent of box width. */
@@ -492,7 +492,7 @@ export function drawStageFrame(
             ctx.scale(act.pose.scale, act.pose.scale);
             ctx.translate(-ox, -oy);
           }
-          drawContained(ctx, assets.presenter, g.presenter, assets.presenterIsCutout);
+          drawContained(ctx, (act && "pose" in act && act.picture) || assets.presenter, g.presenter, assets.presenterIsCutout);
         } else {
           ctx.fillStyle = tok.raised;
           roundRect(ctx, g.presenter, g.presenter.w * 0.42);

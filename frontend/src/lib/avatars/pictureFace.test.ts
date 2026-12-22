@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { KIT_AVATARS } from "./library";
+import { faceBox, faceMapFor, faceMotion, warpFace, type PictureFaceMap, type Pixels } from "./pictureFace";
+
+const cartoons = KIT_AVATARS.filter((a) => a.kind === "secondary-cartoon-3d");
+const SKIN = [200, 150, 120];
+
+/** A flat skin-colored picture with white eyes and, where the lips are apart, white teeth. */
+function picture(map: PictureFaceMap): Pixels {
+  const data = new Uint8ClampedArray(map.width * map.height * 4);
+  for (let i = 0; i < data.length; i += 4) data.set([...SKIN, 255], i);
+  const fill = (upper: PictureFaceMap["mouthUpper"], lower: PictureFaceMap["mouthLower"]) => {
+    const at = (line: PictureFaceMap["mouthUpper"], x: number) => {
+      const k = Math.max(1, line.findIndex((p) => p[0] >= x));
+      const [a, b] = [line[k - 1], line[k]];
+      return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+    };
+    for (let x = Math.ceil(upper[0][0]); x < upper[upper.length - 1][0]; x++) {
+      for (let y = Math.ceil(at(upper, x)); y < at(lower, x); y++) data.set([255, 255, 255, 255], (y * map.width + x) * 4);
+    }
+  };
+  fill(map.eyeRight.upper, map.eyeRight.lower);
+  fill(map.eyeLeft.upper, map.eyeLeft.lower);
+  fill(map.mouthUpper, map.mouthLower);
+  return { data, width: map.width, height: map.height };
+}
+
+function draw(map: PictureFaceMap, frame: Record<string, number>) {
+  const src = picture(map);
+  const box = faceBox(map);
+  const out = new Uint8ClampedArray(box.w * box.h * 4);
+  warpFace(src, map, faceMotion(frame), out);
+  const at = (x: number, y: number) => {
+    const i = ((Math.round(y) - box.y) * box.w + Math.round(x) - box.x) * 4;
+    return Array.from(out.slice(i, i + 4));
+  };
+  return { src, box, out, at };
+}
+
+const middle = (points: PictureFaceMap["mouthUpper"]) => points[Math.floor(points.length / 2)];
+
+describe("the kit's Cartoon pictures", () => {
+  it("moves the face of kit Cartoon pictures only", () => {
+    expect(cartoons.length).toBe(2);
+    for (const a of cartoons) expect(faceMapFor(a)).not.toBeNull();
+    for (const a of KIT_AVATARS.filter((x) => x.kind === "primary-human-3d")) expect(faceMapFor(a)).toBeNull();
+    // An uploaded portrait can be a photo of a person: its face is never changed.
+    expect(faceMapFor({ ...cartoons[0], portrait: { dataUrl: "data:," } as never })).toBeNull();
+    // A Real avatar that points at a Cartoon picture, and a name that is not a picture.
+    expect(faceMapFor({ ...cartoons[0], kind: "primary-human-3d" })).toBeNull();
+    expect(faceMapFor({ kind: "secondary-cartoon-3d", imageUrl: "constructor" })).toBeNull();
+  });
+
+  it.each(cartoons.map((a) => [a.name, faceMapFor(a)!] as const))("%s: speaks, closes the lips and blinks", (_name, map) => {
+    const rest = draw(map, {});
+    const [mx, my] = middle(map.mouthUpper);
+    const [ex, top] = middle(map.eyeRight.upper);
+    const bottom = middle(map.eyeRight.lower)[1];
+    const eyeY = (top + bottom) / 2;
+    const isSkin = (c: number[]) => c.slice(0, 3).every((v, i) => Math.abs(v - SKIN[i]) < 12);
+
+    // An empty frame is the picture as drawn, away from the lips' own edge.
+    expect(rest.at(ex, eyeY)).toEqual([255, 255, 255, 255]);
+    expect(isSkin(rest.at(mx, my + 40))).toBe(true);
+
+    // Open: the dark inside of the mouth shows under the teeth.
+    const open = draw(map, { "face.jawOpen": 0.6 });
+    const dark = Array.from({ length: 30 }, (_, k) => open.at(mx, my + k)).some((c) => c[0] < 120);
+    expect(dark).toBe(true);
+    // Pressed lips (ب, م) hide everything between them, even with the jaw moving.
+    const shut = draw(map, { "face.jawOpen": 0.3, "face.mouthPressLeft": 0.5, "face.mouthPressRight": 0.5 });
+    for (let k = -10; k <= 25; k++) expect(isSkin(shut.at(mx, my + k))).toBe(true);
+
+    // The person's right eye is on the picture's left, and only that lid closes.
+    const wink = draw(map, { "face.eyeBlinkRight": 1 });
+    expect(isSkin(wink.at(ex, eyeY))).toBe(true);
+    const [lx, lt] = middle(map.eyeLeft.upper);
+    expect(wink.at(lx, (lt + middle(map.eyeLeft.lower)[1]) / 2)[2]).toBe(255);
+  });
+
+  it("joins the still part of the picture without a seam, whatever the head does", () => {
+    for (const a of cartoons) {
+      const map = faceMapFor(a)!;
+      const src = picture(map);
+      for (let i = 0; i < src.data.length; i += 4) src.data[i] = (i / 4 / map.width) % 256; // each row its own red
+      const box = faceBox(map);
+      const out = new Uint8ClampedArray(box.w * box.h * 4);
+      warpFace(src, map, faceMotion({ "head.roll": 1, "head.yaw": -1, "head.pitch": 1, "face.jawOpen": 1 }), out);
+      const y = box.h - 1;
+      for (let x = 0; x < box.w; x++) {
+        expect(out[(y * box.w + x) * 4]).toBe(src.data[((box.y + y) * map.width + box.x + x) * 4]);
+      }
+    }
+  });
+
+  it("keeps wild values in bounds", () => {
+    const m = faceMotion({ "face.jawOpen": 9, "face.mouthPucker": 9, "face.eyeBlinkLeft": 9, "head.roll": 9, "head.yaw": Number.NaN });
+    expect(m).toMatchObject({ drop: 0.62, widthScale: 0.76, blinkLeft: 1, roll: 0.09, shiftX: 0 });
+  });
+});

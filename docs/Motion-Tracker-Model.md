@@ -57,8 +57,8 @@ hair and light before the model can be trusted on a real camera.
 - **Output:** the 52 face shapes (the 51 MediaPipe names in the app, plus `tongueOut`), head pitch,
   yaw and roll, and 90 landmarks that place the next picture's crop.
 - **In the app:** the names and units are those of the animation script (anim-v1), so scripts,
-  avatars and the export do not change. The model will sit behind `loadMotionTracker()`, which the
-  live capture work adds, as an ONNX file on the device.
+  avatars and the export do not change. The model will sit behind `loadMotionTracker()`
+  (see [the tracker](Motion-Capture.md#the-tracker)), as an ONNX file on the device.
 - **Per person:** a short calibration on Mostafa's neutral face, then an optional small training
   step on his own recordings. This is where a personal model can beat a general one.
 
