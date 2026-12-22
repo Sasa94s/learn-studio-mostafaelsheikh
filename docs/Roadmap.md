@@ -108,6 +108,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
   - Persistent content-source badge (`بإشراف مصطفى` / `مولّد بالذكاء الاصطناعي`)
 - [x] **Avatar persona and voice library:** per-avatar speaking and teaching style, real examples, voice version and restyle, performance track format and style check ([Avatar Persona](Avatar-Persona.md)).
 - [x] **Voice preview:** a short clip per voice version, played in the voice library and in each persona with the avatar's pitch restyle, in the browser.
+- [ ] **Voice settings (owner only):** choose the local base voice model, its speaker and the fallback order (VoiceTut, NAMAA, Piper as draft), the default voice version, and a per-lesson override. See [AI Media Plan](AI-Media-Plan.md#voice-settings-in-the-studio).
 - [ ] **Voice preview of any line** through the local media service.
 - [ ] **Avatar performance:** the script LLM returns a performance track; Cartoon played with TalkingHead (Arabic visemes, moods, gestures, aiming at the panel); Real from a recorded gesture-clip library with lip re-sync by MuseTalk 1.5 on the Mac ([AI Media Plan](AI-Media-Plan.md#avatar-performance)).
 - [x] **Avatar motion study:** how avatar products and animation tools drive hands, lips and blinks, and the proposed offline design ([Avatar Motion](Avatar-Motion.md)).
