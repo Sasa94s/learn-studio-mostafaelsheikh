@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getDesktopBridge } from "@/lib/desktop";
 import {
   LAYOUT_STORAGE_KEY,
@@ -10,11 +10,19 @@ import {
   type PanelCommand,
   type PanelId,
   type DockState,
+  type DockSide,
+  type DockTarget,
   type PanelRect,
+  type SideDock,
   type WorkspaceLayout,
   bringToFront,
-  defaultLayout,
+  closeGroup,
+  dockPanel,
+  floatPanel,
   moveRect,
+  setActiveTab,
+  setGroupCollapsed,
+  setSideDock,
   parseLayout,
   parsePanelCommand,
   serializeLayout,
@@ -24,6 +32,20 @@ import {
   toggleHideAll,
   togglePanel,
 } from "@/lib/workspace/panels";
+import {
+  WORKSPACES_STORAGE_KEY,
+  WORKSPACE_PRESETS,
+  type WorkspaceStore,
+  deleteWorkspace,
+  emptyStore,
+  parseStore,
+  resetWorkspace,
+  saveAsWorkspace,
+  savedLayout,
+  serializeStore,
+  switchWorkspace,
+  updateSavedWorkspace,
+} from "@/lib/workspace/workspaces";
 
 /** Window event that carries a canvas command (zoom) from the Mac app's View menu to the canvas. */
 export const CANVAS_COMMAND_EVENT = "learn-studio:canvas-command";
@@ -48,8 +70,22 @@ export interface Workspace {
   showAll: () => void;
   hideAll: () => void;
   toggleHideAll: () => void;
+  /** Puts the active workspace back to its saved arrangement. */
   reset: () => void;
   run: (cmd: PanelCommand) => void;
+  /** Docking, as in Premiere Pro and Photoshop. */
+  dock: (id: PanelId, target: DockTarget) => void;
+  float: (id: PanelId, rect: PanelRect) => void;
+  setTab: (groupId: string, id: PanelId) => void;
+  collapseGroup: (groupId: string, collapsed: boolean) => void;
+  closeGroup: (groupId: string) => void;
+  setSide: (side: DockSide, patch: Partial<Omit<SideDock, "groups">>) => void;
+  /** Saved arrangements per kind of work. */
+  workspaces: WorkspaceStore;
+  switchWorkspace: (id: string) => void;
+  saveWorkspaceAs: (name: string) => void;
+  updateSavedWorkspace: () => void;
+  deleteWorkspace: (id: string) => void;
 }
 
 function isEditable(target: EventTarget | null): boolean {
@@ -71,13 +107,15 @@ export function useWorkspaceLayout({
   canReview?: boolean;
   active: boolean;
 }): Workspace {
-  const [layout, setLayout] = useState<WorkspaceLayout>(defaultLayout);
+  const [layout, setLayout] = useState<WorkspaceLayout>(() => savedLayout(emptyStore(), "edit"));
+  const [store, setStore] = useState<WorkspaceStore>(emptyStore);
   const [loaded, setLoaded] = useState(false);
   const available = PANELS.filter((p) => (p.needs === "voices" ? canManageVoices : p.needs === "review" ? canReview : true)).map((p) => p.id);
 
   useEffect(() => {
     try {
       setLayout(parseLayout(window.localStorage.getItem(LAYOUT_STORAGE_KEY)));
+      setStore(parseStore(window.localStorage.getItem(WORKSPACES_STORAGE_KEY)));
     } catch {
       /* storage blocked: keep the default layout */
     }
@@ -93,6 +131,31 @@ export function useWorkspaceLayout({
     }
   }, [layout, loaded]);
 
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem(WORKSPACES_STORAGE_KEY, serializeStore(store));
+    } catch {
+      /* storage full or blocked */
+    }
+  }, [store, loaded]);
+
+  // The layout and the store change together when switching, so both are read from refs.
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const storeRef = useRef(store);
+  storeRef.current = store;
+  const goTo = useCallback((id: string) => {
+    const r = switchWorkspace(storeRef.current, layoutRef.current, id);
+    setStore(r.store);
+    setLayout(r.layout);
+  }, []);
+  const resetActive = useCallback(() => {
+    const r = resetWorkspace(storeRef.current);
+    setStore(r.store);
+    setLayout(r.layout);
+  }, []);
+
   const availableKey = available.join(",");
   const run = useCallback(
     (cmd: PanelCommand) => {
@@ -105,6 +168,14 @@ export function useWorkspaceLayout({
         sendFileCommand(cmd.command, cmd.id);
         return;
       }
+      if (cmd.type === "workspace") {
+        goTo(cmd.id);
+        return;
+      }
+      if (cmd.type === "reset") {
+        resetActive();
+        return;
+      }
       setLayout((l) => {
         switch (cmd.type) {
           case "toggle":
@@ -113,14 +184,12 @@ export function useWorkspaceLayout({
             return toggleHideAll(l);
           case "show-all":
             return setAllPanels(l, ids, true);
-          case "reset":
-            return defaultLayout();
           default:
             return l;
         }
       });
     },
-    [availableKey]
+    [availableKey, goTo, resetActive]
   );
 
   // Alt+1..9 toggles a panel; Cmd/Ctrl+\ hides or shows every panel. In the Mac app the native
@@ -138,6 +207,15 @@ export function useWorkspaceLayout({
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.code === "Backslash") {
         e.preventDefault();
         run({ type: "hide-all" });
+        return;
+      }
+      // Alt+Shift+1..9 switches workspace, as in Premiere Pro.
+      if (e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && /^Digit[1-9]$/.test(e.code) && !isEditable(e.target)) {
+        const w = WORKSPACE_PRESETS[Number(e.code.slice(5)) - 1];
+        if (w) {
+          e.preventDefault();
+          run({ type: "workspace", id: w.id });
+        }
         return;
       }
       if (e.altKey && !e.metaKey && !e.ctrlKey && /^Digit[1-9]$/.test(e.code) && !isEditable(e.target)) {
@@ -166,5 +244,22 @@ export function useWorkspaceLayout({
     toggleHideAll: () => run({ type: "hide-all" }),
     reset: () => run({ type: "reset" }),
     run,
+    dock: (id, target) => setLayout((l) => dockPanel(l, id, target)),
+    float: (id, rect) => setLayout((l) => floatPanel(l, id, rect)),
+    setTab: (groupId, id) => setLayout((l) => setActiveTab(l, groupId, id)),
+    collapseGroup: (groupId, collapsed) => setLayout((l) => setGroupCollapsed(l, groupId, collapsed)),
+    closeGroup: (groupId) => setLayout((l) => closeGroup(l, groupId)),
+    setSide: (side, patch) => setLayout((l) => setSideDock(l, side, patch)),
+    workspaces: store,
+    switchWorkspace: goTo,
+    saveWorkspaceAs: (name) => setStore((s) => saveAsWorkspace(s, layoutRef.current, name)),
+    updateSavedWorkspace: () => setStore((s) => updateSavedWorkspace(s, layoutRef.current)),
+    deleteWorkspace: (id) => {
+      const r = deleteWorkspace(storeRef.current, id);
+      if (r.switchTo) {
+        setStore(r.store);
+        setLayout(r.store.layouts[r.switchTo] ?? savedLayout(r.store, r.switchTo));
+      } else setStore(r.store);
+    },
   };
 }

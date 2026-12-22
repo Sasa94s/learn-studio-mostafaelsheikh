@@ -176,7 +176,7 @@ async function runUpdateCheck({ quiet }) {
   }
 }
 
-// The studio canvas's floating panels, as in frontend/src/lib/workspace/panels.ts (id, title, Alt key).
+// The studio canvas's panels (docked or floating), as in frontend/src/lib/workspace/panels.ts (id, title, Alt key).
 const STUDIO_PANELS = [
   ["preset", "Preset & Export", "1"],
   ["layers", "Layers", "2"],
@@ -200,6 +200,17 @@ const STUDIO_PANELS = [
   ["audio", "Audio"],
   ["mocap", "Motion capture"],
   ["captions", "Captions"],
+];
+
+// The canvas's workspaces, as in frontend/src/lib/workspace/workspaces.ts, in menu order
+// (Alt+Shift+1..6, as in Premiere Pro). Saved custom workspaces are switched from the page.
+const STUDIO_WORKSPACES = [
+  { id: "edit", label: "Edit" },
+  { id: "design", label: "Design" },
+  { id: "record", label: "Record" },
+  { id: "audio", label: "Audio" },
+  { id: "review", label: "Review" },
+  { id: "export", label: "Export" },
 ];
 
 /** Sends a Window menu command to the focused studio window; the page ignores unknown ones. */
@@ -250,6 +261,19 @@ function buildMenu() {
     {
       role: "windowMenu",
       submenu: [
+        {
+          label: "Workspaces",
+          submenu: [
+            ...STUDIO_WORKSPACES.map(({ id, label }, i) => ({
+              label,
+              accelerator: `Alt+Shift+${i + 1}`,
+              click: () => sendPanelCommand({ type: "workspace", id }),
+            })),
+            { type: "separator" },
+            { label: "Reset to Saved Layout", click: () => sendPanelCommand({ type: "reset" }) },
+          ],
+        },
+        { type: "separator" },
         ...STUDIO_PANELS.map(([id, label, key]) => ({
           label: `Show/Hide ${label}`,
           // Only the first nine panels have an Alt+digit shortcut.
@@ -259,7 +283,7 @@ function buildMenu() {
         { type: "separator" },
         { label: "Show All Panels", click: () => sendPanelCommand({ type: "show-all" }) },
         { label: "Hide Interface (Canvas Only)", accelerator: "CmdOrCtrl+\\", click: () => sendPanelCommand({ type: "hide-all" }) },
-        { label: "Reset Panel Layout", click: () => sendPanelCommand({ type: "reset" }) },
+        { label: "Reset Workspace", click: () => sendPanelCommand({ type: "reset" }) },
         { type: "separator" },
         { role: "minimize" },
         { role: "zoom" },

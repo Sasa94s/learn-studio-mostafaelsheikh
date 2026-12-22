@@ -256,7 +256,34 @@ export interface WorkspaceLayout {
   hideAll: boolean;
   /** The bottom dock (the timeline): its height in px and whether only its header shows. */
   dock: DockState;
+  /**
+   * The left and right docks, as in Premiere Pro, After Effects and Photoshop: columns at the
+   * canvas edges holding groups of tabbed panels. A panel in a group is docked; any other
+   * panel floats over the canvas.
+   */
+  side: Record<DockSide, SideDock>;
 }
+
+export type DockSide = "left" | "right";
+
+/** Panels sharing one frame of a side dock, shown as tabs; `active` is the tab in front. */
+export interface PanelGroup {
+  id: string;
+  panels: PanelId[];
+  active: PanelId;
+  /** Only the tab row shows (double-click a tab, as in Photoshop). */
+  collapsed: boolean;
+}
+
+export interface SideDock {
+  width: number;
+  /** Collapsed to a strip of icons; a click opens one panel beside the strip (Photoshop). */
+  iconsOnly: boolean;
+  groups: PanelGroup[];
+}
+
+/** Side dock sizes, in px. */
+export const SIDE = { minWidth: 240, maxWidth: 640, defaultWidth: 320, iconStrip: 44, minShare: 0.3 } as const;
 
 export interface DockState {
   height: number;
@@ -288,14 +315,188 @@ export function setDock(layout: WorkspaceLayout, patch: Partial<DockState>): Wor
   return { ...layout, dock: { ...layout.dock, ...patch } };
 }
 
-export function defaultLayout(): WorkspaceLayout {
+/** Every panel closed and floating at its default place, with empty side docks. */
+export function floatingLayout(): WorkspaceLayout {
   return {
     open: Object.fromEntries(PANELS.map((p) => [p.id, p.defaultOpen])) as Record<PanelId, boolean>,
     rects: Object.fromEntries(PANELS.map((p) => [p.id, { ...p.defaultRect }])) as Record<PanelId, PanelRect>,
     order: [...PANEL_IDS],
     hideAll: false,
     dock: { height: DOCK.defaultHeight, collapsed: false },
+    side: {
+      left: { width: SIDE.defaultWidth, iconsOnly: false, groups: [] },
+      right: { width: 380, iconsOnly: false, groups: [] },
+    },
   };
+}
+
+/**
+ * Builds a layout from docked groups: each inner list is one frame of tabs (the first tab in
+ * front). Panels named here open docked; `alsoOpen` adds floating ones; the timeline stays open
+ * unless `timeline` says otherwise.
+ */
+export function arrangedLayout(arrangement: {
+  left: PanelId[][];
+  right: PanelId[][];
+  leftWidth?: number;
+  rightWidth?: number;
+  timeline?: "open" | "collapsed" | "closed";
+  timelineHeight?: number;
+}): WorkspaceLayout {
+  const base = floatingLayout();
+  const open = Object.fromEntries(PANEL_IDS.map((id) => [id, false])) as Record<PanelId, boolean>;
+  const groups = (side: DockSide, lists: PanelId[][]): PanelGroup[] =>
+    lists
+      .filter((l) => l.length)
+      .map((panels, i) => {
+        panels.forEach((id) => (open[id] = true));
+        return { id: `${side}-${i + 1}`, panels: [...panels], active: panels[0], collapsed: false };
+      });
+  const left = groups("left", arrangement.left);
+  const right = groups("right", arrangement.right);
+  for (const id of PANEL_IDS) if (isDocked(id)) open[id] = arrangement.timeline !== "closed";
+  return {
+    ...base,
+    open,
+    dock: { height: arrangement.timelineHeight ?? DOCK.defaultHeight, collapsed: arrangement.timeline === "collapsed" },
+    side: {
+      left: { width: arrangement.leftWidth ?? SIDE.defaultWidth, iconsOnly: false, groups: left },
+      right: { width: arrangement.rightWidth ?? 380, iconsOnly: false, groups: right },
+    },
+  };
+}
+
+/** The studio's first arrangement: the Edit workspace (see workspaces.ts). */
+export const DEFAULT_ARRANGEMENT = {
+  left: [["preset", "media"], ["layers"]] as PanelId[][],
+  right: [["parameters", "typography", "animation", "effects"]] as PanelId[][],
+};
+
+export function defaultLayout(): WorkspaceLayout {
+  return arrangedLayout(DEFAULT_ARRANGEMENT);
+}
+
+/** Where a panel is docked, if it is. */
+export function panelHome(layout: WorkspaceLayout, id: PanelId): { side: DockSide; group: PanelGroup } | null {
+  for (const side of ["left", "right"] as DockSide[]) {
+    const group = layout.side[side].groups.find((g) => g.panels.includes(id));
+    if (group) return { side, group };
+  }
+  return null;
+}
+
+/** The panels of a group that show as tabs now: open, and allowed for this role. */
+export function groupTabs(layout: WorkspaceLayout, group: PanelGroup, available: PanelId[]): PanelId[] {
+  return group.panels.filter((id) => layout.open[id] && available.includes(id));
+}
+
+/** The tab in front of a group: its active tab, or the first that shows. */
+export function groupFront(layout: WorkspaceLayout, group: PanelGroup, available: PanelId[]): PanelId | null {
+  const tabs = groupTabs(layout, group, available);
+  return tabs.includes(group.active) ? group.active : tabs[0] ?? null;
+}
+
+function mapSide(layout: WorkspaceLayout, fn: (dock: SideDock, side: DockSide) => SideDock): WorkspaceLayout {
+  return { ...layout, side: { left: fn(layout.side.left, "left"), right: fn(layout.side.right, "right") } };
+}
+
+/** Takes a panel out of whatever group holds it; a group left empty goes away. */
+function removeFromGroups(layout: WorkspaceLayout, id: PanelId): WorkspaceLayout {
+  return mapSide(layout, (dock) => ({
+    ...dock,
+    groups: dock.groups
+      .map((g) => {
+        if (!g.panels.includes(id)) return g;
+        const panels = g.panels.filter((p) => p !== id);
+        return { ...g, panels, active: g.active === id ? panels[0] : g.active };
+      })
+      .filter((g) => g.panels.length > 0),
+  }));
+}
+
+let groupSeq = 0;
+function newGroupId(side: DockSide): string {
+  groupSeq += 1;
+  return `${side}-${Date.now().toString(36)}-${groupSeq}`;
+}
+
+/** Where a dragged panel can land in a side dock. */
+export type DockTarget =
+  | { kind: "tab"; side: DockSide; group: string }
+  | { kind: "new-group"; side: DockSide; index: number };
+
+/**
+ * Docks a panel: as a tab of an existing group, or as a new group at `index` in a side dock.
+ * The panel opens, comes to the front of its group, and the dock leaves icons-only mode.
+ * The timeline keeps its own bottom dock.
+ */
+export function dockPanel(layout: WorkspaceLayout, id: PanelId, target: DockTarget): WorkspaceLayout {
+  if (isDocked(id)) return layout;
+  const prev = panelHome(layout, id);
+  if (target.kind === "tab" && prev?.group.id === target.group) {
+    return setActiveTab(setPanelOpen(layout, id, true), target.group, id);
+  }
+  let next = removeFromGroups(layout, id);
+  next = mapSide(next, (dock, side) => {
+    if (side !== target.side) return dock;
+    if (target.kind === "tab") {
+      if (!dock.groups.some((g) => g.id === target.group)) return dock;
+      return {
+        ...dock,
+        iconsOnly: false,
+        groups: dock.groups.map((g) => (g.id === target.group ? { ...g, panels: [...g.panels, id], active: id, collapsed: false } : g)),
+      };
+    }
+    const groups = [...dock.groups];
+    const at = Math.max(0, Math.min(target.index, groups.length));
+    groups.splice(at, 0, { id: newGroupId(side), panels: [id], active: id, collapsed: false });
+    return { ...dock, iconsOnly: false, groups };
+  });
+  // A tab target that no longer exists leaves the panel where it was.
+  if (!panelHome(next, id)) return layout;
+  return { ...next, open: { ...next.open, [id]: true }, hideAll: false };
+}
+
+/** Takes a panel out of its dock and floats it at `rect`. */
+export function floatPanel(layout: WorkspaceLayout, id: PanelId, rect: PanelRect): WorkspaceLayout {
+  if (isDocked(id)) return layout;
+  const next = removeFromGroups(layout, id);
+  return bringToFront({ ...next, open: { ...next.open, [id]: true }, rects: { ...next.rects, [id]: rect }, hideAll: false }, id);
+}
+
+export function setActiveTab(layout: WorkspaceLayout, groupId: string, id: PanelId): WorkspaceLayout {
+  return mapSide(layout, (dock) => ({
+    ...dock,
+    groups: dock.groups.map((g) => (g.id === groupId && g.panels.includes(id) ? { ...g, active: id, collapsed: false } : g)),
+  }));
+}
+
+export function setGroupCollapsed(layout: WorkspaceLayout, groupId: string, collapsed: boolean): WorkspaceLayout {
+  return mapSide(layout, (dock) => ({ ...dock, groups: dock.groups.map((g) => (g.id === groupId ? { ...g, collapsed } : g)) }));
+}
+
+/** Closes every tab of a group; the group keeps its place for when a panel of it opens again. */
+export function closeGroup(layout: WorkspaceLayout, groupId: string): WorkspaceLayout {
+  const group = [...layout.side.left.groups, ...layout.side.right.groups].find((g) => g.id === groupId);
+  if (!group) return layout;
+  return { ...layout, open: { ...layout.open, ...Object.fromEntries(group.panels.map((id) => [id, false])) } };
+}
+
+export function setSideDock(layout: WorkspaceLayout, side: DockSide, patch: Partial<Omit<SideDock, "groups">>): WorkspaceLayout {
+  return mapSide(layout, (dock, s) => (s === side ? { ...dock, ...patch } : dock));
+}
+
+export function clampSideWidth(width: number): number {
+  return Math.round(Math.min(SIDE.maxWidth, Math.max(SIDE.minWidth, Number.isFinite(width) ? width : SIDE.defaultWidth)));
+}
+
+/** How wide a side dock is now: 0 with nothing showing, the icon strip when collapsed to icons. */
+export function sideInset(layout: WorkspaceLayout, side: DockSide, available: PanelId[]): number {
+  if (layout.hideAll) return 0;
+  const dock = layout.side[side];
+  const shows = dock.groups.some((g) => groupTabs(layout, g, available).length > 0);
+  if (!shows) return 0;
+  return dock.iconsOnly ? SIDE.iconStrip : clampSideWidth(dock.width);
 }
 
 export function bringToFront(layout: WorkspaceLayout, id: PanelId): WorkspaceLayout {
@@ -305,12 +506,24 @@ export function bringToFront(layout: WorkspaceLayout, id: PanelId): WorkspaceLay
 
 /** Show or hide one panel. Showing a panel also brings the workspace out of hide-all. */
 export function setPanelOpen(layout: WorkspaceLayout, id: PanelId, open: boolean): WorkspaceLayout {
-  const next = { ...layout, open: { ...layout.open, [id]: open }, hideAll: open ? false : layout.hideAll };
-  return open ? bringToFront(next, id) : next;
+  let next: WorkspaceLayout = { ...layout, open: { ...layout.open, [id]: open }, hideAll: open ? false : layout.hideAll };
+  if (!open) return next;
+  const home = panelHome(next, id);
+  if (home) {
+    next = setActiveTab(next, home.group.id, id);
+    if (next.side[home.side].iconsOnly) next = setSideDock(next, home.side, { iconsOnly: false });
+  }
+  return bringToFront(next, id);
 }
 
+/**
+ * Shows or hides a panel. A docked panel that is open behind another tab comes to the front
+ * instead of closing, as the Window menu does in Premiere Pro.
+ */
 export function togglePanel(layout: WorkspaceLayout, id: PanelId): WorkspaceLayout {
   const visible = layout.open[id] && !layout.hideAll;
+  const home = panelHome(layout, id);
+  if (visible && home && home.group.active !== id) return setPanelOpen(layout, id, true);
   return setPanelOpen(layout, id, !visible);
 }
 
@@ -409,7 +622,40 @@ export function parseLayout(raw: string | null): WorkspaceLayout {
   } else {
     for (const id of PANEL_IDS) if (isDocked(id)) open[id] = base.open[id];
   }
-  return { open, rects, order, hideAll: d.hideAll === true, dock };
+  // Layouts saved before the side docks existed open in the Edit workspace's arrangement,
+  // keeping the timeline's height.
+  if (!d.side || typeof d.side !== "object") {
+    return { ...defaultLayout(), dock: { ...dock, collapsed: false } };
+  }
+  const side = parseSide(d.side as Record<string, unknown>, base);
+  return { open, rects, order, hideAll: d.hideAll === true, dock, side };
+}
+
+function parseSide(raw: Record<string, unknown>, base: WorkspaceLayout): Record<DockSide, SideDock> {
+  const seen = new Set<PanelId>();
+  const one = (side: DockSide): SideDock => {
+    const r = raw[side] as Partial<SideDock> | undefined;
+    if (!r || typeof r !== "object") return base.side[side];
+    const groups: PanelGroup[] = [];
+    if (Array.isArray(r.groups)) {
+      for (const g of r.groups as Partial<PanelGroup>[]) {
+        if (!g || typeof g !== "object" || typeof g.id !== "string" || !Array.isArray(g.panels)) continue;
+        const panels = (g.panels as unknown[]).filter(
+          (id): id is PanelId => PANEL_IDS.includes(id as PanelId) && !isDocked(id as PanelId) && !seen.has(id as PanelId)
+        );
+        panels.forEach((id) => seen.add(id));
+        if (!panels.length) continue;
+        const active = panels.includes(g.active as PanelId) ? (g.active as PanelId) : panels[0];
+        groups.push({ id: g.id.slice(0, 80), panels, active, collapsed: g.collapsed === true });
+      }
+    }
+    return {
+      width: clampSideWidth(typeof r.width === "number" ? r.width : base.side[side].width),
+      iconsOnly: r.iconsOnly === true,
+      groups,
+    };
+  };
+  return { left: one("left"), right: one("right") };
 }
 
 export function serializeLayout(layout: WorkspaceLayout): string {
@@ -428,17 +674,21 @@ export function panelInsets(
   canvasWidth: number,
   { dockShare = 0.4, minShare = 0.3 }: { dockShare?: number; minShare?: number } = {}
 ): { left: number; right: number } {
-  let left = 0;
-  let right = 0;
+  if (layout.hideAll) return { left: 0, right: 0 };
+  const sideLeft = sideInset(layout, "left", ids);
+  const sideRight = sideInset(layout, "right", ids);
+  let left = sideLeft;
+  let right = sideRight;
   const dock = canvasWidth * dockShare;
   for (const id of ids) {
-    if (!isPanelVisible(layout, id) || isDocked(id)) continue;
+    if (!isPanelVisible(layout, id) || isDocked(id) || panelHome(layout, id)) continue;
     const r = layout.rects[id];
     const l = rectLeft(r, canvasWidth);
     if (l + r.w <= dock) left = Math.max(left, l + r.w + PANEL_GAP);
     else if (canvasWidth - l <= dock) right = Math.max(right, canvasWidth - l + PANEL_GAP);
   }
-  if (canvasWidth - left - right < canvasWidth * minShare) return { left: 0, right: 0 };
+  // Side docks always keep their room; floating panels give theirs up when the stage gets too small.
+  if (canvasWidth - left - right < canvasWidth * minShare) return { left: sideLeft, right: sideRight };
   return { left, right };
 }
 
@@ -448,6 +698,7 @@ export type PanelCommand =
   | { type: "hide-all" }
   | { type: "show-all" }
   | { type: "reset" }
+  | { type: "workspace"; id: string }
   | { type: "canvas"; command: CanvasCommand }
   | { type: "file"; command: FileCommand; id?: string };
 
@@ -484,6 +735,7 @@ export function parsePanelCommand(value: unknown): PanelCommand | null {
   const v = value as { type?: unknown; id?: unknown };
   if (v.type === "toggle" && PANEL_IDS.includes(v.id as PanelId)) return { type: "toggle", id: v.id as PanelId };
   if (v.type === "hide-all" || v.type === "show-all" || v.type === "reset") return { type: v.type };
+  if (v.type === "workspace" && typeof v.id === "string" && /^[a-z0-9-]{1,60}$/.test(v.id)) return { type: "workspace", id: v.id };
   const c = (value as { command?: unknown }).command;
   if (v.type === "canvas" && CANVAS_COMMANDS.includes(c as CanvasCommand)) return { type: "canvas", command: c as CanvasCommand };
   if (v.type === "file" && FILE_COMMANDS.includes(c as FileCommand)) {

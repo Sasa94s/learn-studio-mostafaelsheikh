@@ -149,34 +149,72 @@ do not change the prompts. The logic is in `frontend/src/lib/stage/layout.ts`.
 
 ### Canvas and panels
 
-The Blueprint Studio is the **Stage Canvas** tab, laid out like a design app: the stage is the
-base of the view and everything else floats over it.
+The Blueprint Studio is the **Stage Canvas** tab, laid out like a video or photo editor: the
+stage is the base of the view, panels sit in **docks** at its sides (as in Premiere Pro, After
+Effects and Photoshop) or float over it, the timeline is docked under it, and a **workspace**
+picks the arrangement for the kind of work.
 
 - **Canvas** (`frontend/src/components/blueprint/BlueprintStudio.tsx`): a dotted canvas filling
-  the window under the top bar. **Fit** sizes the stage to the free space between the open
-  panels docked at the edges (for 16:9, 9:16 and 1:1 frames), so hiding panels makes the stage
-  bigger. A panel counts as docked when it sits within 40% of the width from its edge; panels
-  moved further in float over the stage, and so do all panels when they would leave the stage
-  less than 30% of the width. The toolbar wraps onto a second row when space is tight.
+  the window under the top bar. **Fit** sizes the stage to the free space between the side docks
+  (for 16:9, 9:16 and 1:1 frames), so closing or folding panels makes the stage bigger. A
+  floating panel parked within 40% of the width from an edge also keeps the stage clear of it;
+  panels further in float over the stage, and floating panels give up their room when they
+  would leave the stage less than 30% of the width (the docks always keep theirs). The toolbar wraps onto a second row when space is tight.
   See [Canvas navigation](#canvas-navigation) for pan and zoom.
 - **Stage toolbar** at the top, centred in the free space: the **Select** (V) and **Hand** (H)
   tools, theme, drone style, light or dark,
   Primary 3D or Cartoon AI, animated or static, safe zones and full screen.
 - **Status bar** at the bottom: the selection hint or the latest message, and the zoom
   (**−**, the zoom level, which goes to 100% when clicked, **+** and **Fit**).
-- **Floating panels** (`frontend/src/components/workspace/FloatingPanel.tsx`): each setting
-  group is a window that can be moved by its title bar (or arrow keys on a focused title bar,
-  Shift for bigger steps), resized from its corner, collapsed to its title and hidden. Clicking
-  a panel brings it to the front. A panel is anchored to the nearer side, so one parked on the
-  right stays on the right when the window gets wider.
+- **Side docks** (`frontend/src/components/workspace/SideDock.tsx`): a column at the left and
+  right edges holding **groups of tabbed panels**, one frame per group stacked top to bottom.
+  - Click a tab to bring it to the front; **×** on a tab closes it, and the Window menu opens it
+    again in the same group. Double-click the tab row to fold the group to its tabs (Photoshop).
+  - **Drag a tab** onto another group's tab row to join that group, between two groups (or into
+    an empty spot of a dock) to make a new group there, or out onto the canvas to float it.
+    A highlight shows where it will land. The float button on a group floats its front tab.
+  - Drag the dock's inner edge to resize it (240 to 640 px).
+  - **Collapse to icons** (`«`/`»` on the dock's first tab row) folds the dock into a strip of
+    icons; clicking an icon opens that panel beside the strip, and Esc or a click elsewhere
+    closes it, as in Photoshop.
+- **Floating panels** (`frontend/src/components/workspace/FloatingPanel.tsx`): a panel that is
+  not docked is a window over the canvas. Move it by its title bar (or arrow keys on a focused
+  title bar, Shift for bigger steps), resize it from its corner, collapse it to its title or hide
+  it. Clicking a panel brings it to the front. A panel is anchored to the nearer side, so one
+  parked on the right stays on the right when the window gets wider. **Dock it** by dropping it
+  on a dock's tab row, into a dock, or within 56 px of the canvas's left or right edge (Premiere
+  Pro's drop zones), or with the **dock left** and **dock right** buttons in its title bar.
 
-| Panel | Alt key | Holds | Open at first |
+#### Workspaces
+
+A workspace is a saved arrangement of the panels for one kind of work, like Premiere Pro's
+Editing, Color and Audio workspaces, Photoshop's Essentials and Photography, or DaVinci Resolve's
+pages (`frontend/src/lib/workspace/workspaces.ts`). Pick one from the **Workspace** button in the
+top bar, with `Alt+Shift+1` to `Alt+Shift+6`, or from the Mac app's **Window ▸ Workspaces**.
+
+| Workspace | Left dock | Right dock | Timeline |
 | --- | --- | --- | --- |
-| Preset & export | 1 | Preset picker, Save Preset, Clone Version, both kit exports | Yes |
-| Layers | 2 | Stage layers, front first: show or hide, bring forward or send backward (`stageLayout.layerOrder`, `stageLayout.hiddenLayers`). The lockup and badge are always on top. | Yes |
-| Parameters | 3 | The 5-domain inspector; on Primary and Secondary, the avatar strip with **Browse portrait…** | Yes |
-| Animation | 4 | The [animation style](#animation-styles) of the selected layer | No |
-| Typography | 5 | Text styles and the font library (see [Typography and fonts](#typography-and-fonts)) | No |
+| **Edit** (first) | Preset & export + Media bin; Layers | Parameters + Typography + Animation + Effects | Open |
+| **Design** | Layers; Preset & export + Avatars | Parameters; Typography + Animation + Effects + Motion | Folded |
+| **Record** | Media bin | Recording; Cursor effects + Motion capture | Open |
+| **Audio** | Media bin | Audio + Voices; Captions | Open, taller |
+| **Review** | Layers + Versions | Review + Interactions; Captions | Open |
+| **Export** | Preset & export | Video export; Cloud storage | Folded |
+
+"+" joins tabs of one group; ";" starts the next group. Each workspace keeps your changes when
+you switch away and back, as Premiere Pro does; **Reset to saved layout** brings back its saved
+arrangement. **Save as new workspace…** keeps the current arrangement under a name; a saved one
+can take later changes (**Save changes to "…"**) or be deleted. Workspaces are kept in this
+browser's localStorage under `learn-studio.workspaces.v1`. Layouts saved before the docks
+existed open in Edit.
+
+| Panel | Alt key | Holds | In the Edit workspace |
+| --- | --- | --- | --- |
+| Preset & export | 1 | Preset picker, Save Preset, Clone Version, both kit exports | Tab, left dock |
+| Layers | 2 | Stage layers, front first: show or hide, bring forward or send backward (`stageLayout.layerOrder`, `stageLayout.hiddenLayers`). The lockup and badge are always on top. | Left dock |
+| Parameters | 3 | The 5-domain inspector; on Primary and Secondary, the avatar strip with **Browse portrait…** | Front tab, right dock |
+| Animation | 4 | The [animation style](#animation-styles) of the selected layer | Tab, right dock |
+| Typography | 5 | Text styles and the font library (see [Typography and fonts](#typography-and-fonts)) | Tab, right dock |
 | Avatars | 6 | The [avatar library](#avatar-library) | No |
 | Voices | 7 | The voice library (owner only, `voice:manage`) | No |
 | Versions | 8 | The [version diff viewer](#presets-versions-and-diffs) | No |
@@ -184,9 +222,10 @@ base of the view and everything else floats over it.
 The **Window** menu in the top bar (`frontend/src/components/workspace/WindowMenu.tsx`) shows
 and hides each panel, and has **Show all panels**, **Close all panels**, **Hide interface
 (canvas only)** (`Ctrl+\` or `⌘\`, which keeps the list of open panels for when it comes back)
-and **Reset panel layout**. The Mac app has the same items in its menu bar **Window** menu,
-which sends them to the page (see [Mac App](Mac-App.md)). The layout (open panels, positions,
-sizes, front-to-back order) is saved in the browser's localStorage under
+and **Reset workspace to saved layout**. Opening a panel that is docked behind another tab brings
+it to the front instead of closing it. The Mac app has the same items in its menu bar **Window**
+menu, which sends them to the page (see [Mac App](Mac-App.md)). The layout (open panels, side
+docks and their groups, floating positions, sizes, front-to-back order) is saved in the browser's localStorage under
 `learn-studio.workspace.v1`; it is a view setting, so it is not part of the preset or synced.
 The panel list and layout logic are in `frontend/src/lib/workspace/panels.ts`.
 

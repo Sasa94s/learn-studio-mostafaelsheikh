@@ -76,6 +76,7 @@
 | Script track | A `script-v1` file saved with a take from the script reader: which script line was at the reading mark when. |
 | Secondary presenter / avatar | The cartoon 3D adult educator with the same likeness, for AI-generated lessons. |
 | Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |
+| Side dock | A column at the left or right edge of the canvas holding groups of tabbed panels; drag a tab to move it between groups or float it. Can fold to icons. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
 | Sketch motion | An annotation outline that draws itself in, hand-drawn, when it appears. |
 | SmartFocus | Zoom-and-pan clips made from the clicks and typing of a cursor track, editable afterwards. |
@@ -95,4 +96,5 @@
 | Video Generator Kit | The deterministic `.zip` exported for a preset and lesson. |
 | Voice version | One RVC model of Mostafa's own voice in the voice library, stored as names, hashes and consent only. |
 | Window menu | The top-bar menu (and the Mac app menu-bar menu) that shows and hides the canvas panels; Alt+1 to Alt+9 toggle the first nine panels, `Ctrl+\` or `⌘\` hides the whole interface. |
+| Workspace | A saved arrangement of the canvas panels for one kind of work (Edit, Design, Record, Audio, Review, Export, or your own), switched with Alt+Shift+1..6. |
 | Zone | A named area of a template (portrait, text box, subtitles, drone, top chrome) where a layer belongs; drawn on the stage with **Zones on**. |
