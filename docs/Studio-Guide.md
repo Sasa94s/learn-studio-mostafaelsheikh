@@ -61,7 +61,7 @@ floating panel over it that you show and hide as you need. Covered in depth on
   [Visual Effects](Visual-Effects.md)), **Avatars** (**New real avatar**, **New cartoon avatar**,
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),
   **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer),
-  **Timeline** (the lesson video's scenes and clips, see below), **Video export** (**One file** or
+  **Timeline** (the lesson video's scenes and clips, docked under the stage; see below), **Video export** (**One file** or
   **Batch**: pick a preset such as MP4 1080p, WebM, GIF or Thumbnail, the treatments and one file per
   scene or concept, then **Export**, with progress and **Cancel**; see [Video Export](Video-Export.md)), **Annotations** (callouts,
   arrows, shapes, highlights, spotlights, blur and pixelate on the current scene; drag them on
@@ -98,22 +98,37 @@ floating panel over it that you show and hide as you need. Covered in depth on
   hides or shows the whole interface. In the Mac app the same items are in the menu bar's
   **Window** menu. The layout is kept per browser.
 
-### Timeline panel
+### Timeline
 
-The **Timeline** panel (Window menu or `Alt+9`) edits the selected lesson's video as scenes on a
-timeline ([Timeline](Timeline.md)). Pick the lesson in Course & Concepts first.
+The **Timeline** is docked under the stage, across the whole canvas, as in video editors (Final
+Cut Pro, Premiere Pro, DaVinci Resolve, CapCut). It is open by default; the stage, the floating
+panels and the status bar keep to the room above it. It edits the selected lesson's video as
+scenes on a timeline ([Timeline](Timeline.md)). Pick the lesson in Course & Concepts first.
 
-- **Scenes (top row):** a tab per scene; **+ Scene** adds one after the current scene, the
-  arrows reorder it, the box renames it, and the bin deletes it. **Add the first scene** appears
-  when the lesson has none; a new scene has one clip per stage layer for its whole length.
-- **Transport and tools:** **Play**/**Pause** and the playhead time; **Undo** and **Redo**
-  (`⌘Z` and `⇧⌘Z`, or `Ctrl+Z` and `Ctrl+Shift+Z`, anywhere on the canvas); **Split** the
-  selected clip at the playhead (`S`); **Ripple delete** it and close the gap (`Delete`);
-  **Speed** of a media or audio clip; **Freeze 1s** to hold the frame at the playhead;
-  **Marker** at the playhead; **In**, the transition this scene comes in with; and **Zoom**.
-- **Tracks:** click the ruler to move the playhead, drag a clip to move it, drag its edges to
-  trim it; moves and trims snap to clip edges, markers and the playhead. Each track can be
-  hidden, locked, and (audio and video) muted.
+- **The dock:** drag its top edge to make it taller or shorter (or focus the edge and press the
+  up and down arrows); double-click the edge, or use the arrow at the right of its header, to
+  collapse it to the header and open it again; **×** or `Alt+9` (Window menu, **Timeline**) hides
+  and shows it. Its height and state are kept with the panel layout. It is hidden in full screen
+  and when the whole interface is hidden (`⌘\`).
+- **Header:** a tab per scene and **+ Scene**; the transport (go to start, previous frame,
+  play/pause, next frame, go to end); and the playhead and scene length as timecode
+  (minutes:seconds:frames at 25 fps).
+- **Tools:** **Select** (`A` or `V`) and **Blade** (`B`, click a clip to cut it where you click);
+  **Snap** (`N`); **Undo** and **Redo**; **Split** the selected clip at the playhead (`⌘B` or
+  `S`); **Delete** leaves a gap (`Delete`), **Ripple delete** closes it (`⇧Delete`); **Freeze**
+  holds the frame at the playhead for 1 second (`⌥F`); **Marker** at the playhead (`M`); the
+  clip's **Speed**; **Scene in**, the transition this scene comes in with; the scene's title,
+  order and bin; and the zoom slider with **Fit** (`⇧Z`).
+- **Ruler and tracks:** click or drag on the ruler to move the playhead; click a marker to jump to
+  it. Drag a clip to move it and its edges to trim it; moves and trims snap to clip edges,
+  markers and the playhead, and holding `⌘` or `Ctrl` while dragging skips snapping. Each track
+  header can hide, lock and (audio and video) mute its track. Drag an item from the media bin onto
+  a track to add it at that time.
+- **Keys while the timeline has focus** (click in it first): `Space` plays and pauses, `K` pauses,
+  `L` plays, the left and right arrows step one frame (with `Shift`, one second), `Home` and
+  `End` go to the start and end, `⌘=` and `⌘−` (or `Ctrl` or `⌥` with the scroll wheel) zoom the
+  timeline. Outside the timeline the same keys keep their canvas meaning (`Space` pans the stage).
+  Undo and redo (`⌘Z`, `⇧⌘Z`) work anywhere on the canvas.
 - **Stage:** while a scene is open the stage shows the moment at the playhead: a layer with no
   clip there is hidden, and a clip's animation style applies. Playing moves the playhead.
 

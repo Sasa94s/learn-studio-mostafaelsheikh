@@ -7,6 +7,7 @@ import {
   PANELS,
   type PanelCommand,
   type PanelId,
+  type DockState,
   type PanelRect,
   type WorkspaceLayout,
   bringToFront,
@@ -15,6 +16,7 @@ import {
   parseLayout,
   parsePanelCommand,
   serializeLayout,
+  setDock,
   setAllPanels,
   setPanelOpen,
   toggleHideAll,
@@ -35,6 +37,8 @@ export interface Workspace {
   hide: (id: PanelId) => void;
   focus: (id: PanelId) => void;
   move: (id: PanelId, rect: PanelRect) => void;
+  /** The bottom dock (the timeline): its height and whether it is collapsed to its header. */
+  setDock: (patch: Partial<DockState>) => void;
   showAll: () => void;
   hideAll: () => void;
   toggleHideAll: () => void;
@@ -149,6 +153,7 @@ export function useWorkspaceLayout({
     hide: (id) => setLayout((l) => setPanelOpen(l, id, false)),
     focus: (id) => setLayout((l) => bringToFront(l, id)),
     move: (id, rect) => setLayout((l) => moveRect(l, id, rect)),
+    setDock: (patch) => setLayout((l) => setDock(l, patch)),
     showAll: () => run({ type: "show-all" }),
     hideAll: () => setLayout((l) => setAllPanels(l, available, false)),
     toggleHideAll: () => run({ type: "hide-all" }),
