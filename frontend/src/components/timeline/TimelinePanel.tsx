@@ -24,10 +24,10 @@ import type { Clip, Marker, Scene, Track, TransitionType } from "@/types/timelin
 import {
   TRANSITION_TYPES, addScene, clampZoom, clipEnd, createScene, fitZoom, formatTimecode, insertFreezeFrame, locateClip, moveClip,
   moveScene, newId, removeClip, removeScene, rippleDeleteClip, rulerTicks, setClipSpeed, snapTime, splitClip, stepFrames,
-  trimClip, updateScene, updateTrack, zoomStep,
+  trimClip, updateClip, updateScene, updateTrack, zoomStep,
 } from "@/lib/timeline";
-import { LAYER_LABELS } from "@/lib/stage/layout";
-import type { BuiltinLayerId } from "@/types/blueprint";
+import { ANIMATION_STYLES, LAYER_LABELS, animationStylesFor } from "@/lib/stage/layout";
+import type { BuiltinLayerId, StageAnimationStyle } from "@/types/blueprint";
 import { useStudioScene } from "./useStudioScene";
 
 const LABEL_W = 148;
@@ -54,11 +54,13 @@ function trackLabel(track: Track): string {
 }
 
 function clipLabel(clip: Clip): string {
-  if (clip.label) return clip.label;
   if (clip.kind === "stage-layer") {
-    const id = (clip as Clip<"stage-layer">).payload.layerId;
-    return LAYER_LABELS[id as BuiltinLayerId] ?? id;
+    const { layerId, animation } = (clip as Clip<"stage-layer">).payload;
+    const name = LAYER_LABELS[layerId as BuiltinLayerId] ?? layerId;
+    const style = animation ? ANIMATION_STYLES.find((a) => a.id === animation)?.label ?? animation : null;
+    return [clip.label ?? name, style].filter(Boolean).join(" · ");
   }
+  if (clip.label) return clip.label;
   if (clip.kind === "caption") return (clip as Clip<"caption">).payload.text || "Caption";
   return clip.kind;
 }
@@ -395,6 +397,34 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
                 ))}
               </select>
             </label>
+            {sel && sel.clip.kind === "stage-layer" ? (
+              <label className="inline-flex items-center gap-1 text-ink-muted" title="The layer's animation during this clip; Preset style follows the stage layout">
+                Animation
+                <select
+                  aria-label="Clip animation"
+                  className="rounded border border-edge bg-surface px-1 py-0.5 text-ink"
+                  disabled={!canEdit || sel.track.locked}
+                  value={(sel.clip as Clip<"stage-layer">).payload.animation ?? ""}
+                  onChange={(e) =>
+                    edit((s) =>
+                      updateClip(s, sel.clip.id, (c) => {
+                        const { animation: _old, ...rest } = (c as Clip<"stage-layer">).payload;
+                        void _old;
+                        const v = e.target.value as StageAnimationStyle | "";
+                        return { ...c, payload: v ? { ...rest, animation: v } : rest } as Clip;
+                      })
+                    )
+                  }
+                >
+                  <option value="">Preset style</option>
+                  {animationStylesFor((sel.clip as Clip<"stage-layer">).payload.layerId).map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <label className="inline-flex items-center gap-1 text-ink-muted" title="How this scene comes in from the previous one">
               Scene in
               <select

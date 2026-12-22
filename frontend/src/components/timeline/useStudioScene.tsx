@@ -8,8 +8,10 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Lesson } from "@/types/course";
+import type { BlueprintPreset } from "@/types/blueprint";
+import { seedProjectVideo } from "@/lib/stage/scriptScenes";
 import type { LessonVideo, Scene } from "@/types/timeline";
-import { canRedo, canUndo, createHistory, createScene, normalizeLessonVideo, pushHistory, redo, undo, type History } from "@/lib/timeline";
+import { canRedo, canUndo, createHistory, createScene, pushHistory, redo, undo, type History } from "@/lib/timeline";
 import "@/lib/timeline/kinds";
 
 export interface StudioScene {
@@ -47,15 +49,20 @@ export function useStudioScene(): StudioScene {
 
 interface ProviderProps {
   lesson: Lesson | null;
+  /**
+   * The open preset. A lesson whose video has no scenes opens with the timeline made from its
+   * script (what the stage preview plays), shown without saving until the first edit.
+   */
+  preset?: BlueprintPreset | null;
   canEdit: boolean;
   /** Saves the lesson's new video (governance applies on save). */
   onChangeLessonVideo?: (lessonId: string, video: LessonVideo) => void;
   children: React.ReactNode;
 }
 
-export function StudioSceneProvider({ lesson, canEdit, onChangeLessonVideo, children }: ProviderProps) {
+export function StudioSceneProvider({ lesson, preset, canEdit, onChangeLessonVideo, children }: ProviderProps) {
   const lessonId = lesson?.id ?? null;
-  const [history, setHistory] = useState<History<LessonVideo>>(() => createHistory(normalizeLessonVideo(lesson?.video)));
+  const [history, setHistory] = useState<History<LessonVideo>>(() => createHistory(seedProjectVideo(preset, lesson)));
   const [sceneId, setSceneId] = useState<string | null>(null);
   const [timeMs, setTimeRaw] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -65,11 +72,11 @@ export function StudioSceneProvider({ lesson, canEdit, onChangeLessonVideo, chil
   useEffect(() => {
     if (loadedFor.current === lessonId) return;
     loadedFor.current = lessonId;
-    setHistory(createHistory(normalizeLessonVideo(lesson?.video)));
+    setHistory(createHistory(seedProjectVideo(preset, lesson)));
     setSceneId(null);
     setTimeRaw(0);
     setPlaying(false);
-  }, [lessonId, lesson?.video]);
+  }, [lessonId, lesson, preset]);
 
   const video = history.present;
   const scene = video.scenes.find((s) => s.id === sceneId) ?? video.scenes[0] ?? null;

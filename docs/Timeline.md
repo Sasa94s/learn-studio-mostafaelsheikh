@@ -146,6 +146,22 @@ but the owner or a reviewer sends a supervised lesson back to `مولّد بال
 The **Timeline** (`frontend/src/components/timeline/TimelinePanel.tsx`) is the editor for all of
 this; `SceneStage` shows the stage at the playhead. How to use it: [Studio Guide](Studio-Guide.md#timeline).
 
+### What a lesson opens with
+
+`seedProjectVideo(preset, lesson)` in `frontend/src/lib/stage/scriptScenes.ts` is the video the
+studio shows: the lesson's own `video` when it has scenes, otherwise `videoFromScript`, which
+builds one scene per concept with script segments from the same script the stage preview plays:
+
+| Part | Made from |
+| --- | --- |
+| Stage-layer tracks | A track per stage layer, covering the scene with no gaps, cut where `playbackStyles` changes the layer's animation between segments. A clip carries `animation` only where the script differs from the preset's style; drone clips are labelled with their cue. |
+| Subtitle track | A `caption` track (`العربية (script)`, `مولّد بالذكاء الاصطناعي` until signed off) with a cue per segment's `spokenText`. |
+| Markers | One per segment, at its start, named after its `shotCode`. |
+
+`StudioSceneProvider` uses it only to build the starting undo history, so showing it is not an
+edit and nothing is saved; the first edit saves the whole video through the usual governance.
+A lesson with no video concepts (a blank project) gets no scenes.
+
 ### The docked timeline
 
 As in video editors, the timeline is not a floating panel: `TimelineDock` docks it under the
