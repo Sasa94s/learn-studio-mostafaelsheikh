@@ -7,6 +7,7 @@ import { getMediaStore } from "@/lib/media/localStore";
 import { loadSourceScripts, makePerformer } from "./performer";
 import { personaFor } from "./persona";
 import { PictureFacePlayer, faceMapFor } from "./pictureFace";
+import { lightingFor } from "./rigLighting";
 import { rigSourceFor } from "./rigStore";
 
 /** A file of the timeline, from this device's media store. */
@@ -30,6 +31,7 @@ export async function loadPerformer(
     try {
       const file = await rig.load();
       if (file) player = await (await import("./rigPlayer")).RigPlayer.load(file);
+      player?.setLighting(lightingFor(avatar.id));
     } catch {
       player = null; // the flat picture follows the script instead
     }

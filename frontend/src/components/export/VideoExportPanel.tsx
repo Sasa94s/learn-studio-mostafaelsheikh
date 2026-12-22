@@ -16,6 +16,7 @@ import type { PresenterPerformer } from "@/lib/export/frame";
 import type { ExportSource } from "@/lib/export/source";
 import { loadPerformer } from "@/lib/avatars/loadPerformer";
 import { rigSourceFor } from "@/lib/avatars/rigStore";
+import { lightingFor, lightingKey } from "@/lib/avatars/rigLighting";
 import { getMediaStore } from "@/lib/media/localStore";
 import { backgroundItem, withTone } from "@/lib/stage/componentTemplates";
 import { resolveStageLayout } from "@/lib/stage/layout";
@@ -100,7 +101,7 @@ export function VideoExportPanel({
     if (!src.performances?.length) return Promise.resolve(null);
     const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
     const rig = rigSourceFor(avatar, getMediaStore);
-    const key = `${avatar.id}|${rig?.key ?? ""}|${[...new Set(src.performances.map((p) => p.media.mediaId))].sort().join(",")}`;
+    const key = `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lightingFor(avatar.id))}|${[...new Set(src.performances.map((p) => p.media.mediaId))].sort().join(",")}`;
     if (!performerCache.current.has(key)) performerCache.current.set(key, loadPerformer(src, avatar, async () => (await assetsFor(t)).presenter, resolveMedia));
     return performerCache.current.get(key)!;
   };

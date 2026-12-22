@@ -162,7 +162,7 @@ export function LiveMirrorSection({ avatars, defaultVisible, blocked }: Props) {
         <video ref={video} muted playsInline aria-label="Your camera" className="h-56 w-full -scale-x-100 rounded bg-surface object-contain" />
         <div className="h-56 w-full overflow-hidden rounded bg-surface">
           {player ? (
-            <RigView player={player} frame={frame} visible={visible} />
+            <RigView player={player} frame={frame} visible={visible} avatarId={avatarId} />
           ) : picture ? (
             <div className="h-full w-full" style={{ transform: poseTransform(bodyPose(frame)), transformOrigin: "50% 100%" }}>
               <AvatarPortraitView avatar={picture} faceFrame={frame} className="h-full w-full" />
