@@ -11,7 +11,7 @@ import type { FileCommand } from "@/lib/workspace/panels";
 import type { Projects } from "./useProjects";
 
 /** The File menu in the top bar. The Mac app's menu bar has the same items (desktop/src/projectMenu.js). */
-export function FileMenu({ projects, canWrite, onCanvas }: { projects: Projects; canWrite: boolean; onCanvas: boolean }) {
+export function FileMenu({ projects, canWrite, canPublish, onCanvas }: { projects: Projects; canWrite: boolean; canPublish: boolean; onCanvas: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const [desktop, setDesktop] = useState(false);
@@ -67,6 +67,7 @@ export function FileMenu({ projects, canWrite, onCanvas }: { projects: Projects;
     item("Import…", "import", open && canWrite && onCanvas, key("I", true), readOnly ?? onStage),
     item("Export Project File…", "export-project", open),
     item("Export Video…", "export-video", open && onCanvas, undefined, onStage),
+    item("Publish to Social Media…", "publish-social", open && canPublish, undefined, canPublish ? undefined : "Only the owner publishes"),
     { kind: "separator" },
     item("Change Template…", "new-from-template", open && canWrite && onCanvas, undefined, readOnly ?? onStage),
     item("Save as Template…", "save-template", open && onCanvas, undefined, onStage),

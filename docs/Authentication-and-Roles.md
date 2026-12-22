@@ -32,6 +32,7 @@ The same table is defined in `frontend/src/lib/auth.ts` (UI), `backend/app/core/
 | `voice:manage` | Add and remove versions of the owner's own voice in the voice library (metadata and consent only) | Yes | No | No | No | No |
 | `media:manage` | Add and edit media bin and library items (metadata only; files stay on the device). The AI pipeline's items are always AI-generated. Deleting needs `preset:manage`. See [Media Bin and Asset Library](Media-Library.md). | Yes | No | Yes | Yes | No |
 | `bundle:export` | Download AI Video Generator Kits | Yes | Yes | Yes | Yes | No |
+| `social:publish` | Use the Publish tab: connect social accounts, publish, schedule, edit and delete posts ([Social Publishing](Social-Publishing.md)). Nothing of it is stored in Firestore or FastAPI, so no rule covers it. | Yes | No | No | No | No |
 | `governance:approve_human` | Approve `بإشراف مصطفى` | Yes | Yes | No | No | No |
 | `governance:assign_ai` | Label content `مولّد بالذكاء الاصطناعي` | Yes | Yes | Yes | Yes | No |
 | `admin:manage_roles` | Manage roles and subdomain settings | Yes | No | No | No | No |

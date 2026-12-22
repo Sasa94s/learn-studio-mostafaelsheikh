@@ -33,13 +33,14 @@ flowchart LR
 | File | Role |
 | --- | --- |
 | `desktop/src/main.js` | Creates the window, serves `app://studio/`, guards navigation, builds the menu (its **Window** menu shows and hides the canvas panels), answers the bridge. |
-| `desktop/src/preload.js` | Exposes `window.learnStudioDesktop` (`info`, `googleSignIn`, `checkForUpdates`, `onPanelCommand`, `cloudSignIn`, `cloudRefresh`, `secretStore`, `media`, `recording`) to the page. |
+| `desktop/src/preload.js` | Exposes `window.learnStudioDesktop` (`info`, `googleSignIn`, `checkForUpdates`, `onPanelCommand`, `cloudSignIn`, `cloudRefresh`, `secretStore`, `media`, `recording`, `social`) to the page. |
 | `desktop/src/media.js` | The local media folder (`Media/` in the app data folder) for recordings and uploads; only `<sha256>.<ext>` names, bytes checked against the name. |
 | `desktop/src/recording.js` | Screen and window sources for the studio's own picker, and the whole-screen cursor sampling while a screen records. |
 | `desktop/src/staticFiles.js` | Maps URLs to export files the way the static host does (`/docs` to `docs.html`, unknown paths to `404.html`); refuses paths outside the export. |
 | `desktop/src/googleAuth.js` | Google sign-in through the system browser (OAuth 2.0 with PKCE and a loopback redirect). |
 | `desktop/src/cloudAuth.js` | Save in cloud sign-in for OneDrive, Google Drive and Dropbox: system browser, PKCE, fixed loopback `http://localhost:53682/cloud/callback`; token exchange and refresh in the main process. Endpoints and scopes are fixed in the file. Google Drive uses the built-in desktop client, or the one set in the studio's Cloud storage settings when the app has none. See [Cloud Storage](Cloud-Storage.md#sign-in-flows). |
 | `desktop/src/secretStore.js` | Cloud connections (tokens and keys) encrypted with Electron `safeStorage` (the macOS keychain) in `cloud-secrets.json` in the user data folder. Only `me_learn_studio_*` keys are accepted. |
+| `desktop/src/social/` | Publishing to social platforms: one connector per platform, sign-in, the queue and its clock, old posts, comments. Tokens are in `social-secrets.json` (keychain-encrypted), the queue in `social-queue.json` ([Social Publishing](Social-Publishing.md)). |
 | `desktop/src/updater.js` | Checks the update feed, verifies the download's SHA-256 and swaps the app bundle. |
 | `desktop/src/config.js` | Reads `app-config.json` and environment overrides; decides the mode. |
 | `frontend/src/lib/desktop.ts` | The web side of the bridge. The web app uses it only when it runs inside the Mac app. |

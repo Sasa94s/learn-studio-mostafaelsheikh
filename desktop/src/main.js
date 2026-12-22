@@ -2,18 +2,25 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { app, BrowserWindow, Menu, desktopCapturer, dialog, ipcMain, protocol, safeStorage, screen, session, shell, systemPreferences } = require("electron");
+const { app, BrowserWindow, Menu, desktopCapturer, dialog, ipcMain, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require("electron");
 const { resolveConfig, isAppUrl } = require("./config");
 const { resolveStaticPath, mimeType } = require("./staticFiles");
 const { signInWithBrowser } = require("./googleAuth");
 const { cloudSignIn, cloudRefresh } = require("./cloudAuth");
 const { createSecretStore } = require("./secretStore");
+const { createSocialService } = require("./social/service");
 const { checkForUpdate, stageUpdate } = require("./updater");
 const { readBuildInfo, isNewBuild } = require("./buildInfo");
 const { createMediaFolder } = require("./media");
 const { voiceRequest } = require("./voice");
 const { EMPTY: EMPTY_PROJECT_MENU, parseProjectMenu, fileMenu } = require("./projectMenu");
 const { CAPTURE_TYPES, describeSources, pickSource, displayFor, createCursorPoller } = require("./recording");
+
+// The end-to-end tests (desktop/e2e) put stand-ins for the network, the keychain and the browser
+// here, so that no test reaches a real account. A packaged app never reads this.
+const standIns = !app.isPackaged && process.env.LEARN_STUDIO_E2E ? require(path.resolve(process.env.LEARN_STUDIO_E2E))(app) : {};
+const openExternal = standIns.openExternal || ((url) => shell.openExternal(url));
+const keychain = standIns.safeStorage || safeStorage;
 
 const APP_DIR = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..");
 const WEB_ROOT = path.join(APP_DIR, "web");
@@ -62,7 +69,7 @@ function serveBundledExport() {
 }
 
 function openOutside(url) {
-  if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url);
+  if (/^https?:|^mailto:/i.test(url)) openExternal(url);
 }
 
 function waitingPage(url) {
@@ -312,7 +319,7 @@ ipcMain.handle("desktop:google-sign-in", (event) => {
   return signInWithBrowser({
     clientId: config.googleClientId,
     clientSecret: config.googleClientSecret,
-    openExternal: (url) => shell.openExternal(url),
+    openExternal,
   });
 });
 
@@ -320,7 +327,7 @@ ipcMain.handle("desktop:google-sign-in", (event) => {
 ipcMain.handle("desktop:cloud-sign-in", (event, request) => {
   assertAppSender(event);
   const { provider, clientId, clientSecret } = request || {};
-  return cloudSignIn({ provider, clientId, clientSecret, config, openExternal: (url) => shell.openExternal(url) });
+  return cloudSignIn({ provider, clientId, clientSecret, config, openExternal });
 });
 
 ipcMain.handle("desktop:cloud-refresh", (event, request) => {
@@ -331,7 +338,7 @@ ipcMain.handle("desktop:cloud-refresh", (event, request) => {
 
 let secretStore = null;
 function secrets() {
-  if (!secretStore) secretStore = createSecretStore({ file: path.join(app.getPath("userData"), "cloud-secrets.json"), safeStorage });
+  if (!secretStore) secretStore = createSecretStore({ file: path.join(app.getPath("userData"), "cloud-secrets.json"), safeStorage: keychain });
   return secretStore;
 }
 
@@ -369,6 +376,7 @@ ipcMain.handle("desktop:media-read", (event, name) => {
 });
 ipcMain.handle("desktop:media-remove", (event, name) => {
   assertAppSender(event);
+  if (social && social.needsFile(name)) throw new Error("This file is part of a post that has not gone out yet.");
   return media().remove(name);
 });
 ipcMain.handle("desktop:media-list", (event) => {
@@ -380,6 +388,68 @@ ipcMain.handle("desktop:media-list", (event) => {
 ipcMain.handle("desktop:voice-request", (event, request) => {
   assertAppSender(event);
   return voiceRequest(request, fetch);
+});
+
+// Social publishing (docs/Social-Publishing.md): accounts, the queue and the posting live here, so
+// tokens never reach the page and a scheduled post goes out with the window closed.
+let social = null;
+let awake = null;
+
+/** Tells the page, at most four times a second, and keeps the Mac awake while a post waits if asked to. */
+let socialNotice = null;
+function socialChanged() {
+  if (socialNotice) return;
+  socialNotice = setTimeout(() => {
+    socialNotice = null;
+    const hold = social.snapshot().prefs.keepAwake && social.nextLocal() !== null;
+    if (hold && awake === null) awake = powerSaveBlocker.start("prevent-app-suspension");
+    if (!hold && awake !== null) {
+      powerSaveBlocker.stop(awake);
+      awake = null;
+    }
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("studio:social-changed");
+  }, 250);
+}
+
+function startSocial() {
+  const userData = app.getPath("userData");
+  social = createSocialService({
+    queueFile: path.join(userData, "social-queue.json"),
+    libraryFile: path.join(userData, "social-library.json"),
+    mediaDir: media().dir,
+    secrets: createSecretStore({ file: path.join(userData, "social-secrets.json"), safeStorage: keychain }),
+    cloudSecrets: secrets(),
+    cloudRefresh,
+    config,
+    openExternal,
+    onChange: socialChanged,
+    ...standIns.social,
+  });
+  const tick = () => social.tick().catch((err) => console.error("Social queue:", err));
+  setInterval(tick, 15_000);
+  // After sleep, give the network a moment.
+  powerMonitor.on("resume", () => setTimeout(tick, 10_000));
+  setTimeout(tick, 5000);
+  socialChanged();
+}
+
+const SOCIAL_CALLS = ["connect", "disconnect", "saveApp", "savePrefs", "publish", "retry", "reschedule", "markPublished", "remove"];
+/** Calls that answer the page directly instead of changing what it shows. */
+const ASK_CALLS = ["comments", "reply", "likeComment", "playlists", "createPlaylist"];
+const LIBRARY_CALLS = ["library", "libraryRead", "libraryUpdate", "libraryRemove"];
+ipcMain.handle("desktop:social", async (event, method, ...args) => {
+  assertAppSender(event);
+  if (LIBRARY_CALLS.includes(method)) {
+    await social[method](...args);
+    return social.library();
+  }
+  if (ASK_CALLS.includes(method)) return social[method](...args);
+  if (method === "openAtLogin") app.setLoginItemSettings({ openAtLogin: args[0] === true });
+  else if (method !== "snapshot") {
+    if (!SOCIAL_CALLS.includes(method)) throw new Error("Refused: unknown request.");
+    await social[method](...args);
+  }
+  return { ...social.snapshot(), openAtLogin: app.getLoginItemSettings().openAtLogin };
 });
 
 // Screen recording: the page picks a screen or window in its own picker (desktop:recording-sources
@@ -497,6 +567,7 @@ app.whenReady().then(() => {
   serveBundledExport();
   watchInstalledBuild();
   setUpCapture();
+  startSocial();
   buildMenu();
   createWindow();
   if (config.updateFeedUrl) {

@@ -43,6 +43,7 @@ function fileMenu(state, send) {
       { label: "Import…", accelerator: "CmdOrCtrl+Shift+I", enabled: edit, click: () => send({ type: "file", command: "import" }) },
       { label: "Export Project File…", enabled: state.open, click: () => send({ type: "file", command: "export-project" }) },
       { label: "Export Video…", enabled: state.open, click: () => send({ type: "file", command: "export-video" }) },
+      { label: "Publish to Social Media…", enabled: state.open, click: () => send({ type: "file", command: "publish-social" }) },
       { type: "separator" },
       { label: "Change Template…", enabled: edit, click: () => send({ type: "file", command: "new-from-template" }) },
       { label: "Save as Template…", enabled: state.open, click: () => send({ type: "file", command: "save-template" }) },

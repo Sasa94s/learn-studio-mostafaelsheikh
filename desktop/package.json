@@ -12,11 +12,14 @@
     "start": "npm run web && npm run config && electron .",
     "preview": "LEARN_STUDIO_MODE=preview electron .",
     "test": "node --test test/*.test.js",
+    "test:e2e": "LEARN_STUDIO_DEMO=1 npm run web && npm run test:e2e:only",
+    "test:e2e:only": "node --test e2e/*.e2e.js",
     "dist:mac": "npm run web && npm run config && electron-builder --mac --config electron-builder.config.js",
     "dist:mac:preview": "LEARN_STUDIO_MODE=preview npm run config && LEARN_STUDIO_MODE=preview electron-builder --mac --config electron-builder.config.js"
   },
   "devDependencies": {
     "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
   }
 }

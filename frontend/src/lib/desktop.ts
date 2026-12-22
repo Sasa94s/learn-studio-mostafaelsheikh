@@ -1,3 +1,5 @@
+import type { ConnectTarget, LiveLibrary, LivePostPatch, Playlist, PostComment, SocialPostRequest, SocialPrefs, SocialProvider, SocialSnapshot } from "@/types/social";
+
 /**
  * The Mac app (desktop/, Electron) exposes `window.learnStudioDesktop` from its preload script.
  * The web app uses it only where the desktop needs something different: Google sign-in goes
@@ -72,6 +74,39 @@ export interface DesktopVoiceBridge {
   }): Promise<{ status: number; body: ArrayBuffer } | null>;
 }
 
+/** What the Mac app's social service answers. Tokens and secrets are never in it. */
+export interface SocialCalls {
+  snapshot(): SocialSnapshot;
+  /** `fields` is what the person typed, such as a bot token; it goes to the keychain, never back. */
+  connect(target: ConnectTarget, options?: { fields?: Record<string, string>; feature?: "live" }): SocialSnapshot;
+  disconnect(accountId: string): SocialSnapshot;
+  saveApp(provider: SocialProvider, app: { clientId: string; clientSecret?: string; configId?: string }): SocialSnapshot;
+  savePrefs(patch: Partial<SocialPrefs>): SocialSnapshot;
+  publish(post: SocialPostRequest): SocialSnapshot;
+  retry(jobId: string, atOnce?: boolean): SocialSnapshot;
+  reschedule(jobId: string, at: number): SocialSnapshot;
+  markPublished(jobId: string): SocialSnapshot;
+  remove(jobId: string): SocialSnapshot;
+  openAtLogin(on: boolean): SocialSnapshot;
+  /** The posts read so far; reads nothing from the platforms. */
+  library(): LiveLibrary;
+  libraryRead(accountId: string, more?: boolean): LiveLibrary;
+  libraryUpdate(accountId: string, postId: string, patch: LivePostPatch): LiveLibrary;
+  libraryRemove(accountId: string, postId: string): LiveLibrary;
+  comments(accountId: string, postId: string): PostComment[];
+  /** Answers a comment, or the post itself when `commentId` is null. Public at once. */
+  reply(accountId: string, postId: string, commentId: string | null, text: string): void;
+  likeComment(accountId: string, postId: string, commentId: string): void;
+  playlists(accountId: string): Playlist[];
+  createPlaylist(accountId: string, title: string): Playlist;
+}
+
+export interface DesktopSocialBridge {
+  call<K extends keyof SocialCalls>(method: K, ...args: Parameters<SocialCalls[K]>): Promise<ReturnType<SocialCalls[K]>>;
+  /** The queue or the accounts changed. */
+  onChange(listener: () => void): () => void;
+}
+
 export interface DesktopProjectMenu {
   recent: { id: string; name: string }[];
   /** A project is on the canvas. */
@@ -104,6 +139,8 @@ export interface DesktopBridge {
   recording?: DesktopRecordingBridge;
   /** The local voice engine. Older app builds do not have it. */
   voice?: DesktopVoiceBridge;
+  /** Social publishing. Older app builds do not have it. */
+  social?: DesktopSocialBridge;
 }
 
 declare global {

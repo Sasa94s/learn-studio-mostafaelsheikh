@@ -15,6 +15,8 @@ own cloud storage and keep copies of media there:
 S3 and WebDAV are how "any other cloud" is covered: nearly every storage service speaks one of
 the two.
 
+A linked Dropbox or S3 store can also lend files to Instagram and Threads while a post goes out ([Instagram](Social-Instagram.md#connect)).
+
 ## How it works
 
 - **A cloud copy is another location of the same file.** Timeline clips point at a file with
