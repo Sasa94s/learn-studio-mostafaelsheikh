@@ -10,6 +10,8 @@ same actions again on the server side (see [Authentication and Roles](Authentica
 | --- | --- |
 | Wordmark and Role Lens mark | The brand header. The mark follows the active preset's lens. |
 | Tabs | **Stage Canvas**, **Course & Concepts**, **Preset Vault & Kits**, **Auth & RBAC**. |
+| Project name | Under the wordmark: the open project, with **not saved** or **unsaved changes**. |
+| **File** | New, open, recent, close, save, save as, rename, revert, import, export and templates. See [Projects and the File Menu](Projects.md). |
 | **Window** | Stage Canvas only: the menu that shows and hides the canvas panels (see below). |
 | Role switcher | Demo mode only. Switches between the five demo users: Owner (Admin), Technical Reviewer, Course Author, AI Pipeline Agent, Learner. |
 | Name and **Sign out** | Shown with Firebase or OIDC sign-in instead of the role switcher. |
@@ -34,21 +36,24 @@ floating panel over it that you show and hide as you need. Covered in depth on
   template zones, with red guides. Hold **Shift** to move on one axis, **Alt/Option** to see the
   distances in pixels, and **⌘/Ctrl** to move freely. **Position** in Parameters sets exact **X**
   and **Y** inside the layer's zone. See [Smart guides](Blueprint-Studio.md#smart-guides-distances-and-exact-positions).
+- **Projects:** the canvas always has one project open, or the start screen with your saved
+  projects. **Save** is `⌘S`. A lesson picked in Course & Concepts opens as a project when you come
+  back to the canvas. See [Projects and the File Menu](Projects.md).
 - **Templates and import:** the stage starts from a template (**Lesson frame**, one of
   the four **Studio** frames, **Blank**, or your own from **Save as template…**), with its zones drawn
   on the stage. The same dialog has templates for each part: background (with **Browse…** for your
   own), text box, lockup and badge, presenter and drone. Drop images, SVGs, videos,
   fonts, preset `.json` or `.lstudio` files anywhere on the app, paste an image with `⌘V`, or use
-  **Import…** (`⌘⇧I`). **Save Project As…** (`⌘⇧S`) saves the project as one `.lstudio` file and
-  **Open Project…** (`⌘O`) opens one. See [Templates, Import and Project Files](Templates-and-Projects.md).
+  **Import…** (`⌘⇧I`). See
+  [Templates, Import and Project Files](Templates-and-Projects.md).
 - **Lesson preview:** **Preview** (or `K`) plays the selected lesson's video on the canvas with its
   segments, subtitles and animations, with a timeline to jump between segments.
 - **Moving the view:** hold **Space** and drag (or the **Hand** tool, **H**) to pan; **⌘** or
   **Ctrl** + scroll, or a trackpad pinch, zooms toward the pointer; `⌘ 0` fits and `⌘ 1` shows
   100%. See [Canvas navigation](Blueprint-Studio.md#canvas-navigation).
-- **Stage toolbar (top):** the **Select** and **Hand** tools, then **Theme** tries another theme, **Drone** picks the drone style for
+- **Stage toolbar (top):** the **Select** and **Hand** tools, then **Theme** sets the project's theme, **Drone** picks the drone style for
   the preset, then **Light**/**Dark**, **Primary 3D**/**Cartoon AI**, **Animated**/**Static**,
-  **Zones** and **full screen**. Between them: the **template** button (New from template), **Import**
+  **Zones** and **full screen**. Between them: the **template** button (Change template), **Import**
   and **Preview**.
 - **Status bar (bottom):** hints and messages, and the zoom: **−**, the zoom level (click for
   100%), **+** and **Fit**.
@@ -104,7 +109,8 @@ floating panel over it that you show and hide as you need. Covered in depth on
 The **Timeline** is docked under the stage, across the whole canvas, as in video editors (Final
 Cut Pro, Premiere Pro, DaVinci Resolve, CapCut). It is open by default; the stage, the floating
 panels and the status bar keep to the room above it. It edits the selected lesson's video as
-scenes on a timeline ([Timeline](Timeline.md)). Pick the lesson in Course & Concepts first.
+scenes on a timeline ([Timeline](Timeline.md)). A project over a course lesson edits
+that lesson's video; any other project has a timeline of its own ([Projects](Projects.md)).
 
 - **What it opens with:** a lesson whose video has no scenes yet opens with the timeline made
   from its script, the same one the stage preview plays: a scene per video concept, a subtitle

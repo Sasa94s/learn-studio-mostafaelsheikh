@@ -238,7 +238,7 @@ opens a submenu, and Esc closes it.
 | **Imported item** | **Use as background** / **Stop using as background**, **Animation…**, arrange, **Hide layer**, **Delete** (`⌫`) |
 | Every layer | **Edit parameters**, **Animation…**, **Bring to front** (`⇧]`), **Bring forward** (`]`), **Send backward** (`[`), **Send to back** (`⇧[`), **Hide layer** |
 | Several selected layers | Arrange the group, **Hide N layers**, **Delete imported items**, **Select none** |
-| Empty canvas | **Snap to guides** (on or off), **New from template…**, **Save as template…**, **Import…**, **Play preview**; zoom in, out, to fit and to 100%; Select and Hand tools; **Select all layers**; **Show hidden layers**; dark preview, animated, template zones, **Brand lockup** and full screen; **Show all panels**, **Hide interface**, **Reset panel layout** |
+| Empty canvas | **Snap to guides** (on or off), **Change template…**, **Save as template…**, **Import…**, **Play preview**; zoom in, out, to fit and to 100%; Select and Hand tools; **Select all layers**; **Show hidden layers**; dark preview, animated, template zones, **Brand lockup** and full screen; **Show all panels**, **Hide interface**, **Reset panel layout** |
 
 Options that change the preset are disabled for roles that cannot edit it. The `[` and `]` keys
 arrange the selected layers without the menu.
