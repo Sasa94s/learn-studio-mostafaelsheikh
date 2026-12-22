@@ -197,6 +197,7 @@ const STUDIO_PANELS = [
   ["review", "Review"],
   ["recording", "Recording"],
   ["audio", "Audio"],
+  ["mocap", "Motion capture"],
   ["captions", "Captions"],
 ];
 

@@ -20,6 +20,8 @@ ui-debug.log
 
 # MediaPipe WebAssembly copied from node_modules by frontend/scripts/copy-mediapipe.mjs
 /frontend/public/vendor/mediapipe/wasm/
+# Motion capture models, fetched once by `npm run models:fetch:capture` (about 21 MB)
+/frontend/public/vendor/mediapipe/models/*.task
 
 # On-device AI models fetched by frontend/scripts/fetch-local-models.mjs
 frontend/public/models/

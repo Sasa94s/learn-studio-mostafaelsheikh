@@ -229,6 +229,10 @@ use the camera, microphone or screen.
 | `desktop/src/media.js` | The Mac app's media folder. |
 | `desktop/src/recording.js` | The Mac app's source list and whole-screen cursor sampling. |
 
+A camera take can be read into an animation script for the avatars with **Make animation
+script**: the face button on a camera take here, the button on the script reader's review
+screen, or the Motion capture panel ([Motion Capture](Motion-Capture.md)).
+
 ## Not yet
 
 - Following the reader's actual words. That needs live speech recognition on the device.

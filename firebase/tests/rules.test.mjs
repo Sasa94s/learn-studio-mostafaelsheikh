@@ -141,6 +141,9 @@ describe("avatar persona and voice library", () => {
     await assertFails(setDoc(doc(as(OWNER), "avatars", "m2"), avatar("m2", withMotion({ ...motion, blinkPerMinute: 60 }))));
     await assertFails(setDoc(doc(as(OWNER), "avatars", "m3"), avatar("m3", withMotion({ ...motion, gestureSize: 2 }))));
     await assertFails(setDoc(doc(as(OWNER), "avatars", "m4"), avatar("m4", withMotion({ ...motion, preset: "wild" }))));
+    const withParts = (visibleParts) => persona({ delivery: { pitchShiftSemitones: 3, gestureIntensity: 0.7, visibleParts } });
+    await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "v1"), avatar("v1", withParts("face-hands"))));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "v2"), avatar("v2", withParts("tail"))));
   });
   it("only the owner reads and writes voice versions", async () => {
     await assertSucceeds(setDoc(doc(as(OWNER), "voice_models", "voice_1"), voice("voice_1")));

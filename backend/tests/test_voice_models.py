@@ -85,3 +85,11 @@ def test_avatar_keeps_its_motion_style():
     for bad in ({"blinkPerMinute": 60}, {"eyeContact": 1.5}, {"preset": "wild"}, {"prompt": "x" * 201}):
         broken = {"delivery": {"motion": {**motion, **bad}}}
         assert client.post("/api/avatars", json=avatar(persona=broken), headers=hdr("owner")).status_code == 422
+
+
+def test_avatar_keeps_the_parts_it_shows():
+    res = client.post("/api/avatars", json=avatar(persona={"delivery": {"visibleParts": "face-hands"}}), headers=hdr("owner"))
+    assert res.status_code == 200
+    assert res.json()[0]["persona"]["delivery"]["visibleParts"] == "face-hands"
+    bad = {"delivery": {"visibleParts": "tail"}}
+    assert client.post("/api/avatars", json=avatar(persona=bad), headers=hdr("owner")).status_code == 422

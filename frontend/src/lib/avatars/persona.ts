@@ -5,6 +5,7 @@
 import type { AvatarKind, AvatarProfile } from "@/types/avatar";
 import { MAX_PREVIEW_DATA_URL_CHARS, MAX_PREVIEW_SECONDS, PREVIEW_DATA_URL } from "@/lib/audio/voicePreview";
 import type { StageLayerId } from "@/types/blueprint";
+import { VISIBLE_PARTS_IDS } from "./animationScript";
 import { MOTION_PRESET_IDS, defaultMotionStyle, normalizeMotionStyle, validateMotionStyle } from "./motionStyles";
 import type {
   AvatarPersona,
@@ -74,6 +75,7 @@ export function defaultPersona(kind: AvatarKind): AvatarPersona {
       gestureIntensity: real ? 0.4 : 0.7,
       pointAtPanels: true,
       motion: defaultMotionStyle(real),
+      visibleParts: "upper-body",
     },
     examples: [],
   };
@@ -128,6 +130,7 @@ export function normalizePersona(raw: Partial<AvatarPersona> | undefined, kind: 
       gestureIntensity: clamp(v.gestureIntensity, L.gestureIntensity.min, L.gestureIntensity.max, d.delivery.gestureIntensity),
       pointAtPanels: v.pointAtPanels !== false,
       motion: normalizeMotionStyle(raw?.delivery?.motion, kind === "primary-human-3d"),
+      visibleParts: oneOf(v.visibleParts, VISIBLE_PARTS_IDS, d.delivery.visibleParts),
     },
     examples: Array.isArray(raw?.examples)
       ? raw!.examples

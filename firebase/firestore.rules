@@ -84,7 +84,8 @@ service cloud.firestore {
         && p.delivery.pitchShiftSemitones is number && p.delivery.pitchShiftSemitones >= -12 && p.delivery.pitchShiftSemitones <= 12
         && p.delivery.gestureIntensity is number && p.delivery.gestureIntensity >= 0 && p.delivery.gestureIntensity <= 1
         && (!("voiceModelId" in p.delivery) || (p.delivery.voiceModelId is string && p.delivery.voiceModelId.matches("^[A-Za-z0-9_-]{1,80}$")))
-        && (!("motion" in p.delivery) || isValidMotionStyle(p.delivery.motion));
+        && (!("motion" in p.delivery) || isValidMotionStyle(p.delivery.motion))
+        && (!("visibleParts" in p.delivery) || p.delivery.visibleParts in ["face", "face-hands", "upper-body", "full-body"]);
     }
 
     function isUnit(n) {

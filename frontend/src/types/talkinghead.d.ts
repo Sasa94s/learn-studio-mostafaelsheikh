@@ -22,6 +22,8 @@ declare module "@met4citizen/talkinghead" {
     lookAt(x: number, y: number, t: number): void;
     lookAtCamera(t: number): void;
     stopSpeaking(): void;
+    /** Holds a morph target (or headRotateX, bodyRotateY, handFistLeft, ...) at a value; null lets go. */
+    setFixedValue(mt: string, v: number | null, ms?: number): void;
     start(): void;
     stop(): void;
   }

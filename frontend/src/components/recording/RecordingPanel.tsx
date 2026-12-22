@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Camera, Circle, FileText, Monitor, MousePointer2, Mic, Pause, Play, Square, Trash2, Volume2, Plus, Eye } from "lucide-react";
+import { Camera, Circle, FileText, Monitor, MousePointer2, Mic, Pause, Play, Square, Trash2, Volume2, Plus, Eye, ScanFace } from "lucide-react";
+import { requestMotionCapture } from "@/lib/avatars/captureRequest";
 import { getDesktopBridge, type DesktopCaptureSource } from "@/lib/desktop";
 import { getMediaStore } from "@/lib/media/localStore";
 import { DEFAULT_OPTIONS, SOURCE_LABELS, canRecord, canRecordSelf, optionsProblem, type RecordingOptions, type SourceKind } from "@/lib/recording/session";
@@ -334,6 +335,17 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
                 <button type="button" title="Preview" aria-label={`Preview ${t.name}`} onClick={() => setPreview(t)} className="rounded p-1 text-ink hover:bg-raised">
                   <Eye className="h-3.5 w-3.5" />
                 </button>
+                {t.media.some((m) => m.kind === "camera") && (
+                  <button
+                    type="button"
+                    title="Make animation script (Motion capture)"
+                    aria-label={`Make animation script from ${t.name}`}
+                    onClick={() => requestMotionCapture(t.id)}
+                    className="rounded p-1 text-ink hover:bg-raised"
+                  >
+                    <ScanFace className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <button
                   type="button"
                   title={rec.canPlace ? "Add to the timeline at the playhead" : "Pick a lesson you can edit first"}

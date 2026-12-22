@@ -28,6 +28,7 @@ export type PanelId =
   | "review"
   | "recording"
   | "audio"
+  | "mocap"
   | "captions";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
@@ -223,6 +224,13 @@ export const PANELS: PanelDef[] = [
     hint: "Audio tracks: waveforms, fades, levelling, noise removal, ducking",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
+  },
+  {
+    id: "mocap",
+    title: "Motion capture",
+    hint: "Read your face, hands and body from a video into an animation script for any avatar",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 460, h: null },
   },
   {
     id: "captions",

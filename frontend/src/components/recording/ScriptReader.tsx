@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Circle, Pause, Play, Plus, RotateCcw, Square, X } from "lucide-react";
+import { requestMotionCapture } from "@/lib/avatars/captureRequest";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { newCaptionTrackId, writeCaptionTrack } from "@/lib/captions/timeline";
 import { newCaptionTrack } from "@/lib/captions/track";
@@ -542,6 +543,11 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
                 </label>
               )}
               <div className="ms-auto flex gap-2">
+                {take.media.some((m) => m.kind === "camera") && (
+                  <button type="button" className={button} onClick={() => requestMotionCapture(take.id)}>
+                    Make animation script
+                  </button>
+                )}
                 <button type="button" className={button} onClick={recordAgain}>
                   <RotateCcw className="h-3.5 w-3.5" /> Record again
                 </button>

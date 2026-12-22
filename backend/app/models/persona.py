@@ -61,6 +61,7 @@ class PersonaDeliveryModel(BaseModel):
     gestureIntensity: float = Field(0.4, ge=0, le=1)
     pointAtPanels: bool = True
     motion: MotionStyleModel | None = None
+    visibleParts: Literal["face", "face-hands", "upper-body", "full-body"] = "upper-body"
 
 
 class PersonaExampleModel(BaseModel):

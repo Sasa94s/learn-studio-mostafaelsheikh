@@ -7,6 +7,7 @@
  */
 import type { StageLayerId } from "./blueprint";
 import type { MotionPresetId, MotionStyle } from "./avatarMotion";
+import type { VisibleParts } from "./animationScript";
 
 /** Moods a performance beat can ask for. Same set the browser avatar runtime understands. */
 export type PersonaMood = "neutral" | "happy" | "excited" | "serious" | "curious" | "concerned";
@@ -62,6 +63,8 @@ export interface PersonaDelivery {
   pointAtPanels: boolean;
   /** How the avatar moves: blinks, breathing, head, face, gestures, eye contact, lips. */
   motion: MotionStyle;
+  /** What the avatar shows of its body; an animation script drives only these parts. */
+  visibleParts: VisibleParts;
 }
 
 /** A real explanation by Mostafa, used as a few-shot example of how this avatar talks. */

@@ -142,6 +142,13 @@ The **Interactions** panel (Window menu) edits the current scene's chapters, qui
 video and hotspots, starting new ones at the playhead. Each change can be undone like a timeline
 edit. See [Interactive Player and SCORM](Interactive-Player.md).
 
+### Motion capture panel
+
+The **Motion capture** panel (Window menu) records you on camera, or takes a camera take or a
+video file, and reads your face, lips, head, hands and body into an animation script. It
+previews the script with only the parts an avatar shows, and saves, exports and imports it. See
+[Motion Capture](Motion-Capture.md).
+
 Roles: owner and author edit and save, and drag boxes on the stage. Only the owner manages
 avatars, personas and voice versions, and uploads portraits. Owner and author add and delete library fonts. Reviewer and AI pipeline see the Parameters panel as
 "Read-only for current role" and can still export. Learners can look at the stage and
