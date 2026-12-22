@@ -79,7 +79,8 @@ export function itemFromStoredFile(file: StoredFile, opts: NewItemOptions): Medi
   const kind = kindFromMime(file.mime);
   if (!kind) throw new Error(`The media bin does not take ${file.mime || "this kind of"} files.`);
   const now = opts.now ?? new Date().toISOString();
-  const origin = opts.origin ?? (file.source && file.source !== "upload" ? file.source : "upload");
+  // Generated speech is an imported file to the bin, with the AI label always on.
+  const origin = opts.origin ?? (file.source && file.source !== "ai-voice" ? file.source : "upload");
   return normalizeItem({
     id: file.sha256,
     kind,
@@ -98,7 +99,7 @@ export function itemFromStoredFile(file: StoredFile, opts: NewItemOptions): Medi
     folder: opts.folder ?? "",
     tags: [],
     licence: opts.licence ?? { kind: origin === "recording" || origin === "step-capture" ? "own" : "unknown" },
-    aiGenerated: opts.aiGenerated ?? origin === "ai-image",
+    aiGenerated: file.source === "ai-voice" || (opts.aiGenerated ?? origin === "ai-image"),
     createdAt: now,
     updatedAt: now,
   });

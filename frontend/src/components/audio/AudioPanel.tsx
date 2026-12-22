@@ -10,6 +10,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AudioLines, Download, FilePlus2, Play, Sparkles, Square, Wand2 } from "lucide-react";
 import type { Clip, Scene } from "@/types/timeline";
 import { useBusyWork } from "@/components/project/busyWork";
+import { NarrationSection } from "@/components/voice/NarrationSection";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { loadMix, playingMix, saveMix, type MixSettings } from "@/components/audio/AudioMixPlayer";
 import { addClip, createTrack, locateClip, moveClip, newId } from "@/lib/timeline";
@@ -375,6 +376,8 @@ export function AudioPanel() {
           {busy ?? message}
         </p>
       )}
+
+      <NarrationSection />
 
       {project.tracks.length === 0 ? (
         <p className="text-ink-muted">No audio in this scene yet. Add narration, music or sound effects; the files stay on this device.</p>

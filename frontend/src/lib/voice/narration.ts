@@ -1,0 +1,305 @@
+/**
+ * Narration: the script's lines as speech on the timeline. Each script segment becomes one audio
+ * clip on a voice track, starting where the segment starts. Speech that is longer than its place
+ * pushes the rest of the scene back, so the pace stays natural and nothing overlaps. Script, audio
+ * and captions stay separate tracks: a clip remembers which line, voice and text made it, so a
+ * changed line can be made again on its own.
+ *
+ * Narration is always AI-generated (مولّد بالذكاء الاصطناعي).
+ */
+import type { Concept, Lesson } from "@/types/course";
+import type { Clip, LocalMediaRef, Scene, Track } from "@/types/timeline";
+import type { CaptionClipWord } from "@/lib/captions/timeline";
+import type { Timeline } from "@/lib/stage/playback";
+import { addClip, clipEnd, createTrack, newId, rippleInsertTime } from "@/lib/timeline";
+import { defaultTrackSettings } from "@/lib/audio/mix";
+import { withTrackAudio } from "@/lib/audio/timelineAudio";
+import { speakableText, speakableWords, type SpokenWord } from "./egyptianText";
+import { alignWords, speak, type EngineTransport, type TimedWord } from "./engine";
+
+export interface NarrationWord {
+  /** The word as the script writes it. */
+  text: string;
+  /** From the start of the clip's audio. */
+  startMs: number;
+  endMs: number;
+}
+
+export interface NarrationInfo {
+  segmentId: string;
+  /** The text that was sent to the voice, to notice when the script changed. */
+  spoken: string;
+  /** The engine voice, or null for the engine's default. */
+  voice: string | null;
+  contentSource: "ai-generated";
+  /** Missing when the engine could not time the words. */
+  words?: NarrationWord[];
+}
+
+declare module "@/types/timeline" {
+  interface ClipExtensions {
+    narration?: NarrationInfo;
+  }
+}
+
+export const NARRATION_TRACK_NAME = "Narration (AI voice)";
+/** Quiet kept between one line's speech and the next line. */
+export const LINE_GAP_MS = 150;
+
+export interface NarrationLine {
+  segmentId: string;
+  shotCode: string;
+  /** The script's text for the line. */
+  written: string;
+  words: SpokenWord[];
+  spoken: string;
+}
+
+export interface NarrationTake {
+  segmentId: string;
+  media: LocalMediaRef;
+  voice: string | null;
+  words?: NarrationWord[];
+}
+
+type NarrationClip = Clip<"audio"> & { narration: NarrationInfo };
+const isNarration = (c: Clip): c is NarrationClip => c.kind === "audio" && !!c.narration;
+
+/** The scene's narration clips, in time order. */
+export function narrationClips(scene: Scene | null | undefined): NarrationClip[] {
+  return (scene?.tracks ?? []).flatMap((t) => t.clips.filter(isNarration)).sort((a, b) => a.startMs - b.startMs);
+}
+
+/** True when any scene of the lesson (or only the one made from `conceptId`) has generated speech. */
+export function hasAiNarration(lesson: Pick<Lesson, "video"> | null | undefined, conceptId?: string): boolean {
+  return (lesson?.video?.scenes ?? []).some((s) => (conceptId === undefined || s.conceptId === conceptId) && narrationClips(s).length > 0);
+}
+
+/** The lines the scene's script has to say. Empty when the scene was not made from a script. */
+export function narrationLines(scene: Scene | null, concepts: Concept[]): NarrationLine[] {
+  const segments = concepts.find((c) => c.id === scene?.conceptId)?.videoMeta?.scriptSegments ?? [];
+  return [...segments]
+    .sort((a, b) => a.startSec - b.startSec)
+    .map((s) => {
+      const words = speakableWords(s.spokenText);
+      return { segmentId: s.id, shotCode: s.shotCode, written: s.spokenText.trim(), words, spoken: speakableText(words) };
+    })
+    .filter((l) => l.spoken);
+}
+
+/** The lines with no speech yet, or whose text or voice changed since it was made. */
+export function staleLines(scene: Scene, lines: NarrationLine[], voice: string | null): NarrationLine[] {
+  const clips = narrationClips(scene);
+  return lines.filter((l) => {
+    const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
+    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== voice);
+  });
+}
+
+const plain = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * True when the aligner did not find the words in the audio and only shared the time out by
+ * spelling (each word's length is then the same fraction of its letters plus one). Those times
+ * look fine but put the lips and the lit word in the wrong place, so they are not used.
+ */
+function onlyGuessed(timed: TimedWord[]): boolean {
+  if (timed.length < 4) return false;
+  const pace = timed.map((t) => (t.endMs - t.startMs) / ([...plain(t.text)].length + 1));
+  const mean = pace.reduce((a, b) => a + b, 0) / pace.length;
+  return pace.every((p) => Math.abs(p - mean) <= mean * 0.05 + 1);
+}
+
+/**
+ * Puts the aligner's times back on the script's words. Both sides are compared letter by letter,
+ * so it does not matter how the aligner split the text; when the letters differ the times cannot
+ * be trusted and none are returned.
+ */
+export function timeWrittenWords(words: SpokenWord[], timed: TimedWord[]): NarrationWord[] | undefined {
+  const owner: TimedWord[] = timed.flatMap((t) => [...plain(t.text)].map(() => t));
+  const heard = timed.map((t) => plain(t.text)).join("");
+  if (!heard || onlyGuessed(timed) || heard !== words.flatMap((w) => w.spoken.map(plain)).join("")) return undefined;
+  let at = 0;
+  let last = 0;
+  return words.map((w) => {
+    const n = [...w.spoken.map(plain).join("")].length;
+    // A bare symbol is not said: it gets a moment after the word before it.
+    if (!n) return { text: w.text, startMs: last, endMs: last + 1 };
+    const startMs = Math.max(last, owner[at].startMs);
+    const endMs = Math.max(startMs + 1, owner[at + n - 1].endMs);
+    at += n;
+    last = endMs;
+    return { text: w.text, startMs, endMs };
+  });
+}
+
+export interface MakeNarrationOptions {
+  voice: string | null;
+  canAlign: boolean;
+  transport?: EngineTransport;
+  /** Saves a WAV on this device and returns its reference. */
+  save: (wav: ArrayBuffer, name: string) => Promise<LocalMediaRef>;
+  onProgress?: (step: "speaking" | "timing", done: number, total: number) => void;
+  signal?: AbortSignal;
+}
+
+export interface MakeNarrationResult {
+  takes: NarrationTake[];
+  /** Lines whose words could not be timed. */
+  untimed: number;
+  /** Why it stopped early; the takes made before that are still returned. */
+  error?: Error;
+}
+
+/**
+ * Speaks each line, then times the words of all of them, so the engine loads each model once.
+ * Stopping or an error keeps what was already made.
+ */
+export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationOptions): Promise<MakeNarrationResult> {
+  const made: { line: NarrationLine; wav: ArrayBuffer; take: NarrationTake }[] = [];
+  let error: Error | undefined;
+  for (const line of lines) {
+    if (opts.signal?.aborted) break;
+    opts.onProgress?.("speaking", made.length, lines.length);
+    try {
+      const wav = await speak(line.spoken, opts.voice, opts.transport, opts.signal);
+      const media = await opts.save(wav, `${line.shotCode || line.segmentId}.wav`);
+      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: opts.voice } });
+    } catch (err) {
+      if (!opts.signal?.aborted) error = err instanceof Error ? err : new Error(String(err));
+      break;
+    }
+  }
+  let untimed = 0;
+  for (const [i, m] of made.entries()) {
+    if (!opts.canAlign || error || opts.signal?.aborted) {
+      untimed++;
+      continue;
+    }
+    opts.onProgress?.("timing", i, made.length);
+    try {
+      m.take.words = timeWrittenWords(m.line.words, await alignWords(m.wav, m.line.spoken, opts.transport, opts.signal));
+    } catch {
+      // The speech is good without word times; the caller says how many lines have none.
+    }
+    if (!m.take.words) untimed++;
+  }
+  return { takes: made.map((m) => m.take), untimed, error };
+}
+
+/** The track narration goes on: the one it is already on, or a new voice track. */
+function narrationTrack(scene: Scene): { scene: Scene; track: Track } {
+  const own = scene.tracks.find((t) => t.kind === "audio" && !t.locked && t.clips.some(isNarration));
+  if (own) return { scene, track: own };
+  const track = withTrackAudio(createTrack("audio", NARRATION_TRACK_NAME), defaultTrackSettings("voice"));
+  return { scene: { ...scene, tracks: [...scene.tracks, track] }, track };
+}
+
+/** Where each segment starts in the scene: its speech, else its marker, else null. */
+function segmentStarts(scene: Scene, segments: { id: string; shotCode: string }[]): (number | null)[] {
+  const clips = narrationClips(scene);
+  const used = new Set<string>();
+  return segments.map((s) => {
+    const marker = scene.markers.find((m) => !used.has(m.id) && m.kind === "marker" && m.label === s.shotCode);
+    if (marker) used.add(marker.id);
+    return clips.find((c) => c.narration.segmentId === s.id)?.startMs ?? marker?.timeMs ?? null;
+  });
+}
+
+function lineStarts(scene: Scene, lines: NarrationLine[], concept: Concept | undefined): number[] {
+  return segmentStarts(scene, lines.map((l) => ({ id: l.segmentId, shotCode: l.shotCode }))).map(
+    (at, i) => at ?? Math.round((concept?.videoMeta?.scriptSegments.find((s) => s.id === lines[i].segmentId)?.startSec ?? 0) * 1000)
+  );
+}
+
+function withWords(scene: Scene, line: NarrationLine, startMs: number, take: NarrationTake): Scene {
+  const same = (a: string) => a.replace(/\s+/g, " ").trim() === line.written.replace(/\s+/g, " ");
+  return {
+    ...scene,
+    tracks: scene.tracks.map((t) => {
+      if (t.kind !== "caption" || t.locked) return t;
+      const i = t.clips.findIndex((c) => c.kind === "caption" && c.startMs === startMs && same((c as Clip<"caption">).payload.text));
+      if (i < 0) return t;
+      const c = t.clips[i] as Clip<"caption">;
+      const room = i + 1 < t.clips.length ? t.clips[i + 1].startMs - c.startMs : Infinity;
+      // Keep the caption up while its line is spoken.
+      const durationMs = Math.min(room, Math.max(c.durationMs, take.media.durationMs));
+      // The old take's times would be wrong for the new one.
+      const { words: _old, ...payload } = c.payload;
+      void _old;
+      const words = take.words?.map((w): CaptionClipWord => ({ id: newId("word"), ...w }));
+      const next = { ...c, durationMs, payload: { ...payload, ...(words ? { words } : {}) } } as Clip;
+      return { ...t, clips: t.clips.map((x, n) => (n === i ? next : x)) };
+    }),
+  };
+}
+
+/**
+ * Puts the takes on the timeline as one edit. A line that already had speech is replaced where it
+ * stands; lines without a new take are left alone.
+ */
+export function placeNarration(input: Scene, concepts: Concept[], takes: NarrationTake[]): Scene {
+  if (!takes.length) return input;
+  const lines = narrationLines(input, concepts);
+  const starts = lineStarts(input, lines, concepts.find((c) => c.id === input.conceptId));
+  const byId = new Map(takes.map((t) => [t.segmentId, t]));
+  const target = narrationTrack(input);
+  const trackId = target.track.id;
+  let scene: Scene = {
+    ...target.scene,
+    tracks: target.scene.tracks.map((t) => (t.locked ? t : { ...t, clips: t.clips.filter((c) => !(isNarration(c) && byId.has(c.narration.segmentId))) })),
+  };
+  lines.forEach((line, i) => {
+    const take = byId.get(line.segmentId);
+    if (!take) return;
+    const startMs = starts[i];
+    const end = startMs + take.media.durationMs + LINE_GAP_MS;
+    // The next thing that must not be covered: the next line, or anything else on the voice track.
+    const others = scene.tracks.find((t) => t.id === trackId)!.clips.filter((c) => c.startMs >= startMs).map((c) => c.startMs);
+    const next = Math.min(...starts.slice(i + 1).filter((s) => s > startMs), ...others, scene.durationMs);
+    if (end > next) {
+      const gap = end - next;
+      scene = rippleInsertTime(scene, next, gap);
+      for (let n = i + 1; n < starts.length; n++) if (starts[n] >= next) starts[n] += gap;
+    }
+    const clip = {
+      id: newId("clip"),
+      kind: "audio",
+      startMs,
+      durationMs: take.media.durationMs,
+      sourceInMs: 0,
+      speed: 1,
+      label: line.shotCode ? `${line.shotCode} (AI voice)` : "AI voice",
+      payload: { media: take.media, volume: 1, fadeInMs: 0, fadeOutMs: 0 },
+      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
+    } as Clip<"audio">;
+    scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
+  });
+  return scene;
+}
+
+/**
+ * The lesson preview's timeline moved to where the scene's narration really is, so the subtitles,
+ * the drone and the stage follow the speech. Without narration it is returned as it came.
+ */
+export function narratedTimeline(timeline: Timeline, scene: Scene | null | undefined): Timeline {
+  const clips = narrationClips(scene);
+  if (!scene || !clips.length) return timeline;
+  let shift = 0;
+  const placed = segmentStarts(scene, timeline.segments);
+  const starts = timeline.segments.map((s, i) => {
+    const at = placed[i];
+    if (at !== null) shift = at / 1000 - s.startSec;
+    return s.startSec + shift;
+  });
+  const segments = timeline.segments
+    .map((s, i) => {
+      const speechEnd = clips.filter((c) => c.narration.segmentId === s.id).reduce((m, c) => Math.max(m, clipEnd(c) / 1000), 0);
+      const next = i + 1 < starts.length ? starts[i + 1] : Infinity;
+      const joined = i + 1 < starts.length && timeline.segments[i + 1].startSec <= s.endSec;
+      const own = Math.max(starts[i] + (s.endSec - s.startSec), speechEnd);
+      return { ...s, startSec: starts[i], endSec: next > starts[i] ? (joined ? next : Math.min(own, next)) : own };
+    })
+    .sort((a, b) => a.startSec - b.startSec);
+  return { ...timeline, segments, durationSec: Math.max(scene.durationMs / 1000, ...segments.map((s) => s.endSec)) };
+}

@@ -59,6 +59,19 @@ export interface DesktopRecordingBridge {
   cursorStop(): Promise<{ width: number; height: number; scale: number; samples: { t: number; x: number; y: number }[] } | null>;
 }
 
+/**
+ * The voice engine on this Mac (frontend/src/lib/voice/engine.ts). The main process only calls the
+ * engine's own loopback address and a short list of paths. Null means the engine is not running.
+ */
+export interface DesktopVoiceBridge {
+  request(request: {
+    method: "GET" | "POST";
+    path: string;
+    json?: unknown;
+    form?: { fields: Record<string, string>; file: ArrayBuffer };
+  }): Promise<{ status: number; body: ArrayBuffer } | null>;
+}
+
 export interface DesktopProjectMenu {
   recent: { id: string; name: string }[];
   /** A project is on the canvas. */
@@ -89,6 +102,8 @@ export interface DesktopBridge {
   media?: DesktopMediaBridge;
   /** Screen recording helpers. Older app builds do not have it. */
   recording?: DesktopRecordingBridge;
+  /** The local voice engine. Older app builds do not have it. */
+  voice?: DesktopVoiceBridge;
 }
 
 declare global {

@@ -249,3 +249,31 @@ export function snapTime(scene: Scene, timeMs: number, thresholdMs: number, opts
   }
   return Math.round(best);
 }
+
+/** Clip kinds that play a file or a recorded take: they keep their length when time is added inside them. */
+const PLAYS_A_SOURCE = new Set<string>(["media", "audio", "performance", "data"]);
+
+/**
+ * Adds `gapMs` of time at `atMs` on every unlocked track: later clips and markers move right, and
+ * a stage layer, caption or drawing that is showing there stays on through the new time. Speech
+ * that runs longer than its place in the script uses this to push the rest of the scene back.
+ */
+export function rippleInsertTime(scene: Scene, atMs: number, gapMs: number): Scene {
+  const at = Math.max(0, Math.round(atMs));
+  const gap = Math.round(gapMs);
+  if (gap <= 0) return scene;
+  const tracks = scene.tracks.map((track) => {
+    if (track.locked) return track;
+    const clips = track.clips.map((c) => {
+      const end = clipEnd(c);
+      if (c.startMs >= at) return { ...c, startMs: c.startMs + gap } as Clip;
+      // A stage layer that ends right here also stays on, so the stage is never left empty.
+      const showing = c.kind === "stage-layer" ? end >= at : end > at;
+      return showing && !PLAYS_A_SOURCE.has(c.kind) ? ({ ...c, durationMs: c.durationMs + gap } as Clip) : c;
+    });
+    return { ...track, clips };
+  });
+  const markers = scene.markers.map((m) => (m.timeMs >= at ? { ...m, timeMs: m.timeMs + gap } : m));
+  const next = { ...scene, tracks, markers };
+  return { ...next, durationMs: Math.max(scene.durationMs + gap, contentEnd(next)) };
+}

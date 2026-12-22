@@ -10,9 +10,9 @@
 
 import { getDesktopBridge, type DesktopMediaBridge } from "@/lib/desktop";
 
-export type MediaSource = "recording" | "upload" | "step-capture" | "ai-image";
+export type MediaSource = "recording" | "upload" | "step-capture" | "ai-image" | "ai-voice";
 
-export const MEDIA_SOURCES: MediaSource[] = ["recording", "upload", "step-capture", "ai-image"];
+export const MEDIA_SOURCES: MediaSource[] = ["recording", "upload", "step-capture", "ai-image", "ai-voice"];
 
 export interface MediaRecord {
   /** Stable id, made from the hash: `med_` + the first 24 hex digits of the SHA-256. */

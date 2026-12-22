@@ -11,6 +11,7 @@ const { createSecretStore } = require("./secretStore");
 const { checkForUpdate, stageUpdate } = require("./updater");
 const { readBuildInfo, isNewBuild } = require("./buildInfo");
 const { createMediaFolder } = require("./media");
+const { voiceRequest } = require("./voice");
 const { EMPTY: EMPTY_PROJECT_MENU, parseProjectMenu, fileMenu } = require("./projectMenu");
 const { CAPTURE_TYPES, describeSources, pickSource, displayFor, createCursorPoller } = require("./recording");
 
@@ -373,6 +374,12 @@ ipcMain.handle("desktop:media-remove", (event, name) => {
 ipcMain.handle("desktop:media-list", (event) => {
   assertAppSender(event);
   return media().list();
+});
+
+// The local voice engine: only its own loopback address and calls (voice.js).
+ipcMain.handle("desktop:voice-request", (event, request) => {
+  assertAppSender(event);
+  return voiceRequest(request, fetch);
 });
 
 // Screen recording: the page picks a screen or window in its own picker (desktop:recording-sources

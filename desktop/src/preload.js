@@ -33,6 +33,10 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
     remove: (name) => ipcRenderer.invoke("desktop:media-remove", name),
     list: () => ipcRenderer.invoke("desktop:media-list"),
   },
+  // The local voice engine (frontend/src/lib/voice/engine.ts).
+  voice: {
+    request: (request) => ipcRenderer.invoke("desktop:voice-request", request),
+  },
   // Screen recording: the page's own source picker, permissions and the whole-screen cursor.
   recording: {
     sources: () => ipcRenderer.invoke("desktop:recording-sources"),

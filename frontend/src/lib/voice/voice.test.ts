@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+import type { Concept, Lesson, ScriptSegment } from "@/types/course";
+import type { Clip, Scene } from "@/types/timeline";
+import "@/lib/timeline/kinds";
+import { clipEnd, normalizeScene, rippleInsertTime } from "@/lib/timeline";
+import { sceneFromScript } from "@/lib/stage/scriptScenes";
+import { captionTracks } from "@/lib/captions/timeline";
+import { numberWords, speakableText, speakableWords } from "./egyptianText";
+import { alignWords, engineStatus, speak, VoiceEngineOffError, type EngineRequest, type EngineTransport } from "./engine";
+import { LINE_GAP_MS, hasAiNarration, makeNarration, narratedTimeline, narrationClips, narrationLines, placeNarration, staleLines, timeWrittenWords, type NarrationTake } from "./narration";
+
+const say = (t: string) => speakableText(speakableWords(t));
+const enc = (v: unknown) => new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v)).buffer as ArrayBuffer;
+const WAV = enc("RIFF0000WAVE" + "x".repeat(60));
+
+const segment = (id: string, shotCode: string, startSec: number, endSec: number, spokenText: string): ScriptSegment =>
+  ({ id, shotCode, startSec, endSec, spokenText, visualNote: "", droneCue: "calm_idle", expression: "warm_explaining" }) as ScriptSegment;
+const concept = {
+  id: "c1",
+  title: "Pay once",
+  videoMeta: {
+    durationSec: 12,
+    audioPath: "path-a-human-recording",
+    scriptSegments: [segment("s1", "S01", 1, 5, "عندنا 3 طلبات"), segment("s2", "S02", 5, 9, "المفتاح pay_94 بس"), segment("s3", "S03", 9, 12, "خلاص")],
+  },
+} as unknown as Concept;
+const scene = () => sceneFromScript(concept)!;
+const take = (segmentId: string, durationMs: number, extra: Partial<NarrationTake> = {}): NarrationTake => ({
+  segmentId,
+  voice: "Mostafa",
+  media: { mediaId: `med_${segmentId}`, sha256: "a".repeat(64), durationMs, mimeType: "audio/wav" },
+  ...extra,
+});
+const starts = (s: Scene) => narrationClips(s).map((c) => c.startMs);
+
+describe("Egyptian text for speech", () => {
+  it("says numbers the Egyptian way", () => {
+    expect([0, 11, 25, 100, 105, 125, 1000, 2500, 3000, 1250000].map(numberWords)).toEqual([
+      "صفر", "حداشر", "خمسة وعشرين", "مية", "مية وخمسة", "مية خمسة وعشرين", "ألف", "ألفين وخمسمية", "تلات تلاف", "مليون وميتين وخمسين ألف",
+    ]);
+  });
+  it("uses the short form before a counted noun only", () => {
+    expect(say("استنى 5 ثواني")).toBe("استنى خمس ثواني");
+    expect(say("رقم 5 في القايمة")).toBe("رقم خمسة في القايمة");
+    expect(say("بـ 5 جنيه")).toBe("بـ خمسة جنيه");
+  });
+  it("reads digits in any script, percentages, prices, decimals and times", () => {
+    expect(say("٢٥% و$10")).toBe("خمسة وعشرين في المية وعشرة دولار");
+    expect(say("3.5 الساعة 10:45")).toBe("تلاتة ونص الساعة حداشر إلا ربع");
+    expect(say("1,200 مرة.")).toBe("ألف وميتين مرة.");
+  });
+  it("spells identifiers and paths, and leaves plain words alone", () => {
+    expect(say("POST /pay بالمفتاح pay_9481؟")).toBe("POST slash pay بالمفتاح pay تسعة أربعة تمانية واحد؟");
+    expect(say("نفس الـ Client — تاني")).toBe("نفس الـ Client تاني");
+  });
+});
+
+describe("voice engine client", () => {
+  const answer = (body: unknown, status = 200): EngineTransport => async () => ({ status, body: body instanceof ArrayBuffer ? body : enc(body) });
+  it("reports the engine as off, without its voice, or ready", async () => {
+    expect(await engineStatus(async () => Promise.reject(new VoiceEngineOffError()))).toEqual({ state: "off" });
+    expect(await engineStatus(answer({ data: [{ id: "other" }] }))).toEqual({ state: "no-voice" });
+    const ready: EngineTransport = async (r) => ({ status: 200, body: enc(r.path.startsWith("/v1/models") ? { data: [{ id: "narrator" }, { id: "aligner" }] } : { voices: ["Mostafa"] }) });
+    expect(await engineStatus(ready)).toEqual({ state: "ready", voices: ["Mostafa"], canAlign: true });
+  });
+  it("asks for Egyptian Arabic and takes only a WAV", async () => {
+    let sent: EngineRequest | null = null;
+    const t: EngineTransport = async (r) => ((sent = r), { status: 200, body: WAV });
+    expect((await speak("أهلاً", "Mostafa", t)).byteLength).toBe(WAV.byteLength);
+    expect(sent!.json).toMatchObject({ model: "narrator", input: "أهلاً", voice: "Mostafa", language: "arz" });
+    await expect(speak("أهلاً", null, answer("<html>"))).rejects.toThrow(/not a WAV/);
+    await expect(speak("أهلاً", null, answer({ error: { message: "out of memory" } }, 503))).rejects.toThrow(/503.*out of memory/);
+  });
+  it("reads word times and drops broken ones", async () => {
+    const words = [{ word: "أهلاً", start: 0.1, end: 0.52 }, { word: "x", start: 2, end: 1 }];
+    expect(await alignWords(WAV, "أهلاً", answer({ words }))).toEqual([{ text: "أهلاً", startMs: 100, endMs: 520 }]);
+  });
+});
+
+describe("narration on the timeline", () => {
+  it("puts one clip per line at the segment's start and labels it AI-generated", () => {
+    const s = placeNarration(scene(), [concept], [take("s1", 3000), take("s2", 2000), take("s3", 1000)]);
+    expect(starts(s)).toEqual([1000, 5000, 9000]);
+    expect(s.durationMs).toBe(12_000);
+    expect(narrationClips(s).every((c) => c.narration.contentSource === "ai-generated")).toBe(true);
+    expect(hasAiNarration({ video: { version: 1, scenes: [s] } } as Pick<Lesson, "video">, "c1")).toBe(true);
+    expect(hasAiNarration({ video: { version: 1, scenes: [scene()] } } as Pick<Lesson, "video">)).toBe(false);
+  });
+
+  it("pushes the rest of the scene back when speech is longer than its place", () => {
+    const s = placeNarration(scene(), [concept], [take("s1", 6000), take("s2", 2000), take("s3", 5000)]);
+    const push = 1000 + 6000 + LINE_GAP_MS - 5000;
+    expect(starts(s)).toEqual([1000, 5000 + push, 9000 + push]);
+    expect(s.markers.map((m) => m.timeMs)).toEqual([1000, 5000 + push, 9000 + push]);
+    const cues = s.tracks.find((t) => t.kind === "caption")!.clips;
+    expect(cues.map((c) => c.startMs)).toEqual([1000, 5000 + push, 9000 + push]);
+    expect(clipEnd(cues[0])).toBe(7000);
+    expect(s.durationMs).toBe(9000 + push + 5000 + LINE_GAP_MS);
+    // The stage stays full to the end.
+    for (const t of s.tracks.filter((x) => x.kind === "stage-layer")) {
+      expect(clipEnd(t.clips[t.clips.length - 1])).toBe(s.durationMs);
+      t.clips.slice(1).forEach((c, i) => expect(c.startMs).toBe(clipEnd(t.clips[i])));
+    }
+  });
+
+  it("keeps finished lines, and finds the ones whose text or voice changed", () => {
+    let s = placeNarration(scene(), [concept], [take("s1", 3000), take("s2", 2000)]);
+    const lines = narrationLines(s, [concept]);
+    expect(staleLines(s, lines, "Mostafa").map((l) => l.segmentId)).toEqual(["s3"]);
+    expect(staleLines(s, lines, "Karim")).toHaveLength(3);
+    const first = narrationClips(s)[0].id;
+    s = placeNarration(s, [concept], [take("s2", 4500)]);
+    expect(narrationClips(s)[0].id).toBe(first);
+    expect(narrationClips(s)).toHaveLength(2);
+    expect(s.tracks.filter((t) => t.kind === "audio")).toHaveLength(1);
+    expect(normalizeScene(JSON.parse(JSON.stringify(s)))!.tracks.flatMap((t) => t.clips).filter((c) => c.narration)).toHaveLength(2);
+  });
+
+  it("puts spoken word times back on the written words and on the captions", () => {
+    const words = speakableWords("المفتاح pay_94 بس");
+    const timed = ["المفتاح", "pay", "أربعة", "وتسعين", "بس"].map((text, i) => ({ text, startMs: i * 100, endMs: i * 100 + 90 }));
+    const written = timeWrittenWords(words, timed)!;
+    expect(written).toEqual([
+      { text: "المفتاح", startMs: 0, endMs: 90 },
+      { text: "pay_94", startMs: 100, endMs: 390 },
+      { text: "بس", startMs: 400, endMs: 490 },
+    ]);
+    expect(timeWrittenWords(words, timed.slice(1))).toBeUndefined();
+    // Times shared out by spelling, not heard in the audio, are refused.
+    let at = 0;
+    const guessed = timed.map(({ text }) => ({ text, startMs: at, endMs: (at += (text.length + 1) * 77) }));
+    expect(timeWrittenWords(words, guessed)).toBeUndefined();
+    const s = placeNarration(scene(), [concept], [take("s2", 2000, { words: written })]);
+    const cue = captionTracks(s)[0].cues[1];
+    expect(cue.text).toBe("المفتاح pay_94 بس");
+    expect(cue.words![1].startSec).toBeCloseTo(5.1);
+  });
+
+  it("keeps what was made when the engine fails half way, and works without word times", async () => {
+    let n = 0;
+    const transport: EngineTransport = async (r) => {
+      if (r.path.includes("alignments")) return { status: 500, body: enc({ error: "no" }) };
+      if (++n === 3) throw new VoiceEngineOffError();
+      return { status: 200, body: WAV };
+    };
+    const save = async () => take("x", 1000).media;
+    const lines = narrationLines(scene(), [concept]);
+    const failed = await makeNarration(lines, { voice: null, canAlign: true, transport, save });
+    expect(failed.takes.map((t) => t.segmentId)).toEqual(["s1", "s2"]);
+    expect(failed.error).toBeInstanceOf(VoiceEngineOffError);
+    n = -10;
+    const ok = await makeNarration(lines, { voice: null, canAlign: true, transport, save });
+    expect([ok.takes.length, ok.untimed, ok.error]).toEqual([3, 3, undefined]);
+  });
+
+  it("moves the lesson preview to where the lines are spoken", () => {
+    const { scriptSegments } = concept.videoMeta!;
+    const timeline = { id: "c1", title: "", durationSec: 12, segments: scriptSegments };
+    expect(narratedTimeline(timeline, scene())).toBe(timeline);
+    const s = placeNarration(scene(), [concept], [take("s1", 6000)]);
+    const moved = narratedTimeline(timeline, s);
+    expect(moved.segments.map((x) => x.startSec)).toEqual([1, 7.15, 11.15]);
+    expect(moved.segments[0].endSec).toBe(moved.segments[1].startSec);
+    expect(moved.durationSec).toBeCloseTo(14.15);
+  });
+});
+
+describe("adding time to a scene", () => {
+  it("moves later clips, stretches what is showing, and leaves locked tracks and sound lengths alone", () => {
+    const s = placeNarration(scene(), [concept], [take("s1", 3000)]);
+    const locked = { ...s, tracks: s.tracks.map((t) => (t.kind === "caption" ? { ...t, locked: true } : t)) };
+    const out = rippleInsertTime(locked, 2000, 500);
+    expect((narrationClips(out)[0] as Clip).durationMs).toBe(3000);
+    expect(out.tracks.find((t) => t.kind === "caption")).toEqual(locked.tracks.find((t) => t.kind === "caption"));
+    expect(out.durationMs).toBe(12_500);
+    expect(rippleInsertTime(s, 2000, 0)).toBe(s);
+  });
+});

@@ -1,7 +1,8 @@
 /**
  * Lesson playback on the canvas: plays a video concept's script segments on the stage, so the
- * subtitles, drone cues and layer animations can be checked in time before export. There is
- * no audio yet (voice rendering comes later); the clock runs on its own.
+ * subtitles, drone cues and layer animations can be checked in time before export. The
+ * clock runs on its own; when the lesson's scene has audio, the preview plays that too, and
+ * narration moves the segments to where they are spoken (lib/voice/narration.ts).
  */
 import type { StageAnimationStyle, StageLayerId, StageLayout } from "@/types/blueprint";
 import type { Lesson, ScriptSegment } from "@/types/course";

@@ -4,6 +4,7 @@
  * backend/app/services/bundle_builder.py mirrors this file line for line. Both are checked
  * against shared/fixtures/bundle-golden.json, so any change here needs the same change there.
  */
+import { hasAiNarration } from "@/lib/voice/narration";
 import type { BlueprintPreset, ContentSourceType, RoleLensId } from "@/types/blueprint";
 import type { Lesson, ScriptSegment } from "@/types/course";
 import { formatValue, parameterSheet } from "@/lib/blueprint/schema";
@@ -341,7 +342,7 @@ export function compileBundleFiles(
       badgeEn: gov.badgeEn,
       audioPath: dlg.audioPath,
       synthesizedAudioDisclosed:
-        dlg.audioPath === "path-b-synthesized-script" && preset.primaryChar.discloseSynthesizedAudioIfUsed,
+        hasAiNarration(lesson) || (dlg.audioPath === "path-b-synthesized-script" && preset.primaryChar.discloseSynthesizedAudioIfUsed),
       forbidUnauthorizedVoiceClone: dlg.forbidUnauthorizedVoiceClone,
       reviewerSignoff: lesson.reviewerSignoff ?? null,
     });

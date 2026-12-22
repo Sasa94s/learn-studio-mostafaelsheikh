@@ -6,7 +6,8 @@
  * Mounted once on the canvas, so the processed mix is heard with the panel closed too. The scene
  * provider owns the clock; this only starts and stops sound with it.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { Scene } from "@/types/timeline";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { DEFAULT_TARGET_LUFS, defaultDucking, projectDuration, type AudioProject } from "@/lib/audio/mix";
 import { sceneAudioProject } from "@/lib/audio/timelineAudio";
@@ -42,6 +43,8 @@ interface Playing {
   ctx: AudioContext;
   src: AudioBufferSourceNode;
   startedAt: number;
+  /** Scene time of the mix's first sample, in seconds. */
+  from: number;
   mono: Float32Array;
   sampleRate: number;
 }
@@ -65,18 +68,21 @@ function stopMix() {
   void p.ctx.close();
 }
 
-export function AudioMixPlayer() {
-  const { scene, sceneId, timeMs, playing } = useStudioScene();
+/** How far the picture and the sound may drift apart before the sound jumps to the playhead. */
+const SEEK_S = 0.3;
+
+/** Plays a scene's mix from the playhead while `playing`, and follows jumps of the playhead. */
+export function useMixPlayback(scene: Scene | null, playing: boolean, timeMs: number) {
+  const sceneId = scene?.id ?? null;
   const timeRef = useRef(timeMs);
   timeRef.current = timeMs;
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+  const own = useRef<Playing | null>(null);
+  const [jump, setJump] = useState(0);
 
   useEffect(() => {
-    if (!playing) {
-      stopMix();
-      return;
-    }
+    if (!playing) return;
     const s = sceneRef.current;
     if (!s || !s.tracks.some((t) => t.kind === "audio" && t.clips.length)) return;
     let cancelled = false;
@@ -97,17 +103,39 @@ export function AudioMixPlayer() {
       src.connect(ctx.destination);
       const mono = new Float32Array(r.channels[0].length);
       for (let i = 0; i < mono.length; i++) mono[i] = (r.channels[0][i] + r.channels[1][i]) / 2;
-      // Start where the playhead is now: mixing took a moment while the clock ran.
+      // Mixing blocked the page: let the clock's next frame land, then start where the playhead is.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      if (cancelled) {
+        void ctx.close();
+        return;
+      }
       const lateS = Math.max(0, timeRef.current / 1000 - from);
       src.start(0, Math.min(lateS, buf.duration));
-      current = { ctx, src, startedAt: ctx.currentTime - lateS, mono, sampleRate: r.sampleRate };
+      current = own.current = { ctx, src, startedAt: ctx.currentTime - lateS, from, mono, sampleRate: r.sampleRate };
     })();
     return () => {
       cancelled = true;
-      stopMix();
+      // The other playback may have taken over the speakers; only stop our own sound.
+      if (own.current && current === own.current) stopMix();
+      own.current = null;
     };
-  }, [playing, sceneId]);
+  }, [playing, sceneId, jump]);
 
-  useEffect(() => () => stopMix(), []);
+  // Clicking the timeline while it plays moves the sound too.
+  useEffect(() => {
+    const p = own.current;
+    if (!playing || !p || current !== p) return;
+    const heard = p.from + p.ctx.currentTime - p.startedAt;
+    if (Math.abs(timeMs / 1000 - heard) > SEEK_S) {
+      own.current = null;
+      stopMix();
+      setJump((n) => n + 1);
+    }
+  }, [playing, timeMs]);
+}
+
+export function AudioMixPlayer() {
+  const { scene, timeMs, playing } = useStudioScene();
+  useMixPlayback(scene, playing, timeMs);
   return null;
 }

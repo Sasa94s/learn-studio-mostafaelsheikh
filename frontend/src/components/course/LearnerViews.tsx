@@ -143,6 +143,7 @@ export function VideoReadingPlayer({
   interactions,
   learnerEmail,
   lessonId,
+  narrated = false,
 }: {
   concept: Concept;
   preset: BlueprintPreset;
@@ -152,6 +153,8 @@ export function VideoReadingPlayer({
   /** Where quiz results are kept; without them, results last for this view only. */
   learnerEmail?: string;
   lessonId?: string;
+  /** The video speaks with a generated voice, whatever the script's audio path says. */
+  narrated?: boolean;
 }) {
   const vm = concept.videoMeta;
   const ix = interactions ?? interactionsOf(concept);
@@ -379,7 +382,7 @@ export function VideoReadingPlayer({
         )}
         {vm && (
           <p className="flex flex-wrap gap-x-3 text-[11px] text-ink-muted">
-            <span>Audio: {vm.audioPath === "path-a-human-recording" ? "human recording" : "synthesized narration (disclosed)"}</span>
+            <span>Audio: {vm.audioPath === "path-a-human-recording" && !narrated ? "human recording" : "synthesized narration (disclosed)"}</span>
             {ix.quizzes.length > 0 && (
               <span>
                 In-video quizzes: {Object.keys(results).filter((id) => ix.quizzes.some((q) => q.id === id)).length}/{ix.quizzes.length} answered, score {percent}%
