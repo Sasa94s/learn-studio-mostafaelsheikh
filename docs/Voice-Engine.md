@@ -44,6 +44,9 @@ it. Every download is checked against a SHA-256 written in the script.
 | [VoiceTut-TTS](https://huggingface.co/mohammedaly22/VoiceTut-TTS-GGUF) Q8 | Egyptian Arabic speech | See [licence](#licence-before-publishing) | 1.35 GB |
 | [Whisper large-v3-turbo](https://huggingface.co/amx-community/whisper-large-v3-turbo-GGUF) Q8 (optional) | When each word is said | MIT | 934 MB |
 
+Measured on the Mac mini (M4 Pro, 24 GB) on 2026-12-22 with one 8.8-second line: 6.3 seconds to make
+it, 20 seconds for the first line because the model loads, and 1.9 GB of memory at the peak.
+
 ## Make a lesson's voice
 
 1. Open the lesson on the canvas and the **Audio** panel (the Audio workspace, `⌥⇧4`).
