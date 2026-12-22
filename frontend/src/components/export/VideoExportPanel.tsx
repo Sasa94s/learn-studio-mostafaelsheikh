@@ -6,6 +6,7 @@ import type { BlueprintPreset } from "@/types/blueprint";
 import type { AvatarProfile } from "@/types/avatar";
 import type { LocalMediaRef } from "@/types/timeline";
 import type { StageTheme } from "@/types/theme";
+import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { sceneStarts } from "@/lib/timeline";
 import { DEFAULT_EXPORT_PRESET_ID, EXPORT_PRESETS, GIF_MAX_SECONDS, exportPreset } from "@/lib/export/presets";
@@ -56,6 +57,7 @@ export function VideoExportPanel({
   const [split, setSplit] = useState<BatchSplit>("lesson");
   const [statuses, setStatuses] = useState<JobStatus[]>([]);
   const [busy, setBusy] = useState(false);
+  useBusyWork(busy ? "The video export" : null);
   const [message, setMessage] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
 

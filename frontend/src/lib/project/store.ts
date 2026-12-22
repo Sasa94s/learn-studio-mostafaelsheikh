@@ -29,11 +29,24 @@ function strip(stored: StoredProject): StudioProject {
   return project as StudioProject;
 }
 
-function parseSession(raw: unknown): ProjectSessionRecord | null {
-  const s = raw as Partial<ProjectSessionRecord> | undefined;
-  if (!s) return null;
-  if (s.project === null) return { project: null, dirty: false };
-  return isStoredProject(s.project) ? { project: s.project, dirty: s.dirty === true } : null;
+/** Reads a stored session, also one from before tabs (`{ project, dirty }`). Damaged projects are dropped. */
+export function parseSession(raw: unknown): ProjectSessionRecord | null {
+  const s = raw as { tabs?: unknown; activeId?: unknown; project?: unknown; dirty?: unknown } | null | undefined;
+  if (!s || typeof s !== "object") return null;
+  if (!Array.isArray(s.tabs)) {
+    if (s.project === null) return { tabs: [], activeId: null };
+    return isStoredProject(s.project) ? { tabs: [{ project: s.project, dirty: s.dirty === true }], activeId: s.project.id } : null;
+  }
+  const seen = new Set<string>();
+  const tabs: ProjectSessionRecord["tabs"] = [];
+  for (const t of s.tabs as { project?: unknown; dirty?: unknown }[]) {
+    if (!isStoredProject(t?.project) || seen.has(t.project.id)) continue;
+    seen.add(t.project.id);
+    tabs.push({ project: t.project, dirty: t.dirty === true });
+  }
+  if (s.tabs.length && !tabs.length) return null;
+  const activeId = s.activeId === null ? null : seen.has(s.activeId as string) ? (s.activeId as string) : tabs[0]?.project.id ?? null;
+  return { tabs, activeId };
 }
 
 /** For tests, and for a window where IndexedDB is blocked: projects last until it closes. */

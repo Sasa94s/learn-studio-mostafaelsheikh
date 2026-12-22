@@ -100,8 +100,8 @@ describe("project store", () => {
     await s.save(b);
     expect((await s.list()).map((p) => p.name)).toEqual(["B", "A"]);
     expect(await s.loadSession()).toBeNull();
-    await s.saveSession({ project: { ...a, name: "A edited" }, dirty: true });
-    expect((await s.loadSession())?.project?.name).toBe("A edited");
+    await s.saveSession({ tabs: [{ project: { ...a, name: "A edited" }, dirty: true }], activeId: a.id });
+    expect((await s.loadSession())?.tabs[0].project.name).toBe("A edited");
     expect((await s.list()).map((p) => p.name)).toEqual(["B", "A"]);
     await s.remove(a.id);
     expect(await s.list()).toHaveLength(1);

@@ -29,6 +29,8 @@ interface Options {
   free: { left: number; right: number; top: number; bottom: number };
   /** Off while the stage is full screen. */
   enabled: boolean;
+  /** Where the zoom and position are kept while another project's tab is shown. */
+  memory?: { view?: CanvasView };
 }
 
 const RATIO: Record<string, number> = { "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1 };
@@ -38,8 +40,11 @@ const RATIO: Record<string, number> = { "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1
  * drag to pan, Ctrl/Cmd + wheel or a pinch to zoom toward the pointer, the wheel alone to scroll
  * the view, and Cmd/Ctrl + = - 0 1 (or Shift+1, Shift+0) for zoom in, out, fit and 100%.
  */
-export function useCanvasView({ canvasRef, aspectRatio, canvasSize, free, enabled }: Options) {
-  const [view, setView] = useState<CanvasView>(FIT_VIEW);
+export function useCanvasView({ canvasRef, aspectRatio, canvasSize, free, enabled, memory }: Options) {
+  const [view, setView] = useState<CanvasView>(memory?.view ?? FIT_VIEW);
+  useEffect(() => {
+    if (memory) memory.view = view;
+  }, [memory, view]);
   const [tool, setTool] = useState<CanvasTool>("select");
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [panning, setPanning] = useState(false);

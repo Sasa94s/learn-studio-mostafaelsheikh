@@ -1,6 +1,6 @@
 "use strict";
 
-const EMPTY = { recent: [], open: false, canWrite: false, canRevert: false };
+const EMPTY = { recent: [], open: false, tabs: 0, canWrite: false, canRevert: false };
 const MAX_RECENT = 8;
 
 /** Checks what the page sent for the File menu; anything malformed is dropped. */
@@ -10,12 +10,14 @@ function parseProjectMenu(value) {
     .filter((r) => r && typeof r.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(r.id) && typeof r.name === "string")
     .slice(0, MAX_RECENT)
     .map((r) => ({ id: r.id, name: r.name.slice(0, 80) }));
-  return { recent, open: value.open === true, canWrite: value.canWrite === true, canRevert: value.canRevert === true };
+  const tabs = Number.isInteger(value.tabs) && value.tabs > 0 ? value.tabs : 0;
+  return { recent, open: value.open === true, tabs, canWrite: value.canWrite === true, canRevert: value.canRevert === true };
 }
 
 /** The native File menu. `send` passes a command to the page; the page checks it again. */
 function fileMenu(state, send) {
   const edit = state.open && state.canWrite;
+  const others = state.tabs > (state.open ? 1 : 0);
   return {
     label: "File",
     submenu: [
@@ -29,6 +31,10 @@ function fileMenu(state, send) {
       },
       { type: "separator" },
       { label: "Close Project", accelerator: "CmdOrCtrl+W", enabled: state.open, click: () => send({ type: "file", command: "close-project" }) },
+      { label: "Close All Projects", enabled: state.tabs > 0, click: () => send({ type: "file", command: "close-all-projects" }) },
+      { label: "Next Project", accelerator: "Ctrl+Tab", enabled: others, click: () => send({ type: "file", command: "next-project" }) },
+      { label: "Previous Project", accelerator: "Ctrl+Shift+Tab", enabled: others, click: () => send({ type: "file", command: "previous-project" }) },
+      { type: "separator" },
       { label: "Save", accelerator: "CmdOrCtrl+S", enabled: edit, click: () => send({ type: "file", command: "save-project" }) },
       { label: "Save As…", accelerator: "CmdOrCtrl+Shift+S", enabled: edit, click: () => send({ type: "file", command: "save-project-as" }) },
       { label: "Rename Project…", enabled: edit, click: () => send({ type: "file", command: "rename-project" }) },

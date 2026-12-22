@@ -10,6 +10,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { Lesson } from "@/types/course";
 import type { BlueprintPreset } from "@/types/blueprint";
 import { seedProjectVideo } from "@/lib/stage/scriptScenes";
+import { resumeTimeline, type CanvasMemory } from "@/lib/project/canvasMemory";
 import type { LessonVideo, Scene } from "@/types/timeline";
 import { canRedo, canUndo, createHistory, createScene, pushHistory, redo, undo, type History } from "@/lib/timeline";
 import "@/lib/timeline/kinds";
@@ -55,16 +56,19 @@ interface ProviderProps {
    */
   preset?: BlueprintPreset | null;
   canEdit: boolean;
+  /** Where undo, the scene and the playhead are kept while another project's tab is shown. */
+  memory?: CanvasMemory;
   /** Saves the lesson's new video (governance applies on save). */
   onChangeLessonVideo?: (lessonId: string, video: LessonVideo) => void;
   children: React.ReactNode;
 }
 
-export function StudioSceneProvider({ lesson, preset, canEdit, onChangeLessonVideo, children }: ProviderProps) {
+export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeLessonVideo, children }: ProviderProps) {
   const lessonId = lesson?.id ?? null;
-  const [history, setHistory] = useState<History<LessonVideo>>(() => createHistory(seedProjectVideo(preset, lesson)));
-  const [sceneId, setSceneId] = useState<string | null>(null);
-  const [timeMs, setTimeRaw] = useState(0);
+  const [resumed] = useState(() => resumeTimeline(memory?.timeline, lesson));
+  const [history, setHistory] = useState<History<LessonVideo>>(() => resumed?.history ?? createHistory(seedProjectVideo(preset, lesson)));
+  const [sceneId, setSceneId] = useState<string | null>(resumed?.sceneId ?? null);
+  const [timeMs, setTimeRaw] = useState(resumed?.timeMs ?? 0);
   const [playing, setPlaying] = useState(false);
   const loadedFor = useRef<string | null>(lessonId);
 
@@ -77,6 +81,10 @@ export function StudioSceneProvider({ lesson, preset, canEdit, onChangeLessonVid
     setTimeRaw(0);
     setPlaying(false);
   }, [lessonId, lesson, preset]);
+
+  useEffect(() => {
+    if (memory) memory.timeline = { lessonId: loadedFor.current, history, sceneId, timeMs };
+  }, [memory, history, sceneId, timeMs]);
 
   const video = history.present;
   const scene = video.scenes.find((s) => s.id === sceneId) ?? video.scenes[0] ?? null;

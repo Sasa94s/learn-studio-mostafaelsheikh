@@ -37,6 +37,7 @@ export function FileMenu({ projects, canWrite, onCanvas }: { projects: Projects;
     hint,
     onSelect: () => sendFileCommand(command),
   });
+  const others = projects.tabs.length > (open ? 1 : 0);
   const readOnly = canWrite ? undefined : "Read-only for your role";
   const onStage = onCanvas ? undefined : "Open the Stage Canvas tab first";
   // The browser keeps Cmd+N and Cmd+W for itself, so those two are shown only in the Mac app.
@@ -54,6 +55,10 @@ export function FileMenu({ projects, canWrite, onCanvas }: { projects: Projects;
     },
     { kind: "separator" },
     item("Close Project", "close-project", open, desktop ? key("W") : undefined),
+    item("Close All Projects", "close-all-projects", projects.tabs.length > 0),
+    item("Next Project", "next-project", others, desktop ? "⌃Tab" : mod === "⌘" ? "⌥⇧]" : "Alt+Shift+]"),
+    item("Previous Project", "previous-project", others, desktop ? "⌃⇧Tab" : mod === "⌘" ? "⌥⇧[" : "Alt+Shift+["),
+    { kind: "separator" },
     item("Save", "save-project", open && canWrite, key("S"), readOnly),
     item("Save As…", "save-project-as", open && canWrite, key("S", true), readOnly),
     item("Rename Project…", "rename-project", open && canWrite, undefined, readOnly),

@@ -61,8 +61,10 @@ export interface DesktopRecordingBridge {
 
 export interface DesktopProjectMenu {
   recent: { id: string; name: string }[];
-  /** A project is open. */
+  /** A project is on the canvas. */
   open: boolean;
+  /** How many projects are open, each in its tab. */
+  tabs: number;
   canWrite: boolean;
   canRevert: boolean;
 }

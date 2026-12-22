@@ -148,7 +148,7 @@ function ProjectGrid({ projects, avatars, canWrite, themeOf }: ListProps) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {projects.library.map((p) => {
-        const isOpen = projects.project?.id === p.id;
+        const isOpen = projects.tabs.some((t) => t.project.id === p.id);
         return (
           <li key={p.id} className={`rounded-lg border p-2 ${isOpen ? "border-accent bg-raised" : "border-line hover:border-accent"}`}>
             <button
@@ -156,13 +156,13 @@ function ProjectGrid({ projects, avatars, canWrite, themeOf }: ListProps) {
               className="block w-full text-start"
               onClick={() => {
                 projects.setDialog(null);
-                if (!isOpen) projects.openById(p.id);
+                projects.openById(p.id);
               }}
             >
               <Thumb preset={p.preset} theme={resolveTheme(themeOf(p))} avatars={avatars} templates={templates} tone={p.view?.tone} source={p.view?.source} />
               <span className="mt-2 block truncate font-semibold" dir="auto">{p.name}</span>
               <span className="block text-ink-muted">
-                {isOpen ? "Open now" : `Saved ${new Date(p.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`}
+                {isOpen ? "Open in a tab" : `Saved ${new Date(p.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`}
                 {p.linked ? " · course lesson" : ""}
               </span>
             </button>
@@ -220,7 +220,7 @@ function ProjectGrid({ projects, avatars, canWrite, themeOf }: ListProps) {
   );
 }
 
-/** What the canvas tab shows when no project is open. */
+/** What the canvas shows when no project's tab is picked. */
 export function StartScreen(props: ListProps) {
   const { projects, canWrite } = props;
   const open = useRef(projects.openFile);
@@ -328,11 +328,11 @@ function NewProjectDialog({ projects, base, avatars, defaultThemeId }: { project
 
 const NAME_TEXT = {
   save: { title: "Save project", action: "Save", note: "The project is kept on this device. To move it to another one, use File > Export Project File." },
-  "save-as": { title: "Save as a new project", action: "Save", note: "Makes a separate copy with its own timeline and opens it. The project you had open stays as it was last saved." },
+  "save-as": { title: "Save as a new project", action: "Save", note: "Makes a separate copy with its own timeline, which takes this tab. The project you had open stays as it was last saved." },
   rename: { title: "Rename project", action: "Rename", note: null },
 } as const;
 
-function NameDialog({ projects, mode, suggested, then }: { projects: Projects; mode: keyof typeof NAME_TEXT; suggested: string; then?: () => void }) {
+function NameDialog({ projects, mode, suggested, id, then }: { projects: Projects; mode: keyof typeof NAME_TEXT; suggested: string; id?: string; then?: () => void }) {
   const [name, setName] = useState(suggested);
   const text = NAME_TEXT[mode];
   return (
@@ -343,8 +343,8 @@ function NameDialog({ projects, mode, suggested, then }: { projects: Projects; m
           e.preventDefault();
           projects.setDialog(null);
           if (mode === "save") void projects.write(name, then);
-          else if (mode === "save-as") void projects.saveAs(name);
-          else if (projects.project) void projects.rename(projects.project.id, name);
+          else if (mode === "save-as") projects.saveAs(name);
+          else if (id ?? projects.project) void projects.rename(id ?? projects.project!.id, name);
         }}
       >
         <label className="block">
@@ -368,7 +368,7 @@ export function ProjectDialogs({ base, defaultThemeId, ...props }: ListProps & {
   const cancel = () => projects.setDialog(null);
   if (!d) return null;
   if (d.kind === "new") return <NewProjectDialog projects={projects} base={base} avatars={props.avatars} defaultThemeId={defaultThemeId} />;
-  if (d.kind === "name") return <NameDialog projects={projects} mode={d.mode} suggested={d.suggested} then={d.then} />;
+  if (d.kind === "name") return <NameDialog projects={projects} mode={d.mode} suggested={d.suggested} id={d.id} then={d.then} />;
   if (d.kind === "open")
     return (
       <Modal title="Open project" wide onClose={cancel}>

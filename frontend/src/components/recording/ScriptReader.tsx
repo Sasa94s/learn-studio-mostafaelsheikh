@@ -10,6 +10,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Circle, Pause, Play, Plus, RotateCcw, Square, X } from "lucide-react";
 import { requestMotionCapture } from "@/lib/avatars/captureRequest";
+import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { newCaptionTrackId, writeCaptionTrack } from "@/lib/captions/timeline";
 import { newCaptionTrack } from "@/lib/captions/track";
@@ -75,6 +76,7 @@ const isField = (target: EventTarget | null) => {
 
 export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCharsPerLine, onClose }: Props) {
   const rec = useRecording();
+  useBusyWork("The script reader");
   const { controller, phase, lastTake } = rec;
   const { lesson, scene } = useStudioScene();
   const [settings, setSettings] = useState<PrompterSettings>(() => parsePrompterSettings(window.localStorage.getItem(SETTINGS_KEY)));

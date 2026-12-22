@@ -11,6 +11,7 @@ same actions again on the server side (see [Authentication and Roles](Authentica
 | Wordmark and Role Lens mark | The brand header. The mark follows the active preset's lens. |
 | Tabs | **Stage Canvas**, **Course & Concepts**, **Preset Vault & Kits**, **Auth & RBAC**. |
 | Project name | Under the wordmark: the open project, with **not saved** or **unsaved changes**. |
+| Project tabs | Stage Canvas only, under the bar: one per open project. See [Tabs](Projects.md#tabs). |
 | **File** | New, open, recent, close, save, save as, rename, revert, import, export and templates. See [Projects and the File Menu](Projects.md). |
 | **Window** | Stage Canvas only: the menu that shows and hides the canvas panels (see below). |
 | Role switcher | Demo mode only. Switches between the five demo users: Owner (Admin), Technical Reviewer, Course Author, AI Pipeline Agent, Learner. |
@@ -37,8 +38,8 @@ Export) arranges them for the job. Covered in depth on
   template zones, with red guides. Hold **Shift** to move on one axis, **Alt/Option** to see the
   distances in pixels, and **⌘/Ctrl** to move freely. **Position** in Parameters sets exact **X**
   and **Y** inside the layer's zone. See [Smart guides](Blueprint-Studio.md#smart-guides-distances-and-exact-positions).
-- **Projects:** the canvas always has one project open, or the start screen with your saved
-  projects. **Save** is `⌘S`. A lesson picked in Course & Concepts opens as a project when you come
+- **Projects:** each open project has a tab above the canvas, and the house button shows the start
+  screen with your saved projects. **Save** is `⌘S`. A lesson picked in Course & Concepts opens as a project when you come
   back to the canvas. See [Projects and the File Menu](Projects.md).
 - **Templates and import:** the stage starts from a template (**Lesson frame**, one of
   the four **Studio** frames, **Blank**, or your own from **Save as template…**), with its zones drawn
