@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
+import { AUTO_STYLE, autoStyle } from "@/lib/voice/autoStyle";
 import { engineStatus, type EngineStatus } from "@/lib/voice/engine";
 import { narrationLines, staleLines, type NarrationLine } from "@/lib/voice/narration";
 import { loadOwnVoices, styleNamed, type OwnVoice } from "@/lib/voice/ownVoices";
@@ -83,15 +84,19 @@ export function useNarrationChoice(canManageVoices: boolean) {
   const voices = status?.state === "ready" ? status.voices : [];
   const own = mine.find((v) => v.id === picked) ?? null;
   const voice = own ? own.id : picked && voices.includes(picked) ? picked : (voices[0] ?? null);
+  /** The studio picks the style for each line. It does until the owner picks one for all of them. */
+  const auto = !!own && own.styles.length > 1 && (pickedStyle ?? AUTO_STYLE) === AUTO_STYLE;
   const manner = own ? styleNamed(own, pickedStyle) : null;
   const lines = useMemo(() => narrationLines(scene, lesson?.concepts ?? []), [scene, lesson]);
-  /** The line's own style when it has one this voice knows, else the one picked for all lines. */
+  /** The style for a line that has none of its own. */
+  const usualStyle = useCallback((line: NarrationLine) => (own && auto ? autoStyle(own, line) : manner), [own, auto, manner]);
+  /** The line's own style when it has one this voice knows, else the usual one. */
   const styleFor = useCallback(
     (line: NarrationLine) => {
       const asked = scene?.lineStyles?.[line.segmentId]?.toLowerCase();
-      return own?.styles.find((s) => s.name.toLowerCase() === asked) ?? manner;
+      return own?.styles.find((s) => s.name.toLowerCase() === asked) ?? usualStyle(line);
     },
-    [scene, own, manner]
+    [scene, own, usualStyle]
   );
   const stale = useMemo(
     () => (scene ? staleLines(scene, lines, { voice, speaking, styleOf: (l) => styleFor(l)?.id }) : []),
@@ -108,7 +113,9 @@ export function useNarrationChoice(canManageVoices: boolean) {
     readMine,
     own,
     voice,
+    auto,
     manner,
+    usualStyle,
     speaking,
     lines,
     stale,

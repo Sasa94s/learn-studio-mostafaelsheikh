@@ -7,7 +7,7 @@
  *
  * Narration is always AI-generated (مولّد بالذكاء الاصطناعي).
  */
-import type { Concept, Lesson } from "@/types/course";
+import type { Concept, Lesson, ScriptSegment } from "@/types/course";
 import type { Clip, LocalMediaRef, Scene, Track } from "@/types/timeline";
 import type { CaptionClipWord } from "@/lib/captions/timeline";
 import type { Timeline } from "@/lib/stage/playback";
@@ -58,6 +58,8 @@ export interface NarrationLine {
   written: string;
   words: SpokenWord[];
   spoken: string;
+  /** The presenter's expression in the script, a hint for the way of speaking. */
+  expression?: ScriptSegment["expression"];
 }
 
 export interface NarrationTake {
@@ -89,7 +91,7 @@ export function narrationLines(scene: Scene | null, concepts: Concept[]): Narrat
     .sort((a, b) => a.startSec - b.startSec)
     .map((s) => {
       const words = speakableWords(s.spokenText);
-      return { segmentId: s.id, shotCode: s.shotCode, written: s.spokenText.trim(), words, spoken: speakableText(words) };
+      return { segmentId: s.id, shotCode: s.shotCode, written: s.spokenText.trim(), words, spoken: speakableText(words), expression: s.expression };
     })
     .filter((l) => l.spoken);
 }
