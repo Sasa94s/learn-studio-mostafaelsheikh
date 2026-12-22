@@ -32,6 +32,9 @@ _Last reviewed: 2026-12-21._
 
 ### How it runs
 
+_The voice part is built differently from this sketch: [audio.cpp](Voice-Engine.md) serves VoiceTut
+and the word times without Python. The rest of the service is still planned._
+
 A **local media service** (Python, FastAPI, bound to `127.0.0.1` only) runs on the Mac next to
 the studio. The Mac app starts it; the web preview on `localhost:3100` talks to it too. It
 holds the models and does every heavy step. Files go to a local folder, not to cloud storage.
@@ -59,7 +62,7 @@ flowchart LR
 | Step | Tool or model | Licence | Runs on | Notes |
 | --- | --- | --- | --- | --- |
 | Script and performance track | [Ollama](https://github.com/ollama/ollama) or MLX-LM with a 7B to 14B open model (Qwen3 or Gemma 3, 4-bit) | MIT; Apache-2.0 / Gemma terms | Mac GPU | Egyptian Arabic quality must be tested; the persona's examples help most here. A 14B model at 4 bits needs about 9 GB of memory. |
-| Base voice | [VoiceTut-TTS](https://huggingface.co/mohammedaly22/VoiceTut-TTS) | Apache-2.0 | PyTorch MPS | Speed on the Mac is unknown and is the first thing to measure. Fallbacks: NAMAA (Chatterbox) on MPS, then Piper on CPU as a draft voice only. |
+| Base voice | [VoiceTut-TTS](https://huggingface.co/mohammedaly22/VoiceTut-TTS) | Its page says Apache-2.0, but its base model OmniVoice is CC-BY-NC since July 2026: [drafts only until settled](Voice-Engine.md#licence-before-publishing) | audio.cpp on Metal | Built: [Voice Engine](Voice-Engine.md). Fallbacks: NAMAA (Chatterbox) on MPS, then Piper on CPU as a draft voice only. |
 | Mostafa's voice | Applio (RVC), each [voice version](Avatar-Persona.md#voice-library) and its pitch restyle | MIT | Mac, already in use | The `.pth` and `.index` files stay on the Mac; the voice library keeps their hashes. |
 | Word timings and captions | Whisper large-v3-turbo on MLX ([whispermlx](https://github.com/kalebjs/whispermlx) adds wav2vec2 forced alignment) | MIT (Whisper) | Mac GPU | We know the script, so this is alignment, not open transcription. |
 | Lip-sync cues | Arabic letter-to-viseme table, Rhubarb as an option | Ours; MIT | CPU | Light. |

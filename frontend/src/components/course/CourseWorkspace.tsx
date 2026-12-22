@@ -12,6 +12,7 @@ import { CONCEPT_LABELS, defaultProjectSpec, ensureConceptShape, moveItem, newCo
 import { HUMAN_BADGE_AR, AI_BADGE_AR } from "@/lib/bundle/compile";
 import { InteractionsEditor } from "@/components/interactive/InteractionsEditor";
 import { emptyInteractions } from "@/lib/interactive/player";
+import { hasAiNarration } from "@/lib/voice/narration";
 import { interactionsForConcept, interactionsFromScene } from "@/lib/interactive/timeline";
 import { exportScormPackage } from "@/lib/scorm/package";
 import { CodeProblemEditor, ExerciseEditor, ProjectSpecEditor, QuizEditor, RowActions, VideoMetaEditor } from "./ConceptEditors";
@@ -622,6 +623,7 @@ function ConceptLearnerView({
           interactions={interactionsForConcept(lesson, concept)}
           learnerEmail={learnerEmail}
           lessonId={lesson.id}
+          narrated={hasAiNarration(lesson, concept.id)}
         />
       );
     case "exercise":

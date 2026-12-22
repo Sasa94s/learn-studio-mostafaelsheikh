@@ -6,7 +6,7 @@
  * id, hash and length. Decoded samples are kept in memory for the session.
  */
 import type { LocalMediaRef } from "@/types/timeline";
-import { getMediaStore } from "@/lib/media/localStore";
+import { getMediaStore, type MediaSource } from "@/lib/media/localStore";
 import type { DecodedMedia } from "./render";
 
 const decoded = new Map<string, DecodedMedia>();
@@ -30,11 +30,11 @@ export interface ImportedAudio {
   persisted: boolean;
 }
 
-export async function importAudioFile(file: File): Promise<ImportedAudio> {
+export async function importAudioFile(file: File, source: MediaSource = "upload"): Promise<ImportedAudio> {
   const media = await decode(await file.arrayBuffer());
   const durationMs = Math.round(((media.channels[0]?.length ?? 0) / media.sampleRate) * 1000);
   const store = getMediaStore();
-  const rec = await store.putMedia(file, { name: file.name, source: "upload", mime: file.type || "audio/wav", durationMs });
+  const rec = await store.putMedia(file, { name: file.name, source, mime: file.type || "audio/wav", durationMs });
   decoded.set(rec.id, media);
   return {
     ref: { mediaId: rec.id, sha256: rec.sha256, durationMs, mimeType: rec.mime },

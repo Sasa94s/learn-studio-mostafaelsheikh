@@ -10,6 +10,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { Lesson } from "@/types/course";
 import type { BlueprintPreset } from "@/types/blueprint";
 import { seedProjectVideo } from "@/lib/stage/scriptScenes";
+import { playbackHeld } from "@/lib/audio/playbackGate";
 import { resumeTimeline, type CanvasMemory } from "@/lib/project/canvasMemory";
 import type { LessonVideo, Scene } from "@/types/timeline";
 import { canRedo, canUndo, createHistory, createScene, pushHistory, redo, undo, type History } from "@/lib/timeline";
@@ -96,7 +97,7 @@ export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeL
     let last = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      const dt = now - last;
+      const dt = playbackHeld() ? 0 : now - last;
       last = now;
       let done = false;
       setTimeRaw((t) => {

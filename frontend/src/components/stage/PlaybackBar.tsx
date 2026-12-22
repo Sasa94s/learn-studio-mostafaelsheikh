@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, SkipBack, Square } from "lucide-react";
+import { playbackHeld } from "@/lib/audio/playbackGate";
 import { formatClock, segmentIndexAt, type Timeline } from "@/lib/stage/playback";
 
 /** A clock for the lesson preview, driven by animation frames. */
@@ -16,7 +17,7 @@ export function useLessonPlayback(timeline: Timeline | null) {
     if (!playing) return;
     let raf = 0;
     const tick = (now: number) => {
-      const prev = last.current ?? now;
+      const prev = playbackHeld() ? now : (last.current ?? now);
       last.current = now;
       setTime((t) => {
         const next = t + (now - prev) / 1000;

@@ -35,6 +35,7 @@ without the other is not finished.
 | `frontend/src/lib/media/` (bin, titles, packages), `components/media/`, `/api/media`, `media_items` rules | [Media Bin and Asset Library](Media-Library.md) |
 | `frontend/src/lib/review/`, `frontend/src/components/review/` or the review rules | [Review and Collaboration](Review-and-Collaboration.md) |
 | `frontend/src/lib/recording/`, `frontend/src/lib/media/localStore.ts` or `frontend/src/components/recording/` | [Recording](Recording.md) |
+| `frontend/src/lib/voice/`, `frontend/src/components/voice/`, `voice-engine/` or `desktop/src/voice.js` | [Voice Engine](Voice-Engine.md) |
 | `frontend/src/lib/audio/` (except the voice preview) or the Audio panel | [Audio Editing](Audio-Editing.md) |
 | Course, lesson or concept types and editors | [Course Authoring](Course-Authoring.md) |
 | Criteria, runners, timeouts, the grader | [Code Evaluation](Code-Evaluation.md) |

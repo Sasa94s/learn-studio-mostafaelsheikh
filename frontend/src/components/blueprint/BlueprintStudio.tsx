@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LessonVideo } from "@/types/timeline";
 import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
 import { VideoExportPanel } from "@/components/export/VideoExportPanel";
@@ -9,7 +9,9 @@ import { TimelineDock } from "@/components/timeline/TimelineDock";
 import { AudioPanel } from "@/components/audio/AudioPanel";
 import { MotionCapturePanel } from "@/components/avatars/MotionCapturePanel";
 import { MOTION_CAPTURE_EVENT } from "@/lib/avatars/captureRequest";
-import { AudioMixPlayer } from "@/components/audio/AudioMixPlayer";
+import { AudioMixPlayer, useMixPlayback } from "@/components/audio/AudioMixPlayer";
+import { NarrationHost } from "@/components/voice/NarrationHost";
+import { narratedTimeline } from "@/lib/voice/narration";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
 import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, RefreshCw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick, ScanFace } from "lucide-react";
@@ -290,8 +292,12 @@ export function BlueprintStudio({
   const timelines = lessonTimelines(selectedLesson);
   const sample = timelines.length || selectedLesson ? null : sampleTimeline();
   const allTimelines = timelines.length ? timelines : sample ? [sample] : [];
-  const timeline = allTimelines.find((t) => t.id === timelineId) ?? allTimelines[0] ?? null;
+  const scriptTimeline = allTimelines.find((t) => t.id === timelineId) ?? allTimelines[0] ?? null;
+  // The scene made from this script, when it has been edited: its narration sets the times.
+  const previewScene = selectedLesson?.video?.scenes.find((s) => s.conceptId === scriptTimeline?.id) ?? null;
+  const timeline = useMemo(() => scriptTimeline && narratedTimeline(scriptTimeline, previewScene), [scriptTimeline, previewScene]);
   const player = useLessonPlayback(timeline);
+  useMixPlayback(previewScene, player.playing, player.time * 1000);
   const segment = timeline && player.index >= 0 ? timeline.segments[player.index] : null;
   // Each new segment replays its one-shot animations.
   useEffect(() => {
@@ -1122,6 +1128,7 @@ export function BlueprintStudio({
                   </SceneStage>
                   <RecordedMediaLayer />
                   <AudioMixPlayer />
+                  <NarrationHost />
               {fullscreen && (
                 <button
                   type="button"
