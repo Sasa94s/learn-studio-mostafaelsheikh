@@ -2,12 +2,13 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { app, BrowserWindow, Menu, desktopCapturer, dialog, ipcMain, protocol, safeStorage, screen, session, shell, systemPreferences } = require("electron");
+const { app, BrowserWindow, Menu, desktopCapturer, dialog, ipcMain, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require("electron");
 const { resolveConfig, isAppUrl } = require("./config");
 const { resolveStaticPath, mimeType } = require("./staticFiles");
 const { signInWithBrowser } = require("./googleAuth");
 const { cloudSignIn, cloudRefresh } = require("./cloudAuth");
 const { createSecretStore } = require("./secretStore");
+const { createSocialService } = require("./social/service");
 const { checkForUpdate, stageUpdate } = require("./updater");
 const { readBuildInfo, isNewBuild } = require("./buildInfo");
 const { createMediaFolder } = require("./media");
@@ -368,11 +369,70 @@ ipcMain.handle("desktop:media-read", (event, name) => {
 });
 ipcMain.handle("desktop:media-remove", (event, name) => {
   assertAppSender(event);
+  if (social && social.needsFile(name)) throw new Error("This file is part of a post that has not gone out yet.");
   return media().remove(name);
 });
 ipcMain.handle("desktop:media-list", (event) => {
   assertAppSender(event);
   return media().list();
+});
+
+// Social publishing (docs/Social-Publishing.md): accounts, the queue and the posting live here, so
+// tokens never reach the page and a scheduled post goes out with the window closed.
+let social = null;
+let awake = null;
+
+/** Tells the page, at most four times a second, and keeps the Mac awake while a post waits if asked to. */
+let socialNotice = null;
+function socialChanged() {
+  if (socialNotice) return;
+  socialNotice = setTimeout(() => {
+    socialNotice = null;
+    const hold = social.snapshot().prefs.keepAwake && social.nextLocal() !== null;
+    if (hold && awake === null) awake = powerSaveBlocker.start("prevent-app-suspension");
+    if (!hold && awake !== null) {
+      powerSaveBlocker.stop(awake);
+      awake = null;
+    }
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("studio:social-changed");
+  }, 250);
+}
+
+function startSocial() {
+  const userData = app.getPath("userData");
+  social = createSocialService({
+    queueFile: path.join(userData, "social-queue.json"),
+    libraryFile: path.join(userData, "social-library.json"),
+    mediaDir: media().dir,
+    secrets: createSecretStore({ file: path.join(userData, "social-secrets.json"), safeStorage }),
+    cloudSecrets: secrets(),
+    cloudRefresh,
+    config,
+    openExternal: (url) => shell.openExternal(url),
+    onChange: socialChanged,
+  });
+  const tick = () => social.tick().catch((err) => console.error("Social queue:", err));
+  setInterval(tick, 15_000);
+  // After sleep, give the network a moment.
+  powerMonitor.on("resume", () => setTimeout(tick, 10_000));
+  setTimeout(tick, 5000);
+  socialChanged();
+}
+
+const SOCIAL_CALLS = ["connect", "disconnect", "saveApp", "savePrefs", "publish", "retry", "reschedule", "markPublished", "remove"];
+const LIBRARY_CALLS = ["library", "libraryRead", "libraryUpdate", "libraryRemove"];
+ipcMain.handle("desktop:social", async (event, method, ...args) => {
+  assertAppSender(event);
+  if (LIBRARY_CALLS.includes(method)) {
+    await social[method](...args);
+    return social.library();
+  }
+  if (method === "openAtLogin") app.setLoginItemSettings({ openAtLogin: args[0] === true });
+  else if (method !== "snapshot") {
+    if (!SOCIAL_CALLS.includes(method)) throw new Error("Refused: unknown request.");
+    return social[method](...args);
+  }
+  return { ...social.snapshot(), openAtLogin: app.getLoginItemSettings().openAtLogin };
 });
 
 // Screen recording: the page picks a screen or window in its own picker (desktop:recording-sources
@@ -490,6 +550,7 @@ app.whenReady().then(() => {
   serveBundledExport();
   watchInstalledBuild();
   setUpCapture();
+  startSocial();
   buildMenu();
   createWindow();
   if (config.updateFeedUrl) {
