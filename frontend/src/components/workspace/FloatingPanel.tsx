@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ChevronDown, ChevronRight, GripVertical, X } from "lucide-react";
+import { ChevronDown, ChevronRight, GripVertical, PanelLeft, PanelRight, X } from "lucide-react";
 import {
   PANEL_GAP,
   PANEL_MIN_H,
@@ -25,6 +25,14 @@ interface Props {
   icon?: React.ReactNode;
   /** Small extra controls in the title bar. */
   actions?: React.ReactNode;
+  /**
+   * Docking: while the title bar is dragged the pointer is reported, and a drop that the
+   * studio takes as a dock (true) does not move the panel.
+   */
+  onDragAt?: (clientX: number, clientY: number) => void;
+  onDragEnd?: (clientX: number, clientY: number) => boolean;
+  /** Dock into the left or right dock without dragging. */
+  onDockSide?: (side: "left" | "right") => void;
   children: React.ReactNode;
 }
 
@@ -32,7 +40,7 @@ interface Props {
  * A window over the canvas: drag the title bar to move it, drag the corner to resize it,
  * collapse it to its title, or close it (the Window menu opens it again).
  */
-export function FloatingPanel({ id, rect, z, canvas, onMove, onFocus, onClose, icon, actions, children }: Props) {
+export function FloatingPanel({ id, rect, z, canvas, onMove, onFocus, onClose, icon, actions, onDragAt, onDragEnd, onDockSide, children }: Props) {
   const def = panelDef(id);
   const box = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -50,11 +58,13 @@ export function FloatingPanel({ id, rect, z, canvas, onMove, onFocus, onClose, i
     const onMoveEv = (ev: PointerEvent) => {
       latest = placeRect(shown, start.left + ev.clientX - start.px, start.y + ev.clientY - start.py, canvas);
       setDrag(latest);
+      onDragAt?.(ev.clientX, ev.clientY);
     };
-    const onUp = () => {
+    const onUp = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", onMoveEv);
       window.removeEventListener("pointerup", onUp);
       setDrag(null);
+      if (onDragEnd?.(ev.clientX, ev.clientY)) return;
       onMove(latest);
     };
     window.addEventListener("pointermove", onMoveEv);
@@ -118,7 +128,7 @@ export function FloatingPanel({ id, rect, z, canvas, onMove, onFocus, onClose, i
         onPointerDown={startMove}
         onKeyDown={onTitleKey}
         onDoubleClick={() => setCollapsed((c) => !c)}
-        title="Drag to move. Double-click to collapse. Arrow keys move it too."
+        title="Drag to move; drop at the left or right edge, or on a dock's tabs, to dock it. Double-click to collapse. Arrow keys move it too."
         className="flex shrink-0 cursor-grab touch-none select-none items-center gap-1.5 border-b border-line bg-raised px-2 py-1.5 text-xs font-semibold text-ink active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <GripVertical className="h-3.5 w-3.5 text-ink-muted" aria-hidden />
@@ -134,6 +144,28 @@ export function FloatingPanel({ id, rect, z, canvas, onMove, onFocus, onClose, i
         {icon}
         <span className="flex-1 truncate">{def.title}</span>
         {actions}
+        {onDockSide && (
+          <>
+            <button
+              type="button"
+              onClick={() => onDockSide("left")}
+              aria-label={`Dock ${def.title} on the left`}
+              title="Dock on the left"
+              className="rounded p-0.5 text-ink-muted hover:bg-ground hover:text-ink"
+            >
+              <PanelLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDockSide("right")}
+              aria-label={`Dock ${def.title} on the right`}
+              title="Dock on the right"
+              className="rounded p-0.5 text-ink-muted hover:bg-ground hover:text-ink"
+            >
+              <PanelRight className="h-3.5 w-3.5" />
+            </button>
+          </>
+        )}
         <button
           type="button"
           onClick={onClose}

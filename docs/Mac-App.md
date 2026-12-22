@@ -45,11 +45,14 @@ flowchart LR
 | `frontend/src/lib/desktop.ts` | The web side of the bridge. The web app uses it only when it runs inside the Mac app. |
 
 The menu bar's **Window** menu has **Show/Hide** for each canvas panel (Alt+1 to Alt+9 for the first nine, where Alt+9 shows or hides the timeline docked under the stage; later panels such as Cloud Storage have no shortcut), **Show
-All Panels**, **Hide Interface (Canvas Only)** (`⌘\`) and **Reset Panel Layout**. Each item sends
+All Panels**, **Hide Interface (Canvas Only)** (`⌘\`), **Reset Workspace**, and a **Workspaces**
+submenu (Edit, Design, Record, Audio, Review, Export on `⌥⇧1` to `⌥⇧6`, and **Reset to Saved
+Layout**). Each item sends
 a command on the `studio:panel-command` channel; the page checks it against the known panels and
 ignores anything else. Inside the app, the page leaves these keys to the menu so a key press does
 not toggle a panel twice. The panel list in `main.js` must match
-`frontend/src/lib/workspace/panels.ts`; a frontend test checks it.
+`frontend/src/lib/workspace/panels.ts`, and its workspace list
+`frontend/src/lib/workspace/workspaces.ts`; frontend tests check both.
 
 The **File** menu is the studio's own ([Projects and the File Menu](Projects.md#file-menu)): **New
 Project…** (`⌘N`), **Open Project…** (`⌘O`), **Open Recent**, **Close Project** (`⌘W`), **Save**

@@ -8,6 +8,7 @@ import {
   bringToFront,
   clampRect,
   defaultLayout,
+  floatingLayout,
   isPanelVisible,
   panelInsets,
   parseLayout,
@@ -30,9 +31,20 @@ describe("workspace panels", () => {
     expect(keys.every((k) => /^[1-9]$/.test(k))).toBe(true);
   });
 
-  it("opens the preset, layers and parameters panels and the docked timeline by default", () => {
+  it("opens the Edit workspace by default: docked groups on both sides and the timeline", () => {
     const l = defaultLayout();
-    expect(PANELS.filter((p) => l.open[p.id]).map((p) => p.id)).toEqual(["preset", "layers", "parameters", "timeline"]);
+    expect(PANELS.filter((p) => l.open[p.id]).map((p) => p.id)).toEqual([
+      "preset",
+      "layers",
+      "parameters",
+      "animation",
+      "typography",
+      "effects",
+      "timeline",
+      "media",
+    ]);
+    expect(l.side.left.groups.map((g) => g.panels)).toEqual([["preset", "media"], ["layers"]]);
+    expect(l.side.right.groups.map((g) => g.panels)).toEqual([["parameters", "typography", "animation", "effects"]]);
   });
 
   it("toggles a panel and brings a shown panel to the front", () => {
@@ -87,15 +99,25 @@ describe("workspace panels", () => {
     const l = togglePanel(defaultLayout(), "versions");
     expect(parseLayout(serializeLayout(l))).toEqual(l);
     expect(parseLayout("not json")).toEqual(defaultLayout());
-    const partial = parseLayout(JSON.stringify({ open: { avatars: true, bogus: true }, rects: { layers: { anchor: "up", x: 1 } }, order: ["layers", "nope"] }));
+    const partial = parseLayout(
+      JSON.stringify({ open: { avatars: true, bogus: true }, rects: { layers: { anchor: "up", x: 1 } }, order: ["layers", "nope"], side: {} })
+    );
     expect(partial.open.avatars).toBe(true);
     expect(partial.rects.layers).toEqual(defaultLayout().rects.layers);
     expect(partial.order.at(-1)).toBe("layers");
     expect(partial.order.length).toBe(PANELS.length);
   });
 
-  it("fits the stage between the open panels", () => {
+  it("fits the stage between the side docks, whatever their neighbours", () => {
     const l = defaultLayout();
+    const ids = PANELS.map((p) => p.id);
+    expect(panelInsets(l, ids, 1400)).toEqual({ left: 320, right: 380 });
+    expect(panelInsets(l, ids, 1400, { minShare: 0.6 })).toEqual({ left: 320, right: 380 });
+    expect(panelInsets(toggleHideAll(l), ids, 1400)).toEqual({ left: 0, right: 0 });
+  });
+
+  it("fits the stage between floating panels near the edges", () => {
+    const l = floatingLayout();
     const ids = PANELS.map((p) => p.id);
     // Preset/Layers are 300 wide at x 12 on the left; Parameters is 400 wide, 12 from the right.
     expect(panelInsets(l, ids, 1400)).toEqual({ left: 324, right: 424 });

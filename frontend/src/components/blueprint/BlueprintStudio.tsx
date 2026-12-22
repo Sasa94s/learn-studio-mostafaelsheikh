@@ -44,13 +44,15 @@ import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
 import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
 import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
 import { FloatingPanel } from "@/components/workspace/FloatingPanel";
+import { SideDock, type DockedContent } from "@/components/workspace/SideDock";
+import { dockHintAt, type DropHint } from "@/components/workspace/dockDrop";
 import { StudioCursorEffectsPanel } from "@/components/cursor/CursorEffectsPanel";
 import { MediaBin } from "@/components/media/MediaBin";
 import { StageTitles } from "@/components/media/StageTitles";
 import type { MediaItem } from "@/types/media";
 import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
-import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, clampDockHeight, dockInset, isDocked, isPanelVisible, panelInsets } from "@/lib/workspace/panels";
+import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, clampDockHeight, dockInset, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
 import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
@@ -328,6 +330,7 @@ export function BlueprintStudio({
   // and the status bar keep to the room above it.
   const dockH = fullscreen ? 0 : dockInset(workspace.layout, workspace.available, canvasSize.height);
   const panelCanvas = { width: canvasSize.width, height: Math.max(200, canvasSize.height - dockH) };
+  const [dropHint, setDropHint] = useState<DropHint | null>(null);
   const nav = useCanvasView({
     canvasRef,
     aspectRatio: preset.primaryChar.aspectRatio,
@@ -796,7 +799,7 @@ export function BlueprintStudio({
     { kind: "separator" },
     { label: "Show all panels", onSelect: workspace.showAll },
     { label: "Hide interface", shortcut: "⌘\\", onSelect: workspace.toggleHideAll },
-    { label: "Reset panel layout", onSelect: workspace.reset },
+    { label: "Reset workspace", onSelect: workspace.reset },
   ];
 
   const layerItems = (layer: StageLayerId): MenuEntry[] => {
@@ -978,8 +981,37 @@ export function BlueprintStudio({
     setTimeout(() => setStatusMsg(null), 5000);
   };
 
-  const panel = (id: PanelId, icon: React.ReactNode, children: React.ReactNode, actions?: React.ReactNode) =>
-    workspace.available.includes(id) && !isDocked(id) && isPanelVisible(workspace.layout, id) ? (
+  // Docking: a floating panel's title bar or a docked tab dragged onto a dock's tabs, into a
+  // side dock or to the canvas's left or right edge docks there (Premiere Pro's drop zones).
+  const dockedContent: Partial<Record<PanelId, DockedContent>> = {};
+  const trackDrop = (x: number, y: number) => {
+    const el = canvasRef.current;
+    setDropHint(el ? dockHintAt(x, y, el, dockH) : null);
+  };
+  const dropPanel = (id: PanelId, x: number, y: number, floatIfMissed: boolean): boolean => {
+    const el = canvasRef.current;
+    const hint = el ? dockHintAt(x, y, el, dockH) : null;
+    setDropHint(null);
+    if (hint) {
+      workspace.dock(id, hint.target);
+      return true;
+    }
+    if (floatIfMissed && el) {
+      const c = el.getBoundingClientRect();
+      const def = panelDef(id);
+      workspace.float(id, placeRect({ ...def.defaultRect }, x - c.left - 60, y - c.top - 14, panelCanvas));
+      return true;
+    }
+    return false;
+  };
+
+  const panel = (id: PanelId, icon: React.ReactNode, children: React.ReactNode, actions?: React.ReactNode) => {
+    if (!workspace.available.includes(id) || isDocked(id) || !isPanelVisible(workspace.layout, id)) return null;
+    if (panelHome(workspace.layout, id)) {
+      dockedContent[id] = { icon, actions, children };
+      return null;
+    }
+    return (
       <FloatingPanel
         key={id}
         id={id}
@@ -989,12 +1021,16 @@ export function BlueprintStudio({
         onMove={(r) => workspace.move(id, r)}
         onFocus={() => workspace.focus(id)}
         onClose={() => workspace.hide(id)}
+        onDragAt={trackDrop}
+        onDragEnd={(x, y) => dropPanel(id, x, y, false)}
+        onDockSide={(side) => workspace.dock(id, { kind: "new-group", side, index: workspace.layout.side[side].groups.length })}
         icon={icon}
         actions={actions}
       >
         {children}
       </FloatingPanel>
-    ) : null;
+    );
+  };
 
   const tool = "rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent";
 
@@ -1640,6 +1676,26 @@ export function BlueprintStudio({
           {panel("recording", <Circle className="h-3.5 w-3.5 text-danger" />, <RecordingPanel maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />)}
           {panel("audio", <AudioLines className="h-3.5 w-3.5 text-accent" />, <AudioPanel />)}
           {panel("mocap", <ScanFace className="h-3.5 w-3.5 text-accent" />, <MotionCapturePanel avatars={avatars} />)}
+          {(["left", "right"] as const).map((side) => (
+            <SideDock
+              key={side}
+              side={side}
+              workspace={workspace}
+              width={fullscreen ? 0 : sideInset(workspace.layout, side, workspace.available)}
+              bottom={dockH}
+              content={dockedContent}
+              onTabDrag={(_id, x, y) => trackDrop(x, y)}
+              onTabDrop={(id, x, y) => dropPanel(id, x, y, true)}
+            />
+          ))}
+          {dropHint && (
+            <div
+              aria-hidden
+              data-drop-hint={dropHint.target.kind}
+              className="pointer-events-none absolute z-[90] rounded-md border-2 border-accent bg-accent/15"
+              style={dropHint.box}
+            />
+          )}
         </div>
       )}
 
@@ -1663,7 +1719,7 @@ export function BlueprintStudio({
 
       {/* Lesson preview transport, above the status bar */}
       {player.open && timeline && !fullscreen && (
-        <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-2" style={{ bottom: hideUi ? 8 : dockH + 48 }}>
+        <div className="pointer-events-none absolute z-10 flex justify-center px-2" style={{ bottom: hideUi ? 8 : dockH + 48, left: insets.left, right: insets.right }}>
           <PlaybackBar playback={player} timelines={allTimelines} timeline={timeline} onPickTimeline={setTimelineId} />
         </div>
       )}
@@ -1697,7 +1753,7 @@ export function BlueprintStudio({
 
       {/* Status bar: hint, messages and zoom */}
       {!hideUi ? (
-        <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-2" style={{ bottom: dockH + 8 }}>
+        <div className="pointer-events-none absolute z-10 flex justify-center px-2" style={{ bottom: dockH + 8, left: insets.left, right: insets.right }}>
           <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-edge bg-surface px-3 py-1.5 text-[11px] text-ink-muted shadow-brand">
             <span role="status" className={statusMsg ? "font-medium text-ok" : undefined}>
               {statusMsg ??

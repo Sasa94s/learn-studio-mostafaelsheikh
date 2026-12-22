@@ -23,8 +23,9 @@ the top bar, starting with "Not saved:" or "Could not load studio data:".
 
 ## Stage Canvas
 
-The studio is a canvas-first creator app: the stage fills the screen, and every setting is a
-floating panel over it that you show and hide as you need. Covered in depth on
+The studio is a canvas-first creator app: the stage fills the screen, settings are panels in
+docks at its sides or floating over it, and a **workspace** (Edit, Design, Record, Audio, Review,
+Export) arranges them for the job. Covered in depth on
 [Blueprint Studio](Blueprint-Studio.md#canvas-and-panels).
 
 - **Canvas:** the live stage, centred in the free space between the open panels. Close panels
@@ -94,12 +95,19 @@ floating panel over it that you show and hide as you need. Covered in depth on
   While a take records, a red bar near the bottom shows the time with **Pause**, **Resume** and
   **Stop**.
 
-  Preset & export, Layers and Parameters are open the first time.
-- **Moving panels:** drag a panel's title bar to move it, drag its bottom-right corner to resize
+  The Edit workspace is open the first time.
+- **Docks and tabs:** panels sit as tabs in groups in the left and right docks. Click a tab to
+  show it, drag it onto another group's tabs, between groups, or out onto the canvas to float it,
+  and drag a floating panel to the left or right edge (or onto a dock's tabs) to dock it again.
+  `«`/`»` folds a dock to icons. See [Canvas and panels](Blueprint-Studio.md#canvas-and-panels).
+- **Workspaces:** the **Workspace** button in the top bar (`Alt+Shift+1` to `Alt+Shift+6`) switches
+  between Edit, Design, Record, Audio, Review and Export; each keeps your changes until **Reset to
+  saved layout**, and **Save as new workspace…** keeps your own.
+- **Moving floating panels:** drag a panel's title bar to move it, drag its bottom-right corner to resize
   it, double-click the title (or the arrow) to collapse it to its title, and **×** to hide it.
   A panel dropped on the right half sticks to the right edge when the window resizes.
 - **Window menu:** a check per panel to show or hide it, **Show all panels**, **Close all
-  panels**, **Hide interface (canvas only)** and **Reset panel layout**. Shortcuts:
+  panels**, **Hide interface (canvas only)** and **Reset workspace to saved layout**. Shortcuts:
   `Alt+1` to `Alt+9` toggle the first nine panels in menu order (panels added later have no shortcut and open from the menu), and `Ctrl+\` (`⌘\` on a Mac)
   hides or shows the whole interface. In the Mac app the same items are in the menu bar's
   **Window** menu. The layout is kept per browser.
