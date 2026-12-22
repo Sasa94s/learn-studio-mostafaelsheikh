@@ -54,13 +54,18 @@ it, 20 seconds for the first line because the model loads, and 1.9 GB of memory 
    works. **Stop** keeps the lines that are finished.
 3. Press **Play** on the timeline, or **Preview** (`K`).
 
+Playing a scene with lines nobody says shows a notice above the timeline, with **Make the voice** for
+the missing lines in the last chosen voice. It does not show when the scene has your own recording on a
+voice track.
+
 - Each script segment becomes one clip on the **Narration (AI voice)** track, where the segment
   starts. It is one undo step.
 - Speech longer than its place pushes the rest of the scene back: clips, captions and markers move
   together and the stage layers stay on. Locked tracks do not move.
 - When the script, the voice or the way of speaking changes, **Update the voice** makes only the lines that changed.
   **Make all again** makes every line.
-- The first play mixes the scene; the playhead waits for it, so no words are lost.
+- The first play mixes the scene; the playhead waits for it and for the speakers to start, so no
+  words are lost.
 - With Whisper installed, every word gets its time, on the clip and on the caption of the same
   line, for word highlight and lip-sync.
 
@@ -139,6 +144,10 @@ The alternative for lessons that are sold is NAMAA (Chatterbox, MIT).
 
 ## Not yet
 
+- Ways of speaking made by the studio itself: from a clip, for each line of the timeline, and from the
+  settings.
+- Saving a voice with all its ways of speaking to one file, as a backup and to move it between the
+  preview and the Mac app.
 - A voice trained on many recordings: audio.cpp can run an Applio (RVC) model after the speech; not
   connected.
 - Starting the engine from the Mac app, or at login.

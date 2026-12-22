@@ -1,57 +1,26 @@
 "use client";
 
 /** Audio panel: turns the scene's script into speech with the voice engine on this computer. */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Play, Plus, RefreshCw, Speech, Square, Trash2 } from "lucide-react";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
-import { engineStatus, type EngineStatus } from "@/lib/voice/engine";
-import { narrationClips, narrationLines, staleLines, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
-import { loadOwnVoices, removeOwnVoice, removeVoiceStyle, styleNamed, type OwnVoice } from "@/lib/voice/ownVoices";
-import { NATURAL, PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf, type Speaking } from "@/lib/voice/speaking";
+import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
+import { removeOwnVoice, removeVoiceStyle } from "@/lib/voice/ownVoices";
+import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
 import { OwnVoiceForm } from "./OwnVoiceForm";
-import { startNarration, stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
+import { stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
+import { errorText, useNarrationChoice } from "./useNarrationChoice";
 
 const btn = "inline-flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1 text-[11px] font-semibold text-ink hover:border-accent disabled:opacity-40";
-const VOICE_KEY = "learn-studio.narration-voice.v1";
-const STYLE_KEY = "learn-studio.narration-style.v1";
-const SPEAKING_KEY = "learn-studio.narration-speaking.v1";
 const row = "flex items-center justify-between gap-2 text-[11px] text-ink-muted";
 const select = "max-w-[65%] rounded border border-edge bg-raised px-1 text-[11px] text-ink";
 
-function saved(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function keep(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* the choice stays for this session */
-  }
-}
-
-function savedSpeaking(): Speaking {
-  try {
-    return parseSpeaking(JSON.parse(saved(SPEAKING_KEY) ?? "null"));
-  } catch {
-    return NATURAL;
-  }
-}
-
 export function NarrationSection({ canManageVoices = false }: { canManageVoices?: boolean }) {
-  const { lesson, scene, canEdit, video, setVideo } = useStudioScene();
+  const { scene, canEdit, video, setVideo } = useStudioScene();
   const job = useNarrationJob();
-  const [status, setStatus] = useState<EngineStatus | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(() => saved(VOICE_KEY));
-  const [speaking, setSpeaking] = useState<Speaking>(savedSpeaking);
+  const choice = useNarrationChoice(canManageVoices);
+  const { status, check, problem, setProblem, voices, mine, readMine, own, voice, manner, speaking, speak, lines, stale, styleFor } = choice;
   const [tuning, setTuning] = useState(false);
-  const [mine, setMine] = useState<OwnVoice[]>([]);
-  const [pickedStyle, setPickedStyle] = useState<string | null>(() => saved(STYLE_KEY));
   const [adding, setAdding] = useState<"voice" | "style" | null>(null);
   const [removing, setRemoving] = useState<"voice" | "style" | null>(null);
   /** The line being tried: getting its speech from the engine, or playing it. */
@@ -59,48 +28,16 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const player = useRef<HTMLAudioElement | null>(null);
   const attempt = useRef(0);
 
-  const check = useCallback(async () => {
-    setProblem(null);
-    try {
-      setStatus(await engineStatus());
-    } catch (err) {
-      setStatus(null);
-      setProblem(err instanceof Error ? err.message : String(err));
-    }
-  }, []);
-  useEffect(() => void check(), [check]);
-  // Only the owner may speak with their own voice, so nobody else sees it here.
-  useEffect(() => setMine(canManageVoices ? loadOwnVoices() : []), [canManageVoices]);
-
-  const voices = status?.state === "ready" ? status.voices : [];
-  const own = mine.find((v) => v.id === picked) ?? null;
-  const voice = own ? own.id : picked && voices.includes(picked) ? picked : (voices[0] ?? null);
-  const manner = own ? styleNamed(own, pickedStyle) : null;
   const preset = tuning ? null : styleOf(speaking);
-  const lines = useMemo(() => narrationLines(scene, lesson?.concepts ?? []), [scene, lesson]);
-  /** The line's own style when it has one this voice knows, else the one picked for all lines. */
-  const styleFor = useCallback(
-    (line: NarrationLine) => {
-      const asked = scene?.lineStyles?.[line.segmentId];
-      return own?.styles.find((s) => s.name.toLowerCase() === asked?.toLowerCase()) ?? manner;
-    },
-    [scene, own, manner]
-  );
-  const stale = useMemo(
-    () => (scene ? staleLines(scene, lines, { voice, speaking, styleOf: (l) => styleFor(l)?.id }) : []),
-    [scene, lines, voice, speaking, styleFor]
-  );
   const made = narrationClips(scene).length > 0;
 
   const pickVoice = (id: string) => {
-    setPicked(id);
     setRemoving(null);
-    keep(VOICE_KEY, id);
+    choice.pickVoice(id);
   };
   const pickStyle = (name: string) => {
-    setPickedStyle(name);
     setRemoving(null);
-    keep(STYLE_KEY, name);
+    choice.pickStyle(name);
   };
   const setLineStyle = (segmentId: string, name: string | null) => {
     if (scene) setVideo({ ...video, scenes: video.scenes.map((s) => (s.id === scene.id ? withLineStyle(s, segmentId, name) : s)) });
@@ -110,8 +47,8 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
     if (removing !== what) return setRemoving(what);
     setRemoving(null);
     void (what === "voice" ? removeOwnVoice(own.id) : removeVoiceStyle(own.id, manner.id))
-      .catch((err) => setProblem(err instanceof Error ? err.message : String(err)))
-      .then(() => setMine(loadOwnVoices()));
+      .catch((err) => setProblem(errorText(err)))
+      .then(readMine);
   };
 
   const stopTrying = useCallback(() => {
@@ -138,19 +75,14 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
     } catch (err) {
       if (attempt.current !== mineNow) return;
       stopTrying();
-      setProblem(err instanceof Error ? err.message : String(err));
+      setProblem(errorText(err));
     }
   };
   const busy = job.running || !!(trying && !trying.playing);
-  const speak = (next: Speaking) => {
-    setSpeaking(next);
-    keep(SPEAKING_KEY, JSON.stringify(next));
-  };
 
   const make = (again: boolean) => {
-    if (status?.state !== "ready") return;
     stopTrying();
-    startNarration({ lines: again ? lines : stale, voice: own ?? voice, styleName: (l) => styleFor(l)?.name ?? null, speaking, canAlign: status.canAlign });
+    choice.make(again ? lines : stale);
   };
 
   /** Says the line now, without adding it to the timeline. With a label it shows only the icon. */
@@ -246,7 +178,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               voice={adding === "style" ? own : null}
               onClose={() => setAdding(null)}
               onAdded={(v) => {
-                setMine(loadOwnVoices());
+                readMine();
                 pickVoice(v.id);
                 pickStyle(v.styles[v.styles.length - 1].name);
                 setAdding(null);

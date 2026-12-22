@@ -13,7 +13,7 @@ import type { CaptionClipWord } from "@/lib/captions/timeline";
 import type { Timeline } from "@/lib/stage/playback";
 import { addClip, clipEnd, createTrack, newId, rippleInsertTime } from "@/lib/timeline";
 import { defaultTrackSettings } from "@/lib/audio/mix";
-import { withTrackAudio } from "@/lib/audio/timelineAudio";
+import { trackAudioSettings, withTrackAudio } from "@/lib/audio/timelineAudio";
 import { speakableText, speakableWords, type SpokenWord } from "./egyptianText";
 import { alignWords, speak, type EngineTransport, type TimedWord, type VoiceReference } from "./engine";
 import { NATURAL, sameSpeaking, type Speaking } from "./speaking";
@@ -119,6 +119,19 @@ export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaki
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
     return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== voice || c.narration.style !== styleOf?.(l) || !sameSpeaking(c.narration.speaking ?? NATURAL, speaking));
   });
+}
+
+/**
+ * The lines nobody says: no speech was made for them. None when the scene has another voice, such as
+ * the owner's own recording, because that already says the script.
+ */
+export function unvoicedLines(scene: Scene, lines: NarrationLine[]): NarrationLine[] {
+  const recorded = scene.tracks.some(
+    (t) => t.clips.some((c) => c.kind === "audio" && !c.narration) && trackAudioSettings(t).role === "voice"
+  );
+  if (recorded) return [];
+  const said = new Set(narrationClips(scene).map((c) => c.narration.segmentId));
+  return lines.filter((l) => !said.has(l.segmentId));
 }
 
 const plain = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");

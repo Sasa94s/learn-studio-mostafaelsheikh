@@ -96,12 +96,20 @@ export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeL
     if (!playing) return;
     let last = performance.now();
     let raf = 0;
-    const tick = (now: number) => {
-      const dt = playbackHeld() ? 0 : now - last;
+    // The playhead is in whole milliseconds. What rounding leaves over goes to the next frame, or the
+    // picture would run up to 4% off the sound.
+    let left = 0;
+    const tick = () => {
+      // Not the frame's own time: after the page was busy (mixing the sound) that is still the time
+      // before it, and the playhead would jump over the wait.
+      const now = performance.now();
+      const passed = (playbackHeld() ? 0 : now - last) + left;
+      const dt = Math.round(passed);
+      left = passed - dt;
       last = now;
       let done = false;
       setTimeRaw((t) => {
-        const next = Math.round(t + dt);
+        const next = t + dt;
         if (next >= durationMs) {
           done = true;
           return durationMs;

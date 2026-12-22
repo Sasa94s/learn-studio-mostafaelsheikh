@@ -16,7 +16,9 @@ export function useLessonPlayback(timeline: Timeline | null) {
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
-    const tick = (now: number) => {
+    const tick = () => {
+      // Not the frame's own time, which can be from before the page was busy mixing the sound.
+      const now = performance.now();
       const prev = playbackHeld() ? now : (last.current ?? now);
       last.current = now;
       setTime((t) => {
