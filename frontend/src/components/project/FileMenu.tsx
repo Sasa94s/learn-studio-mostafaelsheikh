@@ -22,6 +22,7 @@ export function FileMenu({ projects, canWrite, onCanvas }: { projects: Projects;
   }, []);
   // The menu closes on the press that also lands on the button; that press must not open it again.
   const closedAt = useRef(0);
+  const closedByThisPress = useRef(false);
   const close = useCallback(() => {
     closedAt.current = performance.now();
     setAt(null);
@@ -73,14 +74,17 @@ export function FileMenu({ projects, canWrite, onCanvas }: { projects: Projects;
         type="button"
         aria-haspopup="menu"
         aria-expanded={!!at}
+        onPointerDown={() => (closedByThisPress.current = performance.now() - closedAt.current < 30)}
         onClick={() => {
-          if (at || performance.now() - closedAt.current < 300) return;
+          const skip = closedByThisPress.current;
+          closedByThisPress.current = false;
+          if (at || skip) return;
           const r = button.current!.getBoundingClientRect();
           setAt({ x: r.left, y: r.bottom + 4 });
         }}
         className={`flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium text-ink hover:border-accent ${at ? "border-accent bg-raised" : "border-edge bg-surface"}`}
       >
-        <FolderClosed className="h-4 w-4 text-accent" /> File
+        <FolderClosed className="h-4 w-4 text-accent max-[1360px]:hidden" /> File
       </button>
       {/* In the body: the blurred top bar would clip and offset a fixed menu inside it. */}
       {at && createPortal(<ContextMenu entries={entries()} x={at.x} y={at.y} label="File" onClose={close} />, document.body)}
