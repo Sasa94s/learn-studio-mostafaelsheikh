@@ -65,7 +65,7 @@ export interface DesktopRecordingBridge {
 export interface SocialCalls {
   snapshot(): SocialSnapshot;
   /** `fields` is what the person typed, such as a bot token; it goes to the keychain, never back. */
-  connect(target: ConnectTarget, options?: { fields: Record<string, string> }): SocialSnapshot;
+  connect(target: ConnectTarget, options?: { fields?: Record<string, string>; feature?: "live" }): SocialSnapshot;
   disconnect(accountId: string): SocialSnapshot;
   saveApp(provider: SocialProvider, app: { clientId: string; clientSecret?: string; configId?: string }): SocialSnapshot;
   savePrefs(patch: Partial<SocialPrefs>): SocialSnapshot;
