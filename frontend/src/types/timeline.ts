@@ -160,6 +160,8 @@ export interface Scene {
   markers: Marker[];
   /** How this scene comes in from the previous one. */
   transitionIn?: Transition;
+  /** Script lines said in another speaking style than the rest: segment id to the style's name. */
+  lineStyles?: Record<string, string>;
 }
 
 export interface LessonVideo {

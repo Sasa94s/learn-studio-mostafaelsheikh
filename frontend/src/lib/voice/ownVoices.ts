@@ -1,18 +1,20 @@
 /**
- * The owner's own voice for the narrator, from a short recording: the engine imitates one clip and
- * needs to know what is said in it. The clip stays in this device's media store and the list below
- * in this browser (or Mac app); neither is uploaded or put in the repository.
+ * The owner's own voices for the narrator, made from short recordings. The engine imitates one clip
+ * at a time, manner included, so a voice holds one or more speaking styles, each with its own clip
+ * and exactly what is said in it. The clips stay in this device's media store and the list below in
+ * this browser (or Mac app); neither is uploaded or put in the repository.
  *
- * Only the owner's own voice is accepted (`forbidUnauthorizedVoiceClone`), so each voice keeps the
+ * Only the owner's own voice is accepted (`forbidUnauthorizedVoiceClone`), so every clip keeps the
  * time the owner confirmed that, and a record without it is dropped.
  */
 import { bytesToBase64, encodeWav, resample, toMono } from "@/lib/audio/voicePreview";
 import { getMediaStore } from "@/lib/media/localStore";
 import type { VoiceReference } from "./engine";
 
-export interface OwnVoice {
-  /** `own:` and a random part. It is also what a narration clip keeps as its voice. */
+export interface VoiceStyle {
+  /** `style:` and a random part: this clip. A new clip is a new style, so its lines are made again. */
   id: string;
+  /** What lessons remember, such as "Explaining"; unique in its voice, whatever the letter case. */
   name: string;
   /** Exactly what is said in the clip. */
   text: string;
@@ -21,6 +23,17 @@ export interface OwnVoice {
   durationMs: number;
   consent: { ownVoice: true; confirmedAt: string };
 }
+
+export interface OwnVoice {
+  /** `own:` and a random part. It is also what a narration clip keeps as its voice. */
+  id: string;
+  name: string;
+  /** At least one. The first is used when a lesson asks for a style this voice does not have. */
+  styles: VoiceStyle[];
+}
+
+/** Offered while naming a style; any other name is fine. */
+export const STYLE_IDEAS = ["Explaining", "Storytelling", "Excited", "Serious", "Curious", "Summing up"];
 
 export const OWN_VOICES_KEY = "learn-studio.own-voices.v1";
 /** What the speech model works at. */
@@ -33,19 +46,35 @@ const MAX_TEXT = 600;
 
 const oneLine = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+function parseStyle(raw: unknown): VoiceStyle | null {
+  const v = (raw ?? {}) as Record<string, unknown>;
+  const consent = (v.consent ?? {}) as Record<string, unknown>;
+  const name = oneLine(v.name, MAX_NAME);
+  const text = oneLine(v.text, MAX_TEXT);
+  if (typeof v.id !== "string" || !/^style:[a-z0-9-]{1,64}$/.test(v.id) || !name || !text) return null;
+  if (typeof v.mediaId !== "string" || typeof v.sha256 !== "string" || !Number.isFinite(v.durationMs)) return null;
+  if (consent.ownVoice !== true || typeof consent.confirmedAt !== "string" || !consent.confirmedAt) return null;
+  return { id: v.id, name, text, mediaId: v.mediaId, sha256: v.sha256, durationMs: v.durationMs as number, consent: { ownVoice: true, confirmedAt: consent.confirmedAt } };
+}
+
 export function parseOwnVoices(raw: unknown): OwnVoice[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((x): OwnVoice[] => {
     const v = (x ?? {}) as Record<string, unknown>;
-    const consent = (v.consent ?? {}) as Record<string, unknown>;
     const name = oneLine(v.name, MAX_NAME);
-    const text = oneLine(v.text, MAX_TEXT);
-    if (typeof v.id !== "string" || !/^own:[a-z0-9-]{1,64}$/.test(v.id) || !name || !text) return [];
-    if (typeof v.mediaId !== "string" || typeof v.sha256 !== "string" || !Number.isFinite(v.durationMs)) return [];
-    if (consent.ownVoice !== true || typeof consent.confirmedAt !== "string" || !consent.confirmedAt) return [];
-    return [{ id: v.id, name, text, mediaId: v.mediaId, sha256: v.sha256, durationMs: v.durationMs as number, consent: { ownVoice: true, confirmedAt: consent.confirmedAt } }];
+    if (typeof v.id !== "string" || !/^own:[a-z0-9-]{1,64}$/.test(v.id) || !name) return [];
+    // The first version kept one clip on the voice itself.
+    const list = Array.isArray(v.styles) ? v.styles : [{ ...v, id: `style:${v.id.slice(4)}`, name: STYLE_IDEAS[0] }];
+    const styles: VoiceStyle[] = [];
+    for (const s of list.map(parseStyle)) if (s && !styles.some((o) => o.id === s.id || sameName(o.name, s.name))) styles.push(s);
+    return styles.length ? [{ id: v.id, name, styles }] : [];
   });
 }
+
+/** The voice's style with this name, else its first. */
+export const styleNamed = (voice: OwnVoice, name: string | null | undefined): VoiceStyle => voice.styles.find((s) => sameName(s.name, name ?? "")) ?? voice.styles[0];
 
 export function loadOwnVoices(): OwnVoice[] {
   try {
@@ -82,25 +111,26 @@ async function decodeClip(file: File): Promise<{ channels: Float32Array[]; sampl
   }
 }
 
-export interface NewOwnVoice {
-  name: string;
+export interface NewVoiceStyle {
+  /** The style's name. */
+  style: string;
   text: string;
   /** The owner ticked that this is their own voice. */
   ownVoice: boolean;
   file: File;
 }
 
-export async function addOwnVoice(input: NewOwnVoice, decode = decodeClip): Promise<OwnVoice> {
-  const name = oneLine(input.name, MAX_NAME);
+async function makeStyle(input: NewVoiceStyle, decode: typeof decodeClip): Promise<VoiceStyle> {
+  const name = oneLine(input.style, MAX_NAME);
   const text = oneLine(input.text, MAX_TEXT);
   if (!input.ownVoice) throw new Error("Confirm that this is your own voice.");
-  if (!name) throw new Error("Give the voice a name.");
+  if (!name) throw new Error("Give the way of speaking a name.");
   if (!text) throw new Error("Write exactly what is said in the clip.");
   const { channels, sampleRate } = await decode(input.file);
   const { wav, durationMs } = referenceWav(channels, sampleRate);
   const rec = await getMediaStore().putMedia(new Blob([new Uint8Array(wav)], { type: "audio/wav" }), { name: `${name}.wav`, source: "upload", durationMs });
-  const voice: OwnVoice = {
-    id: `own:${crypto.randomUUID()}`,
+  return {
+    id: `style:${crypto.randomUUID()}`,
     name,
     text,
     mediaId: rec.id,
@@ -108,23 +138,58 @@ export async function addOwnVoice(input: NewOwnVoice, decode = decodeClip): Prom
     durationMs,
     consent: { ownVoice: true, confirmedAt: new Date().toISOString() },
   };
+}
+
+/** Adds a voice with its first speaking style. */
+export async function addOwnVoice(input: NewVoiceStyle & { name: string }, decode = decodeClip): Promise<OwnVoice> {
+  const name = oneLine(input.name, MAX_NAME);
+  if (!name) throw new Error("Give the voice a name.");
+  const voice: OwnVoice = { id: `own:${crypto.randomUUID()}`, name, styles: [await makeStyle(input, decode)] };
   saveOwnVoices([...loadOwnVoices(), voice]);
   return voice;
 }
 
-/** Removes the voice, and its clip unless another voice uses the same one. */
-export async function removeOwnVoice(id: string): Promise<void> {
-  const all = loadOwnVoices();
-  const gone = all.find((v) => v.id === id);
-  if (!gone) return;
-  const left = all.filter((v) => v.id !== id);
-  saveOwnVoices(left);
-  if (!left.some((v) => v.mediaId === gone.mediaId)) await getMediaStore().deleteMedia(gone.mediaId);
+/** Adds another way of speaking to a voice, from another clip. */
+export async function addVoiceStyle(voiceId: string, input: NewVoiceStyle, decode = decodeClip): Promise<OwnVoice> {
+  const find = () => {
+    const voice = loadOwnVoices().find((v) => v.id === voiceId);
+    if (!voice) throw new Error("This voice is no longer on this device.");
+    if (voice.styles.some((s) => sameName(s.name, oneLine(input.style, MAX_NAME)))) throw new Error("This voice already has a style with that name.");
+    return voice;
+  };
+  find();
+  const style = await makeStyle(input, decode);
+  // Read again: the list may have changed while the clip was read.
+  const voice = find();
+  const next = { ...voice, styles: [...voice.styles, style] };
+  saveOwnVoices(loadOwnVoices().map((v) => (v.id === voiceId ? next : v)));
+  return next;
 }
 
-/** What the engine needs to speak in this voice. */
-export async function voiceReference(voice: OwnVoice): Promise<VoiceReference> {
-  const got = await getMediaStore().getMedia(voice.mediaId);
-  if (!got) throw new Error(`The recording of "${voice.name}" is not on this device. Remove the voice and add it again.`);
-  return { wavBase64: bytesToBase64(new Uint8Array(await got.blob.arrayBuffer())), text: voice.text };
+/** Saves the list and deletes the clips nothing in it uses any more. */
+async function keepOnly(before: OwnVoice[], after: OwnVoice[]): Promise<void> {
+  saveOwnVoices(after);
+  const used = new Set(after.flatMap((v) => v.styles.map((s) => s.mediaId)));
+  const gone = new Set(before.flatMap((v) => v.styles.map((s) => s.mediaId)).filter((id) => !used.has(id)));
+  for (const id of gone) await getMediaStore().deleteMedia(id);
+}
+
+/** Removes a style and its clip. A voice's last style stays: remove the voice instead. */
+export async function removeVoiceStyle(voiceId: string, styleId: string): Promise<void> {
+  const all = loadOwnVoices();
+  await keepOnly(all, all.map((v) => (v.id === voiceId && v.styles.length > 1 ? { ...v, styles: v.styles.filter((s) => s.id !== styleId) } : v)));
+}
+
+/** Removes the voice with all its clips. */
+export async function removeOwnVoice(id: string): Promise<void> {
+  const all = loadOwnVoices();
+  await keepOnly(all, all.filter((v) => v.id !== id));
+}
+
+/** What the engine needs to speak in this voice and style. */
+export async function voiceReference(voice: OwnVoice, styleId: string): Promise<VoiceReference> {
+  const style = voice.styles.find((s) => s.id === styleId) ?? voice.styles[0];
+  const got = await getMediaStore().getMedia(style.mediaId);
+  if (!got) throw new Error(`The recording of "${voice.name}, ${style.name}" is not on this device. Remove it and add it again.`);
+  return { wavBase64: bytesToBase64(new Uint8Array(await got.blob.arrayBuffer())), text: style.text };
 }

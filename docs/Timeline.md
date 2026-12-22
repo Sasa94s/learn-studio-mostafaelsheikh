@@ -41,6 +41,8 @@ change to it by anyone but the owner or a reviewer sends a supervised lesson bac
 - **Transitions** come in to a scene from the one before (`transitionIn`), for the whole
   frame or only for chosen stage layers that carry over. A transition overlaps the two scenes
   by its length, which `sceneStarts` and `lessonDuration` count.
+- **Lines with their own way of speaking** are on the scene in `lineStyles` (segment id to the
+  way's name); see [Voice Engine](Voice-Engine.md#voice-and-speaking).
 
 ## Built-in kinds
 

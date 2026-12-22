@@ -66,31 +66,42 @@ it, 20 seconds for the first line because the model loads, and 1.9 GB of memory 
 
 ## Voice and speaking
 
-Two separate settings, and any voice goes with any way of speaking:
+Separate settings in the Audio panel's **Narration** section:
 
 - **Voice** is whose voice it is: a voice installed in the engine, or your own under **My voice**.
-- **Speaking** is how the lines are said: **Natural** (the model's own), **Calm, for explaining**,
-  **Lively**, or **Custom** with **Pace** (75% to 125%) and **Pauses** between phrases (50% to
-  250%).
+- **Speaking** is the manner. Your own voice holds as many ways of speaking as you like, such as
+  Explaining, Storytelling and Excited, each from its own recording. A voice installed in the engine
+  has only the manner of its recording, so it does not show this setting.
+- **Pace and pauses** goes on top, with any voice: **Natural** (the model's own), **Calm, for
+  explaining**, **Lively**, or **Custom** with **Pace** (75% to 125%) and **Pauses** between phrases
+  (50% to 250%).
 
-The tone comes with the voice: the narrator copies the manner of the recording too, and has no setting
-that changes tone alone (its sampling settings were tried and made no steady difference). So speak in
-the clip the way the lessons should sound; for two clearly different tones, such as calm and lively,
-add two recordings as two voices. The pace is set in the engine and the pauses in the finished audio.
+The narrator copies the manner of the recording along with the voice, and has no setting that changes
+tone alone (its sampling settings were tried and made no steady difference). So a new tone is a new
+recording: speak in it the way the lines should sound. The pace is set in the engine and the pauses in
+the finished audio.
+
+**Speaking for each line** (shown when the voice has two or more ways of speaking) gives a line its own
+manner, such as a story in the middle of an explanation; every other line follows **Speaking**.
+**Try it**, and the play button on each line, say the line at once without adding it to the timeline.
+After a change, **Update the voice** makes only the lines it touches.
 
 ### Add your own voice
 
 Owner only (`voice:manage`). **Add my voice** takes a recording of 3 to 15 seconds, the exact words
-said in it, and your confirmation that it is your own voice. No training and no other download is
-needed. Best is 5 to 10 seconds of you alone, without music or noise.
+said in it, a name for that way of speaking, and your confirmation that it is your own voice. **Add a
+way of speaking** adds another recording to the chosen voice, with its own confirmation. No training
+and no other download is needed. Best is 5 to 10 seconds of you alone, without music or noise.
 
-- The recording is saved as 24 kHz mono in this device's media store, and its name, words, SHA-256
+- Each recording is saved as 24 kHz mono in this device's media store, and its names, words, SHA-256
   and consent time in this browser or Mac app. Nothing is uploaded, and the recording goes to the
   engine on this computer with each line. The preview at `localhost:3100` and the Mac app keep
   separate lists.
-- **Remove** deletes the recording too. Speech already made with it stays on the timeline.
-- A lesson keeps only the voice's id. On another device the voice is not there, so its lines show
-  as needing an update; the finished audio still plays where its file is.
+- Removing a way of speaking, or the whole voice, deletes its recordings too. Speech already made
+  stays on the timeline.
+- A lesson keeps the voice's id, and the names of the ways of speaking picked for single lines. A name
+  the voice does not have falls back to the one under **Speaking**. On another device the voice is
+  not there, so its lines show as needing an update; the finished audio still plays where its file is.
 - It is still AI speech: labelled and disclosed like any other narration.
 
 ## How it works
@@ -99,15 +110,17 @@ needed. Best is 5 to 10 seconds of you alone, without music or noise.
 | --- | --- |
 | Egyptian text for speech: numbers, times, prices, `pay_9481` | `frontend/src/lib/voice/egyptianText.ts` |
 | Calls to the engine | `frontend/src/lib/voice/engine.ts` |
-| Ways of speaking and what they send | `frontend/src/lib/voice/speaking.ts` |
-| The owner's own voices and their consent | `frontend/src/lib/voice/ownVoices.ts` |
+| Pace and pauses, and what they send | `frontend/src/lib/voice/speaking.ts` |
+| The owner's own voices, their ways of speaking and consent | `frontend/src/lib/voice/ownVoices.ts` |
 | Lines, placing clips, word times, preview times | `frontend/src/lib/voice/narration.ts` |
 | Background job and panel section | `frontend/src/components/voice/` |
 | The Mac app's bridge (its pages cannot call the engine directly) | `desktop/src/voice.js` |
 
 A narration clip is an ordinary audio clip with a `narration` field: the segment, the text that was
-spoken, the voice, `speaking` (missing means Natural), `contentSource: "ai-generated"` and `words` (`text`, `startMs`, `endMs` from the
-start of the clip's audio). Lip-sync reads `words`.
+spoken, the voice, `style` (the id of the way of speaking, for your own voice), `speaking` (pace and pauses;
+missing means Natural), `contentSource: "ai-generated"` and `words` (`text`, `startMs`, `endMs` from the
+start of the clip's audio). Lip-sync reads `words`. The manner picked for single lines is on the scene,
+in `lineStyles`: segment id to the name of the way of speaking.
 
 The engine is asked with an OpenAI-style API, so another engine can take its place by serving the
 model names `narrator` and `aligner` on the same address.
