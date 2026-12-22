@@ -7,8 +7,8 @@
 set -eu
 
 VERSION="v0.9.9"
-# From the release's macOS arm64 Metal package on github.com/0xShug0/audio.cpp.
-ENGINE_SHA256="${ENGINE_SHA256:-}"
+# The release's macOS arm64 Metal package, as published on github.com/0xShug0/audio.cpp.
+ENGINE_SHA256="bf02f66333e74a22cf30423e9780e4a00f6de9c61ca3236073895c3ef4098e25"
 ENGINE_FILE="audio-$VERSION-bin-macos-arm64-metal.tar.gz"
 HF="https://huggingface.co"
 DIR="${LEARN_STUDIO_VOICE_DIR:-$HOME/Library/Application Support/Learn Studio Voice}"
@@ -23,10 +23,6 @@ done
 
 if [ "$(uname -s)-$(uname -m)" != "Darwin-arm64" ]; then
   echo "This setup is for Macs with Apple Silicon." >&2
-  exit 1
-fi
-if [ -z "$ENGINE_SHA256" ]; then
-  echo "The engine's SHA-256 is not set, so its download cannot be checked." >&2
   exit 1
 fi
 

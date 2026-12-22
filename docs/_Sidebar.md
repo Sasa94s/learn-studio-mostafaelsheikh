@@ -28,6 +28,7 @@
 - [Review and Collaboration](Review-and-Collaboration.md)
 - [Recording](Recording.md)
 - [Audio Editing](Audio-Editing.md)
+- [Voice Engine](Voice-Engine.md)
 - [Captions and Transcripts](Captions-and-Transcripts.md)
 
 **How it works**

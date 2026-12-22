@@ -99,8 +99,9 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [AI Media Plan → Offline plan](AI-Media-Plan.md#offline-plan) (proposed).
 - [ ] **Spike on the Mac:** VoiceTut on MPS, Applio with each voice version and +3 semitones, Whisper MLX timings on Egyptian Arabic, MuseTalk MLX on a studio clip, and 2 or 3 local LLMs on a real lesson.
 - [ ] **Local media service:** FastAPI on `127.0.0.1`, started by the Mac app; one-time model setup; local file store.
+- [x] **Voice engine, draft voices:** the script spoken on the Mac by VoiceTut through audio.cpp, placed on the timeline, heard in playback and the preview, with word times ([Voice Engine](Voice-Engine.md)).
 - [ ] **AI script drafting** with the local LLM, returning a performance track, always saved as `ai-generated`.
-- [ ] **Voice:** VoiceTut-TTS (Egyptian) converted to Mostafa's own voice with Applio, per avatar voice version and pitch; Piper on CPU as a draft-only fallback.
+- [ ] **Own voice:** the engine's speech converted to Mostafa's own voice with Applio, per avatar voice version and pitch; Piper on CPU as a draft-only fallback.
 - [ ] **Decoupled Audio Studio:** Path A upload of Mostafa's WAV (Logic Pro / Shure SV200) or Path B through the local voice, with `synthesizedAudioDisclosed`; no voice except Mostafa's own.
 - [ ] **Alignment:** Whisper on MLX word timings matched to the script into `captions.ar.vtt` / `.srt` and `lipsync-cues.json` (ARKit-52 visemes from an Arabic letter table); Rhubarb optional.
 - [ ] **Stage preview:** Remotion Player in the studio compositing:

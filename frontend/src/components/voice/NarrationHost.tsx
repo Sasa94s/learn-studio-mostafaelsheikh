@@ -96,7 +96,7 @@ export function NarrationHost() {
       const added = `${count(takes.length)} of ${lines.length} added to the timeline`;
       if (error) return { running: false, failed: true, message: `${error.message} ${takes.length ? `${added}.` : ""}`.trim() };
       if (signal.aborted) return { running: false, failed: false, message: takes.length ? `Stopped. ${added}.` : "Stopped." };
-      return { running: false, failed: false, message: `${added}.${untimed ? ` ${count(untimed)} without word times.` : ""}` };
+      return { running: false, failed: false, message: `${added}.${untimed && canAlign ? ` ${count(untimed)} without word times.` : ""}` };
     };
     return () => {
       runner = null;

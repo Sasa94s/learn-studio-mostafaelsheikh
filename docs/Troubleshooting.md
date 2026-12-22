@@ -112,6 +112,12 @@ docs. Sign in with the owner account.
 **The docs in the studio are out of date.** They change only when published. Publish again, or
 turn on CI so the **Publish docs** workflow runs on merges to `main`.
 
+**No sound when the character talks.** The lesson has no speech yet. Make it in the Audio panel
+under **Narration** ([Voice Engine](Voice-Engine.md)).
+
+**"The voice engine is not running on this computer."** Run `voice-engine/start.sh`, then press
+**Check again**. The studio must be open at `http://localhost:3100` or in the Mac app.
+
 ## Known issues
 
 - **AI pipeline and submissions (Firebase).** The studio asks Firestore for every submission

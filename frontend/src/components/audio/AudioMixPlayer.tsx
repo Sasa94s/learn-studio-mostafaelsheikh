@@ -9,10 +9,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Scene } from "@/types/timeline";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
-import { DEFAULT_TARGET_LUFS, defaultDucking, projectDuration, type AudioProject } from "@/lib/audio/mix";
+import { DEFAULT_TARGET_LUFS, defaultDucking, type AudioProject } from "@/lib/audio/mix";
 import { sceneAudioProject } from "@/lib/audio/timelineAudio";
 import { cachedAudio, prepareProjectAudio } from "@/lib/audio/localAudio";
 import { renderProject } from "@/lib/audio/render";
+import { holdPlayback } from "@/lib/audio/playbackGate";
 
 export type MixSettings = Pick<AudioProject, "ducking" | "masterTargetLufs" | "ceilingDbtp">;
 const MIX_KEY = "learn-studio.audio-mix.v1";
@@ -42,9 +43,8 @@ export function saveMix(sceneId: string, mix: MixSettings) {
 interface Playing {
   ctx: AudioContext;
   src: AudioBufferSourceNode;
+  /** The context's time at which the scene's start would have played. */
   startedAt: number;
-  /** Scene time of the mix's first sample, in seconds. */
-  from: number;
   mono: Float32Array;
   sampleRate: number;
 }
@@ -68,6 +68,35 @@ function stopMix() {
   void p.ctx.close();
 }
 
+interface SceneMix {
+  tracks: Scene["tracks"];
+  settings: string;
+  buffer: AudioBuffer;
+  mono: Float32Array;
+}
+
+/** The last scene mixed, so playing again or jumping on the timeline starts at once. */
+let lastMix: SceneMix | null = null;
+
+async function sceneMix(scene: Scene, mix: MixSettings): Promise<SceneMix> {
+  const settings = JSON.stringify(mix);
+  if (lastMix && lastMix.tracks === scene.tracks && lastMix.settings === settings) return lastMix;
+  const project = sceneAudioProject(scene, mix);
+  await prepareProjectAudio(project.tracks.flatMap((t) => t.clips));
+  const r = renderProject(project, cachedAudio, { from: 0 });
+  const [left, right] = r.channels;
+  const buffer = new AudioBuffer({ numberOfChannels: 2, length: Math.max(1, left.length), sampleRate: r.sampleRate });
+  buffer.copyToChannel(left as Float32Array<ArrayBuffer>, 0);
+  buffer.copyToChannel(right as Float32Array<ArrayBuffer>, 1);
+  const mono = new Float32Array(left.length);
+  for (let i = 0; i < mono.length; i++) mono[i] = (left[i] + right[i]) / 2;
+  const made = { tracks: scene.tracks, settings, buffer, mono };
+  // A file that is not here yet may still arrive, so that mix is not kept.
+  const complete = project.tracks.every((t) => t.clips.every((c) => cachedAudio(c.media.mediaId)));
+  lastMix = complete ? made : null;
+  return made;
+}
+
 /** How far the picture and the sound may drift apart before the sound jumps to the playhead. */
 const SEEK_S = 0.3;
 
@@ -86,35 +115,25 @@ export function useMixPlayback(scene: Scene | null, playing: boolean, timeMs: nu
     const s = sceneRef.current;
     if (!s || !s.tracks.some((t) => t.kind === "audio" && t.clips.length)) return;
     let cancelled = false;
+    const release = holdPlayback();
     (async () => {
-      const project = sceneAudioProject(s, loadMix(sceneId));
-      await prepareProjectAudio(project.tracks.flatMap((t) => t.clips));
-      const from = timeRef.current / 1000;
-      if (cancelled || from >= projectDuration(project)) return;
-      const r = renderProject(project, cachedAudio, { from });
-      if (cancelled) return;
+      const mix = await sceneMix(s, loadMix(sceneId));
+      const at = timeRef.current / 1000;
+      if (cancelled || at >= mix.buffer.duration) return;
       stopMix();
-      const ctx = new AudioContext({ sampleRate: r.sampleRate });
-      const buf = ctx.createBuffer(2, r.channels[0].length, r.sampleRate);
-      buf.copyToChannel(r.channels[0] as Float32Array<ArrayBuffer>, 0);
-      buf.copyToChannel(r.channels[1] as Float32Array<ArrayBuffer>, 1);
+      const ctx = new AudioContext({ sampleRate: mix.buffer.sampleRate });
       const src = ctx.createBufferSource();
-      src.buffer = buf;
+      src.buffer = mix.buffer;
       src.connect(ctx.destination);
-      const mono = new Float32Array(r.channels[0].length);
-      for (let i = 0; i < mono.length; i++) mono[i] = (r.channels[0][i] + r.channels[1][i]) / 2;
-      // Mixing blocked the page: let the clock's next frame land, then start where the playhead is.
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      if (cancelled) {
-        void ctx.close();
-        return;
-      }
-      const lateS = Math.max(0, timeRef.current / 1000 - from);
-      src.start(0, Math.min(lateS, buf.duration));
-      current = own.current = { ctx, src, startedAt: ctx.currentTime - lateS, from, mono, sampleRate: r.sampleRate };
-    })();
+      src.start(0, at);
+      current = own.current = { ctx, src, startedAt: ctx.currentTime - at, mono: mix.mono, sampleRate: mix.buffer.sampleRate };
+    })()
+      .catch((err) => console.error("The scene's sound could not be played:", err))
+      // Mixing blocked the page: let the clock see a frame while it is held, so it does not jump.
+      .finally(() => requestAnimationFrame(release));
     return () => {
       cancelled = true;
+      release();
       // The other playback may have taken over the speakers; only stop our own sound.
       if (own.current && current === own.current) stopMix();
       own.current = null;
@@ -125,7 +144,7 @@ export function useMixPlayback(scene: Scene | null, playing: boolean, timeMs: nu
   useEffect(() => {
     const p = own.current;
     if (!playing || !p || current !== p) return;
-    const heard = p.from + p.ctx.currentTime - p.startedAt;
+    const heard = p.ctx.currentTime - p.startedAt;
     if (Math.abs(timeMs / 1000 - heard) > SEEK_S) {
       own.current = null;
       stopMix();

@@ -34,6 +34,10 @@ the Audio panel like imported ones. A clip whose file is not on this device show
 this device** and is left out of the mix, with a message. If neither OPFS nor the Mac app is
 there, files are kept in memory for the session and the panel says so.
 
+The panel's **Narration** section makes the voice from the script; see [Voice Engine](Voice-Engine.md).
+When a scene starts to play, the playhead waits until its sound is mixed; playing it again, or
+clicking elsewhere on the timeline, starts at once.
+
 Scene-wide mix settings (ducking and the loudness target) are a per-browser setting in
 `localStorage` (`learn-studio.audio-mix.v1`), keyed by scene id.
 

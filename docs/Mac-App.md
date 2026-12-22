@@ -122,6 +122,8 @@ The app supports the Firebase sign-in mode (Option A). Option B's HTTP-only cook
 Saving and opening files works through the Mac's own dialogs, with no extra permissions:
 
 - Downloads, such as the AI Video Generator Kit `.zip` and preset exports, open a **Save** dialog.
+- **Voice engine:** the app reaches the local [voice engine](Voice-Engine.md) through its main process,
+  which only calls `127.0.0.1:8178` and a short list of paths.
 - File pickers (portrait and audio uploads, **Import…**, **Open a file…**) open the Mac's **Open** dialog.
 - **Export Project File…** opens a **Save** dialog for the `.lstudio` file.
 - Files dragged onto the window are imported (see [Templates, Import and Project Files](Templates-and-Projects.md#import)).
