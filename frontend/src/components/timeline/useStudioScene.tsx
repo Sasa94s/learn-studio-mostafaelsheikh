@@ -10,7 +10,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { Lesson } from "@/types/course";
 import type { BlueprintPreset } from "@/types/blueprint";
 import { seedProjectVideo } from "@/lib/stage/scriptScenes";
-import { playbackHeld } from "@/lib/audio/playbackGate";
+import { playClock, playheadJumped } from "@/lib/audio/playbackGate";
 import { resumeTimeline, type CanvasMemory } from "@/lib/project/canvasMemory";
 import type { LessonVideo, Scene } from "@/types/timeline";
 import { canRedo, canUndo, createHistory, createScene, pushHistory, redo, undo, type History } from "@/lib/timeline";
@@ -94,16 +94,14 @@ export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeL
   // Playback: the playhead follows the clock and stops at the end of the scene.
   useEffect(() => {
     if (!playing) return;
-    let last = performance.now();
+    let last = playClock();
     let raf = 0;
     // The playhead is in whole milliseconds. What rounding leaves over goes to the next frame, or the
     // picture would run up to 4% off the sound.
     let left = 0;
     const tick = () => {
-      // Not the frame's own time: after the page was busy (mixing the sound) that is still the time
-      // before it, and the playhead would jump over the wait.
-      const now = performance.now();
-      const passed = (playbackHeld() ? 0 : now - last) + left;
+      const now = playClock();
+      const passed = now - last + left;
       const dt = Math.round(passed);
       left = passed - dt;
       last = now;
@@ -168,7 +166,10 @@ export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeL
         setTimeRaw(0);
       },
       timeMs: Math.min(timeMs, scene?.durationMs ?? 0),
-      setTimeMs: (ms) => setTimeRaw(Math.max(0, Math.round(ms))),
+      setTimeMs: (ms) => {
+        playheadJumped();
+        setTimeRaw(Math.max(0, Math.round(ms)));
+      },
       playing,
       setPlaying: (p) => {
         // Playing from the end starts again from the beginning.

@@ -13,7 +13,7 @@ import { DEFAULT_TARGET_LUFS, defaultDucking, type AudioProject } from "@/lib/au
 import { sceneAudioProject } from "@/lib/audio/timelineAudio";
 import { cachedAudio, prepareProjectAudio } from "@/lib/audio/localAudio";
 import { renderProject } from "@/lib/audio/render";
-import { holdPlayback } from "@/lib/audio/playbackGate";
+import { holdPlayback, playheadJumps } from "@/lib/audio/playbackGate";
 
 export type MixSettings = Pick<AudioProject, "ducking" | "masterTargetLufs" | "ceilingDbtp">;
 const MIX_KEY = "learn-studio.audio-mix.v1";
@@ -99,6 +99,8 @@ async function sceneMix(scene: Scene, mix: MixSettings): Promise<SceneMix> {
 
 /** How far the picture and the sound may drift apart before the sound jumps to the playhead. */
 const SEEK_S = 0.3;
+/** How long they may stay apart when nobody moved the playhead. */
+const DRIFT_S = 3;
 
 /** The longest the playhead waits for the speakers to start. */
 const START_MS = 1500;
@@ -136,8 +138,7 @@ export function useMixPlayback(scene: Scene | null, playing: boolean, timeMs: nu
       current = own.current = { ctx, src, startedAt: ctx.currentTime - at, mono: mix.mono, sampleRate: mix.buffer.sampleRate };
     })()
       .catch((err) => console.error("The scene's sound could not be played:", err))
-      // Mixing blocked the page: let the clock see a frame while it is held, so it does not jump.
-      .finally(() => requestAnimationFrame(release));
+      .finally(release);
     return () => {
       cancelled = true;
       release();
@@ -147,16 +148,26 @@ export function useMixPlayback(scene: Scene | null, playing: boolean, timeMs: nu
     };
   }, [playing, sceneId, jump]);
 
-  // Clicking the timeline while it plays moves the sound too.
+  // Clicking the timeline while it plays moves the sound too. A page that draws late also shows the
+  // two apart, but only for a moment, so on its own that has to last before the sound is moved.
+  const seen = useRef(playheadJumps());
+  const apartSince = useRef<number | null>(null);
   useEffect(() => {
+    const jumped = seen.current !== playheadJumps();
+    seen.current = playheadJumps();
     const p = own.current;
     if (!playing || !p || current !== p) return;
     const heard = p.ctx.currentTime - p.startedAt;
-    if (Math.abs(timeMs / 1000 - heard) > SEEK_S) {
-      own.current = null;
-      stopMix();
-      setJump((n) => n + 1);
+    if (Math.abs(timeMs / 1000 - heard) <= SEEK_S) {
+      apartSince.current = null;
+      return;
     }
+    apartSince.current ??= heard;
+    if (!jumped && heard - apartSince.current < DRIFT_S) return;
+    apartSince.current = null;
+    own.current = null;
+    stopMix();
+    setJump((n) => n + 1);
   }, [playing, timeMs]);
 }
 

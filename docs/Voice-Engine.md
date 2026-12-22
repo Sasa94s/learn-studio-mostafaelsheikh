@@ -86,8 +86,13 @@ tone alone (its sampling settings were tried and made no steady difference). So 
 recording: speak in it the way the lines should sound. The pace is set in the engine and the pauses in
 the finished audio.
 
+With two or more ways of speaking, **Speaking** starts on **Automatic, fits each line**: the studio reads
+each line and picks the manner that suits it, by the names of your ways of speaking (Arabic or English).
+A line that mostly asks gets the question, one that sets a scene the story, a summary the calm one, and
+the rest the explanation. When the voice lacks that manner it takes the nearest one, or the first.
+
 **Speaking for each line** (shown when the voice has two or more ways of speaking) gives a line its own
-manner, such as a story in the middle of an explanation; every other line follows **Speaking**.
+manner instead; every other line follows **Speaking**. The list shows what **Automatic** picked.
 **Try it**, and the play button on each line, say the line at once without adding it to the timeline.
 After a change, **Update the voice** makes only the lines it touches.
 
@@ -116,6 +121,7 @@ and no other download is needed. Best is 5 to 10 seconds of you alone, without m
 | Egyptian text for speech: numbers, times, prices, `pay_9481` | `frontend/src/lib/voice/egyptianText.ts` |
 | Calls to the engine | `frontend/src/lib/voice/engine.ts` |
 | Pace and pauses, and what they send | `frontend/src/lib/voice/speaking.ts` |
+| The way of speaking picked for a line | `frontend/src/lib/voice/autoStyle.ts` |
 | The owner's own voices, their ways of speaking and consent | `frontend/src/lib/voice/ownVoices.ts` |
 | Lines, placing clips, word times, preview times | `frontend/src/lib/voice/narration.ts` |
 | Background job and panel section | `frontend/src/components/voice/` |
@@ -144,8 +150,7 @@ The alternative for lessons that are sold is NAMAA (Chatterbox, MIT).
 
 ## Not yet
 
-- Ways of speaking made by the studio itself: from a clip, for each line of the timeline, and from the
-  settings.
+- Ways of speaking made and named by the studio itself, from a clip and from the settings.
 - Saving a voice with all its ways of speaking to one file, as a backup and to move it between the
   preview and the Mac app.
 - A voice trained on many recordings: audio.cpp can run an Applio (RVC) model after the speech; not
