@@ -21,6 +21,9 @@ interface Props {
   activeLens: RoleLensId;
   /** The canvas's Window menu, shown while the canvas is open. */
   windowMenu?: React.ReactNode;
+  fileMenu?: React.ReactNode;
+  /** The open project, shown under the wordmark as a document window shows its title. */
+  project?: { name: string; dirty: boolean; temporary: boolean } | null;
 }
 
 export function StudioNavbar({
@@ -33,6 +36,8 @@ export function StudioNavbar({
   onSignOut,
   activeLens,
   windowMenu,
+  fileMenu,
+  project,
 }: Props) {
   const domain = process.env.NEXT_PUBLIC_APP_DOMAIN || "studio.learn.mostafaelsheikh.com";
   // The docs link depends on the host (never on learn.mostafaelsheikh.com), so decide in the browser.
@@ -52,7 +57,16 @@ export function StudioNavbar({
               <span className="text-accent">|</span>
               <span className="text-accent">Learn Studio</span>
             </div>
-            <div className="font-mono text-[11px] text-ink-muted">{domain}</div>
+            {project ? (
+              <div className="flex max-w-[16rem] items-center gap-1.5 text-[11px] text-ink-muted" title={project.name}>
+                <span className="truncate" dir="auto">{project.name}</span>
+                {(project.dirty || project.temporary) && (
+                  <span className="shrink-0 rounded bg-raised px-1 text-[10px]">{project.dirty ? "unsaved changes" : "not saved"}</span>
+                )}
+              </div>
+            ) : (
+              <div className="font-mono text-[11px] text-ink-muted">{domain}</div>
+            )}
           </div>
         </div>
 
@@ -81,6 +95,7 @@ export function StudioNavbar({
         </nav>
 
         <div className="flex items-center gap-2">
+          {fileMenu}
           {windowMenu}
           {onSwitchRole ? (
             <div className="flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 py-1.5 text-xs">

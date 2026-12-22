@@ -129,10 +129,13 @@ describe("File menu commands", () => {
   it("parses the Mac app's File menu commands and refuses others", () => {
     expect(parsePanelCommand({ type: "file", command: "import" })).toEqual({ type: "file", command: "import" });
     expect(parsePanelCommand({ type: "file", command: "rm -rf" })).toBeNull();
+    expect(parsePanelCommand({ type: "file", command: "open-recent", id: "project_1" })).toEqual({ type: "file", command: "open-recent", id: "project_1" });
+    expect(parsePanelCommand({ type: "file", command: "open-recent", id: "../x" })).toBeNull();
+    expect(parsePanelCommand({ type: "file", command: "open-recent" })).toBeNull();
   });
 
   it("matches the Mac app's native File menu", () => {
-    const main = readFileSync(resolve(__dirname, "../../../../desktop/src/main.js"), "utf8");
+    const main = readFileSync(resolve(__dirname, "../../../../desktop/src/projectMenu.js"), "utf8");
     const sent = [...main.matchAll(/type: "file", command: "([a-z-]+)"/g)].map((m) => m[1]).sort();
     expect(sent).toEqual([...FILE_COMMANDS].sort());
   });

@@ -20,6 +20,7 @@ import { RecordedMediaLayer } from "@/components/recording/RecordedMediaLayer";
 import { CaptionsPanel } from "@/components/captions/CaptionsPanel";
 import { StageCaption } from "@/components/captions/StageCaption";
 import type { StudioUser } from "@/types/auth";
+import type { ProjectView } from "@/types/project";
 import type { AvatarKind, AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import { Lesson } from "@/types/course";
 import { exportVideoGeneratorBundle } from "@/lib/bundleExporter";
@@ -49,7 +50,7 @@ import { StageTitles } from "@/components/media/StageTitles";
 import type { MediaItem } from "@/types/media";
 import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
-import { TOOLBAR_H, FILE_COMMANDS, type FileCommand, type PanelId, clampDockHeight, dockInset, isDocked, isPanelVisible, panelInsets } from "@/lib/workspace/panels";
+import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, clampDockHeight, dockInset, isDocked, isPanelVisible, panelInsets } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
 import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
@@ -106,12 +107,12 @@ import {
   type OwnBackground,
 } from "@/lib/stage/componentTemplates";
 import { loadOwnBackgrounds, saveOwnBackgrounds } from "@/lib/stage/backgroundStore";
-import { getAssetFile, putAssetFile } from "@/lib/stage/assetStore";
-import { PROJECT_EXT, buildProjectFile, projectFileName, projectManifest, readProjectFile } from "@/lib/stage/projectFile";
+import { putAssetFile } from "@/lib/stage/assetStore";
 import { lessonTimelines, playbackStyles, sampleTimeline } from "@/lib/stage/playback";
 import { readFontFile } from "@/lib/typography/fontLoader";
 import { fontFromUpload } from "@/lib/typography/fonts";
 import { TemplatePicker, SaveTemplateDialog, type PickerTab } from "@/components/stage/TemplatePicker";
+import { PROJECT_EXT } from "@/lib/stage/projectFile";
 import { mediaSize, useFileImport } from "@/components/stage/useFileImport";
 import { PlaybackBar, useLessonPlayback } from "@/components/stage/PlaybackBar";
 import { PositionFields } from "@/components/stage/PositionFields";
@@ -156,9 +157,17 @@ interface Props {
   onDeleteFont?: (id: string) => Promise<void>;
   /** Saves the selected lesson's video timeline. */
   onChangeLessonVideo?: (lessonId: string, video: LessonVideo) => void;
-  /** Imports a preset (from a dropped .json or an opened project file). */
+  /** Saves a preset from a dropped .json and puts it on the stage. */
   canImportPresets?: boolean;
   onImportPreset?: (preset: BlueprintPreset) => Promise<void>;
+  /** Opens a dropped .lstudio project file. */
+  onOpenProjectFile?: (file: File) => void;
+  /** Theme picked for this project; missing follows the track. */
+  projectThemeId?: string;
+  onChangeTheme?: (themeId: string | undefined) => void;
+  /** How the stage was last looked at in this project, and where to keep it. */
+  initialView?: ProjectView;
+  onViewChange?: (view: ProjectView) => void;
   /** Media bin and library records; the files stay on this device. */
   mediaItems?: MediaItem[];
   role?: UserRole;
@@ -198,6 +207,11 @@ export function BlueprintStudio({
   onChangeLessonVideo,
   canImportPresets = false,
   onImportPreset,
+  onOpenProjectFile = () => {},
+  projectThemeId,
+  onChangeTheme = () => {},
+  initialView,
+  onViewChange,
   mediaItems = [],
   role = "learner",
   canManageMedia = false,
@@ -207,8 +221,15 @@ export function BlueprintStudio({
   user = null,
 }: Props) {
   const [domain, setDomain] = useState<DomainTab>("primary");
-  const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
-  const [previewSource, setPreviewSource] = useState<ContentSourceType>("human-supervised");
+  const [previewTheme, setPreviewTheme] = useState<"light" | "dark">(initialView?.tone ?? "light");
+  const [previewSource, setPreviewSource] = useState<ContentSourceType>(initialView?.source ?? "human-supervised");
+  const keepView = useRef(onViewChange);
+  keepView.current = onViewChange;
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (firstView.current) firstView.current = false;
+    else keepView.current?.({ tone: previewTheme, source: previewSource });
+  }, [previewTheme, previewSource]);
   const [reducedMotion, setReducedMotion] = useState(false);
   // Template zones show by default; a blank stage has none.
   const [showSafeZones, setShowSafeZones] = useState(true);
@@ -217,7 +238,6 @@ export function BlueprintStudio({
   const [ownBackgrounds, setOwnBackgrounds] = useState<OwnBackground[]>([]);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const importInput = useRef<HTMLInputElement>(null);
-  const openInput = useRef<HTMLInputElement>(null);
   const [timelineId, setTimelineId] = useState<string | null>(null);
   const [snapping, setSnapping] = useState(true);
   const [selectedBox, setSelectedBox] = useState<Box | null>(null);
@@ -242,9 +262,8 @@ export function BlueprintStudio({
   /** The selected annotation (a clip id); selecting a layer clears it and the other way round. */
   const [selectedAnnotation, setSelectedAnnotation] = useState<string | null>(null);
 
-  // The stage shows the track's theme; the picker tries another without changing the track.
-  const [themeOverride, setThemeOverride] = useState<string | null>(null);
-  const theme = resolveTheme(themeOverride ?? trackThemeId);
+  // The stage shows the track's theme; the picker sets another for this project only.
+  const theme = resolveTheme(projectThemeId ?? trackThemeId);
   const primaryAvatar = themeAvatar(preset, theme, "primary-human-3d", avatars);
   const secondaryAvatar = themeAvatar(preset, theme, "secondary-cartoon-3d", avatars);
   const droneStyle = stageDroneStyle(preset, theme);
@@ -262,7 +281,7 @@ export function BlueprintStudio({
 
   // ---- Lesson preview: the selected lesson's video, or the sample lesson ----
   const timelines = lessonTimelines(selectedLesson);
-  const sample = timelines.length ? null : sampleTimeline();
+  const sample = timelines.length || selectedLesson ? null : sampleTimeline();
   const allTimelines = timelines.length ? timelines : sample ? [sample] : [];
   const timeline = allTimelines.find((t) => t.id === timelineId) ?? allTimelines[0] ?? null;
   const player = useLessonPlayback(timeline);
@@ -375,7 +394,7 @@ export function BlueprintStudio({
     if (!animDraft) return;
     patchStage({ stageLayout: { animations: { ...layout.animations, [animDraft.layer]: animDraft.style } } });
     setAnimDraft(null);
-    setStatusMsg(`${layerLabel(layout, animDraft.layer)} animation set to ${animDraft.style}. Save the preset to keep it.`);
+    setStatusMsg(`${layerLabel(layout, animDraft.layer)} animation set to ${animDraft.style}. Save the project to keep it.`);
     setTimeout(() => setStatusMsg(null), 3000);
   };
 
@@ -396,7 +415,7 @@ export function BlueprintStudio({
       setPreviewTheme(t.frame.tone);
       setPreviewSource(t.frame.source);
     }
-    flash(`New stage from the "${t?.name ?? id}" template. Save the preset to keep it.`);
+    flash(`Stage layout replaced with the "${t?.name ?? id}" template.`);
   };
 
   /** Light or Dark for the whole stage: the preview theme, and the parts that have their own tone. */
@@ -497,49 +516,16 @@ export function BlueprintStudio({
     const tpl = templateFromStage(preset, name, zonesFromBoxes(preset, measuredBoxes()));
     updateTemplates(mergeTemplates(customTemplates, [tpl]));
     if (canWrite) onChangePreset(applyStagePatch(preset, { stageLayout: { templateId: tpl.id } }));
-    flash(`Saved the template "${tpl.name}". It is in New from Template.`);
+    flash(`Saved the template "${tpl.name}". It is in New Project and Change Template.`);
   };
 
-  // ---- Import (drop, paste, File > Import) and project files ----
+  // ---- Import (drop, paste, File > Import) ----
 
   const frameRatio = { "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1 }[preset.primaryChar.aspectRatio] ?? 16 / 9;
 
   const importPreset = async (p: BlueprintPreset) => {
     if (!canImportPresets || !onImportPreset) throw new Error("Importing presets is not allowed for your role.");
     await onImportPreset(p);
-    onSelectPreset(p.id);
-  };
-
-  const openProject = async (file: File) => {
-    const project = await readProjectFile(file);
-    for (const [id, blob] of project.files) await putAssetFile(id, blob);
-    if (project.templates.length) updateTemplates(mergeTemplates(loadCustomTemplates(), project.templates));
-    await importPreset(project.preset);
-    flash(`Opened ${file.name}: "${project.preset.name}" with ${project.files.size} file${project.files.size === 1 ? "" : "s"}.`, 6000);
-  };
-
-  const saveProject = async () => {
-    try {
-      const manifest = projectManifest(preset, customTemplates);
-      const files = new Map<string, Blob>();
-      for (const a of manifest.assets) {
-        const f = await getAssetFile(a.id);
-        if (f) files.set(a.id, f);
-      }
-      const blob = await buildProjectFile(manifest, files);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = projectFileName(preset);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      const missing = manifest.assets.length - files.size;
-      flash(`Saved ${link.download}${missing ? `; ${missing} imported file${missing === 1 ? " is" : "s are"} not on this device and were left out` : ""}.`);
-    } catch (e) {
-      flash(`Project not saved: ${e instanceof Error ? e.message : String(e)}`);
-    }
   };
 
   const importer = useFileImport({
@@ -559,23 +545,22 @@ export function BlueprintStudio({
       await onSaveFont(font);
     },
     onPreset: importPreset,
-    onProject: openProject,
+    onProject: async (file) => onOpenProjectFile(file),
     onMessage: (m) => flash(m, 7000),
   });
 
-  const runFileCommand = useRef<(c: FileCommand) => void>(() => {});
-  runFileCommand.current = (c: FileCommand) => {
+  const runFileCommand = useRef<(c: StageCommand) => void>(() => {});
+  runFileCommand.current = (c: StageCommand) => {
     if (c === "new-from-template") setPickerTab("stage");
     else if (c === "save-template") setSaveTemplateOpen(true);
     else if (c === "import") importInput.current?.click();
-    else if (c === "open-project") openInput.current?.click();
-    else if (c === "save-project") void saveProject();
+    else if (c === "export-video") workspace.show("export");
     else if (c === "play-preview") player.toggle();
   };
   useEffect(() => {
     const onCommand = (e: Event) => {
-      const c = (e as CustomEvent).detail as FileCommand;
-      if (FILE_COMMANDS.includes(c)) runFileCommand.current(c);
+      const c = (e as CustomEvent<FileCommandDetail>).detail.command as StageCommand;
+      if (STAGE_COMMANDS.includes(c)) runFileCommand.current(c);
     };
     window.addEventListener(FILE_COMMAND_EVENT, onCommand);
     return () => window.removeEventListener(FILE_COMMAND_EVENT, onCommand);
@@ -603,7 +588,7 @@ export function BlueprintStudio({
       if (canWrite) onChangePreset(assignAvatar(preset, updated));
       setStatusMsg(
         current.locked
-          ? `Saved "${updated.name}" with ${portrait.fileName}. The kit original is unchanged. Save the preset to keep it on stage.`
+          ? `Saved "${updated.name}" with ${portrait.fileName}. The kit original is unchanged. Save the project to keep it on stage.`
           : `Replaced the portrait of "${updated.name}" with ${portrait.fileName}.`
       );
     } catch (err) {
@@ -676,20 +661,10 @@ export function BlueprintStudio({
     if (fullscreen || menu || isTypingTarget(e.target as HTMLElement) || (e.target as HTMLElement).closest?.("[role=dialog], [role=menu]")) return;
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
-    // File shortcuts as in design tools: ⌘⇧I import, ⌘O open, ⌘⇧S save the project file; K plays the preview.
+    // ⌘⇧I imports as in design tools; K plays the preview. The page owns the project shortcuts (⌘S, ⌘O).
     if (mod && e.shiftKey && !e.altKey && key === "i") {
       e.preventDefault();
       runFileCommand.current("import");
-      return;
-    }
-    if (mod && !e.shiftKey && !e.altKey && key === "o") {
-      e.preventDefault();
-      runFileCommand.current("open-project");
-      return;
-    }
-    if (mod && e.shiftKey && !e.altKey && key === "s") {
-      e.preventDefault();
-      runFileCommand.current("save-project");
       return;
     }
     if (!mod && !e.altKey && key === "k") {
@@ -783,7 +758,7 @@ export function BlueprintStudio({
 
   const canvasItems = (): MenuEntry[] => [
     { kind: "heading", label: "Canvas" },
-    { label: "New from template…", shortcut: "⌘N", disabled: !canWrite, hint: readOnlyHint, onSelect: () => setPickerTab("stage") },
+    { label: "Change template…", disabled: !canWrite, hint: readOnlyHint, onSelect: () => setPickerTab("stage") },
     componentMenu("background", "Background"),
     { label: "Browse backgrounds…", disabled: !canWrite, hint: readOnlyHint, onSelect: () => setPickerTab("background") },
     componentMenu("chrome", "Lockup and badge"),
@@ -1168,9 +1143,10 @@ export function BlueprintStudio({
           <label className="flex items-center gap-1">
             <select
               aria-label="Stage theme"
-              title={trackThemeId && !themeOverride ? "Stage theme (from the track)" : "Stage theme"}
+              title={trackThemeId && !projectThemeId ? "Stage theme (from the track)" : "Stage theme"}
               value={theme.id}
-              onChange={(e) => setThemeOverride(e.target.value === (trackThemeId ?? THEMES[0].id) ? null : e.target.value)}
+              disabled={!canWrite}
+              onChange={(e) => onChangeTheme(e.target.value === (trackThemeId ?? THEMES[0].id) ? undefined : e.target.value)}
               className="rounded border border-edge bg-raised px-1.5 py-1 text-ink"
             >
               {THEMES.map((t) => (
@@ -1203,7 +1179,7 @@ export function BlueprintStudio({
             type="button"
             onClick={() => setPickerTab("stage")}
             disabled={!canWrite}
-            title={`Template: ${template.name}. New from template (⌘N in the Mac app)`}
+            title={`Template: ${template.name}. Change template`}
             className={`${tool} inline-flex items-center gap-1 disabled:opacity-40`}
           >
             <LayoutTemplate className="h-3.5 w-3.5" /> {template.name}
@@ -1718,19 +1694,6 @@ export function BlueprintStudio({
           if (files.length) void importer.importFiles(files);
         }}
       />
-      <input
-        ref={openInput}
-        type="file"
-        accept={`${PROJECT_EXT},application/zip`}
-        className="hidden"
-        aria-hidden
-        tabIndex={-1}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) openProject(file).catch((err) => flash(`Could not open ${file.name}: ${err instanceof Error ? err.message : String(err)}`, 7000));
-        }}
-      />
 
       {/* Status bar: hint, messages and zoom */}
       {!hideUi ? (
@@ -1829,7 +1792,7 @@ export function BlueprintStudio({
           onAssign={(a) => {
             onChangePreset(assignAvatar(preset, a));
             showSlot(a.kind);
-            setStatusMsg(`"${a.name}" is on stage. Save the preset to keep it.`);
+            setStatusMsg(`"${a.name}" is on stage. Save the project to keep it.`);
             setTimeout(() => setStatusMsg(null), 4000);
           }}
           onShow={showSlot}

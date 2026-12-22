@@ -5,6 +5,8 @@ import { getDesktopBridge } from "@/lib/desktop";
 import {
   LAYOUT_STORAGE_KEY,
   PANELS,
+  type FileCommand,
+  type FileCommandDetail,
   type PanelCommand,
   type PanelId,
   type DockState,
@@ -25,8 +27,12 @@ import {
 
 /** Window event that carries a canvas command (zoom) from the Mac app's View menu to the canvas. */
 export const CANVAS_COMMAND_EVENT = "learn-studio:canvas-command";
-/** Window event that carries a File menu command (new from template, import, play) to the canvas. */
+/** Window event that carries a File menu command to the page (projects) and the canvas (the stage). */
 export const FILE_COMMAND_EVENT = "learn-studio:file-command";
+
+export function sendFileCommand(command: FileCommand, id?: string): void {
+  window.dispatchEvent(new CustomEvent<FileCommandDetail>(FILE_COMMAND_EVENT, { detail: { command, id } }));
+}
 
 export interface Workspace {
   layout: WorkspaceLayout;
@@ -96,7 +102,7 @@ export function useWorkspaceLayout({
         return;
       }
       if (cmd.type === "file") {
-        window.dispatchEvent(new CustomEvent(FILE_COMMAND_EVENT, { detail: cmd.command }));
+        sendFileCommand(cmd.command, cmd.id);
         return;
       }
       setLayout((l) => {
@@ -119,14 +125,15 @@ export function useWorkspaceLayout({
 
   // Alt+1..9 toggles a panel; Cmd/Ctrl+\ hides or shows every panel. In the Mac app the native
   // Window menu owns these keys and sends the same commands.
+  // The native File menu works on every tab, since projects are not only a canvas matter.
   useEffect(() => {
-    if (!active) return;
     const bridge = getDesktopBridge();
     const unsubscribe = bridge?.onPanelCommand?.((raw) => {
       const cmd = parsePanelCommand(raw);
-      if (cmd) run(cmd);
+      if (cmd && (active || cmd.type === "file")) run(cmd);
     });
     if (bridge?.onPanelCommand) return unsubscribe;
+    if (!active) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.code === "Backslash") {
         e.preventDefault();
