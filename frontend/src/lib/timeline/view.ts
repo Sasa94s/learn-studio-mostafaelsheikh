@@ -65,3 +65,34 @@ export function rulerTicks(durationMs: number, pxPerSec: number): { ms: number; 
   for (let i = 0; i <= count && i < 5000; i++) out.push({ ms: Math.round(i * minor), major: i % 5 === 0 });
   return out;
 }
+
+/**
+ * How the timeline scrolls while the playhead moves, as in Premiere Pro's "Timeline Playback
+ * Auto-Scrolling": "page" jumps a page when the playhead reaches the edge (the default in most
+ * editors), "smooth" keeps the playhead in the middle and moves the clips under it, "off" never
+ * scrolls.
+ */
+export type FollowMode = "page" | "smooth" | "off";
+export const FOLLOW_MODES: FollowMode[] = ["page", "smooth", "off"];
+
+/** Room kept before the playhead's right edge, and after it once a page has turned. */
+export const FOLLOW_MARGIN_PX = 32;
+
+/**
+ * The scroll position that keeps the playhead in view, or null to leave the scroll alone.
+ * `xPx` is the playhead's position in the scrolled tracks, `scrollLeft` and `viewPx` the
+ * visible part of them. While paused (a seek or a frame step) every mode but "off" only brings
+ * a playhead that left the view back into it.
+ */
+export function followScroll(mode: FollowMode, playing: boolean, xPx: number, scrollLeft: number, viewPx: number): number | null {
+  if (mode === "off" || viewPx <= 0) return null;
+  const margin = Math.min(FOLLOW_MARGIN_PX, viewPx / 4);
+  const inView = xPx >= scrollLeft && xPx <= scrollLeft + viewPx - margin;
+  if (playing && mode === "smooth") {
+    const next = Math.max(0, xPx - viewPx / 2);
+    return Math.abs(next - scrollLeft) >= 0.5 ? next : null;
+  }
+  if (inView) return null;
+  if (playing) return Math.max(0, xPx - margin);
+  return Math.max(0, xPx - viewPx / 2);
+}

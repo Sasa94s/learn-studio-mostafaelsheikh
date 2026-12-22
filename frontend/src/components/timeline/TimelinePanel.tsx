@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import type { Clip, Marker, Scene, Track, TransitionType } from "@/types/timeline";
 import {
-  TRANSITION_TYPES, addScene, clampZoom, clipEnd, createScene, fitZoom, formatTimecode, insertFreezeFrame, locateClip, moveClip,
+  FOLLOW_MODES, TRANSITION_TYPES, addScene, followScroll, type FollowMode, clampZoom, clipEnd, createScene, fitZoom, formatTimecode, insertFreezeFrame, locateClip, moveClip,
   moveScene, newId, removeClip, removeScene, rippleDeleteClip, rulerTicks, setClipSpeed, snapTime, splitClip, stepFrames,
   trimClip, updateClip, updateScene, updateTrack, zoomStep,
 } from "@/lib/timeline";
@@ -36,6 +36,8 @@ import { useStudioScene } from "./useStudioScene";
 const LABEL_W = 148;
 const SNAP_PX = 8;
 const TRACK_H = 40;
+const FOLLOW_STORAGE_KEY = "learn-studio.timeline.follow";
+const FOLLOW_LABELS: Record<FollowMode, string> = { page: "Page", smooth: "Smooth", off: "Off" };
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 
 /** Kept for other modules that show short times. */
@@ -97,6 +99,35 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
   const [snapping, setSnapping] = useState(true);
   const [bladeAt, setBladeAt] = useState<number | null>(null);
   const tracksRef = useRef<HTMLDivElement>(null);
+  const [follow, setFollow] = useState<FollowMode>("page");
+
+  // The follow mode is a per-browser preference, like the editors' timeline settings.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(FOLLOW_STORAGE_KEY) as FollowMode | null;
+      if (saved && FOLLOW_MODES.includes(saved)) setFollow(saved);
+    } catch {
+      /* storage blocked: keep the default */
+    }
+  }, []);
+  const changeFollow = (mode: FollowMode) => {
+    setFollow(mode);
+    try {
+      window.localStorage.setItem(FOLLOW_STORAGE_KEY, mode);
+    } catch {
+      /* storage blocked: the choice holds for this visit */
+    }
+  };
+
+  // The timeline scrolls with the playhead while it plays, and brings it back into view after
+  // a seek or a frame step, as video editors do.
+  useEffect(() => {
+    const el = tracksRef.current;
+    if (!el || !scene) return;
+    const x = (Math.min(timeMs, scene.durationMs) / 1000) * pxPerSec;
+    const next = followScroll(follow, st.playing, x, el.scrollLeft, el.clientWidth - LABEL_W);
+    if (next !== null) el.scrollLeft = next;
+  }, [timeMs, st.playing, follow, pxPerSec, scene]);
 
   const msToPx = (ms: number) => (ms / 1000) * pxPerSec;
   const pxToMs = (px: number) => Math.round((px / pxPerSec) * 1000);
@@ -491,7 +522,22 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
                 </button>
               </span>
             ) : null}
-            <span className="ml-auto inline-flex items-center gap-1 text-ink-muted">
+            <label className="ml-auto inline-flex items-center gap-1 text-ink-muted" title="How the timeline scrolls with the playhead while playing: Page turns a page at the edge, Smooth keeps the playhead in the middle">
+              Follow
+              <select
+                aria-label="Follow the playhead"
+                className="rounded border border-edge bg-surface px-1 py-0.5 text-ink"
+                value={follow}
+                onChange={(e) => changeFollow(e.target.value as FollowMode)}
+              >
+                {FOLLOW_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {FOLLOW_LABELS[m]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="inline-flex items-center gap-1 text-ink-muted">
               <button type="button" className={iconBtn} onClick={() => setPxPerSec((z) => zoomStep(z, -1))} aria-label="Zoom out" title="Zoom out (⌘−)">
                 −
               </button>
