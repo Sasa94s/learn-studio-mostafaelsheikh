@@ -14,9 +14,7 @@ import { exportSourceFor } from "@/lib/export/source";
 import { loadStageAssets } from "@/lib/export/assets";
 import type { PresenterPerformer } from "@/lib/export/frame";
 import type { ExportSource } from "@/lib/export/source";
-import { loadSourceScripts, makePerformer } from "@/lib/avatars/performer";
-import { PictureFacePlayer, faceMapFor } from "@/lib/avatars/pictureFace";
-import { personaFor } from "@/lib/avatars/persona";
+import { loadPerformer } from "@/lib/avatars/loadPerformer";
 import { rigSourceFor } from "@/lib/avatars/rigStore";
 import { getMediaStore } from "@/lib/media/localStore";
 import { backgroundItem, withTone } from "@/lib/stage/componentTemplates";
@@ -100,32 +98,10 @@ export function VideoExportPanel({
   const performerCache = useRef(new Map<string, Promise<PresenterPerformer | null>>());
   const performerFor = (t: Treatment, src: ExportSource): Promise<PresenterPerformer | null> => {
     if (!src.performances?.length) return Promise.resolve(null);
-    // Scripts are files on this device: read them from the local media store unless the caller has its own lookup.
-    const resolve = resolveMedia ?? (async (ref: LocalMediaRef) => (await getMediaStore().getMedia(ref.mediaId))?.blob ?? null);
     const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
     const rig = rigSourceFor(avatar, getMediaStore);
     const key = `${avatar.id}|${rig?.key ?? ""}|${[...new Set(src.performances.map((p) => p.media.mediaId))].sort().join(",")}`;
-    if (!performerCache.current.has(key)) {
-      performerCache.current.set(
-        key,
-        (async () => {
-          const scripts = await loadSourceScripts(src, resolve);
-          let player = null;
-          if (rig) {
-            try {
-              const file = await rig.load();
-              if (file) player = await (await import("@/lib/avatars/rigPlayer")).RigPlayer.load(file);
-            } catch {
-              player = null; // the flat picture follows the script instead
-            }
-          }
-          const faceMap = player ? null : faceMapFor(avatar);
-          const picture = faceMap ? (await assetsFor(t)).presenter : null;
-          const face = faceMap && picture ? new PictureFacePlayer(picture.image, faceMap) : null;
-          return makePerformer(scripts, personaFor(avatar).delivery.visibleParts, player, face, personaFor(avatar).delivery.emotions);
-        })()
-      );
-    }
+    if (!performerCache.current.has(key)) performerCache.current.set(key, loadPerformer(src, avatar, async () => (await assetsFor(t)).presenter, resolveMedia));
     return performerCache.current.get(key)!;
   };
 

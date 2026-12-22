@@ -13,7 +13,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
     "owner": {
         "course:read", "course:write", "concept:submit",
         "blueprint:read", "blueprint:write", "preset:manage", "avatar:manage", "voice:manage", "media:manage",
-        "bundle:export", "governance:approve_human", "governance:assign_ai",
+        "bundle:export", "social:publish", "governance:approve_human", "governance:assign_ai",
         "admin:manage_roles",
     },
     "reviewer": {

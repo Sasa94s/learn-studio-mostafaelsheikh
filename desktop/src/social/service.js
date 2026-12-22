@@ -122,8 +122,10 @@ function createSocialService({ queueFile, libraryFile, mediaDir, secrets, cloudS
   }
 
   async function cancelResult(job, result) {
-    if (job.platform !== "facebook") throw new Error("YouTube is holding this video. Change or delete it in YouTube Studio.");
-    await cancelFacebook({ fetch, accessToken: () => accessToken(job.accountId) }, result);
+    const ctx = { fetch, accessToken: () => accessToken(job.accountId) };
+    // YouTube holds a scheduled post as an uploaded private video, so taking it back deletes that.
+    if (job.platform === "youtube") await LIBRARY.youtube.remove(ctx, result);
+    else await cancelFacebook(ctx, result);
   }
 
   const queue = createQueue({ file: queueFile, publishUnit, cancelResult, onChange, now });

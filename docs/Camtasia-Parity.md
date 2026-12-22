@@ -149,7 +149,7 @@ the reason).
 | Export MP4 | H.264 on the device with WebCodecs and Mediabunny | **Have (PR M):** see [Video Export](Video-Export.md). Remotion is not used. |
 | Export WebM, GIF, audio only, still frame | WebM (VP9), GIF and PNG still frame | **Have (PR M)** for WebM, GIF and still frames; audio only comes with narration files and the local media store. |
 | Export presets (resolution, frame rate, quality) and batch export | Seven video presets; batch by preset, treatment and scene or concept | **Have (PR M).** |
-| Share to YouTube, Screencast, Vimeo, Google Drive | None | **New, after PR M:** YouTube upload through the owner's Google sign-in (free API quota). Others skipped unless asked. |
+| Share to YouTube, Screencast, Vimeo, Google Drive | **Publish** tab: YouTube, Facebook, Instagram and X ([Social Publishing](Social-Publishing.md)) | **Done.** Google Drive is in Save in cloud; Screencast and Vimeo skipped unless asked. |
 | Local file export | Kit `.zip` and video files, native Save dialog in the Mac app | **Have.** |
 | Thumbnail from a frame | PNG of the frame at the playhead | **Have (PR M).** |
 

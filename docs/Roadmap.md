@@ -51,6 +51,9 @@ _Last reviewed: 2026-12-21._
 - [x] **Save in cloud:** link your own OneDrive, Google Drive or Dropbox (OAuth, least access), any S3-compatible store or any WebDAV server; save media copies by SHA-256 with hash checks both ways; sign-ins kept on the device (macOS keychain in the Mac app); Cloud storage panel with connector settings (which connectors, OAuth client ids) in the app ([Cloud Storage](Cloud-Storage.md)).
 - [ ] **Cloud storage OAuth apps:** register the Microsoft, Google and Dropbox apps and paste their client ids in Cloud storage → Settings; Dropbox production approval.
 - [ ] **Cloud copies everywhere:** Save in cloud and Open from cloud on recordings and the media bin; streaming hashes for large files; sync the list of copies across devices through Firestore (metadata only).
+- [x] **Social publishing:** one post to Facebook, Instagram, X and YouTube with settings per platform, pictures and videos from projects or files, scheduling, and managing old posts, from the Mac app ([Social Publishing](Social-Publishing.md)).
+- [ ] **Social publishing setup:** register the Meta, X and Google apps, connect the accounts, and make the first real post on each.
+- [ ] **Social publishing, next:** read and answer comments; a calendar view of what is scheduled.
 - [ ] **Option B storage:** PostgreSQL repository with Alembic migrations (backend stores data in memory today).
 - [ ] **Deploy studio subdomain:** Cloudflare Pages (free tier) at `studio.learn.mostafaelsheikh.com` and `learn.mostafaelsheikh.com`; steps in [Deployment](Deployment.md).
 - [ ] **Brand Kit Sync CI:** GitHub Action that checks `original/` checksums against the `mostafaelsheikh.com` brand kit when it changes.
@@ -88,7 +91,7 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [x] **PR N, media bin and library:** bin per project, shared library and favourites, title templates (intro, outro, lower third, chapter), music and sound with licences, step capture, `.lspkg` packages; files on the device, records in Firestore ([Media Bin and Asset Library](Media-Library.md)).
 - [ ] **AI image creator:** generate images with a local image model (cloud models optional); the AI-generated label rule is already in place.
 - [x] **PR M, video export:** MP4 (H.264), WebM (VP9), GIF and PNG thumbnails rendered on the device with WebCodecs, Mediabunny and gifenc; seven presets; batch by preset, treatment and scene or concept; reads the shared timeline ([Video Export](Video-Export.md)).
-- [ ] **Video export, next:** narration audio and audio-only export once the local media store exists, scene transitions, recorded clips, title clips from the media bin, tech-term accent in captions, YouTube upload, native ffmpeg in the Mac app.
+- [ ] **Video export, next:** narration audio and audio-only export once the local media store exists, scene transitions, recorded clips, title clips from the media bin, tech-term accent in captions, native ffmpeg in the Mac app.
 - [x] **PR O, review comments:** comments pinned to a scene, time and clip, with replies, resolve and reopen; review links with expiry, revoke and view-only; owner or reviewer verdict (approve through governance, or request changes); works offline, with review files to export and import. See [Review and Collaboration](Review-and-Collaboration.md).
 - [ ] **PR O, collaboration (rest):** shared collections, live presence (who is looking at a lesson), comment notifications.
 - [ ] **Mac app update channels:** stable and early updates, with the update host.

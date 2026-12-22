@@ -193,7 +193,7 @@ function createQueue({ file, publishUnit, cancelResult, onChange = () => {}, now
       Object.assign(job, { state: "published", error: null, finishedAt: now() });
       write();
     },
-    /** Takes a post out of the queue; one that Facebook is holding is deleted there first. */
+    /** Takes a post out of the queue; one that Facebook or YouTube is holding is deleted there first. */
     async remove(id) {
       const job = need(id);
       if (job.state === "running") throw new Error("This is being posted now.");

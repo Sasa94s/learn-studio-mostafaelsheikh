@@ -202,7 +202,7 @@ function parsePatch(platform, post, value) {
       if (typeof v.title !== "string" || !v.title.trim() || v.title.length > 100 || /[<>]/.test(v.title)) throw new Error("YouTube needs a title of up to 100 characters without < or >.");
       patch.title = v.title;
     } else {
-      if (typeof v.text !== "string" || v.text.length > LIMITS[platform]) throw new Error("The text is too long.");
+      if (typeof v.text !== "string" || (platform === "youtube" ? Buffer.byteLength(v.text) : v.text.length) > LIMITS[platform]) throw new Error("The text is too long.");
       if (platform === "youtube" ? /[<>]/.test(v.text) : !v.text.trim()) throw new Error(platform === "youtube" ? "YouTube does not take < or > in a description." : "The text is empty.");
       patch.text = v.text;
     }

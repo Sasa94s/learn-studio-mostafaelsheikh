@@ -71,6 +71,7 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `src/lib/scorm/scorm.test.ts` | SCORM 1.2 manifest, badge, script-safe lesson data, identical zip bytes, and the package player's rules matching the studio player's. |
 | `src/lib/captions/captions.test.ts` | VTT and SRT import and export (tags, Windows line ends, broken blocks); Whisper words into cues by length, pause and sentence end; filler detection (يعني only between pauses); the lit word; cue text, timing, split, merge and insert; ripple times; text-based editing cutting words and the silence between deleted neighbours; right-to-left tracks; caption governance; translation keeping cue times; chapter checks; caption tracks on the timeline, and a cut rippling the audio track too; Whisper word chunks with missing ends; the model files per device; language codes; JSON pulled from a chatty model answer. The models themselves are not run in tests. |
 | `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
+| `src/lib/social/plan.test.ts`, `outputs.test.ts` | What each account gets from one post (splits, limits, text counts, X's cost), and which files are converted or refused. |
 | `src/lib/session/firestore.emulator.test.ts` | The Firestore repository against the emulators, for owner, reviewer, author and learner flows. Skipped unless `FIREBASE_EMULATORS=1`. |
 
 ## Mac app (`desktop/`)
@@ -86,6 +87,7 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `secretStore.test.js` | Values written encrypted and read back, unknown keys refused, a missing keychain refused. |
 | `buildInfo.test.js` | Reading `build-info.json` (missing or broken file), and when a different build counts as new. |
 | `projectMenu.test.js` | The File menu: malformed state from the page dropped, recent projects sent by id, project items off with no project open, Next and Previous only with another tab. |
+| `social.test.js` | Social publishing against a fake network: requests to each platform, scheduling, late, dropped and part-failed posts, cancelling, token refresh, lending Instagram a picture, old posts, and refused input from the page. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
 
 Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).

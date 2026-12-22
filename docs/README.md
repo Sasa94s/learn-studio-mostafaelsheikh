@@ -41,9 +41,10 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 **Using the studio**
 
 - [Getting Started](Getting-Started.md): install, run, and try every role locally.
-- [Studio Guide](Studio-Guide.md): a tour of the four tabs, the canvas panels and the role switcher.
+- [Studio Guide](Studio-Guide.md): a tour of the five tabs, the canvas panels and the role switcher.
 - [Blueprint Studio](Blueprint-Studio.md): the 5 domains, guardrails, contrast checks, presets, versions and diffs.
 - [Projects and the File Menu](Projects.md): new, open, recent, save, save as, revert and close; the start screen; where projects are kept; `.lstudio` files.
+- [Social Publishing](Social-Publishing.md): write once and publish or schedule to Facebook, Instagram, X and YouTube, manage old posts, and set up the platforms.
 - [Templates, Import and Project Files](Templates-and-Projects.md): stage templates and zones, the drone and its box, subtitle edges, drag-and-drop import, `.lstudio` project files and the lesson preview.
 - [Blueprint Parameter Reference](Blueprint-Parameter-Reference.md): every parameter, generated from the schema.
 - [Course Authoring](Course-Authoring.md): courses, lessons, the six concept types, and the learner view.
@@ -56,7 +57,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 
 - [Architecture](Architecture.md): components, data flow, and the main design decisions.
 - [Brand and Guardrails](Brand-and-Guardrails.md): brand tiers, tokens, Role Lens, and the rules no change may break.
-- [Authentication and Roles](Authentication-and-Roles.md): sign-in modes, the 5 roles and 10 permissions.
+- [Authentication and Roles](Authentication-and-Roles.md): sign-in modes, the 5 roles and their permissions.
 - [Data and Storage](Data-and-Storage.md): the repository interface, localStorage, Firestore and FastAPI storage.
 - [Cloud Storage](Cloud-Storage.md): Save in cloud: link your own OneDrive, Google Drive, Dropbox, S3-compatible store or WebDAV server and keep media copies there.
 - [Backend API](Backend-API.md): the optional FastAPI service, endpoint by endpoint.

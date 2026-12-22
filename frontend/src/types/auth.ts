@@ -20,6 +20,7 @@ export type Permission =
   | "voice:manage"
   | "media:manage"
   | "bundle:export"
+  | "social:publish"
   | "governance:approve_human"
   | "governance:assign_ai"
   | "admin:manage_roles";

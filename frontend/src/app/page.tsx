@@ -13,7 +13,8 @@ import { useStudioSession, type StudioSession } from "@/lib/session/useStudioSes
 import { SignInScreen } from "@/components/auth/SignInScreen";
 import { RoleAssignments } from "@/components/auth/RoleAssignments";
 import { bumpPatch } from "@/lib/blueprint/schema";
-import { StudioNavbar } from "@/components/layout/StudioNavbar";
+import { StudioNavbar, type StudioTab } from "@/components/layout/StudioNavbar";
+import { PublishWorkspace } from "@/components/social/PublishWorkspace";
 import { BlueprintStudio } from "@/components/blueprint/BlueprintStudio";
 import { CourseWorkspace } from "@/components/course/CourseWorkspace";
 import { PresetVault } from "@/components/presets/PresetVault";
@@ -50,7 +51,7 @@ export default function StudioHomePage() {
 function Studio({ session, user, repo }: { session: StudioSession; user: StudioUser; repo: StudioRepository }) {
   const role = user.role;
   const [notice, setNotice] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"blueprint" | "courses" | "presets" | "governance">("blueprint");
+  const [activeTab, setActiveTab] = useState<StudioTab>("blueprint");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [presets, setPresets] = useState<BlueprintPreset[]>(DEFAULT_PRESETS);
   const [courses, setCourses] = useState<Course[]>(DEFAULT_COURSES);
@@ -72,6 +73,11 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const [reviewLinkShown, setReviewLinkShown] = useState(false);
   const onCanvas = activeTab === "blueprint";
   const canWrite = hasPermission(role, "blueprint:write");
+  const canPublish = hasPermission(role, "social:publish");
+  /** Kept on the page once opened, so a video being rendered for a post goes on while other tabs are used. */
+  const [publishOpened, setPublishOpened] = useState(false);
+  /** The project File > Publish to Social Media… was chosen for; the media picker opens on it. */
+  const [publishProjectId, setPublishProjectId] = useState<string | null>(null);
 
   const projects = useProjects({
     scope: session.mode === "demo" ? "demo" : user.id,
@@ -166,6 +172,10 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     else if (!open) return;
     else if (command === "close-project") projects.close([open.id]);
     else if (command === "export-project") void projects.exportFile();
+    else if (command === "publish-social" && canPublish) {
+      setPublishProjectId(open.id);
+      handleTab("publish");
+    }
     else if (!canWrite) return;
     else if (command === "save-project") projects.save();
     else if (command === "save-project-as") projects.setDialog({ kind: "name", mode: "save-as", suggested: uniqueProjectName(open.name, [...projects.tabs.map((t) => t.project.name), ...projects.library.map((p) => p.name)]) });
@@ -215,6 +225,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   /** Opening the canvas after picking another lesson shows that lesson. */
   const handleTab = (tab: typeof activeTab) => {
     setActiveTab(tab);
+    if (tab === "publish") setPublishOpened(true);
     if (tab !== "blueprint" || !pickedLesson) return;
     projects.openLesson(pickedLesson);
     setPickedLesson(null);
@@ -405,13 +416,14 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
       <StudioNavbar
         activeTab={activeTab}
         onTabChange={handleTab}
+        canPublish={canPublish}
         theme={theme}
         onToggleTheme={() => setTheme(theme === "light" ? "dark" : "light")}
         user={user}
         onSwitchRole={session.switchRole}
         onSignOut={() => void session.signOut()}
         activeLens={(project?.preset ?? presets[0]).droneDesign.activeLens}
-        fileMenu={projects.status === "loading" ? undefined : <FileMenu projects={projects} canWrite={canWrite} onCanvas={onCanvas} />}
+        fileMenu={projects.status === "loading" ? undefined : <FileMenu projects={projects} canWrite={canWrite} canPublish={canPublish} onCanvas={onCanvas} />}
         project={project && { name: project.name, dirty: projects.dirty, temporary: project.temporary }}
         windowMenu={onCanvas && project ? <WindowMenu workspace={workspace} /> : undefined}
       />
@@ -479,9 +491,9 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
         </main>
       )}
 
-      {!onCanvas && (
-      <main className="mx-auto max-w-7xl px-4 py-6">
-        {noticeBar}
+      {(!onCanvas || publishOpened) && (
+      <main hidden={onCanvas} className="mx-auto max-w-7xl px-4 py-6">
+        {!onCanvas && noticeBar}
         {activeTab === "courses" && (
           <CourseWorkspace
             courses={courses}
@@ -512,6 +524,21 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             onClonePreset={handleClonePreset}
             onDeletePreset={handleDeletePreset}
           />
+        )}
+
+        {publishOpened && canPublish && (
+          <div hidden={activeTab !== "publish"}>
+            <PublishWorkspace
+              projects={projects}
+              courses={courses}
+              avatars={avatars}
+              themeIdOf={(p) => p.themeId ?? (p.linked ? trackThemeOf(p.lesson.id) : undefined)}
+              draftKey={session.mode === "demo" ? "demo" : user.id}
+              openProjectId={publishProjectId}
+              onOpenedProject={() => setPublishProjectId(null)}
+              onNotice={setNotice}
+            />
+          </div>
         )}
 
         {activeTab === "governance" && (

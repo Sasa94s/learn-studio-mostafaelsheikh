@@ -1,3 +1,5 @@
+import type { LiveLibrary, LivePostPatch, SocialPostRequest, SocialPrefs, SocialProvider, SocialSnapshot } from "@/types/social";
+
 /**
  * The Mac app (desktop/, Electron) exposes `window.learnStudioDesktop` from its preload script.
  * The web app uses it only where the desktop needs something different: Google sign-in goes
@@ -59,6 +61,32 @@ export interface DesktopRecordingBridge {
   cursorStop(): Promise<{ width: number; height: number; scale: number; samples: { t: number; x: number; y: number }[] } | null>;
 }
 
+/** What the Mac app's social service answers. Tokens and secrets are never in it. */
+export interface SocialCalls {
+  snapshot(): SocialSnapshot;
+  connect(provider: SocialProvider): SocialSnapshot;
+  disconnect(accountId: string): SocialSnapshot;
+  saveApp(provider: SocialProvider, app: { clientId: string; clientSecret?: string; configId?: string }): SocialSnapshot;
+  savePrefs(patch: Partial<SocialPrefs>): SocialSnapshot;
+  publish(post: SocialPostRequest): SocialSnapshot;
+  retry(jobId: string, atOnce?: boolean): SocialSnapshot;
+  reschedule(jobId: string, at: number): SocialSnapshot;
+  markPublished(jobId: string): SocialSnapshot;
+  remove(jobId: string): SocialSnapshot;
+  openAtLogin(on: boolean): SocialSnapshot;
+  /** The posts read so far; reads nothing from the platforms. */
+  library(): LiveLibrary;
+  libraryRead(accountId: string, more?: boolean): LiveLibrary;
+  libraryUpdate(accountId: string, postId: string, patch: LivePostPatch): LiveLibrary;
+  libraryRemove(accountId: string, postId: string): LiveLibrary;
+}
+
+export interface DesktopSocialBridge {
+  call<K extends keyof SocialCalls>(method: K, ...args: Parameters<SocialCalls[K]>): Promise<ReturnType<SocialCalls[K]>>;
+  /** The queue or the accounts changed. */
+  onChange(listener: () => void): () => void;
+}
+
 export interface DesktopProjectMenu {
   recent: { id: string; name: string }[];
   /** A project is on the canvas. */
@@ -89,6 +117,8 @@ export interface DesktopBridge {
   media?: DesktopMediaBridge;
   /** Screen recording helpers. Older app builds do not have it. */
   recording?: DesktopRecordingBridge;
+  /** Social publishing. Older app builds do not have it. */
+  social?: DesktopSocialBridge;
 }
 
 declare global {

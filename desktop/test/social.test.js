@@ -92,6 +92,17 @@ test("Facebook: a post it is holding is deleted there when removed here", async 
   assert.equal(s.service.snapshot().jobs.length, 0);
 });
 
+test("YouTube: cancelling a scheduled video deletes the upload", async () => {
+  const s = setup({ answer: (c) => (c.url.includes("uploadType") ? json({}, 200, { location: "https://www.googleapis.com/upload/s" }) : json({ id: "v7" })) });
+  const file = s.put("clip", "mp4");
+  await s.service.publish(post("youtube", [{ id: "u1", kind: "video", title: "T", text: "", media: [{ file, mime: "video/mp4" }], youtube: { privacy: "public" } }], T0 + DAY));
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(s.job().state, "scheduled");
+  await s.service.remove(s.job().id);
+  assert.deepEqual([s.calls.at(-1).method, s.calls.at(-1).url], ["DELETE", "https://www.googleapis.com/youtube/v3/videos?id=v7"]);
+  assert.equal(s.service.snapshot().jobs.length, 0);
+});
+
 test("Facebook: a video goes up in the pieces Facebook asks for", async () => {
   const s = setup({
     answer: (c) => {
@@ -195,7 +206,9 @@ test("YouTube: a scheduled video is private with its publish time; a refused thu
   assert.equal(s.calls[1].headers.get("content-range"), "bytes 0-2/3");
   assert.equal(s.job().state, "scheduled");
   assert.match(s.job().results[0].warning, /thumbnail was not set/);
-  await assert.rejects(s.service.remove(s.job().id), /YouTube Studio/);
+  // YouTube refuses the delete here, so the post must stay in the list: it is still going out.
+  await assert.rejects(s.service.remove(s.job().id), /Not allowed/);
+  assert.equal(s.job().state, "scheduled");
 });
 
 test("a dropped connection while posting is never repeated by itself; one before posting is", async () => {
