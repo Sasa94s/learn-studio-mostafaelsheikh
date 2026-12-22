@@ -2,6 +2,8 @@
 
 import React from "react";
 import type { AvatarProfile } from "@/types/avatar";
+import type { Frame } from "@/lib/avatars/animationScript";
+import { PictureFacePlayer, faceMapFor, type PictureFaceMap } from "@/lib/avatars/pictureFace";
 
 interface Props {
   avatar: AvatarProfile;
@@ -13,6 +15,8 @@ interface Props {
   compact?: boolean;
   /** A processed copy of the image (such as one with its background removed) to draw instead. */
   srcOverride?: string;
+  /** A script frame for the picture's own face. Only the kit's Cartoon pictures use it. */
+  faceFrame?: Frame | null;
 }
 
 /** Simple frames drawn over a kit image when the look says glasses but the image has none. */
@@ -37,15 +41,49 @@ export function GlassesOverlay({ anchor }: { anchor: NonNullable<AvatarProfile["
   );
 }
 
+/** Loads a kit Cartoon picture for its moving face; null while loading, or when it cannot be read (the still image shows). */
+function usePictureFace(src: string | undefined, map: PictureFaceMap | null): PictureFacePlayer | null {
+  const [loaded, setLoaded] = React.useState<{ src: string; player: PictureFacePlayer } | null>(null);
+  React.useEffect(() => {
+    if (!src || !map) return;
+    let live = true;
+    const img = new Image();
+    img.src = src;
+    img
+      .decode()
+      .then(() => live && setLoaded({ src, player: new PictureFacePlayer(img, map) }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [src, map]);
+  return map && loaded && loaded.src === src ? loaded.player : null;
+}
+
+function PictureFaceCanvas({ player, frame, label, className, style }: { player: PictureFacePlayer; frame: Frame; label: string; className: string; style: React.CSSProperties }) {
+  const ref = React.useRef<HTMLCanvasElement>(null);
+  // Drawn before the browser paints, so the canvas never shows empty.
+  React.useLayoutEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.drawImage(player.render(frame), 0, 0);
+  }, [player, frame]);
+  return <canvas ref={ref} width={player.canvas.width} height={player.canvas.height} role="img" aria-label={label} className={className} style={style} />;
+}
+
 /**
  * The avatar's image: an uploaded portrait cropped by its framing, or the kit's cut-out
  * image. Without either it shows a neutral silhouette that says the portrait is missing,
  * never an invented face.
  */
-export function AvatarPortraitView({ avatar, filter, className = "", style, compact = false, srcOverride }: Props) {
+export function AvatarPortraitView({ avatar, filter, className = "", style, compact = false, srcOverride, faceFrame }: Props) {
   const { zoom, offsetXPercent, offsetYPercent } = avatar.framing;
   const src = srcOverride ?? avatar.portrait?.dataUrl ?? avatar.imageUrl;
   const cutout = !avatar.portrait && Boolean(avatar.imageUrl);
+  const faceMap = faceFrame ? faceMapFor(avatar) : null;
+  const player = usePictureFace(src, faceMap);
+  const fit = `pointer-events-none h-full w-full select-none ${cutout ? "object-contain object-bottom" : "object-cover"}`;
   return (
     <div className={`relative overflow-hidden ${className}`} style={style}>
       {src ? (
@@ -53,14 +91,12 @@ export function AvatarPortraitView({ avatar, filter, className = "", style, comp
           className="relative h-full w-full"
           style={{ transform: `translate(${offsetXPercent}%, ${offsetYPercent}%) scale(${zoom})`, transformOrigin: "50% 30%" }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- data URL or brand-kit image */}
-          <img
-            src={src}
-            alt={`${cutout ? "Kit image" : "Portrait"} for ${avatar.name}`}
-            draggable={false}
-            className={`pointer-events-none h-full w-full select-none ${cutout ? "object-contain object-bottom" : "object-cover"}`}
-            style={{ filter }}
-          />
+          {player && faceFrame ? (
+            <PictureFaceCanvas player={player} frame={faceFrame} label={`Kit image for ${avatar.name}, speaking`} className={fit} style={{ filter }} />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element -- data URL or brand-kit image */
+            <img src={src} alt={`${cutout ? "Kit image" : "Portrait"} for ${avatar.name}`} draggable={false} className={fit} style={{ filter }} />
+          )}
         </div>
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-end bg-[#3a3d34]" role="img" aria-label="Portrait missing">

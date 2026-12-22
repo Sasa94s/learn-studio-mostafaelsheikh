@@ -114,6 +114,11 @@ describe("animation scripts in the export", () => {
     const pic = rig.at(src, 3, { w: 100, h: 200 });
     expect(pic && "image" in pic && pic.width).toBe(100);
     expect(calls[0]).toEqual({ size: [100, 200], visible: "face", keys: ["face.jawOpen", "head.yaw"] });
+    // A kit Cartoon picture without a model: its own face moves, and the whole picture only follows the body.
+    const face = makePerformer(scripts, "upper-body", null, { render: () => Object.assign(fake, { width: 9, height: 8 }) as never });
+    const drawn = face.at(src, 3, { w: 100, h: 200 });
+    expect(drawn && "pose" in drawn && drawn.picture).toMatchObject({ width: 9, height: 8 });
+    expect(drawn && "pose" in drawn && drawn.pose.dx).toBe(0);
     // A script that is not on this device leaves the presenter still.
     expect(makePerformer(new Map(), "face", null).at(src, 3, { w: 1, h: 1 })).toBeNull();
   });

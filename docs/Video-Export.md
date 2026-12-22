@@ -14,7 +14,8 @@ _Last reviewed: 2026-12-21._
    (`lesson.video` with scenes), caption clips give the captions, stage-layer clips say when
    each stage layer is on and which animation it plays, and audio clips give the sound.
    Performance clips make the presenter play an animation script: the avatar's rigged model
-   when this device has one, otherwise its picture follows the head and body
+   when this device has one, otherwise a kit Cartoon picture moves its lips, eyelids and head,
+   and any other picture follows the head and body
    ([Motion Capture](Motion-Capture.md#on-the-timeline-and-in-the-export)). A lesson
    with no timeline yet uses the script segments of its video concepts, back to back. With no
    lesson selected, the stage sample (six seconds, the preview's caption) is exported.
