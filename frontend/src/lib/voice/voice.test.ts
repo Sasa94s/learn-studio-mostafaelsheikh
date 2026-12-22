@@ -9,9 +9,9 @@ import { resetMediaStoreForTests } from "@/lib/media/localStore";
 import { captionTracks } from "@/lib/captions/timeline";
 import { numberWords, speakableText, speakableWords } from "./egyptianText";
 import { alignWords, engineStatus, speak, VoiceEngineOffError, type EngineRequest, type EngineTransport } from "./engine";
-import { addOwnVoice, loadOwnVoices, parseOwnVoices, referenceWav, removeOwnVoice, voiceReference } from "./ownVoices";
+import { STYLE_IDEAS, addOwnVoice, addVoiceStyle, loadOwnVoices, parseOwnVoices, referenceWav, removeOwnVoice, removeVoiceStyle, styleNamed, voiceReference } from "./ownVoices";
 import { NATURAL, SPEAKING_STYLES, parseSpeaking, styleOf, withPauses } from "./speaking";
-import { LINE_GAP_MS, hasAiNarration, makeNarration, narratedTimeline, narrationClips, narrationLines, placeNarration, staleLines, timeWrittenWords, type NarrationTake } from "./narration";
+import { LINE_GAP_MS, hasAiNarration, makeNarration, narratedTimeline, narrationClips, narrationLines, placeNarration, staleLines, timeWrittenWords, withLineStyle, type NarrationTake } from "./narration";
 
 const say = (t: string) => speakableText(speakableWords(t));
 const enc = (v: unknown) => new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v)).buffer as ArrayBuffer;
@@ -126,8 +126,8 @@ describe("voice and speaking are separate settings", () => {
   it("makes lines again when only the way of speaking changed; older narration counts as Natural", () => {
     const lines = narrationLines(scene(), [concept]);
     const s = placeNarration(scene(), [concept], [take("s1", 3000), take("s2", 2000, { speaking: calm }), take("s3", 1000, { speaking: NATURAL })]);
-    expect(staleLines(s, lines, "Mostafa").map((l) => l.segmentId)).toEqual(["s2"]);
-    expect(staleLines(s, lines, "Mostafa", calm).map((l) => l.segmentId)).toEqual(["s1", "s3"]);
+    expect(staleLines(s, lines, { voice: "Mostafa" }).map((l) => l.segmentId)).toEqual(["s2"]);
+    expect(staleLines(s, lines, { voice: "Mostafa", speaking: calm }).map((l) => l.segmentId)).toEqual(["s1", "s3"]);
   });
 
   it("adds the owner's voice only with consent, a transcript and a clip that suits the engine", async () => {
@@ -136,7 +136,7 @@ describe("voice and speaking are separate settings", () => {
     resetMediaStoreForTests();
     const tone = (sec: number) => ({ channels: [Float32Array.from({ length: sec * 48000 }, (_, i) => Math.sin(i / 20) / 2)], sampleRate: 48000 });
     const file = new File(["x"], "me.m4a");
-    const input = { name: "صوتي", text: "أهلاً  بيكم", ownVoice: true, file };
+    const input = { name: "صوتي", style: "Explaining", text: "أهلاً  بيكم", ownVoice: true, file };
     await expect(addOwnVoice({ ...input, ownVoice: false }, async () => tone(5))).rejects.toThrow(/own voice/);
     await expect(addOwnVoice({ ...input, text: " " }, async () => tone(5))).rejects.toThrow(/what is said/);
     await expect(addOwnVoice(input, async () => tone(2))).rejects.toThrow(/3 to 15 seconds/);
@@ -145,15 +145,52 @@ describe("voice and speaking are separate settings", () => {
 
     const voice = await addOwnVoice(input, async () => tone(5));
     expect(loadOwnVoices()).toEqual([voice]);
-    expect(parseOwnVoices([{ ...voice, consent: {} }, { ...voice, id: "Karim" }])).toEqual([]);
-    const ref = await voiceReference(voice);
+    const [explaining] = voice.styles;
+    expect(parseOwnVoices([{ ...voice, styles: [{ ...explaining, consent: {} }] }, { ...voice, id: "Karim" }])).toEqual([]);
+    const ref = await voiceReference(voice, explaining.id);
     expect(ref.text).toBe("أهلاً بيكم");
     const wav = decodeWav(base64ToBytes(ref.wavBase64));
     expect([wav.sampleRate, wav.samples.length]).toEqual([24000, 5 * 24000]);
+
+    // Another way of speaking is another clip, with its own consent, on the same voice.
+    const story = { style: "Storytelling", text: "كان فيه مرة", ownVoice: true, file };
+    await expect(addVoiceStyle(voice.id, { ...story, ownVoice: false }, async () => tone(4))).rejects.toThrow(/own voice/);
+    await expect(addVoiceStyle(voice.id, { ...story, style: "explaining" }, async () => tone(4))).rejects.toThrow(/already has/);
+    const both = await addVoiceStyle(voice.id, story, async () => tone(4));
+    expect(both.styles.map((s) => s.name)).toEqual(["Explaining", "Storytelling"]);
+    expect((await voiceReference(both, both.styles[1].id)).text).toBe("كان فيه مرة");
+    expect([styleNamed(both, "storytelling").name, styleNamed(both, "Gone").name]).toEqual(["Storytelling", "Explaining"]);
+    await removeVoiceStyle(voice.id, both.styles[1].id);
+    await expect(voiceReference({ ...both, styles: [both.styles[1]] }, both.styles[1].id)).rejects.toThrow(/not on this device/);
+    await removeVoiceStyle(voice.id, explaining.id);
+    expect(loadOwnVoices()).toEqual([voice]);
+
     await removeOwnVoice(voice.id);
     expect(loadOwnVoices()).toEqual([]);
-    await expect(voiceReference(voice)).rejects.toThrow(/not on this device/);
+    await expect(voiceReference(voice, explaining.id)).rejects.toThrow(/not on this device/);
     vi.unstubAllGlobals();
+  });
+
+  it("reads a voice saved with one clip as a voice with one style", () => {
+    const clip = { text: "أهلاً", mediaId: "m1", sha256: "x", durationMs: 5000, consent: { ownVoice: true, confirmedAt: "2026-12-22T00:00:00Z" } };
+    expect(parseOwnVoices([{ id: "own:1", name: "صوتي", ...clip }])).toEqual([{ id: "own:1", name: "صوتي", styles: [{ id: "style:1", name: STYLE_IDEAS[0], ...clip }] }]);
+  });
+
+  it("says each line in its own style, and makes only the lines whose style changed again", async () => {
+    const lines = narrationLines(scene(), [concept]);
+    let s = withLineStyle(scene(), "s2", "Storytelling");
+    expect(normalizeScene(JSON.parse(JSON.stringify(s)))!.lineStyles).toEqual({ s2: "Storytelling" });
+    const styleOf = (l: { segmentId: string }) => `style:${s.lineStyles?.[l.segmentId] ?? "Explaining"}`;
+    const texts: unknown[] = [];
+    const transport: EngineTransport = async (r) => (texts.push((r.json as Record<string, unknown>).reference_text), { status: 200, body: WAV });
+    const referenceFor = async (id: string) => ({ wavBase64: "UklGRg==", text: id });
+    const { takes } = await makeNarration(lines, { voice: "own:1", styleOf, referenceFor, canAlign: false, transport, save: async () => take("x", 1000).media });
+    expect(texts).toEqual(["style:Explaining", "style:Storytelling", "style:Explaining"]);
+    s = placeNarration(s, [concept], takes);
+    expect(staleLines(s, lines, { voice: "own:1", styleOf })).toEqual([]);
+    s = withLineStyle(s, "s2", null);
+    expect(s).not.toHaveProperty("lineStyles");
+    expect(staleLines(s, lines, { voice: "own:1", styleOf }).map((l) => l.segmentId)).toEqual(["s2"]);
   });
 });
 
@@ -186,8 +223,8 @@ describe("narration on the timeline", () => {
   it("keeps finished lines, and finds the ones whose text or voice changed", () => {
     let s = placeNarration(scene(), [concept], [take("s1", 3000), take("s2", 2000)]);
     const lines = narrationLines(s, [concept]);
-    expect(staleLines(s, lines, "Mostafa").map((l) => l.segmentId)).toEqual(["s3"]);
-    expect(staleLines(s, lines, "Karim")).toHaveLength(3);
+    expect(staleLines(s, lines, { voice: "Mostafa" }).map((l) => l.segmentId)).toEqual(["s3"]);
+    expect(staleLines(s, lines, { voice: "Karim" })).toHaveLength(3);
     const first = narrationClips(s)[0].id;
     s = placeNarration(s, [concept], [take("s2", 4500)]);
     expect(narrationClips(s)[0].id).toBe(first);

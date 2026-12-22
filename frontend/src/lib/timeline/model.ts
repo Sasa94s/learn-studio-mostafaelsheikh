@@ -157,6 +157,10 @@ export function normalizeScene(raw: unknown): Scene | null {
   if (typeof r.presetId === "string" && r.presetId) scene.presetId = r.presetId;
   const tr = normalizeTransition(r.transitionIn);
   if (tr) scene.transitionIn = tr;
+  if (r.lineStyles && typeof r.lineStyles === "object" && !Array.isArray(r.lineStyles)) {
+    const styles = Object.entries(r.lineStyles).filter((e): e is [string, string] => typeof e[1] === "string" && !!e[1].trim());
+    if (styles.length) scene.lineStyles = Object.fromEntries(styles.map(([id, name]) => [id, name.trim().slice(0, 40)]));
+  }
   scene.durationMs = Math.max(ms(r.durationMs, MIN_CLIP_MS, MAX_SCENE_MS, DEFAULT_SCENE_MS), contentEnd(scene));
   return scene;
 }

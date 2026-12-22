@@ -32,7 +32,9 @@ export interface NarrationInfo {
   spoken: string;
   /** The engine voice or the owner's own (`own:…`), or null for the engine's default. */
   voice: string | null;
-  /** How it was said. Missing means Natural. */
+  /** The owner's speaking style (`style:…`), when the voice is their own. */
+  style?: string;
+  /** Pace and pauses. Missing means Natural. */
   speaking?: Speaking;
   contentSource: "ai-generated";
   /** Missing when the engine could not time the words. */
@@ -62,6 +64,7 @@ export interface NarrationTake {
   segmentId: string;
   media: LocalMediaRef;
   voice: string | null;
+  style?: string;
   speaking?: Speaking;
   words?: NarrationWord[];
 }
@@ -91,12 +94,30 @@ export function narrationLines(scene: Scene | null, concepts: Concept[]): Narrat
     .filter((l) => l.spoken);
 }
 
+/** How the lines are to be said. A style can differ from line to line; the rest is for all of them. */
+export interface Manner {
+  voice: string | null;
+  speaking?: Speaking;
+  /** The style's id for a line, when the voice has styles. */
+  styleOf?: (line: NarrationLine) => string | undefined;
+}
+
+/** Remembers another style for one line of the scene, or with null the one picked for all lines. */
+export function withLineStyle(scene: Scene, segmentId: string, style: string | null): Scene {
+  const { [segmentId]: _old, ...rest } = scene.lineStyles ?? {};
+  void _old;
+  const { lineStyles: _all, ...bare } = scene;
+  void _all;
+  const lineStyles = style ? { ...rest, [segmentId]: style } : rest;
+  return Object.keys(lineStyles).length ? { ...bare, lineStyles } : bare;
+}
+
 /** The lines with no speech yet, or whose text, voice or way of speaking changed since it was made. */
-export function staleLines(scene: Scene, lines: NarrationLine[], voice: string | null, speaking: Speaking = NATURAL): NarrationLine[] {
+export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking = NATURAL, styleOf }: Manner): NarrationLine[] {
   const clips = narrationClips(scene);
   return lines.filter((l) => {
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
-    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== voice || !sameSpeaking(c.narration.speaking ?? NATURAL, speaking));
+    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== voice || c.narration.style !== styleOf?.(l) || !sameSpeaking(c.narration.speaking ?? NATURAL, speaking));
   });
 }
 
@@ -137,11 +158,9 @@ export function timeWrittenWords(words: SpokenWord[], timed: TimedWord[]): Narra
   });
 }
 
-export interface MakeNarrationOptions {
-  voice: string | null;
-  /** The recording to imitate when the voice is the owner's own. */
-  reference?: VoiceReference | null;
-  speaking?: Speaking;
+export interface MakeNarrationOptions extends Manner {
+  /** The recording to imitate for a style, when the voice is the owner's own. */
+  referenceFor?: (styleId: string) => Promise<VoiceReference>;
   canAlign: boolean;
   transport?: EngineTransport;
   /** Saves a WAV on this device and returns its reference. */
@@ -169,9 +188,11 @@ export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationO
     if (opts.signal?.aborted) break;
     opts.onProgress?.("speaking", made.length, lines.length);
     try {
-      const wav = await speak(line.spoken, opts, opts.transport, opts.signal);
+      const style = opts.styleOf?.(line);
+      const reference = style && opts.referenceFor ? await opts.referenceFor(style) : null;
+      const wav = await speak(line.spoken, { voice: opts.voice, speaking: opts.speaking, reference }, opts.transport, opts.signal);
       const media = await opts.save(wav, `${line.shotCode || line.segmentId}.wav`);
-      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: opts.voice, ...(opts.speaking ? { speaking: opts.speaking } : {}) } });
+      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: opts.voice, ...(style ? { style } : {}), ...(opts.speaking ? { speaking: opts.speaking } : {}) } });
     } catch (err) {
       if (!opts.signal?.aborted) error = err instanceof Error ? err : new Error(String(err));
       break;
@@ -278,7 +299,7 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
       speed: 1,
       label: line.shotCode ? `${line.shotCode} (AI voice)` : "AI voice",
       payload: { media: take.media, volume: 1, fadeInMs: 0, fadeOutMs: 0 },
-      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.speaking ? { speaking: take.speaking } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
+      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
     } as Clip<"audio">;
     scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
   });

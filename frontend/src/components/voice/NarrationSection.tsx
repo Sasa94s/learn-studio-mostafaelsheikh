@@ -1,19 +1,19 @@
 "use client";
 
 /** Audio panel: turns the scene's script into speech with the voice engine on this computer. */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, RefreshCw, Speech, Square, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Play, Plus, RefreshCw, Speech, Square, Trash2 } from "lucide-react";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { engineStatus, type EngineStatus } from "@/lib/voice/engine";
-import { narrationClips, narrationLines, staleLines } from "@/lib/voice/narration";
-import { loadOwnVoices, removeOwnVoice, type OwnVoice } from "@/lib/voice/ownVoices";
+import { narrationClips, narrationLines, staleLines, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
+import { loadOwnVoices, removeOwnVoice, removeVoiceStyle, styleNamed, type OwnVoice } from "@/lib/voice/ownVoices";
 import { NATURAL, PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf, type Speaking } from "@/lib/voice/speaking";
 import { OwnVoiceForm } from "./OwnVoiceForm";
-import { startNarration, stopNarration, useNarrationJob } from "./NarrationHost";
+import { startNarration, stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
 
 const btn = "inline-flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1 text-[11px] font-semibold text-ink hover:border-accent disabled:opacity-40";
 const VOICE_KEY = "learn-studio.narration-voice.v1";
-
+const STYLE_KEY = "learn-studio.narration-style.v1";
 const SPEAKING_KEY = "learn-studio.narration-speaking.v1";
 const row = "flex items-center justify-between gap-2 text-[11px] text-ink-muted";
 const select = "max-w-[65%] rounded border border-edge bg-raised px-1 text-[11px] text-ink";
@@ -43,7 +43,7 @@ function savedSpeaking(): Speaking {
 }
 
 export function NarrationSection({ canManageVoices = false }: { canManageVoices?: boolean }) {
-  const { lesson, scene, canEdit } = useStudioScene();
+  const { lesson, scene, canEdit, video, setVideo } = useStudioScene();
   const job = useNarrationJob();
   const [status, setStatus] = useState<EngineStatus | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -51,8 +51,13 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const [speaking, setSpeaking] = useState<Speaking>(savedSpeaking);
   const [tuning, setTuning] = useState(false);
   const [mine, setMine] = useState<OwnVoice[]>([]);
-  const [adding, setAdding] = useState(false);
-  const [removing, setRemoving] = useState(false);
+  const [pickedStyle, setPickedStyle] = useState<string | null>(() => saved(STYLE_KEY));
+  const [adding, setAdding] = useState<"voice" | "style" | null>(null);
+  const [removing, setRemoving] = useState<"voice" | "style" | null>(null);
+  /** The line being tried: getting its speech from the engine, or playing it. */
+  const [trying, setTrying] = useState<{ segmentId: string; playing: boolean } | null>(null);
+  const player = useRef<HTMLAudioElement | null>(null);
+  const attempt = useRef(0);
 
   const check = useCallback(async () => {
     setProblem(null);
@@ -70,23 +75,99 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const voices = status?.state === "ready" ? status.voices : [];
   const own = mine.find((v) => v.id === picked) ?? null;
   const voice = own ? own.id : picked && voices.includes(picked) ? picked : (voices[0] ?? null);
-  const style = tuning ? null : styleOf(speaking);
+  const manner = own ? styleNamed(own, pickedStyle) : null;
+  const preset = tuning ? null : styleOf(speaking);
   const lines = useMemo(() => narrationLines(scene, lesson?.concepts ?? []), [scene, lesson]);
-  const stale = useMemo(() => (scene ? staleLines(scene, lines, voice, speaking) : []), [scene, lines, voice, speaking]);
+  /** The line's own style when it has one this voice knows, else the one picked for all lines. */
+  const styleFor = useCallback(
+    (line: NarrationLine) => {
+      const asked = scene?.lineStyles?.[line.segmentId];
+      return own?.styles.find((s) => s.name.toLowerCase() === asked?.toLowerCase()) ?? manner;
+    },
+    [scene, own, manner]
+  );
+  const stale = useMemo(
+    () => (scene ? staleLines(scene, lines, { voice, speaking, styleOf: (l) => styleFor(l)?.id }) : []),
+    [scene, lines, voice, speaking, styleFor]
+  );
   const made = narrationClips(scene).length > 0;
 
   const pickVoice = (id: string) => {
     setPicked(id);
-    setRemoving(false);
+    setRemoving(null);
     keep(VOICE_KEY, id);
   };
+  const pickStyle = (name: string) => {
+    setPickedStyle(name);
+    setRemoving(null);
+    keep(STYLE_KEY, name);
+  };
+  const setLineStyle = (segmentId: string, name: string | null) => {
+    if (scene) setVideo({ ...video, scenes: video.scenes.map((s) => (s.id === scene.id ? withLineStyle(s, segmentId, name) : s)) });
+  };
+  const remove = (what: "voice" | "style") => {
+    if (!own || !manner) return;
+    if (removing !== what) return setRemoving(what);
+    setRemoving(null);
+    void (what === "voice" ? removeOwnVoice(own.id) : removeVoiceStyle(own.id, manner.id))
+      .catch((err) => setProblem(err instanceof Error ? err.message : String(err)))
+      .then(() => setMine(loadOwnVoices()));
+  };
+
+  const stopTrying = useCallback(() => {
+    attempt.current++;
+    player.current?.pause();
+    if (player.current) URL.revokeObjectURL(player.current.src);
+    player.current = null;
+    setTrying(null);
+  }, []);
+  useEffect(() => stopTrying, [stopTrying]);
+  const tryIt = async (line: NarrationLine) => {
+    stopTrying();
+    setProblem(null);
+    const mineNow = attempt.current;
+    setTrying({ segmentId: line.segmentId, playing: false });
+    try {
+      const wav = await tryLine({ text: line.spoken, voice: own ?? voice, styleName: styleFor(line)?.name ?? null, speaking });
+      if (attempt.current !== mineNow) return;
+      const audio = new Audio(URL.createObjectURL(new Blob([wav], { type: "audio/wav" })));
+      player.current = audio;
+      audio.onended = stopTrying;
+      setTrying({ segmentId: line.segmentId, playing: true });
+      await audio.play();
+    } catch (err) {
+      if (attempt.current !== mineNow) return;
+      stopTrying();
+      setProblem(err instanceof Error ? err.message : String(err));
+    }
+  };
+  const busy = job.running || !!(trying && !trying.playing);
   const speak = (next: Speaking) => {
     setSpeaking(next);
     keep(SPEAKING_KEY, JSON.stringify(next));
   };
 
   const make = (again: boolean) => {
-    if (status?.state === "ready") startNarration({ lines: again ? lines : stale, voice: own ?? voice, speaking, canAlign: status.canAlign });
+    if (status?.state !== "ready") return;
+    stopTrying();
+    startNarration({ lines: again ? lines : stale, voice: own ?? voice, styleName: (l) => styleFor(l)?.name ?? null, speaking, canAlign: status.canAlign });
+  };
+
+  /** Says the line now, without adding it to the timeline. With a label it shows only the icon. */
+  const tryButton = (line: NarrationLine, label?: string) => {
+    const now = trying?.segmentId === line.segmentId ? trying : null;
+    return (
+      <button
+        type="button"
+        className={btn}
+        aria-label={now?.playing ? "Stop trying" : label}
+        disabled={busy || status?.state !== "ready"}
+        onClick={() => (now ? stopTrying() : void tryIt(line))}
+      >
+        {now?.playing ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+        {!label && (now ? (now.playing ? "Stop" : "Speaking…") : "Try it")}
+      </button>
+    );
   };
 
   return (
@@ -104,7 +185,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
           {(voices.length > 0 || mine.length > 0) && (
             <div className={row}>
               <label htmlFor="narration-voice">Voice</label>
-              <select id="narration-voice" className={select} value={voice ?? ""} disabled={job.running} onChange={(e) => pickVoice(e.target.value)}>
+              <select id="narration-voice" className={select} value={voice ?? ""} disabled={busy} onChange={(e) => pickVoice(e.target.value)}>
                 {mine.length > 0 && (
                   <optgroup label="My voice">
                     {mine.map((v) => (
@@ -126,46 +207,59 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               </select>
             </div>
           )}
+          {own && manner && (
+            <div className={row}>
+              <label htmlFor="narration-style">Speaking</label>
+              <select id="narration-style" className={select} value={manner.name} disabled={busy} onChange={(e) => pickStyle(e.target.value)}>
+                {own.styles.map((s) => (
+                  <option key={s.id} value={s.name}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           {canManageVoices && !adding && (
-            <div className="flex justify-end gap-1.5">
+            <div className="flex flex-wrap justify-end gap-1.5">
               {own && (
-                <button
-                  type="button"
-                  className={btn}
-                  disabled={job.running}
-                  onClick={() => {
-                    if (!removing) return setRemoving(true);
-                    setRemoving(false);
-                    void removeOwnVoice(own.id)
-                      .catch((err) => setProblem(err instanceof Error ? err.message : String(err)))
-                      .then(() => setMine(loadOwnVoices()));
-                  }}
-                >
-                  <Trash2 className="h-3 w-3" /> {removing ? "Confirm: delete its recording" : "Remove"}
+                <button type="button" className={btn} disabled={busy} onClick={() => setAdding("style")}>
+                  <Plus className="h-3 w-3" /> Add a way of speaking
                 </button>
               )}
-              <button type="button" className={btn} disabled={job.running} onClick={() => setAdding(true)}>
+              {own && manner && own.styles.length > 1 && (
+                <button type="button" className={btn} disabled={busy} onClick={() => remove("style")}>
+                  <Trash2 className="h-3 w-3" /> {removing === "style" ? "Confirm: delete this recording" : `Remove ${manner.name}`}
+                </button>
+              )}
+              {own && (
+                <button type="button" className={btn} disabled={busy} onClick={() => remove("voice")}>
+                  <Trash2 className="h-3 w-3" /> {removing === "voice" ? "Confirm: delete all its recordings" : "Remove voice"}
+                </button>
+              )}
+              <button type="button" className={btn} disabled={busy} onClick={() => setAdding("voice")}>
                 <Plus className="h-3 w-3" /> Add my voice
               </button>
             </div>
           )}
           {adding && (
             <OwnVoiceForm
-              onClose={() => setAdding(false)}
+              voice={adding === "style" ? own : null}
+              onClose={() => setAdding(null)}
               onAdded={(v) => {
                 setMine(loadOwnVoices());
                 pickVoice(v.id);
-                setAdding(false);
+                pickStyle(v.styles[v.styles.length - 1].name);
+                setAdding(null);
               }}
             />
           )}
           <div className={row}>
-            <label htmlFor="narration-speaking">Speaking</label>
+            <label htmlFor="narration-speaking">Pace and pauses</label>
             <select
               id="narration-speaking"
               className={select}
-              value={style?.id ?? "custom"}
-              disabled={job.running}
+              value={preset?.id ?? "custom"}
+              disabled={busy}
               onChange={(e) => {
                 const next = SPEAKING_STYLES.find((x) => x.id === e.target.value);
                 setTuning(!next);
@@ -180,7 +274,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               <option value="custom">Custom</option>
             </select>
           </div>
-          {!style &&
+          {!preset &&
             ([
               ["pace", "Pace", PACE],
               ["pauses", "Pauses", PAUSES],
@@ -194,24 +288,54 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                   max={range.max}
                   step={range.step}
                   value={speaking[key]}
-                  disabled={job.running}
+                  disabled={busy}
                   onChange={(e) => speak(parseSpeaking({ ...speaking, [key]: Number(e.target.value) }))}
                 />
                 <span className="w-9 text-end tabular-nums">{Math.round(speaking[key] * 100)}%</span>
               </label>
             ))}
+          {own && own.styles.length > 1 && (
+            <details className="text-[11px]">
+              <summary className="cursor-pointer text-ink-muted">Speaking for each line</summary>
+              <ul className="mt-1 max-h-48 space-y-1 overflow-y-auto">
+                {lines.map((l) => (
+                  <li key={l.segmentId} className="flex items-center gap-1.5">
+                    <span dir="auto" className="min-w-0 flex-1 truncate text-ink" title={l.written}>
+                      {l.written}
+                    </span>
+                    <select
+                      className={select}
+                      aria-label={`Speaking for: ${l.written}`}
+                      value={own.styles.find((s) => s.name.toLowerCase() === scene?.lineStyles?.[l.segmentId]?.toLowerCase())?.name ?? ""}
+                      disabled={busy || !canEdit}
+                      onChange={(e) => setLineStyle(l.segmentId, e.target.value || null)}
+                    >
+                      <option value="">Same as above</option>
+                      {own.styles.map((s) => (
+                        <option key={s.id} value={s.name}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                    {tryButton(l, `Try: ${l.written}`)}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <div className="flex flex-wrap items-center gap-1.5">
+            {!job.running && tryButton(lines[0])}
             {job.running ? (
               <button type="button" className={btn} onClick={stopNarration}>
                 <Square className="h-3 w-3" /> Stop
               </button>
             ) : (
               <>
-                <button type="button" className={btn} disabled={!canEdit || status?.state !== "ready" || !stale.length} onClick={() => make(false)}>
+                <button type="button" className={btn} disabled={busy || !canEdit || status?.state !== "ready" || !stale.length} onClick={() => make(false)}>
                   <Speech className="h-3 w-3" /> {made ? `Update the voice (${stale.length})` : "Make the voice"}
                 </button>
                 {made && (
-                  <button type="button" className={btn} disabled={!canEdit || status?.state !== "ready"} onClick={() => make(true)}>
+                  <button type="button" className={btn} disabled={busy || !canEdit || status?.state !== "ready"} onClick={() => make(true)}>
                     <RefreshCw className="h-3 w-3" /> Make all again
                   </button>
                 )}

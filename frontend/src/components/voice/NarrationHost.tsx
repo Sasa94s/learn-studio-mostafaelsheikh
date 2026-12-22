@@ -9,9 +9,9 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { importAudioFile } from "@/lib/audio/localAudio";
-import { VoiceEngineOffError, releaseEngine } from "@/lib/voice/engine";
+import { VoiceEngineOffError, releaseEngine, speak, type VoiceReference } from "@/lib/voice/engine";
 import { makeNarration, placeNarration, type NarrationLine } from "@/lib/voice/narration";
-import { voiceReference, type OwnVoice } from "@/lib/voice/ownVoices";
+import { styleNamed, voiceReference, type OwnVoice } from "@/lib/voice/ownVoices";
 import type { Speaking } from "@/lib/voice/speaking";
 
 export interface NarrationJob {
@@ -25,6 +25,8 @@ interface NarrationRequest {
   lines: NarrationLine[];
   /** An engine voice, the owner's own, or null for the engine's default. */
   voice: string | OwnVoice | null;
+  /** The speaking style's name for each line, when the voice is the owner's own. */
+  styleName: (line: NarrationLine) => string | null;
   speaking: Speaking;
   canAlign: boolean;
 }
@@ -53,6 +55,7 @@ export function useNarrationJob(): NarrationJob {
 
 export function startNarration(request: NarrationRequest): void {
   if (abort || !runner) return;
+  clearTimeout(idle);
   const own = new AbortController();
   abort = own;
   publish({ running: true, message: "Starting the voice…", failed: false });
@@ -68,6 +71,24 @@ export function stopNarration(): void {
   abort?.abort();
 }
 
+/** The model stays loaded this long after a try, so the next one starts at once. */
+const TRY_IDLE_MS = 60_000;
+let idle: ReturnType<typeof setTimeout> | undefined;
+
+/** Says one line without touching the timeline, to hear a voice and its style. */
+export async function tryLine({ text, voice, styleName, speaking }: { text: string; voice: string | OwnVoice | null; styleName: string | null; speaking: Speaking }): Promise<ArrayBuffer> {
+  clearTimeout(idle);
+  try {
+    if (voice === null || typeof voice === "string") return await speak(text, { voice, speaking });
+    return await speak(text, { voice: voice.id, speaking, reference: await voiceReference(voice, styleNamed(voice, styleName).id) });
+  } finally {
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      if (!abort) void releaseEngine();
+    }, TRY_IDLE_MS);
+  }
+}
+
 const count = (n: number) => `${n} line${n === 1 ? "" : "s"}`;
 
 export function NarrationHost() {
@@ -79,12 +100,20 @@ export function NarrationHost() {
   useBusyWork(running ? "Making the narration" : null);
 
   useEffect(() => {
-    runner = async ({ lines, voice, speaking, canAlign }, signal) => {
+    runner = async ({ lines, voice, styleName, speaking, canAlign }, signal) => {
       const { sceneId, lesson } = latest.current;
       const own = voice !== null && typeof voice === "object" ? voice : null;
+      const references = new Map<string, Promise<VoiceReference>>();
       const { takes, untimed, error } = await makeNarration(lines, {
         voice: own ? own.id : (voice as string | null),
-        reference: own ? await voiceReference(own) : null,
+        styleOf: own ? (line) => styleNamed(own, styleName(line)).id : undefined,
+        referenceFor: own
+          ? (id) => {
+              const hit = references.get(id) ?? voiceReference(own, id);
+              references.set(id, hit);
+              return hit;
+            }
+          : undefined,
         speaking,
         canAlign,
         signal,
