@@ -11,7 +11,7 @@ import { numberWords, speakableText, speakableWords } from "./egyptianText";
 import { alignWords, engineStatus, speak, VoiceEngineOffError, type EngineRequest, type EngineTransport } from "./engine";
 import { STYLE_IDEAS, addOwnVoice, addVoiceStyle, loadOwnVoices, parseOwnVoices, referenceWav, removeOwnVoice, removeVoiceStyle, styleNamed, voiceReference } from "./ownVoices";
 import { NATURAL, SPEAKING_STYLES, parseSpeaking, styleOf, withPauses } from "./speaking";
-import { LINE_GAP_MS, hasAiNarration, makeNarration, narratedTimeline, narrationClips, narrationLines, placeNarration, staleLines, timeWrittenWords, withLineStyle, type NarrationTake } from "./narration";
+import { LINE_GAP_MS, hasAiNarration, makeNarration, narratedTimeline, narrationClips, narrationLines, placeNarration, staleLines, timeWrittenWords, unvoicedLines, withLineStyle, type NarrationTake } from "./narration";
 
 const say = (t: string) => speakableText(speakableWords(t));
 const enc = (v: unknown) => new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v)).buffer as ArrayBuffer;
@@ -231,6 +231,18 @@ describe("narration on the timeline", () => {
     expect(narrationClips(s)).toHaveLength(2);
     expect(s.tracks.filter((t) => t.kind === "audio")).toHaveLength(1);
     expect(normalizeScene(JSON.parse(JSON.stringify(s)))!.tracks.flatMap((t) => t.clips).filter((c) => c.narration)).toHaveLength(2);
+  });
+
+  it("knows which lines nobody says, unless the owner recorded the scene", () => {
+    const lines = narrationLines(scene(), [concept]);
+    expect(unvoicedLines(scene(), lines)).toHaveLength(3);
+    const s = placeNarration(scene(), [concept], [take("s1", 3000)]);
+    expect(unvoicedLines(s, lines).map((l) => l.segmentId)).toEqual(["s2", "s3"]);
+    // The same clip without its narration is a recording; on a music track it says nothing.
+    const recorded = { ...s, tracks: s.tracks.map((t) => (t.kind === "audio" ? { ...t, clips: t.clips.map((c) => ({ ...c, narration: undefined })) } : t)) };
+    expect(unvoicedLines(recorded, lines)).toEqual([]);
+    const music = { ...recorded, tracks: recorded.tracks.map((t) => (t.kind === "audio" ? { ...t, audioTrack: { ...t.audioTrack!, role: "music" as const } } : t)) };
+    expect(unvoicedLines(music, lines)).toHaveLength(3);
   });
 
   it("puts spoken word times back on the written words and on the captions", () => {

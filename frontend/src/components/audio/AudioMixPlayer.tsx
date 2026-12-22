@@ -100,6 +100,9 @@ async function sceneMix(scene: Scene, mix: MixSettings): Promise<SceneMix> {
 /** How far the picture and the sound may drift apart before the sound jumps to the playhead. */
 const SEEK_S = 0.3;
 
+/** The longest the playhead waits for the speakers to start. */
+const START_MS = 1500;
+
 /** Plays a scene's mix from the playhead while `playing`, and follows jumps of the playhead. */
 export function useMixPlayback(scene: Scene | null, playing: boolean, timeMs: number) {
   const sceneId = scene?.id ?? null;
@@ -118,10 +121,14 @@ export function useMixPlayback(scene: Scene | null, playing: boolean, timeMs: nu
     const release = holdPlayback();
     (async () => {
       const mix = await sceneMix(s, loadMix(sceneId));
-      const at = timeRef.current / 1000;
-      if (cancelled || at >= mix.buffer.duration) return;
+      if (cancelled || timeRef.current / 1000 >= mix.buffer.duration) return;
       stopMix();
       const ctx = new AudioContext({ sampleRate: mix.buffer.sampleRate });
+      // The speakers take a moment to start. The playhead waits for them, or it would run ahead and
+      // the sound would jump after it.
+      await Promise.race([ctx.resume(), new Promise((done) => setTimeout(done, START_MS))]);
+      if (cancelled) return void ctx.close();
+      const at = timeRef.current / 1000;
       const src = ctx.createBufferSource();
       src.buffer = mix.buffer;
       src.connect(ctx.destination);

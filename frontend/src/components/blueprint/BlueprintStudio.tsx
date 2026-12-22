@@ -1791,6 +1791,8 @@ export function BlueprintStudio({
             collapsed={workspace.layout.dock.collapsed}
             onToggleCollapsed={() => workspace.setDock({ collapsed: !workspace.layout.dock.collapsed })}
             onHide={() => workspace.hide("timeline")}
+            previewing={player.playing}
+            canManageVoices={canManageVoices}
           />
         </TimelineDock>
       )}

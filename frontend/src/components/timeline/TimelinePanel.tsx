@@ -31,6 +31,7 @@ import {
 } from "@/lib/timeline";
 import { ANIMATION_STYLES, LAYER_LABELS, animationStylesFor } from "@/lib/stage/layout";
 import type { BuiltinLayerId, StageAnimationStyle } from "@/types/blueprint";
+import { VoiceNotice } from "@/components/voice/VoiceNotice";
 import { useStudioScene } from "./useStudioScene";
 
 const LABEL_W = 148;
@@ -87,9 +88,13 @@ interface Props {
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
   onHide?: () => void;
+  /** The lesson preview is playing this scene. */
+  previewing?: boolean;
+  /** The owner: the voice notice may use their own voice. */
+  canManageVoices?: boolean;
 }
 
-export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleCollapsed, onHide }: Props = {}) {
+export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleCollapsed, onHide, previewing = false, canManageVoices = false }: Props = {}) {
   const st = useStudioScene();
   const { scene, video, timeMs, canEdit } = st;
   const [pxPerSec, setPxPerSec] = useState(80);
@@ -388,6 +393,7 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
         </div>
         {dockControls}
       </div>
+      <VoiceNotice playing={st.playing || previewing} canManageVoices={canManageVoices} />
 
       {!collapsed ? (
         <>
