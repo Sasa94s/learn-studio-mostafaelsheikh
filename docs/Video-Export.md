@@ -8,6 +8,8 @@ use the presenter and drone images that ship with the app or are stored on the d
 
 _Last reviewed: 2026-12-21._
 
+The **Publish** tab renders with the same engine and uploads to YouTube, Facebook, Instagram, LinkedIn and others ([Social Publishing](Social-Publishing.md)).
+
 ## How it works
 
 1. **Source.** The export reads the selected lesson. With a [timeline](Timeline.md)
@@ -103,5 +105,4 @@ a Mac's hardware encoder is faster.
   exports yet.
 - **Drone presents:** the box fades in, but the drone does not fly to it, and a drone linked to
   a box (`droneLink`) stays at its anchor.
-- **YouTube upload** through the owner's Google sign-in, and a native ffmpeg path in the Mac app
-  (faster, more formats such as ProRes).
+- A native ffmpeg path in the Mac app (faster, more formats such as ProRes).

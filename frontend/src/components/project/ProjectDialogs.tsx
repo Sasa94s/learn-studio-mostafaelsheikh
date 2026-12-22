@@ -59,7 +59,7 @@ function Thumb({ preset, theme, avatars, templates, tone = "light", source = "hu
   );
 }
 
-function Modal({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose: () => void; children: React.ReactNode }) {
+export function Modal({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -70,7 +70,7 @@ function Modal({ title, wide, onClose, children }: { title: string; wide?: boole
       if (e.key === "Escape") close.current();
       if (e.key !== "Tab" || !box.current) return;
       // Keep the keyboard inside the dialog.
-      const all = [...box.current.querySelectorAll<HTMLElement>("button, input, select")].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent);
+      const all = [...box.current.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href]")].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent);
       const [first, last] = [all[0], all[all.length - 1]];
       if (!first) return;
       if (e.shiftKey ? document.activeElement === first || document.activeElement === box.current : document.activeElement === last) {

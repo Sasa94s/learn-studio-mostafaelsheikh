@@ -9,9 +9,13 @@ import { DEMO_USERS, getRoleLabel } from "@/lib/auth";
 import { RoleLensMark } from "@/components/brand/RoleLensMark";
 import { showDocsLink } from "@/lib/docs/access";
 
+export type StudioTab = "blueprint" | "courses" | "presets" | "publish" | "governance";
+
 interface Props {
-  activeTab: "blueprint" | "courses" | "presets" | "governance";
-  onTabChange: (tab: "blueprint" | "courses" | "presets" | "governance") => void;
+  activeTab: StudioTab;
+  onTabChange: (tab: StudioTab) => void;
+  /** Shows the Publish tab. */
+  canPublish: boolean;
   theme: "light" | "dark";
   onToggleTheme: () => void;
   user: StudioUser;
@@ -29,6 +33,7 @@ interface Props {
 export function StudioNavbar({
   activeTab,
   onTabChange,
+  canPublish,
   theme,
   onToggleTheme,
   user,
@@ -76,8 +81,9 @@ export function StudioNavbar({
               ["blueprint", "Stage Canvas"],
               ["courses", "Course & Concepts"],
               ["presets", "Preset Vault & Kits"],
+              ...(canPublish ? ([["publish", "Publish"]] as const) : []),
               ["governance", "Auth & RBAC"],
-            ] as const
+            ] as [StudioTab, string][]
           ).map(([id, label]) => (
             <button
               key={id}

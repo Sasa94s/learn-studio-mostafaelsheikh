@@ -1,6 +1,6 @@
 # Studio Guide
 
-The studio is a single page with a top bar and four tabs; the first, **Stage Canvas**, is a full-screen canvas. What you can do on each tab depends
+The studio is a single page with a top bar and five tabs; the first, **Stage Canvas**, is a full-screen canvas. What you can do on each tab depends
 on your role; buttons you may not use are disabled or hidden, and the storage layer refuses the
 same actions again on the server side (see [Authentication and Roles](Authentication-and-Roles.md)).
 
@@ -9,7 +9,7 @@ same actions again on the server side (see [Authentication and Roles](Authentica
 | Control | What it does |
 | --- | --- |
 | Wordmark and Role Lens mark | The brand header. The mark follows the active preset's lens. |
-| Tabs | **Stage Canvas**, **Course & Concepts**, **Preset Vault & Kits**, **Auth & RBAC**. |
+| Tabs | **Stage Canvas**, **Course & Concepts**, **Preset Vault & Kits**, **Publish** (owner only), **Auth & RBAC**. |
 | Project name | Under the wordmark: the open project, with **not saved** or **unsaved changes**. |
 | Project tabs | Stage Canvas only, under the bar: one per open project. See [Tabs](Projects.md#tabs). |
 | **File** | New, open, recent, close, save, save as, rename, revert, import, export and templates. See [Projects and the File Menu](Projects.md). |

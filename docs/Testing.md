@@ -72,6 +72,7 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `src/lib/scorm/scorm.test.ts` | SCORM 1.2 manifest, badge, script-safe lesson data, identical zip bytes, and the package player's rules matching the studio player's. |
 | `src/lib/captions/captions.test.ts` | VTT and SRT import and export (tags, Windows line ends, broken blocks); Whisper words into cues by length, pause and sentence end; filler detection (يعني only between pauses); the lit word; cue text, timing, split, merge and insert; ripple times; text-based editing cutting words and the silence between deleted neighbours; right-to-left tracks; caption governance; translation keeping cue times; chapter checks; caption tracks on the timeline, and a cut rippling the audio track too; Whisper word chunks with missing ends; the model files per device; language codes; JSON pulled from a chatty model answer. The models themselves are not run in tests. |
 | `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
+| `src/lib/social/plan.test.ts`, `outputs.test.ts` | What each of the eleven platforms gets from one post (splits, limits, text counted each platform's way, titles, subtitles, files left out), X's share link, and what a project offers. |
 | `src/lib/session/firestore.emulator.test.ts` | The Firestore repository against the emulators, for owner, reviewer, author and learner flows. Skipped unless `FIREBASE_EMULATORS=1`. |
 
 ## Mac app (`desktop/`)
@@ -87,7 +88,27 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `secretStore.test.js` | Values written encrypted and read back, unknown keys refused, a missing keychain refused. |
 | `buildInfo.test.js` | Reading `build-info.json` (missing or broken file), and when a different build counts as new. |
 | `projectMenu.test.js` | The File menu: malformed state from the page dropped, recent projects sent by id, project items off with no project open, Next and Previous only with another tab. |
+| `social.test.js` | Social publishing against a scripted network: Facebook, Instagram and YouTube, scheduling, late, dropped and part-failed posts, cancelling, token refresh, lending a picture, old posts, and refused input from the page. |
+| `connectors.test.js` | The other connectors, each: connecting, the exact requests for text, pictures, videos and documents, its own limits and failures, old posts, comments and likes; YouTube's subtitles and playlists. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
+
+### Social publishing, end to end
+
+`npm run test:e2e` in `desktop/` builds the page and drives the **real Mac app** the way a person does:
+it connects all eleven platforms, posts a picture, a video with subtitles and a PDF to all of them,
+opens X's share page, schedules, meets a refusal and posts again, edits, answers a comment, deletes,
+and restarts the app. It also checks that no token reaches the page or a readable file.
+
+- **Local only, no cost.** It is in no workflow, so it uses no GitHub Actions minutes. Run it before
+  merging a change to social publishing. It takes about a minute after the build;
+  `npm run test:e2e:only` skips the build when the page did not change.
+- **Nothing real is touched.** The platforms, the browser and the keychain are stand-ins
+  (`desktop/e2e/platforms.js`, `standins.js`), the app's data is a temporary folder, and an address the
+  stand-ins do not know is an error. The app loads them only from source with `LEARN_STUDIO_E2E` set;
+  a packaged app never does.
+- `LEARN_STUDIO_E2E_SHOTS=<folder>` keeps a picture of each step. On Linux without a screen, put
+  `xvfb-run -a` in front.
+- The stand-ins answer as the platforms document. When a platform changes, change its stand-in too.
 
 Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).
 

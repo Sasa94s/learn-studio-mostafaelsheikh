@@ -83,6 +83,7 @@
 | SmartFocus | Zoom-and-pan clips made from the clicks and typing of a cursor track, editable afterwards. |
 | Smart guides | Lines that appear while a layer is dragged and lines up with the stage, another layer or a zone; the layer snaps to them. ⌘ or Ctrl while dragging moves freely. |
 | Snapping | Pulling a dragged layer onto a nearby guide (within about 6 screen pixels). Turned off with **Snap to guides** in the canvas menu. |
+| Social queue | The posts waiting, sent or in trouble, one line per account, kept in the Mac app. See [Social Publishing](Social-Publishing.md#queue). |
 | Stage layout | `preset.stageLayout`: positions with no domain field, layer order, hidden layers and animation styles. |
 | Step capture | Screenshots in the media bin turned into image clips on a new timeline track. |
 | Theme | A collection of presenters, drone style, badge style and palette. Each track picks one; Studio is the default. |

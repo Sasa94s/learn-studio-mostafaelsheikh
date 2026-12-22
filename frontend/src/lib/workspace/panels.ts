@@ -718,6 +718,7 @@ export const PROJECT_COMMANDS = [
   "rename-project",
   "revert-project",
   "export-project",
+  "publish-social",
 ] as const;
 export type ProjectCommand = (typeof PROJECT_COMMANDS)[number];
 

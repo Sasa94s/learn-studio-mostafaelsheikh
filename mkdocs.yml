@@ -52,6 +52,20 @@ nav:
       - Studio Guide: Studio-Guide.md
       - Blueprint Studio: Blueprint-Studio.md
       - Projects and the File Menu: Projects.md
+      - Social Publishing:
+          - Overview: Social-Publishing.md
+          - Facebook: Social-Facebook.md
+          - Instagram: Social-Instagram.md
+          - YouTube: Social-YouTube.md
+          - LinkedIn: Social-LinkedIn.md
+          - Threads: Social-Threads.md
+          - Telegram: Social-Telegram.md
+          - Discord: Social-Discord.md
+          - Mastodon: Social-Mastodon.md
+          - Bluesky: Social-Bluesky.md
+          - WordPress: Social-WordPress.md
+          - DEV: Social-DEV.md
+          - X: Social-X.md
       - Templates, Import and Project Files: Templates-and-Projects.md
       - Parameter Reference: Blueprint-Parameter-Reference.md
       - Course Authoring: Course-Authoring.md

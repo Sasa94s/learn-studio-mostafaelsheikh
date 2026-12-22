@@ -51,6 +51,7 @@ without the other is not finished.
 | Workflows | [CI Switch](CI-Switch.md) (and its [Arabic version](CI-Switch.ar.md)) |
 | `frontend/src/lib/project/`, `components/project/`, the File menu or `.lstudio` files | [Projects and the File Menu](Projects.md) |
 | Stage templates, zones, import, project files or the lesson preview | [Templates, Import and Project Files](Templates-and-Projects.md) |
+| `desktop/src/social/`, `frontend/src/lib/social/`, `frontend/src/components/social/`, or a platform's limits | [Social Publishing](Social-Publishing.md) and the platform's own page (`Social-<Platform>.md`). Run the [end-to-end tests](Testing.md#social-publishing-end-to-end) |
 | A new screen or button | [Studio Guide](Studio-Guide.md) |
 | A new term | [Glossary](Glossary.md) |
 | A new page | Add it to `docs/README.md`, `docs/_Sidebar.md` and `mkdocs.yml` |

@@ -308,37 +308,45 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
       latest.current.onShow();
     });
 
+  /** Adds a project file to the library and says so. Resolves with the project, or null when it could not be read. */
+  const importFile = async (file: File): Promise<StudioProject | null> => {
+    try {
+      const { manifest, files, media } = await readProjectFile(file);
+      const project = importedProject(manifest);
+      project.name = uniqueProjectName(project.name, names());
+      let lost = 0;
+      for (const [id, blob] of files) if (!(await putAssetFile(id, blob))) lost++;
+      const refs = new Map(timelineMedia(project.lesson.video).map((r) => [r.sha256, r]));
+      for (const [sha, blob] of media) {
+        const ref = refs.get(sha);
+        const stored = await getMediaStore().putMedia(blob, {
+          name: `${project.name} media`,
+          source: "upload",
+          durationMs: ref?.durationMs,
+          width: ref?.width,
+          height: ref?.height,
+        });
+        if (stored.sha256 !== sha) lost++;
+      }
+      if (manifest.templates.length) saveCustomTemplates(mergeTemplates(loadCustomTemplates(), manifest.templates));
+      if (!(await attempt("Project not opened", (s) => s.save(project)))) return null;
+      const missing = lost + manifest.assets.length - files.size + manifest.media.length - media.size;
+      latest.current.onNotice(
+        `Opened ${file.name} as "${project.name}" and added it to your projects.${missing ? ` ${missing} of its files could not be read or stored.` : ""}`
+      );
+      return project;
+    } catch (e) {
+      latest.current.onNotice(`Could not open ${file.name}: ${errorText(e)}`);
+      return null;
+    }
+  };
+
   const openFile = (file: File) =>
     leave(async () => {
-      try {
-        const { manifest, files, media } = await readProjectFile(file);
-        const project = importedProject(manifest);
-        project.name = uniqueProjectName(project.name, names());
-        let lost = 0;
-        for (const [id, blob] of files) if (!(await putAssetFile(id, blob))) lost++;
-        const refs = new Map(timelineMedia(project.lesson.video).map((r) => [r.sha256, r]));
-        for (const [sha, blob] of media) {
-          const ref = refs.get(sha);
-          const stored = await getMediaStore().putMedia(blob, {
-            name: `${project.name} media`,
-            source: "upload",
-            durationMs: ref?.durationMs,
-            width: ref?.width,
-            height: ref?.height,
-          });
-          if (stored.sha256 !== sha) lost++;
-        }
-        if (manifest.templates.length) saveCustomTemplates(mergeTemplates(loadCustomTemplates(), manifest.templates));
-        if (!(await attempt("Project not opened", (s) => s.save(project)))) return;
-        show(project);
-        latest.current.onShow();
-        const missing = lost + manifest.assets.length - files.size + manifest.media.length - media.size;
-        latest.current.onNotice(
-          `Opened ${file.name} as "${project.name}" and added it to your projects.${missing ? ` ${missing} of its files could not be read or stored.` : ""}`
-        );
-      } catch (e) {
-        latest.current.onNotice(`Could not open ${file.name}: ${errorText(e)}`);
-      }
+      const project = await importFile(file);
+      if (!project) return;
+      show(project);
+      latest.current.onShow();
     });
 
   const exportFile = async (project: StudioProject | null = current()) => {
@@ -473,6 +481,7 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
     rename,
     openById,
     openFile,
+    importFile,
     openLesson,
     create,
     exportFile,

@@ -33,6 +33,15 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
     remove: (name) => ipcRenderer.invoke("desktop:media-remove", name),
     list: () => ipcRenderer.invoke("desktop:media-list"),
   },
+  // Social publishing: the page plans posts; accounts, tokens and the queue stay in the main process.
+  social: {
+    call: (method, ...args) => ipcRenderer.invoke("desktop:social", method, ...args),
+    onChange: (listener) => {
+      const handler = () => listener();
+      ipcRenderer.on("studio:social-changed", handler);
+      return () => ipcRenderer.removeListener("studio:social-changed", handler);
+    },
+  },
   // Screen recording: the page's own source picker, permissions and the whole-screen cursor.
   recording: {
     sources: () => ipcRenderer.invoke("desktop:recording-sources"),

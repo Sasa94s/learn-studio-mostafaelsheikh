@@ -67,6 +67,7 @@ In the top bar on every tab, and in the Mac app's menu bar with the same items.
 | **Import…** | `⌘⇧I` | Files onto the stage ([Import](Templates-and-Projects.md#import)) |
 | **Export Project File…** | | One `.lstudio` file to move to another device |
 | **Export Video…** | | Opens the [Video export](Video-Export.md) panel |
+| **Publish to Social Media…** | | Opens the **Publish** tab with this project (owner only; [Social Publishing](Social-Publishing.md)) |
 | **Change Template…** | | Another template for this project's stage |
 | **Save as Template…** | | This stage as a template |
 

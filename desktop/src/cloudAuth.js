@@ -1,7 +1,7 @@
 "use strict";
 
 const crypto = require("node:crypto");
-const http = require("node:http");
+const { waitForCode } = require("./loopback");
 
 /**
  * Cloud storage sign-in for the Mac app (OneDrive, Google Drive, Dropbox). Like Google sign-in,
@@ -16,7 +16,6 @@ const http = require("node:http");
 
 const LOOPBACK_PORT = 53682;
 const REDIRECT_URI = `http://localhost:${LOOPBACK_PORT}/cloud/callback`;
-const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
 
 const PROVIDERS = {
   onedrive: {
@@ -100,12 +99,8 @@ async function tokenRequest(fetchImpl, provider, body) {
   return toTokens(json);
 }
 
-const PAGE = (title, text) => `<!doctype html><meta charset="utf-8"><title>Learn Studio</title>
-<body style="font-family:-apple-system,system-ui,sans-serif;padding:3rem;text-align:center">
-<h1>${title}</h1><p>${text}</p></body>`;
-
 /** Runs the browser sign-in for one provider and resolves with { accessToken, refreshToken, expiresIn }. */
-function cloudSignIn({ provider, clientId, clientSecret, config, openExternal, fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT_MS, port = LOOPBACK_PORT }) {
+function cloudSignIn({ provider, clientId, clientSecret, config, openExternal, fetchImpl = fetch, timeoutMs, port = LOOPBACK_PORT }) {
   let client;
   try {
     client = resolveClient(provider, clientId, config, clientSecret);
@@ -116,53 +111,18 @@ function cloudSignIn({ provider, clientId, clientSecret, config, openExternal, f
   const challenge = base64url(crypto.createHash("sha256").update(verifier).digest());
   const state = base64url(crypto.randomBytes(16));
 
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const server = http.createServer(async (req, res) => {
-      const url = new URL(req.url || "/", "http://localhost");
-      if (url.pathname !== "/cloud/callback") {
-        res.writeHead(404).end();
-        return;
-      }
-      const error = url.searchParams.get("error_description") || url.searchParams.get("error");
-      const code = url.searchParams.get("code");
-      if (url.searchParams.get("state") !== state || error || !code) {
-        res.writeHead(400, { "content-type": "text/html; charset=utf-8" }).end(PAGE("Linking did not finish", "Close this tab and try again from Learn Studio."));
-        finish(new Error(error ? `Cloud sign-in failed: ${error}` : "Cloud sign-in returned an unexpected answer."));
-        return;
-      }
-      try {
-        const body = { grant_type: "authorization_code", code, client_id: client.clientId, code_verifier: verifier, redirect_uri: REDIRECT_URI };
-        if (client.clientSecret) body.client_secret = client.clientSecret;
-        const tokens = await tokenRequest(fetchImpl, provider, body);
-        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(PAGE("Linked", "You can close this tab and go back to Learn Studio."));
-        finish(null, tokens);
-      } catch (err) {
-        res.writeHead(500, { "content-type": "text/html; charset=utf-8" }).end(PAGE("Linking did not finish", "Close this tab and try again from Learn Studio."));
-        finish(err);
-      }
-    });
-
-    const timer = setTimeout(() => finish(new Error("Cloud sign-in timed out.")), timeoutMs);
-    function finish(err, result) {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      server.close();
-      if (err) reject(err);
-      else resolve(result);
-    }
-
-    server.on("error", (err) =>
-      finish(err && err.code === "EADDRINUSE" ? new Error(`Port ${port} is busy. Close the other sign-in and try again.`) : err)
-    );
-    server.listen(port, "127.0.0.1", async () => {
-      try {
-        await openExternal(buildAuthUrl(provider, { clientId: client.clientId, state, codeChallenge: challenge }));
-      } catch (err) {
-        finish(err);
-      }
-    });
+  return waitForCode({
+    what: "Cloud sign-in",
+    path: "/cloud/callback",
+    port,
+    state,
+    timeoutMs,
+    open: () => openExternal(buildAuthUrl(provider, { clientId: client.clientId, state, codeChallenge: challenge })),
+    onCode: (code) => {
+      const body = { grant_type: "authorization_code", code, client_id: client.clientId, code_verifier: verifier, redirect_uri: REDIRECT_URI };
+      if (client.clientSecret) body.client_secret = client.clientSecret;
+      return tokenRequest(fetchImpl, provider, body);
+    },
   });
 }
 
