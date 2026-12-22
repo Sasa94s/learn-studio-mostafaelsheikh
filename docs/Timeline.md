@@ -177,6 +177,11 @@ stage across the whole canvas. In `frontend/src/lib/workspace/panels.ts` the tim
 | `dockInset(layout, available, canvasHeight)` | The room the dock takes at the bottom: 0 when hidden or with the whole interface hidden, the header when collapsed. The stage's free area, the status bar, the lesson preview bar and the floating panels all keep above it. |
 | `setDock(layout, patch)` | Resize or collapse; `Workspace.setDock` in `useWorkspaceLayout`. |
 
+While the playhead moves, `followScroll(mode, playing, x, scrollLeft, viewPx)` in the same
+`view.ts` gives the timeline's next scroll position: `page` turns a page at the right edge,
+`smooth` keeps the playhead centred, `off` leaves the scroll alone (Premiere Pro's Timeline
+Playback Auto-Scrolling options). The mode is kept in localStorage `learn-studio.timeline.follow`.
+
 Timecode and zoom helpers are in `frontend/src/lib/timeline/view.ts`: `formatTimecode` (MM:SS:FF
 at `EDIT_FPS` = 25, hours past one hour), `stepFrames`, `fitZoom`, `zoomStep`, `clampZoom`
 (4 to 800 px per second) and `rulerTicks` (a readable tick step for the zoom, with a labelled
