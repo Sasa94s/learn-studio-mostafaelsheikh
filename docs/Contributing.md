@@ -46,6 +46,7 @@ without the other is not finished.
 | Kit files or their format | [Video Generator Kit](Video-Generator-Kit.md) and the golden fixture |
 | Build, hosting, headers, release steps | [Deployment](Deployment.md) |
 | `desktop/` or `frontend/src/lib/desktop.ts` | [Mac App](Mac-App.md) |
+| `ml/motion-tracker/` | [Motion Tracker Model](Motion-Tracker-Model.md) |
 | Tests or checks | [Testing](Testing.md) |
 | Workflows | [CI Switch](CI-Switch.md) (and its [Arabic version](CI-Switch.ar.md)) |
 | `frontend/src/lib/project/`, `components/project/`, the File menu or `.lstudio` files | [Projects and the File Menu](Projects.md) |

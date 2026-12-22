@@ -194,6 +194,8 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 
 ## Not built yet
 
+- **Our own tracking model** instead of MediaPipe: started, not in the app yet. See
+  [Motion Tracker Model](Motion-Tracker-Model.md).
 - **Live capture** from the camera with no recording.
 - Measuring reading speed on the Mac.
 - The rigged Cartoon model itself (Mostafa's design as a `.glb`). Until it exists, any Mixamo

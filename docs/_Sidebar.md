@@ -15,6 +15,7 @@
 - [Avatar Persona](Avatar-Persona.md)
 - [Avatar Motion](Avatar-Motion.md)
 - [Motion Capture](Motion-Capture.md)
+- [Motion Tracker Model](Motion-Tracker-Model.md)
 - [Timeline](Timeline.md)
 - [Annotations](Annotations.md)
 - [Video Export](Video-Export.md)

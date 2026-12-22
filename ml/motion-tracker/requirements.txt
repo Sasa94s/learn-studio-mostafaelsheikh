@@ -1,0 +1,8 @@
+numpy
+numba
+opencv-python-headless
+torch
+onnx
+onnxruntime
+onnxscript
+pytest

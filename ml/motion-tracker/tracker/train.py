@@ -1,0 +1,76 @@
+"""Trains the face network from random weights on drawn faces."""
+
+from __future__ import annotations
+
+import argparse
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+
+from .labels import LIP_SHAPES, SHAPES
+from .model import FaceNet
+
+
+def device() -> str:
+    return "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+
+
+def main() -> None:
+    a = argparse.ArgumentParser(description=__doc__)
+    a.add_argument("data", type=Path)
+    a.add_argument("out", type=Path)
+    a.add_argument("--epochs", type=int, default=10)
+    a.add_argument("--batch", type=int, default=128)
+    a.add_argument("--lr", type=float, default=3e-3)
+    a.add_argument("--width", type=float, default=1.0)
+    a.add_argument("--minutes", type=float, default=0, help="stop within this time; the learning rate follows the clock")
+    o = a.parse_args()
+    dev = device()
+    torch.manual_seed(0)
+    images = np.load(o.data / "images.npy", mmap_mode="r")
+    y = {k: torch.from_numpy(np.load(o.data / f"{k}.npy")).float() for k in ("shapes", "pose", "points")}
+    net = FaceNet(y["points"].shape[1], o.width).to(dev)
+    mean = y["shapes"].mean(0).clamp(0.01, 0.99)
+    net.shapes.bias.data = torch.logit(mean).to(dev)  # start from the average face
+    spread = (((y["shapes"] - y["shapes"].mean(0)) ** 2).mean(0) * torch.tensor([2.0 if s in LIP_SHAPES else 1.0 for s in SHAPES])).mean()
+    print(f"answering the average face would score {spread:.4f}", flush=True)
+    opt = torch.optim.AdamW(net.parameters(), o.lr, weight_decay=0.02)
+    weight = torch.tensor([2.0 if s in LIP_SHAPES else 1.0 for s in SHAPES], device=dev)
+    steps, step, start = o.epochs * (len(images) // o.batch), 0, time.time()
+    print(f"{dev}, {sum(p.numel() for p in net.parameters()) / 1e6:.2f} M weights, {len(images)} faces, {steps} steps", flush=True)
+    done = 0.0
+    while done < 1:
+        order = np.random.default_rng(step).permutation(len(images))
+        for b in range(0, len(order) - o.batch + 1, o.batch):
+            done = max(step / steps, (time.time() - start) / 60 / o.minutes if o.minutes else 0)
+            if done >= 1:
+                break
+            for g in opt.param_groups:
+                g["lr"] = o.lr * min(1, (step + 1) / 200) * (0.5 + 0.5 * np.cos(np.pi * done))
+            idx = np.sort(order[b : b + o.batch])
+            x = torch.from_numpy(images[idx]).to(dev).permute(0, 3, 1, 2).float() / 255
+            i = torch.from_numpy(idx)
+            with torch.autocast(dev, torch.bfloat16, enabled=dev != "mps"):
+                shapes, pose, points = (t.float() for t in net(x))
+            # Squared error, not absolute: most shapes are 0 in most faces, and absolute error is
+            # smallest when the network answers 0 to everything.
+            loss_s = ((shapes - y["shapes"][i].to(dev)) ** 2 * weight).mean()
+            loss_p = F.smooth_l1_loss(pose, y["pose"][i].to(dev), beta=0.1)
+            loss_m = F.smooth_l1_loss(points, y["points"][i].to(dev), beta=0.02)
+            loss = loss_s * 20 + loss_p + loss_m * 4
+            opt.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
+            opt.step()
+            step += 1
+            if step % 100 == 0:
+                print(f"step {step} {done:.0%} shapes {loss_s.item():.4f} pose {loss_p.item():.4f} points {loss_m.item():.4f} {(time.time() - start) / 60:.1f} min", flush=True)
+    o.out.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({"model": net.state_dict(), "points": net.points, "width": o.width, "steps": step, "faces": len(images)}, o.out)
+
+
+if __name__ == "__main__":
+    main()
