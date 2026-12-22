@@ -12,6 +12,7 @@ import { Download, Languages, Merge, Scissors, Sparkles, Trash2, Upload, Wand2 }
 import type { StudioUser } from "@/types/auth";
 import type { CaptionTrack, TranscriptSummary } from "@/types/captions";
 import type { Scene } from "@/types/timeline";
+import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { createScene, newId } from "@/lib/timeline";
 import { exportCaptions, parseCaptions, type CaptionFileFormat } from "@/lib/captions/format";
@@ -71,6 +72,7 @@ export function CaptionsPanel({ user, maxCharsPerLine }: Props) {
   const [mode, setMode] = useState<Mode>("cues");
   const [selectedWords, setSelectedWords] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
+  useBusyWork(busy ? "Work on the captions" : null);
   const [message, setMessage] = useState<string | null>(null);
   const [target, setTarget] = useState("en");
   const [summary, setSummary] = useState<TranscriptSummary | null>(null);

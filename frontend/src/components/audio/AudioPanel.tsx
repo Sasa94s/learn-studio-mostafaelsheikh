@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AudioLines, Download, FilePlus2, Play, Sparkles, Square, Wand2 } from "lucide-react";
 import type { Clip, Scene } from "@/types/timeline";
+import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { loadMix, playingMix, saveMix, type MixSettings } from "@/components/audio/AudioMixPlayer";
 import { addClip, createTrack, locateClip, moveClip, newId } from "@/lib/timeline";
@@ -194,6 +195,7 @@ export function AudioPanel() {
   const [mix, setMix] = useState<MixSettings>(() => loadMix(sceneId));
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  useBusyWork(busy ? "Work on the audio" : null);
   const [message, setMessage] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(0); // bumps when decoded media arrives
   const fileRef = useRef<HTMLInputElement>(null);

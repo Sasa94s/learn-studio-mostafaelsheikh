@@ -5,6 +5,7 @@ import { Box, Circle, Download, FileVideo, Pause, Play, Square, Trash2, Upload, 
 import type { AvatarProfile } from "@/types/avatar";
 import type { AnimationScript, VisibleParts } from "@/types/animationScript";
 import { getMediaStore } from "@/lib/media/localStore";
+import { useBusyWork } from "@/components/project/busyWork";
 import { recordingController } from "@/components/recording/recordingController";
 import {
   VISIBLE_PARTS,
@@ -147,6 +148,7 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
   const [entries, setEntries] = React.useState<AnimationScriptEntry[]>([]);
   const [script, setScript] = React.useState<AnimationScript | null>(null);
   const [busy, setBusy] = React.useState<{ label: string; progress: number } | null>(null);
+  useBusyWork(busy ? "Motion capture" : null);
   const [error, setError] = React.useState<string | null>(null);
   const [avatarId, setAvatarId] = React.useState<string>("");
   const [visibleOverride, setVisibleOverride] = React.useState<VisibleParts | null>(null);

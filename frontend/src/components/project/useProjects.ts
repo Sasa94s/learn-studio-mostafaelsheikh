@@ -1,14 +1,15 @@
 "use client";
 
 /**
- * The open project and the device's project library: what the Stage Canvas edits, whether it has
- * unsaved changes, and the File menu actions (new, open, close, save, save as, revert, export).
- * The session (with unsaved edits) is kept as you work, so a reload or a restart brings it back.
+ * The open projects (one per tab) and the device's project library: what the Stage Canvas edits,
+ * which projects have unsaved changes, and the File menu actions (new, open, close, save, save as,
+ * revert, export). The session (every tab, with unsaved edits) is kept as you work, so a reload or
+ * a restart brings it back.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Course, Lesson } from "@/types/course";
 import type { BlueprintPreset } from "@/types/blueprint";
-import type { ProjectSessionRecord, StudioProject } from "@/types/project";
+import type { ProjectSessionRecord, ProjectTab, StudioProject } from "@/types/project";
 import { getAssetFile, putAssetFile } from "@/lib/stage/assetStore";
 import { getMediaStore } from "@/lib/media/localStore";
 import { loadCustomTemplates, mergeTemplates, saveCustomTemplates } from "@/lib/stage/templateStore";
@@ -25,12 +26,29 @@ import {
   type NewProjectOptions,
 } from "@/lib/project/project";
 import { openProjectStore, type ProjectStore } from "@/lib/project/store";
+import {
+  NO_TABS,
+  activateTab,
+  activeTab,
+  closeTab,
+  fromSession,
+  moveTab,
+  neighbourTab,
+  openTab,
+  replaceTab,
+  toSession,
+  updateTab,
+  type TabsState,
+} from "@/lib/project/tabs";
+import type { CanvasMemory } from "@/lib/project/canvasMemory";
+import { recordingController } from "@/components/recording/recordingController";
+import { busyWork } from "./busyWork";
 
 export type ProjectDialog =
   | { kind: "new" }
   | { kind: "open" }
-  /** Asks for a name; `then` runs after a first save that was part of closing or opening. */
-  | { kind: "name"; mode: "save" | "save-as" | "rename"; suggested: string; then?: () => void }
+  /** Asks for a name; `then` runs after a first save that was part of closing. `id` renames a tab that is not shown. */
+  | { kind: "name"; mode: "save" | "save-as" | "rename"; suggested: string; id?: string; then?: () => void }
   | { kind: "unsaved"; then: () => void }
   | { kind: "revert" };
 
@@ -43,31 +61,33 @@ interface Options {
   presets: BlueprintPreset[];
   canWrite: boolean;
   onNotice: (message: string | null) => void;
-  /** Another project (or the start screen) is on the canvas. */
+  /** A project (or the start screen) was asked for, so the canvas should be in view. */
   onShow: () => void;
 }
 
-interface State {
-  status: "loading" | "open" | "closed";
-  project: StudioProject | null;
-  dirty: boolean;
-  /** Changes each time a project is opened, so the canvas starts fresh. */
-  revision: number;
+interface State extends TabsState {
+  loading: boolean;
 }
 
+const tabKey = (t: ProjectTab) => `${t.project.id}:${t.revision}`;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function useProjects({ scope, ready, courses, presets, canWrite, onNotice, onShow }: Options) {
-  const [state, setState] = useState<State>({ status: "loading", project: null, dirty: false, revision: 0 });
+  const [state, setState] = useState<State>({ ...NO_TABS, loading: true });
   const [library, setLibrary] = useState<StudioProject[]>([]);
   const [dialog, setDialog] = useState<ProjectDialog | null>(null);
   const store = useRef<ProjectStore | null>(null);
   const latest = useRef({ state, courses, presets, onNotice, onShow });
   latest.current = { state, courses, presets, onNotice, onShow };
 
-  const show = useCallback((project: StudioProject | null, dirty = false) => {
-    setState((s) => ({ status: project ? "open" : "closed", project, dirty, revision: s.revision + 1 }));
+  /** Changes the tabs. */
+  const change = useCallback((fn: (s: TabsState) => TabsState) => {
+    setState((s) => {
+      const next = fn(s);
+      return next === s ? s : { ...next, loading: false };
+    });
   }, []);
+  const show = useCallback((project: StudioProject) => change((s) => openTab(s, project)), [change]);
 
   const firstProject = useCallback((): StudioProject | null => {
     const { courses, presets } = latest.current;
@@ -93,13 +113,13 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
         latest.current.onNotice(`Could not read the project library: ${errorText(e)}`);
       }
       if (cancelled) return;
-      if (session) show(session.project, session.dirty);
-      else show(firstProject());
+      const first = session ? null : firstProject();
+      setState({ ...(session ? fromSession(session) : first ? openTab(NO_TABS, first) : NO_TABS), loading: false });
     })();
     return () => {
       cancelled = true;
     };
-  }, [ready, scope, show, firstProject]);
+  }, [ready, scope, firstProject]);
 
   // ---- Keep the session, so nothing is lost on a reload or restart ----
   const pending = useRef<ProjectSessionRecord | null>(null);
@@ -115,8 +135,8 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
     });
   }, []);
   useEffect(() => {
-    if (state.status === "loading") return;
-    pending.current = { project: state.project, dirty: state.dirty };
+    if (state.loading) return;
+    pending.current = toSession(state);
     const t = setTimeout(flush, 500);
     return () => clearTimeout(t);
   }, [state, flush]);
@@ -133,14 +153,66 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
 
   // ---- Edits ----
 
-  const edit = useCallback((patch: Partial<Pick<StudioProject, "preset" | "lesson" | "themeId">>) => {
-    setState((s) => (s.project ? { ...s, project: { ...s.project, ...patch }, dirty: true } : s));
-  }, []);
+  /** Edits name their project, so work that ends after a tab switch still lands in the right one. */
+  const edit = useCallback(
+    (id: string, patch: Partial<Pick<StudioProject, "preset" | "lesson" | "themeId">>) =>
+      change((s) => updateTab(s, id, (t) => ({ ...t, project: { ...t.project, ...patch }, dirty: true }))),
+    [change]
+  );
 
   /** How the stage is looked at; kept with the project but never "unsaved". */
-  const setView = useCallback((view: StudioProject["view"]) => {
-    setState((s) => (s.project ? { ...s, project: { ...s.project, view } } : s));
-  }, []);
+  const setView = useCallback(
+    (id: string, view: StudioProject["view"]) => change((s) => updateTab(s, id, (t) => ({ ...t, project: { ...t.project, view } }))),
+    [change]
+  );
+
+  // ---- Tabs ----
+
+  const memories = useRef(new Map<string, CanvasMemory>());
+  /** Undo, playhead and zoom of a tab, for as long as it is open. */
+  const memoryOf = (key: string): CanvasMemory => {
+    if (!memories.current.has(key)) memories.current.set(key, {});
+    return memories.current.get(key)!;
+  };
+  useEffect(() => {
+    const open = new Set(state.tabs.map(tabKey));
+    for (const key of memories.current.keys()) if (!open.has(key)) memories.current.delete(key);
+  }, [state.tabs]);
+
+  /** The last notice said why a switch was refused; it goes away once one works. */
+  const refused = useRef(false);
+  /** Runs what takes the current project off the canvas, unless work there would be cut off. */
+  const leave = (then: () => void) => {
+    const { onNotice } = latest.current;
+    const tab = activeTab(latest.current.state);
+    const work = tab && busyWork();
+    if (work) {
+      refused.current = true;
+      onNotice(`${work} is still open or running in "${tab.project.name}". Finish or stop it first, then switch projects.`);
+      return;
+    }
+    if (refused.current) onNotice(null);
+    refused.current = false;
+    // A take that was not placed yet stays in the Recording panel's list, not on the next project's timeline.
+    recordingController.clearLastTake();
+    then();
+  };
+
+  /** Shows a tab, or the start screen for null. */
+  const activate = (id: string | null) => {
+    if (id === latest.current.state.activeId) return;
+    leave(() => {
+      change((s) => activateTab(s, id));
+      latest.current.onShow();
+    });
+  };
+
+  const step = (by: 1 | -1) => {
+    const id = neighbourTab(latest.current.state, by);
+    if (id) activate(id);
+  };
+
+  const move = (id: string, to: number) => change((s) => moveTab(s, id, to));
 
   // ---- Library ----
 
@@ -161,17 +233,16 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
     }
   };
 
-  const names = () => library.map((p) => p.name);
-
-  /** Asks about unsaved changes first; Cancel leaves everything as it is. */
-  const guard = (then: () => void) => {
-    const { project, dirty } = latest.current.state;
-    if (project && dirty && canWrite) setDialog({ kind: "unsaved", then });
-    else then();
+  /** Names in use, on this device and in the open tabs, so that two tabs never look the same. */
+  const names = (except?: string) => {
+    const all = [...library, ...latest.current.state.tabs.map((t) => t.project)];
+    return all.filter((p) => p.id !== except).map((p) => p.name);
   };
+  const current = () => activeTab(latest.current.state)?.project ?? null;
 
+  /** Saves the project on the canvas under a name. */
   const write = async (name: string, then?: () => void) => {
-    const before = latest.current.state.project;
+    const before = current();
     if (!before) return;
     const named = renameProject(before, name);
     const saved: StudioProject = {
@@ -182,38 +253,42 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
     };
     if (!(await attempt("Project not saved", (s) => s.save(saved)))) return;
     // An edit made while the save ran is still unsaved.
-    setState((s) =>
-      s.project?.id !== saved.id
-        ? s
-        : s.project === before
-          ? { ...s, project: saved, dirty: false }
-          : { ...s, project: { ...s.project, name: saved.name, temporary: false, updatedAt: saved.updatedAt } }
+    change((s) =>
+      updateTab(s, saved.id, (t) =>
+        t.project === before
+          ? { ...t, project: saved, dirty: false }
+          : { ...t, project: { ...t.project, name: saved.name, temporary: false, updatedAt: saved.updatedAt } }
+      )
     );
     then?.();
   };
 
   const save = (then?: () => void) => {
-    const { project } = latest.current.state;
+    const project = current();
     if (!project || !canWrite) return;
-    if (project.temporary) setDialog({ kind: "name", mode: "save", suggested: uniqueProjectName(project.name, names()), then });
+    if (project.temporary) setDialog({ kind: "name", mode: "save", suggested: uniqueProjectName(project.name, names(project.id)), then });
     else void write(project.name, then);
   };
 
-  const saveAs = async (name: string) => {
-    const { project } = latest.current.state;
-    if (!project) return;
-    const copy = copyProject(project, name, projectLesson(project, latest.current.courses));
-    if (await attempt("Project not saved", (s) => s.save(copy))) show(copy);
-  };
+  /** The copy takes the project's place in its tab. */
+  const saveAs = (name: string) =>
+    leave(async () => {
+      const project = current();
+      if (!project) return;
+      const copy = copyProject(project, name, projectLesson(project, latest.current.courses));
+      if (await attempt("Project not saved", (s) => s.save(copy))) change((s) => replaceTab(s, project.id, copy));
+    });
 
   const rename = async (id: string, name: string) => {
     const stored = library.find((p) => p.id === id);
     if (stored && !(await attempt("Project not renamed", (s) => s.save(renameProject(stored, name))))) return;
-    setState((s) => (s.project?.id === id ? { ...s, project: renameProject(s.project, name), dirty: s.dirty || !stored } : s));
+    change((s) => updateTab(s, id, (t) => ({ ...t, project: renameProject(t.project, name), dirty: t.dirty || !stored })));
   };
 
-  const openById = (id: string) =>
-    guard(async () => {
+  /** Shows a saved project: its tab when it is open, else a new tab. */
+  const openById = (id: string) => {
+    if (latest.current.state.tabs.some((t) => t.project.id === id)) return activate(id);
+    leave(async () => {
       const found = (await store.current?.list().catch(() => null))?.find((p) => p.id === id);
       if (!found) {
         latest.current.onNotice("This project is no longer on this device.");
@@ -223,9 +298,10 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
       show(found);
       latest.current.onShow();
     });
+  };
 
   const create = (options: NewProjectOptions) =>
-    guard(async () => {
+    leave(async () => {
       const project = newProject({ ...options, name: uniqueProjectName(options.name, names()) });
       if (!(await attempt("Project not created", (s) => s.save(project)))) return;
       show(project);
@@ -233,7 +309,7 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
     });
 
   const openFile = (file: File) =>
-    guard(async () => {
+    leave(async () => {
       try {
         const { manifest, files, media } = await readProjectFile(file);
         const project = importedProject(manifest);
@@ -265,7 +341,7 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
       }
     });
 
-  const exportFile = async (project: StudioProject | null = latest.current.state.project) => {
+  const exportFile = async (project: StudioProject | null = current()) => {
     if (!project) return;
     try {
       const lesson = projectLesson(project, latest.current.courses);
@@ -308,30 +384,55 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
   };
 
   const remove = async (id: string) => {
-    if (latest.current.state.project?.id === id) return;
+    if (latest.current.state.tabs.some((t) => t.project.id === id)) return;
     await attempt("Project not deleted", (s) => s.remove(id));
   };
 
-  const close = () =>
-    guard(() => {
-      show(null);
+  /**
+   * Closes tabs one after another. One with unsaved changes is shown and asked about first;
+   * Cancel keeps it and the ones after it open.
+   */
+  const close = (ids: string[]) => {
+    const { tabs, activeId } = latest.current.state;
+    const [id, ...rest] = ids;
+    const tab = tabs.find((t) => t.project.id === id);
+    if (!id) return;
+    if (!tab) return close(rest);
+    const drop = () => {
+      change((s) => closeTab(s, id));
       latest.current.onShow();
+      // The next one is read after this change is on screen.
+      if (rest.length) setTimeout(() => closeRef.current(rest));
+    };
+    const asks = tab.dirty && canWrite;
+    if (!asks && activeId !== id) return drop();
+    leave(() => {
+      if (!asks) return drop();
+      change((s) => activateTab(s, id));
+      latest.current.onShow();
+      setDialog({ kind: "unsaved", then: drop });
     });
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
 
-  const stored = state.project ? library.find((p) => p.id === state.project!.id) : undefined;
+  const tab = activeTab(state);
+  const project = tab?.project ?? null;
+  const dirty = tab?.dirty ?? false;
+  const stored = project ? library.find((p) => p.id === project.id) : undefined;
 
   const revert = () => {
-    if (stored) show(stored);
+    if (stored) leave(() => change((s) => replaceTab(s, stored.id, stored)));
   };
 
-  /** Shows a course lesson on the canvas: its saved project when there is one, else a new one. */
+  /** Shows a course lesson on the canvas: its open tab, its saved project, or a new project. */
   const openLesson = (lesson: Lesson) => {
-    const open = latest.current.state.project;
-    if (open?.linked && open.lesson.id === lesson.id) return;
-    guard(() => {
+    const open = latest.current.state.tabs.find((t) => t.project.linked && t.project.lesson.id === lesson.id);
+    if (open) return activate(open.project.id);
+    leave(() => {
       const { presets } = latest.current;
       const saved = library.find((p) => p.linked && p.lesson.id === lesson.id);
-      const preset = presets.find((p) => p.id === lesson.presetId) ?? open?.preset ?? presets[0];
+      const preset = presets.find((p) => p.id === lesson.presetId) ?? current()?.preset ?? presets[0];
       if (saved) show(saved);
       else if (preset) show(lessonProject(lesson, preset));
     });
@@ -341,17 +442,29 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
     pending.current = null;
     await store.current?.clear();
     setLibrary([]);
-    show(firstProject());
+    const first = firstProject();
+    change(() => (first ? openTab(NO_TABS, first) : NO_TABS));
   };
 
   return {
-    ...state,
+    status: state.loading ? ("loading" as const) : project ? ("open" as const) : ("closed" as const),
+    /** Every open project, in tab order. */
+    tabs: state.tabs,
+    /** The project on the canvas; null on the start screen. */
+    project,
+    dirty,
+    /** Changes when another project, or another copy of it, is on the canvas. */
+    canvasKey: tab ? tabKey(tab) : "",
+    memory: tab ? memoryOf(tabKey(tab)) : undefined,
+    activate,
+    step,
+    move,
     /** Saved projects, the latest first. */
     library,
     dialog,
     setDialog,
-    canRevert: !!stored && state.dirty,
-    lesson: state.project ? projectLesson(state.project, courses) : null,
+    canRevert: !!stored && dirty,
+    lesson: project ? projectLesson(project, courses) : null,
     edit,
     setView,
     save,

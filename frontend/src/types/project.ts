@@ -32,9 +32,18 @@ export interface ProjectView {
   source: ContentSourceType;
 }
 
+/** One open project. Several can be open at once, each in its own tab. */
+export interface ProjectTab {
+  project: StudioProject;
+  /** Has edits that were not saved. */
+  dirty: boolean;
+  /** Goes up when the project in this tab is replaced (revert, save as), so the canvas starts fresh. */
+  revision: number;
+}
+
 /** What was open when the app was last used, with edits that were not saved. */
 export interface ProjectSessionRecord {
-  /** Null when the user closed the project and was on the start screen. */
-  project: StudioProject | null;
-  dirty: boolean;
+  tabs: Omit<ProjectTab, "revision">[];
+  /** The tab on the canvas; null when the user was on the start screen. */
+  activeId: string | null;
 }

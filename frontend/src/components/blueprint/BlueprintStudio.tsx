@@ -115,6 +115,7 @@ import { readFontFile } from "@/lib/typography/fontLoader";
 import { fontFromUpload } from "@/lib/typography/fonts";
 import { TemplatePicker, SaveTemplateDialog, type PickerTab } from "@/components/stage/TemplatePicker";
 import { PROJECT_EXT } from "@/lib/stage/projectFile";
+import type { CanvasMemory } from "@/lib/project/canvasMemory";
 import { mediaSize, useFileImport } from "@/components/stage/useFileImport";
 import { PlaybackBar, useLessonPlayback } from "@/components/stage/PlaybackBar";
 import { PositionFields } from "@/components/stage/PositionFields";
@@ -170,6 +171,8 @@ interface Props {
   /** How the stage was last looked at in this project, and where to keep it. */
   initialView?: ProjectView;
   onViewChange?: (view: ProjectView) => void;
+  /** Undo, playhead and zoom of this project, kept while another tab is shown. */
+  memory?: CanvasMemory;
   /** Media bin and library records; the files stay on this device. */
   mediaItems?: MediaItem[];
   role?: UserRole;
@@ -214,6 +217,7 @@ export function BlueprintStudio({
   onChangeTheme = () => {},
   initialView,
   onViewChange,
+  memory,
   mediaItems = [],
   role = "learner",
   canManageMedia = false,
@@ -342,6 +346,7 @@ export function BlueprintStudio({
       bottom: hideUi ? 0 : dockH + 48,
     },
     enabled: !fullscreen,
+    memory,
   });
 
   useEffect(() => {
@@ -1035,7 +1040,7 @@ export function BlueprintStudio({
   const tool = "rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent";
 
   return (
-    <StudioSceneProvider lesson={selectedLesson ?? null} preset={preset} canEdit={canWrite} onChangeLessonVideo={onChangeLessonVideo}>
+    <StudioSceneProvider lesson={selectedLesson ?? null} preset={preset} canEdit={canWrite} memory={memory} onChangeLessonVideo={onChangeLessonVideo}>
     <RecordingBar />
     <div
       ref={canvasRef}

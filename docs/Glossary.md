@@ -64,7 +64,7 @@
 | Package (`.lspkg`) | A zip of library items and their files, checked by SHA-256 on import. |
 | Primary presenter | The human stylized 3D likeness of Mostafa, for human-supervised lessons. |
 | Portrait reference file | The photo of Mostafa the 3D likeness is modeled on. Uploaded per avatar; named in the prompts. |
-| Project | What the canvas has open: its own copy of a stage and a timeline, with a name, saved on this device. See [Projects](Projects.md). |
+| Project | What the canvas has open: its own copy of a stage and a timeline, with a name, saved on this device. Several can be open, each in its own tab. See [Projects](Projects.md). |
 | Project file | One `.lstudio` file (a zip) with a project, its template, its imported files and its recordings. |
 | Pyodide | Python compiled to WebAssembly, used to run Python code problems in the browser. |
 | Review link | A link (`?review=<token>`) that lets a signed-in person without a studio role read and comment on one lesson's review until it expires or is revoked. It never approves. See [Review and Collaboration](Review-and-Collaboration.md). |

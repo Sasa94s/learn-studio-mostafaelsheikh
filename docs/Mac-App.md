@@ -55,7 +55,8 @@ not toggle a panel twice. The panel list in `main.js` must match
 `frontend/src/lib/workspace/workspaces.ts`; frontend tests check both.
 
 The **File** menu is the studio's own ([Projects and the File Menu](Projects.md#file-menu)): **New
-Project…** (`⌘N`), **Open Project…** (`⌘O`), **Open Recent**, **Close Project** (`⌘W`), **Save**
+Project…** (`⌘N`), **Open Project…** (`⌘O`), **Open Recent**, **Close Project** (`⌘W`), **Close
+All Projects**, **Next Project** (`⌃Tab`), **Previous Project** (`⌃⇧Tab`), **Save**
 (`⌘S`), **Save As…** (`⌘⇧S`), **Import…** (`⌘⇧I`), the exports and the templates, plus **Play
 Preview** (`K`) and **Close Window** (`⌘⇧W`). It works on every tab; items about the stage need the
 Stage Canvas. The page tells the app which projects are recent and which items apply

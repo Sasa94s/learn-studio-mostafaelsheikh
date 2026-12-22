@@ -27,9 +27,11 @@ import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
 import { FILE_COMMAND_EVENT, sendFileCommand, useWorkspaceLayout } from "@/components/workspace/useWorkspaceLayout";
 import { useProjects } from "@/components/project/useProjects";
 import { FileMenu } from "@/components/project/FileMenu";
+import { ProjectTabs } from "@/components/project/ProjectTabs";
 import { ProjectDialogs, StartScreen } from "@/components/project/ProjectDialogs";
 import { RECENT_LIMIT, courseLesson, uniqueProjectName } from "@/lib/project/project";
 import type { FileCommandDetail } from "@/lib/workspace/panels";
+import { isTypingTarget } from "@/lib/workspace/viewport";
 import { getDesktopBridge } from "@/lib/desktop";
 import { WindowMenu } from "@/components/workspace/WindowMenu";
 import type { ReviewDecisionKind, ReviewLink } from "@/types/review";
@@ -81,6 +83,8 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     onShow: () => setActiveTab("blueprint"),
   });
   const project = projects.project;
+  /** Bound to the project this render shows, so a slow save or import cannot edit another tab's project. */
+  const editProject = (patch: Parameters<typeof projects.edit>[1]) => project && projects.edit(project.id, patch);
   const selectedLesson = projects.lesson;
   const trackThemeOf = (lessonId: string | undefined) => courses.find((c) => c.lessons.some((l) => l.id === lessonId))?.themeId;
   // The project has its own copy of its preset, so the canvas list shows that copy.
@@ -154,14 +158,17 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     const open = projects.project;
     if (command === "open-project") projects.setDialog({ kind: "open" });
     else if (command === "open-recent" && id) {
-      if (id !== open?.id) projects.openById(id);
-    } else if (command === "new-project" && canWrite) projects.setDialog({ kind: "new" });
+      projects.openById(id);
+    } else if (command === "next-project") projects.step(1);
+    else if (command === "previous-project") projects.step(-1);
+    else if (command === "close-all-projects") projects.close(projects.tabs.map((t) => t.project.id));
+    else if (command === "new-project" && canWrite) projects.setDialog({ kind: "new" });
     else if (!open) return;
-    else if (command === "close-project") projects.close();
+    else if (command === "close-project") projects.close([open.id]);
     else if (command === "export-project") void projects.exportFile();
     else if (!canWrite) return;
     else if (command === "save-project") projects.save();
-    else if (command === "save-project-as") projects.setDialog({ kind: "name", mode: "save-as", suggested: uniqueProjectName(open.name, [open.name, ...projects.library.map((p) => p.name)]) });
+    else if (command === "save-project-as") projects.setDialog({ kind: "name", mode: "save-as", suggested: uniqueProjectName(open.name, [...projects.tabs.map((t) => t.project.name), ...projects.library.map((p) => p.name)]) });
     else if (command === "rename-project") projects.setDialog({ kind: "name", mode: "rename", suggested: open.name });
     else if (command === "revert-project" && projects.canRevert) projects.setDialog({ kind: "revert" });
   };
@@ -174,6 +181,12 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     // In the Mac app the native File menu owns these keys.
     if (getDesktopBridge()?.onPanelCommand) return;
     const onKey = (e: KeyboardEvent) => {
+      // Browsers keep Ctrl+Tab and Cmd+Shift+[ for their own tabs.
+      if (e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && (e.code === "BracketRight" || e.code === "BracketLeft") && !isTypingTarget(e.target as HTMLElement)) {
+        e.preventDefault();
+        sendFileCommand(e.code === "BracketRight" ? "next-project" : "previous-project");
+        return;
+      }
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
       const k = e.key.toLowerCase();
       const command = k === "s" ? (e.shiftKey ? "save-project-as" : "save-project") : k === "o" && !e.shiftKey ? "open-project" : null;
@@ -187,11 +200,12 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
 
   const recentKey = JSON.stringify(projects.library.slice(0, RECENT_LIMIT).map(({ id, name }) => ({ id, name })));
   const projectOpen = projects.status === "open";
+  const tabCount = projects.tabs.length;
   useEffect(() => {
     getDesktopBridge()
-      ?.setProjectMenu?.({ recent: JSON.parse(recentKey), open: projectOpen, canWrite, canRevert: projects.canRevert })
+      ?.setProjectMenu?.({ recent: JSON.parse(recentKey), open: projectOpen, tabs: tabCount, canWrite, canRevert: projects.canRevert })
       .catch(() => undefined); // The page's own File menu still works.
-  }, [recentKey, projectOpen, canWrite, projects.canRevert]);
+  }, [recentKey, projectOpen, tabCount, canWrite, projects.canRevert]);
 
   const projectTitle = project ? `${projects.dirty ? "• " : ""}${project.name}` : null;
   useEffect(() => {
@@ -206,14 +220,14 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     setPickedLesson(null);
   };
 
-  // Presets edited in this project and switched away from, so switching back keeps the edits.
+  // Presets edited in each project and switched away from, so switching back keeps the edits.
   const editedPresets = useRef(new Map<string, BlueprintPreset>());
-  useEffect(() => editedPresets.current.clear(), [projects.revision]);
+  const editedKey = (presetId: string) => `${projects.canvasKey}|${presetId}`;
   const putPresetInProject = (id: string) => {
-    const next = editedPresets.current.get(id) ?? presets.find((p) => p.id === id);
+    const next = editedPresets.current.get(editedKey(id)) ?? presets.find((p) => p.id === id);
     if (!project || !next || id === project.preset.id) return;
-    editedPresets.current.set(project.preset.id, project.preset);
-    projects.edit({ preset: next });
+    editedPresets.current.set(editedKey(project.preset.id), project.preset);
+    editProject({ preset: next });
   };
 
   /** Storage can refuse a write (rules, network); show why instead of failing silently. */
@@ -238,7 +252,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     const next = await repo.savePreset(preset);
     setPresets(next);
     const saved = next.find((p) => p.id === preset.id);
-    if (saved) projects.edit({ preset: saved });
+    if (saved) editProject({ preset: saved });
   });
 
   const handleClonePreset = guarded(async (preset: BlueprintPreset) => {
@@ -251,7 +265,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     };
     const next = await repo.savePreset(cloned);
     setPresets(next);
-    if (project && canWrite) projects.edit({ preset: next.find((p) => p.id === cloned.id) ?? cloned });
+    if (project && canWrite) editProject({ preset: next.find((p) => p.id === cloned.id) ?? cloned });
   });
 
   const handleDeletePreset = guarded(async (id: string) => {
@@ -306,7 +320,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     if (project && project.lesson.id === lessonId && !(project.linked && courseLesson(courses, lessonId))) {
       // The project's own lesson: kept in the project and saved with it.
       const { lesson, notice: governanceNotice } = applyLessonGovernance(project.lesson, { ...project.lesson, video }, user);
-      projects.edit({ lesson });
+      editProject({ lesson });
       if (governanceNotice) setNotice(governanceNotice);
       return;
     }
@@ -402,6 +416,8 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
         windowMenu={onCanvas && project ? <WindowMenu workspace={workspace} /> : undefined}
       />
 
+      {onCanvas && projects.tabs.length > 0 && <ProjectTabs projects={projects} canWrite={canWrite} />}
+
       {onCanvas && (
         <main className="relative min-h-0 flex-1">
           {noticeBar}
@@ -411,7 +427,8 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             )
           ) : (
           <BlueprintStudio
-            key={projects.revision}
+            key={projects.canvasKey}
+            memory={projects.memory}
             workspace={workspace}
             preset={project.preset}
             presets={canvasPresets}
@@ -420,7 +437,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             canWrite={canWrite}
             canExport={hasPermission(role, "bundle:export")}
             onSelectPreset={putPresetInProject}
-            onChangePreset={(preset) => projects.edit({ preset })}
+            onChangePreset={(preset) => editProject({ preset })}
             onSavePreset={handleSaveProjectPreset}
             onClonePreset={handleClonePreset}
             avatars={avatars}
@@ -434,9 +451,9 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             fonts={fonts}
             trackThemeId={project.linked ? trackThemeOf(selectedLesson?.id) : undefined}
             projectThemeId={project.themeId}
-            onChangeTheme={(themeId) => projects.edit({ themeId })}
+            onChangeTheme={(themeId) => editProject({ themeId })}
             initialView={project.view}
-            onViewChange={projects.setView}
+            onViewChange={(view) => projects.setView(project.id, view)}
             onOpenProjectFile={projects.openFile}
             canManageFonts={hasPermission(role, "preset:manage")}
             onSaveFont={handleSaveFont}
