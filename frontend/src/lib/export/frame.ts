@@ -46,6 +46,17 @@ export interface StageAssets {
   drone: FrameAsset | null;
   /** Studio background or the preset's own background image; missing draws the brand wall. */
   background?: FrameAsset | null;
+  /** Plays the timeline's animation scripts on the presenter (lib/avatars/performer.ts). */
+  performer?: PresenterPerformer | null;
+}
+
+/** What the presenter does at a time: a rigged model's picture, or a pose for the flat picture. */
+export interface PresenterPerformer {
+  at(
+    source: ExportSource,
+    t: number,
+    box: { w: number; h: number }
+  ): { image: CanvasImageSource; width: number; height: number } | { pose: { rotateDeg: number; dx: number; dy: number; scale: number } } | null;
 }
 
 /** The large text box's em, in percent of the stage width per percent of box width. */
@@ -467,7 +478,20 @@ export function drawStageFrame(
       }),
     presenter: () =>
       withMotion(ctx, g.presenter, motion("presenter"), "bottom", () => {
-        if (assets.presenter) {
+        const act = assets.performer?.at(source, t, g.presenter);
+        if (act && "image" in act) {
+          // A rigged model, drawn from the bottom of the box like a cut-out.
+          drawContained(ctx, act, g.presenter, true);
+        } else if (assets.presenter) {
+          if (act && "pose" in act) {
+            const b = g.presenter;
+            const ox = b.x + b.w / 2;
+            const oy = b.y + b.h;
+            ctx.translate(ox + act.pose.dx * b.w, oy + act.pose.dy * b.h);
+            ctx.rotate((act.pose.rotateDeg * Math.PI) / 180);
+            ctx.scale(act.pose.scale, act.pose.scale);
+            ctx.translate(-ox, -oy);
+          }
           drawContained(ctx, assets.presenter, g.presenter, assets.presenterIsCutout);
         } else {
           ctx.fillStyle = tok.raised;

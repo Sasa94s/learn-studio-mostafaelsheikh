@@ -1,0 +1,57 @@
+/**
+ * Plays a source's animation scripts on the presenter, for the video export: loads each script
+ * once, and the avatar's rigged model when it has one on this device. With a model, each frame is
+ * the posed model's picture; without one, the flat picture follows the head and body.
+ * See docs/Motion-Capture.md#on-the-timeline-and-in-the-export.
+ */
+import type { AnimationScript, VisibleParts } from "@/types/animationScript";
+import type { LocalMediaRef } from "@/types/timeline";
+import type { PresenterPerformer } from "@/lib/export/frame";
+import { performanceAtSec, type ExportSource } from "@/lib/export/source";
+import { parseAnimationScript, type Frame } from "./animationScript";
+import { presenterPose, visibleFrame } from "./performance";
+
+export interface Renderer {
+  resize(width: number, height: number): void;
+  render(frame: Frame, visible: VisibleParts): CanvasImageSource & { width: number; height: number };
+}
+
+/**
+ * A performer from loaded scripts (by media id) and an optional model renderer. Pure, so it is
+ * tested without files or WebGL.
+ */
+export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts: VisibleParts, rig: Renderer | null): PresenterPerformer {
+  return {
+    at(source: ExportSource, t: number, box: { w: number; h: number }) {
+      const hit = performanceAtSec(source, t);
+      const script = hit ? scripts.get(hit.performance.media.mediaId) : undefined;
+      if (!hit || !script) return null;
+      const visible = hit.performance.visibleParts ?? avatarParts;
+      const frame = visibleFrame(script, hit.scriptMs, visible);
+      if (rig) {
+        rig.resize(box.w, box.h);
+        const image = rig.render(frame, visible);
+        return { image, width: image.width, height: image.height };
+      }
+      return { pose: presenterPose(frame) };
+    },
+  };
+}
+
+/** Loads the scripts a source uses. A script missing from this device is skipped (the presenter stays still). */
+export async function loadSourceScripts(
+  source: ExportSource,
+  resolveMedia: (ref: LocalMediaRef) => Promise<Blob | null>
+): Promise<Map<string, AnimationScript>> {
+  const out = new Map<string, AnimationScript>();
+  for (const p of source.performances ?? []) {
+    if (out.has(p.media.mediaId)) continue;
+    try {
+      const blob = await resolveMedia(p.media);
+      if (blob) out.set(p.media.mediaId, parseAnimationScript(JSON.parse(await blob.text())));
+    } catch {
+      /* unreadable script: skipped */
+    }
+  }
+  return out;
+}

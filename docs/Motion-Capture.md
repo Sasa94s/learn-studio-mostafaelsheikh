@@ -97,15 +97,56 @@ Applying the script is cheap, because only those channels are read and sent to t
 
 ## Playing it on a model
 
-TalkingHead gets the values through `setFixedValue`:
+Each avatar can have a **rigged model** (`.glb`) on this device:
 
-- the ARKit blendshapes, by their own names;
-- `headRotateX/Y/Z` from the head;
-- `bodyRotateX/Y/Z` from the torso;
-- `handFistLeft` and `handFistRight` from the hands.
+1. Pick the avatar in **Apply to avatar**.
+2. Choose **Rigged model (.glb)**. The panel says how many bones and face shapes it found.
+3. The model is saved for that avatar. The stage and the export then use it instead of the
+   picture. **Remove model** goes back to the picture.
 
-The values are released when playback stops. TalkingHead has no targets for arms and legs. Those
-channels drive the 2D figure, and other rigs read them from the file.
+The model works when it uses the Mixamo or Ready Player Me bone names (`mixamorig:` or none)
+and the ARKit blend shape names (`browDown_L` and `browDownLeft` are both read). The file stays
+on the device: it goes into the local media store, and the avatar's choice is kept in
+`localStorage` under `learn-studio.avatar-rigs.v1`.
+
+The model is posed with three.js (MIT), frame by frame (`lib/avatars/rigPose.ts` and
+`rigPlayer.ts`). Only the parts the avatar shows are moved:
+
+| Part | How it moves |
+| --- | --- |
+| Face | The 52 ARKit blend shapes, by name. |
+| Head | Neck and head turn by pitch, yaw and roll, split 35/65. |
+| Torso | `Spine`, `Spine1` and `Spine2` share lean, side tilt and twist. |
+| Arms | Each upper arm is aimed along the captured direction (`raise`, `forward`, `out`), and each forearm along `foreDown`, `foreForward` and `foreOut`. These are measured in the body's own frame, so it works whatever the model's rest pose is (T-pose or A-pose). Older scripts without the forearm direction bend the elbow toward the front. |
+| Fingers | Each joint of each finger bends toward the palm by its curl. |
+| Legs | Thigh raise and knee bend. |
+
+The camera frames the model by the parts it shows: the head for `face`, from mid-chest up for
+`face-hands`, from the hips up for `upper-body`, and the whole body for `full-body`. The
+picture has a transparent background, so the stage shows behind it.
+
+## On the timeline and in the export
+
+**Add to timeline** puts the open script on the current scene at the playhead, as a
+**Performance** clip on a Performance track (clip kind `performance`, payload `script` as a
+`LocalMediaRef`, `scriptId` and an optional `visibleParts` override). Clips can be moved,
+trimmed, split and sped up like any clip; the script time follows. When clips overlap, the
+topmost visible track wins.
+
+While a Performance clip plays, the presenter on the stage, and in the video export, plays the
+script:
+
+- **With a rigged model** for the avatar on this device, the posed model is drawn in the
+  presenter's box, from its bottom edge like a cut-out.
+- **Without one**, the avatar's picture (portrait or kit cut-out) follows the script a little:
+  - it tilts with the body's side lean and the head's roll (at most 8 degrees);
+  - it slides with the head's turn and dips with a nod;
+  - it grows slightly when leaning in.
+
+  A flat picture cannot move its lips or hands; that needs a model.
+
+The preview and the export use the same code: the export renders each frame at its exact time
+(`lib/avatars/performer.ts`). A script that is not on this device leaves the presenter still.
 
 ## Where it is stored
 
@@ -143,14 +184,18 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 | `frontend/src/lib/avatars/animationScript.ts` | Channels from landmarks, smoothing, keyframe reduction, sampling, visible parts, checks. |
 | `frontend/src/lib/avatars/motionCapture.ts` | Loads the three MediaPipe tasks and reads a video into a script. |
 | `frontend/src/lib/avatars/animationLibrary.ts` | Saving, listing, loading and deleting scripts; TalkingHead values for a frame. |
+| `frontend/src/lib/avatars/performance.ts` | The Performance clip kind, the clip at a time, visible parts of a frame, the pose of a flat picture. |
+| `frontend/src/lib/avatars/rigPose.ts`, `rigPlayer.ts` | Posing a rigged model from a frame, and drawing it. |
+| `frontend/src/lib/avatars/performer.ts` | The export's presenter at each frame. |
+| `frontend/src/lib/avatars/rigStore.ts` | Each avatar's model on this device. |
+| `frontend/src/components/avatars/usePresenterPerformance.tsx` | The stage preview's presenter at the playhead. |
 | `frontend/src/components/avatars/MotionCapturePanel.tsx` | The panel and the figure. |
 | `frontend/scripts/fetch-mediapipe-models.mjs` | The one-time model download. |
 
 ## Not built yet
 
-- Applying a script to an avatar on the lesson **timeline**, and in the **MP4 export**. Today the
-  script plays in the panel's preview and on a rigged model loaded from the device.
-- **Retargeting the arms** onto a rigged skeleton's bones (TalkingHead has no arm targets). This
-  needs the rigged Cartoon model.
 - **Live capture** from the camera with no recording.
-- Measuring speed on the Mac.
+- Measuring reading speed on the Mac.
+- The rigged Cartoon model itself (Mostafa's design as a `.glb`). Until it exists, any Mixamo
+  or Ready Player Me model can be used to try it.
+- Lip-sync from the voice blended with a captured face, and a model for the drone.

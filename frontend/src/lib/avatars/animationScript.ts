@@ -66,6 +66,7 @@ export type Frame = Record<string, number>;
 
 const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
+const scale = (a: Vec3, k: number): Vec3 => ({ x: a.x * k, y: a.y * k, z: a.z * k });
 const len = (a: Vec3) => Math.hypot(a.x, a.y, a.z);
 const mid = (a: Vec3, b: Vec3): Vec3 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
 const cross = (a: Vec3, b: Vec3): Vec3 => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
@@ -107,7 +108,8 @@ const P = { lShoulder: 11, rShoulder: 12, lElbow: 13, rElbow: 14, lWrist: 15, rW
  * Arms, torso and legs from pose world landmarks (metres, y down, hips at the origin), as angles
  * in a body frame, so they do not depend on where the camera stands:
  * - `arm.L.raise`: 0 hanging down, PI straight up; `arm.L.forward`: -1 back to 1 forward;
- *   `arm.L.elbow`: elbow bend, 0 straight;
+ *   `arm.L.out`: -1 across the body to 1 out to the side; `arm.L.elbow`: elbow bend, 0 straight;
+ *   `arm.L.foreDown`, `arm.L.foreForward`, `arm.L.foreOut`: the forearm's direction;
  * - `body.lean` forward (+) or back, `body.side` tilt to the person's left (+), `body.twist`
  *   shoulders against hips;
  * - `leg.L.raise` and `leg.L.knee`.
@@ -140,9 +142,19 @@ export function poseChannels(world: (Vec3 & { visibility?: number })[], minVisib
   ] as const) {
     if (!ok(e)) continue;
     const upper = sub(world[e], world[s]);
+    // Away from the body: the person's left for the left arm, their right for the right arm.
+    const outward = side === "L" ? left : scale(left, -1);
     out[`arm.${side}.raise`] = angle(upper, down);
     out[`arm.${side}.forward`] = dot(norm(upper), forward);
-    if (ok(w)) out[`arm.${side}.elbow`] = Math.PI - angle(sub(world[s], world[e]), sub(world[w], world[e]));
+    out[`arm.${side}.out`] = dot(norm(upper), outward);
+    if (ok(w)) {
+      const fore = norm(sub(world[w], world[e]));
+      out[`arm.${side}.elbow`] = Math.PI - angle(sub(world[s], world[e]), sub(world[w], world[e]));
+      // The forearm's direction in the body frame, so a rig can aim it (the bend alone leaves its plane open).
+      out[`arm.${side}.foreDown`] = dot(fore, down);
+      out[`arm.${side}.foreForward`] = dot(fore, forward);
+      out[`arm.${side}.foreOut`] = dot(fore, outward);
+    }
   }
   for (const [side, h, k, a] of [
     ["L", P.lHip, P.lKnee, P.lAnkle],

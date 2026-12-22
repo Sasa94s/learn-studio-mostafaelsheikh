@@ -56,6 +56,8 @@ Added by features ([Motion](Motion.md)): the `camera` clip kind on a `camera` tr
 zoom-and-pan animation each), and the `motion` setting on stage-layer clips (keyframes,
 behavior, motion path), which follows splits and start trims through a clip edit hook.
 
+Added by features: `performance` clips on a `performance` track, an animation script the presenter plays ([Motion Capture](Motion-Capture.md#on-the-timeline-and-in-the-export)).
+
 Added by features: `keystroke` clips on a `keystroke` track and the `cursorEffects` clip setting ([Cursor Effects](Cursor-Effects.md)).
 
 Kinds added by other features:
