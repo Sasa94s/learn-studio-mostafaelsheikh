@@ -18,6 +18,7 @@ import { loadSourceScripts, makePerformer } from "@/lib/avatars/performer";
 import { PictureFacePlayer, faceMapFor } from "@/lib/avatars/pictureFace";
 import { personaFor } from "@/lib/avatars/persona";
 import { rigSourceFor } from "@/lib/avatars/rigStore";
+import { lightingFor, lightingKey } from "@/lib/avatars/rigLighting";
 import { getMediaStore } from "@/lib/media/localStore";
 import { backgroundItem, withTone } from "@/lib/stage/componentTemplates";
 import { resolveStageLayout } from "@/lib/stage/layout";
@@ -104,7 +105,8 @@ export function VideoExportPanel({
     const resolve = resolveMedia ?? (async (ref: LocalMediaRef) => (await getMediaStore().getMedia(ref.mediaId))?.blob ?? null);
     const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
     const rig = rigSourceFor(avatar, getMediaStore);
-    const key = `${avatar.id}|${rig?.key ?? ""}|${[...new Set(src.performances.map((p) => p.media.mediaId))].sort().join(",")}`;
+    const lighting = lightingFor(avatar.id);
+    const key = `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lighting)}|${[...new Set(src.performances.map((p) => p.media.mediaId))].sort().join(",")}`;
     if (!performerCache.current.has(key)) {
       performerCache.current.set(
         key,
@@ -115,6 +117,7 @@ export function VideoExportPanel({
             try {
               const file = await rig.load();
               if (file) player = await (await import("@/lib/avatars/rigPlayer")).RigPlayer.load(file);
+              player?.setLighting(lighting);
             } catch {
               player = null; // the flat picture follows the script instead
             }

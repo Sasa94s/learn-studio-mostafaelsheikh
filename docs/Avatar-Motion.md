@@ -171,6 +171,23 @@ the M4 Pro with MLX or PyTorch MPS: ports of those models, LivePortrait for the 
 any newer open model. The performance track and the motion styles stay the same, so the
 generated motion still follows the script's moods, gestures and pointing.
 
+### What the spike found (2026-12-22)
+
+Samples were made from the kit pictures, all offline:
+
+- **2D video models** (LivePortrait for the face, a cut-out arm rig, EchoMimicV3): the head can be
+  turned and the lips moved from our own numbers, but the face, nose and skin shimmer from frame to
+  frame and the light cannot be set. Mostafa rejected this look.
+- **3D from one picture** (Hunyuan3D-2mini on CPU in the cloud, about 30 minutes per mesh): the
+  Cartoon model keeps the likeness well. The Real model gets the body, pose and clothes right, but
+  the face is generic, not Mostafa.
+- On the Mac mini (M4 Pro, 24 GB), the Hunyuan3D-2.1 Mac port makes the shape in about 6 minutes
+  and the full texture in about 9, with about 30 GB of disk. MetaHuman does not run on a Mac.
+
+**Decision:** Cartoon avatars become lit 3D models, rigged automatically (UniRig) with face shapes
+added; Real avatars keep using Mostafa's recorded videos with lip re-sync. Every 3D model is lit by
+the avatar's [lighting settings](Motion-Capture.md#lighting).
+
 ## Build steps
 
 | Step | Work | Size |

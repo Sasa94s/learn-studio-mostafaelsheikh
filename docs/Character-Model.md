@@ -26,6 +26,8 @@ from their picture.
 
 Bones use the Mixamo names without a prefix, and rest in an A-pose with the arms 42 degrees out.
 
+It is lit by the avatar's lighting settings (key, fill, rim, ambient, exposure; Studio by default), see [Lighting](Motion-Capture.md#lighting).
+
 ## How it is built
 
 ```bash

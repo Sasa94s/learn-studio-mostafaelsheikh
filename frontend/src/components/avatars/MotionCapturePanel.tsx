@@ -21,6 +21,7 @@ import { clearRig, rigFor, rigSourceFor, setRig } from "@/lib/avatars/rigStore";
 import type { RigPlayer } from "@/lib/avatars/rigPlayer";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { RigView } from "./usePresenterPerformance";
+import { RigLightingControls } from "./RigLightingControls";
 import { LiveMirrorSection } from "./LiveMirrorSection";
 import { ScriptFigure } from "./ScriptFigure";
 import { personaFor } from "@/lib/avatars/persona";
@@ -386,10 +387,11 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
             <ScriptFigure frame={frame} visible={visible} />
             {player && (
               <div className="h-56 w-full rounded bg-surface">
-                <RigView player={player} frame={frame} visible={visible} />
+                <RigView player={player} frame={frame} visible={visible} avatarId={avatar?.id} />
               </div>
             )}
           </div>
+          {player && avatar && <RigLightingControls avatarId={avatar.id} avatarName={avatar.name} />}
           {rigStatus && <p className="text-ink-muted">{rigStatus}</p>}
           <input
             type="range"

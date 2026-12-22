@@ -56,6 +56,11 @@ without the other is not finished.
 | A new term | [Glossary](Glossary.md) |
 | A new page | Add it to `docs/README.md`, `docs/_Sidebar.md` and `mkdocs.yml` |
 
+Mostafa also follows the plan on a private page in Claude: one item per piece of work, with its
+state, what is left, what it waits for and how to resume it. Update your item there when work
+starts, finishes, pauses or gets blocked, and when a pull request opens or merges. The link and
+the steps are in `CLAUDE.md`. This wiki stays the detailed record; the page is the status view.
+
 The checks catch part of this automatically: the parameter reference must match the schema,
 and `mkdocs build --strict` fails on broken links. The rest is on the author and reviewer.
 

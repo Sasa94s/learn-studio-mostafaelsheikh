@@ -16,6 +16,7 @@ import { faceMapFor } from "@/lib/avatars/pictureFace";
 import { personaFor } from "@/lib/avatars/persona";
 import { RIG_CHANGED_EVENT, rigSourceFor, type RigSource } from "@/lib/avatars/rigStore";
 import type { RigPlayer } from "@/lib/avatars/rigPlayer";
+import { LIGHTING_CHANGED_EVENT, lightingFor, type RigLighting } from "@/lib/avatars/rigLighting";
 
 const scripts = new Map<string, Promise<AnimationScript | null>>();
 const players = new Map<string, Promise<RigPlayer | null>>();
@@ -95,14 +96,29 @@ export function usePresenterPerformance(scene: Scene | null, timeMs: number, ava
   const visible = hit.clip.payload.visibleParts ?? delivery.visibleParts;
   const frame = visibleFrame(script.s, hit.scriptMs, visible, hit.clip.payload.emotions ?? delivery.emotions);
   const p = rigId && player?.id === rigId ? player.p : null;
-  if (p) return { pose: null, rig: <RigView player={p} frame={frame} visible={visible} />, face: null };
+  if (p) return { pose: null, rig: <RigView player={p} frame={frame} visible={visible} avatarId={avatar.id} />, face: null };
   if (faceMapFor(avatar)) return { pose: bodyPose(frame), rig: null, face: frame };
   return { pose: presenterPose(frame), rig: null, face: null };
 }
 
-/** The posed model, drawn into the presenter's box at its size. */
-export function RigView({ player, frame, visible }: { player: RigPlayer; frame: Frame; visible: VisibleParts }) {
+/** The avatar's lighting on this device, kept current when it is edited anywhere in the studio. */
+export function useAvatarLighting(avatarId: string | undefined): RigLighting | null {
+  const [version, setVersion] = React.useState(0);
+  React.useEffect(() => {
+    const on = (e: Event) => {
+      if (!avatarId || (e as CustomEvent<string>).detail === avatarId) setVersion((v) => v + 1);
+    };
+    window.addEventListener(LIGHTING_CHANGED_EVENT, on);
+    return () => window.removeEventListener(LIGHTING_CHANGED_EVENT, on);
+  }, [avatarId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version re-reads the stored value
+  return React.useMemo(() => (avatarId ? lightingFor(avatarId) : null), [avatarId, version]);
+}
+
+/** The posed model, drawn into the presenter's box at its size, lit with the avatar's lighting. */
+export function RigView({ player, frame, visible, avatarId }: { player: RigPlayer; frame: Frame; visible: VisibleParts; avatarId?: string }) {
   const host = React.useRef<HTMLDivElement>(null);
+  const lighting = useAvatarLighting(avatarId);
   React.useEffect(() => {
     const el = host.current;
     const canvas = player.canvas as HTMLCanvasElement;
@@ -121,6 +137,7 @@ export function RigView({ player, frame, visible }: { player: RigPlayer; frame: 
     const r = el.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (r.width > 0 && r.height > 0) player.resize(r.width * dpr, r.height * dpr);
+    if (lighting) player.setLighting(lighting);
     player.render(frame, visible);
   });
   return <div ref={host} className="h-full w-full" aria-label="Rigged model playing the animation script" />;
