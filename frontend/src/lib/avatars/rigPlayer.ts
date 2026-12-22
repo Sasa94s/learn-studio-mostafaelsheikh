@@ -1,0 +1,118 @@
+/**
+ * Draws a rigged model (.glb) in the pose of an animation script frame, on a transparent canvas,
+ * one frame at a time, so the stage preview and the video export show the same picture. Uses
+ * three.js directly (MIT), not TalkingHead, because the export needs exact frames and TalkingHead
+ * has no arm targets. See docs/Motion-Capture.md#playing-it-on-a-model.
+ */
+import * as THREE from "three";
+import type { VisibleParts } from "@/types/animationScript";
+import { ARKIT_BLENDSHAPES, type Frame } from "./animationScript";
+import { poseRig, resetRig, rigModel, type RigModel } from "./rigPose";
+
+/** What part of the model the camera frames, as shares of its height from the feet. */
+export const FRAMING: Record<VisibleParts, { from: number; to: number }> = {
+  face: { from: 0.8, to: 1.0 },
+  "face-hands": { from: 0.5, to: 1.0 },
+  "upper-body": { from: 0.42, to: 1.0 },
+  "full-body": { from: -0.02, to: 1.02 },
+};
+
+/** How wide the view is, as a share of the model's height (room for gestures). */
+const WIDTH_SHARE: Record<VisibleParts, number> = { face: 0.16, "face-hands": 0.42, "upper-body": 0.5, "full-body": 0.55 };
+
+export class RigPlayer {
+  readonly canvas: HTMLCanvasElement | OffscreenCanvas;
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(22, 1, 0.01, 100);
+  private framed: VisibleParts | null = null;
+  private box: THREE.Box3;
+
+  private constructor(readonly rig: RigModel, width: number, height: number) {
+    this.canvas =
+      typeof document !== "undefined" ? Object.assign(document.createElement("canvas"), { width, height }) : new OffscreenCanvas(width, height);
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas as HTMLCanvasElement, alpha: true, antialias: true, preserveDrawingBuffer: true });
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.setSize(width, height, false);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8d8d, 2.2));
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    key.position.set(1.5, 3, 4);
+    this.scene.add(key);
+    this.scene.add(rig.root);
+    resetRig(rig);
+    this.box = new THREE.Box3().setFromObject(rig.root, true);
+  }
+
+  /** Reads a .glb file. Throws a readable error when it is not a usable model. */
+  static async load(file: Blob, width = 512, height = 640): Promise<RigPlayer> {
+    const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+    const data = await file.arrayBuffer();
+    const gltf = await new GLTFLoader().parseAsync(data, "");
+    const rig = rigModel(gltf.scene, ARKIT_BLENDSHAPES);
+    if (!rig.bones.has("Head") && rig.morphs.size === 0) {
+      throw new Error("This model has no skeleton (Mixamo or Ready Player Me bone names) and no ARKit blend shapes.");
+    }
+    return new RigPlayer(rig, width, height);
+  }
+
+  /** What the model can show: bones found and blend shapes found. */
+  get summary(): { bones: number; blendShapes: number; arms: boolean; fingers: boolean } {
+    const b = this.rig.bones;
+    return {
+      bones: b.size,
+      blendShapes: this.rig.morphs.size,
+      arms: b.has("LeftArm") && b.has("LeftForeArm") && b.has("RightArm"),
+      fingers: b.has("LeftHandIndex1") && b.has("LeftHandIndex2"),
+    };
+  }
+
+  resize(width: number, height: number): void {
+    const w = Math.max(16, Math.round(width));
+    const h = Math.max(16, Math.round(height));
+    if (this.canvas.width === w && this.canvas.height === h) return;
+    this.renderer.setSize(w, h, false);
+    this.framed = null;
+  }
+
+  private frameCamera(visible: VisibleParts): void {
+    if (this.framed === visible) return;
+    const { min, max } = this.box;
+    const height = max.y - min.y || 1;
+    const f = FRAMING[visible];
+    const y0 = min.y + height * f.from;
+    const y1 = min.y + height * f.to;
+    const aspect = this.canvas.width / this.canvas.height;
+    // Width from the height, not the rest pose: a T-pose's arm span would zoom the camera out.
+    const width = height * WIDTH_SHARE[visible];
+    const viewH = Math.max(y1 - y0, width / aspect);
+    const dist = viewH / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const cx = (min.x + max.x) / 2;
+    const cz = (min.z + max.z) / 2;
+    this.camera.aspect = aspect;
+    // glTF models face +Z, so the camera stands in front of them.
+    this.camera.position.set(cx, (y0 + y1) / 2, cz + dist + (max.z - min.z) / 2);
+    this.camera.lookAt(cx, (y0 + y1) / 2, cz);
+    this.camera.updateProjectionMatrix();
+    this.framed = visible;
+  }
+
+  /** Poses the model for a frame and draws it. Returns the canvas. */
+  render(frame: Frame, visible: VisibleParts): HTMLCanvasElement | OffscreenCanvas {
+    poseRig(this.rig, frame, visible);
+    this.frameCamera(visible);
+    this.renderer.render(this.scene, this.camera);
+    return this.canvas;
+  }
+
+  dispose(): void {
+    this.rig.root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry?.dispose();
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) m?.dispose();
+    });
+    this.renderer.dispose();
+  }
+}

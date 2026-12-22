@@ -12,6 +12,12 @@ import { sceneStarts } from "@/lib/timeline";
 import { DEFAULT_EXPORT_PRESET_ID, EXPORT_PRESETS, GIF_MAX_SECONDS, exportPreset } from "@/lib/export/presets";
 import { exportSourceFor } from "@/lib/export/source";
 import { loadStageAssets } from "@/lib/export/assets";
+import type { PresenterPerformer } from "@/lib/export/frame";
+import type { ExportSource } from "@/lib/export/source";
+import { loadSourceScripts, makePerformer } from "@/lib/avatars/performer";
+import { personaFor } from "@/lib/avatars/persona";
+import { rigFor } from "@/lib/avatars/rigStore";
+import { getMediaStore } from "@/lib/media/localStore";
 import { backgroundItem, withTone } from "@/lib/stage/componentTemplates";
 import { resolveStageLayout } from "@/lib/stage/layout";
 import { ExportCancelled, downloadBlob, renderExport, supportsVideoEncoding } from "@/lib/export/encode";
@@ -89,6 +95,36 @@ export function VideoExportPanel({
     return assetCache.current.get(key)!;
   };
 
+  /** The timeline's animation scripts on the job's presenter, with its rigged model when this device has one. */
+  const performerCache = useRef(new Map<string, Promise<PresenterPerformer | null>>());
+  const performerFor = (t: Treatment, src: ExportSource): Promise<PresenterPerformer | null> => {
+    if (!src.performances?.length) return Promise.resolve(null);
+    // Scripts are files on this device: read them from the local media store unless the caller has its own lookup.
+    const resolve = resolveMedia ?? (async (ref: LocalMediaRef) => (await getMediaStore().getMedia(ref.mediaId))?.blob ?? null);
+    const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
+    const rig = rigFor(avatar.id);
+    const key = `${avatar.id}|${rig?.sha256 ?? ""}|${[...new Set(src.performances.map((p) => p.media.mediaId))].sort().join(",")}`;
+    if (!performerCache.current.has(key)) {
+      performerCache.current.set(
+        key,
+        (async () => {
+          const scripts = await loadSourceScripts(src, resolve);
+          let player = null;
+          if (rig) {
+            try {
+              const file = await getMediaStore().getMedia(rig.mediaId);
+              if (file) player = await (await import("@/lib/avatars/rigPlayer")).RigPlayer.load(file.blob);
+            } catch {
+              player = null; // the flat picture follows the script instead
+            }
+          }
+          return makePerformer(scripts, personaFor(avatar).delivery.visibleParts, player);
+        })()
+      );
+    }
+    return performerCache.current.get(key)!;
+  };
+
   const start = async () => {
     if (busy) return;
     const controller = new AbortController();
@@ -112,7 +148,7 @@ export function VideoExportPanel({
               source: job.source,
               exportPreset: job.exportPreset,
               frame: { theme: job.treatment.theme, presenter: job.treatment.presenter, reducedMotion },
-              assets: await assetsFor(job.treatment),
+              assets: { ...(await assetsFor(job.treatment)), performer: await performerFor(job.treatment, job.source) },
               atSec: job.exportPreset.format === "png" || job.exportPreset.format === "gif" ? Math.min(playheadSec, job.source.durationSec) : 0,
               resolveMedia,
             },

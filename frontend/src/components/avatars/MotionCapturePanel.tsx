@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Box, Circle, Download, FileVideo, Pause, Play, Square, Trash2, Upload, Wand2 } from "lucide-react";
+import { Box, Circle, Plus, Download, FileVideo, Pause, Play, Square, Trash2, Upload, Wand2 } from "lucide-react";
 import type { AvatarProfile } from "@/types/avatar";
 import type { AnimationScript, VisibleParts } from "@/types/animationScript";
 import { getMediaStore } from "@/lib/media/localStore";
@@ -17,7 +17,12 @@ import {
   sampleScript,
   type Frame,
 } from "@/lib/avatars/animationScript";
-import { deleteScript, listScripts, loadScript, saveScript, talkingHeadValues, type AnimationScriptEntry } from "@/lib/avatars/animationLibrary";
+import { deleteScript, listScripts, loadScript, saveScript, type AnimationScriptEntry } from "@/lib/avatars/animationLibrary";
+import { placePerformance } from "@/lib/avatars/performance";
+import { clearRig, rigFor, setRig } from "@/lib/avatars/rigStore";
+import type { RigPlayer } from "@/lib/avatars/rigPlayer";
+import { useStudioScene } from "@/components/timeline/useStudioScene";
+import { RigView } from "./usePresenterPerformance";
 import { personaFor } from "@/lib/avatars/persona";
 import { MOTION_CAPTURE_EVENT, takeMotionCaptureRequest } from "@/lib/avatars/captureRequest";
 import type { RecordedTake } from "@/lib/recording/take";
@@ -126,6 +131,11 @@ export function ScriptFigure({ frame, visible }: { frame: Frame; visible: Visibl
   );
 }
 
+function describeRig(name: string, p: RigPlayer): string {
+  const s = p.summary;
+  return `${name}: ${s.bones} bones, ${s.blendShapes} of the 52 face shapes${s.arms ? ", arms" : ", no arm bones"}${s.fingers ? ", fingers" : ""}.`;
+}
+
 function useTakes(): RecordedTake[] {
   const snap = React.useSyncExternalStore(recordingController.subscribe, recordingController.getSnapshot, recordingController.getServerSnapshot);
   return snap.takes.filter((t) => t.media.some((m) => m.kind === "camera"));
@@ -156,9 +166,8 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
   const [playing, setPlaying] = React.useState(false);
   const [rigStatus, setRigStatus] = React.useState("");
   const abort = React.useRef<AbortController | null>(null);
-  const headRef = React.useRef<import("@met4citizen/talkinghead").TalkingHead | null>(null);
-  const rigNode = React.useRef<HTMLDivElement>(null);
-  const applied = React.useRef<Set<string>>(new Set());
+  const [player, setPlayer] = React.useState<RigPlayer | null>(null);
+  const studio = useStudioScene();
 
   const avatar = avatars.find((a) => a.id === avatarId);
   const visible: VisibleParts = visibleOverride ?? (avatar ? personaFor(avatar).delivery.visibleParts : defaultVisible);
@@ -178,14 +187,6 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
         return;
       }
       setT(now);
-      const head = headRef.current;
-      if (head) {
-        const values = talkingHeadValues(sampleScript(view.script, now), visible);
-        for (const [k, v] of Object.entries(values)) {
-          head.setFixedValue(k, v);
-          applied.current.add(k);
-        }
-      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -194,14 +195,33 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, view, visible]);
 
-  const releaseRig = () => {
-    const head = headRef.current;
-    if (!head) return;
-    for (const k of applied.current) head.setFixedValue(k, null);
-    applied.current.clear();
-  };
-
-  React.useEffect(() => () => headRef.current?.stop(), []);
+  // The avatar's own rigged model on this device, if it has one.
+  const savedRig = avatarId ? rigFor(avatarId) : null;
+  const savedRigId = savedRig?.mediaId ?? null;
+  const savedRigName = savedRig?.name ?? "";
+  const loadedRigId = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!savedRigId || loadedRigId.current === savedRigId) return;
+    let live = true;
+    setRigStatus(`Loading ${savedRigName}…`);
+    void (async () => {
+      try {
+        const got = await getMediaStore().getMedia(savedRigId);
+        if (!got) throw new Error("the file is no longer on this device");
+        const { RigPlayer } = await import("@/lib/avatars/rigPlayer");
+        const p = await RigPlayer.load(got.blob);
+        if (!live) return p.dispose();
+        loadedRigId.current = savedRigId;
+        setPlayer(p);
+        setRigStatus(describeRig(savedRigName, p));
+      } catch (e) {
+        if (live) setRigStatus(`${savedRigName} could not be played: ${(e as Error).message}.`);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [savedRigId, savedRigName]);
 
   const run = async (label: string, blob: Blob, opts: Parameters<typeof import("@/lib/avatars/motionCapture").captureMotionFromVideo>[1]) => {
     setError(null);
@@ -300,19 +320,28 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
   };
 
   const loadRig = async (file: File) => {
-    if (!rigNode.current) return;
     setRigStatus("Loading the model…");
     try {
-      const { TalkingHead } = await import("@met4citizen/talkinghead");
-      headRef.current?.stop();
-      const head = new TalkingHead(rigNode.current, { ttsEndpoint: "", lipsyncModules: [], cameraView: visible === "face" ? "head" : visible === "full-body" ? "full" : "upper" });
-      await head.showAvatar({ url: URL.createObjectURL(file), body: "M", avatarMood: "neutral" });
-      headRef.current = head;
-      setRigStatus(`${file.name} is loaded. It stays on this device and is not saved.`);
+      const { RigPlayer } = await import("@/lib/avatars/rigPlayer");
+      const p = await RigPlayer.load(file);
+      setPlayer(p);
+      if (avatar) {
+        loadedRigId.current = (await setRig(getMediaStore(), avatar.id, file)).mediaId;
+        setRigStatus(`${describeRig(file.name, p)} Saved on this device as ${avatar.name}'s model, for the stage and the export.`);
+      } else {
+        setRigStatus(`${describeRig(file.name, p)} Pick an avatar to keep it as that avatar's model.`);
+      }
     } catch (e) {
-      headRef.current = null;
-      setRigStatus(`This model could not be played: ${(e as Error).message}. It needs a Mixamo-compatible rig and ARKit blend shapes.`);
+      setRigStatus(`This model could not be played: ${(e as Error).message}`);
     }
+  };
+
+  const addToTimeline = () => {
+    const entry = entries.find((e) => e.id === script?.id);
+    if (!entry || !studio.canEdit || !studio.scene) return;
+    studio.editScene((scene) => placePerformance(scene, entry, studio.timeMs, visibleOverride ?? undefined));
+    setError(null);
+    setRigStatus(`Added to the timeline at ${secs(studio.timeMs)}. The presenter plays it on the stage and in the export.`);
   };
 
   const recording = recorder.phase !== "idle";
@@ -442,7 +471,11 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
           </div>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             <ScriptFigure frame={frame} visible={visible} />
-            <div ref={rigNode} className={rigStatus ? "h-56 w-full rounded bg-surface" : "hidden"} />
+            {player && (
+              <div className="h-56 w-full rounded bg-surface">
+                <RigView player={player} frame={frame} visible={visible} />
+              </div>
+            )}
           </div>
           {rigStatus && <p className="text-ink-muted">{rigStatus}</p>}
           <input
@@ -464,7 +497,6 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
               onClick={() => {
                 if (playing) {
                   setPlaying(false);
-                  releaseRig();
                 } else {
                   if (t >= view.script.durationMs) setT(0);
                   setPlaying(true);
@@ -475,8 +507,40 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
             </button>
             <label className={`${btn} cursor-pointer`}>
               <Box className="h-3 w-3" /> Rigged model (.glb)
-              <input type="file" accept=".glb,model/gltf-binary" className="hidden" onChange={(e) => e.target.files?.[0] && void loadRig(e.target.files[0])} />
+              <input
+                type="file"
+                accept=".glb,model/gltf-binary"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) void loadRig(f);
+                }}
+              />
             </label>
+            {savedRig && avatar && (
+              <button
+                type="button"
+                className={btn}
+                onClick={() => {
+                  clearRig(avatar.id);
+                  loadedRigId.current = null;
+                  setPlayer(null);
+                  setRigStatus(`${avatar.name} has no model now; the stage moves its picture instead.`);
+                }}
+              >
+                Remove model
+              </button>
+            )}
+            <button
+              type="button"
+              className={btn}
+              disabled={!studio.canEdit || !studio.scene || !entries.some((e) => e.id === script?.id)}
+              title={studio.canEdit && studio.scene ? "Put the script on the timeline at the playhead" : "Pick a lesson and scene you can edit first"}
+              onClick={addToTimeline}
+            >
+              <Plus className="h-3 w-3" /> Add to timeline
+            </button>
             <button type="button" className={btn} onClick={exportFile}>
               <Download className="h-3 w-3" /> Export script
             </button>

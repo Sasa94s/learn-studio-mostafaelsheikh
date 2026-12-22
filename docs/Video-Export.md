@@ -12,7 +12,10 @@ _Last reviewed: 2026-12-21._
 
 1. **Source.** The export reads the selected lesson. With a [timeline](Timeline.md)
    (`lesson.video` with scenes), caption clips give the captions, stage-layer clips say when
-   each stage layer is on and which animation it plays, and audio clips give the sound. A lesson
+   each stage layer is on and which animation it plays, and audio clips give the sound.
+   Performance clips make the presenter play an animation script: the avatar's rigged model
+   when this device has one, otherwise its picture follows the head and body
+   ([Motion Capture](Motion-Capture.md#on-the-timeline-and-in-the-export)). A lesson
    with no timeline yet uses the script segments of its video concepts, back to back. With no
    lesson selected, the stage sample (six seconds, the preview's caption) is exported.
 2. **Frames.** Every frame is drawn on a canvas by `frontend/src/lib/export/frame.ts`, which

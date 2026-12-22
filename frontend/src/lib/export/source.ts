@@ -7,6 +7,7 @@
 import type { ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
 import type { Lesson, ScriptSegment } from "@/types/course";
 import type { LocalMediaRef } from "@/types/timeline";
+import type { VisibleParts } from "@/types/animationScript";
 import { AI_BADGE_AR, AI_BADGE_EN, lessonGovernance } from "@/lib/bundle/compile";
 import { clipEnd, lessonDuration, sceneStarts } from "@/lib/timeline";
 
@@ -33,6 +34,19 @@ export interface ExportAudioClip {
   fadeOutSec?: number;
 }
 
+/** An animation script the presenter plays for a stretch of time, from a timeline performance clip. */
+export interface ExportPerformance {
+  /** The script's JSON file on the user's device. */
+  media: LocalMediaRef;
+  startSec: number;
+  endSec: number;
+  /** Script time at startSec, and script seconds per video second. */
+  sourceInSec: number;
+  speed: number;
+  /** Overrides the avatar's own setting. */
+  visibleParts?: VisibleParts;
+}
+
 /** A stage layer shown for a stretch of time, from a timeline stage-layer clip. */
 export interface ExportLayerClip {
   layerId: StageLayerId;
@@ -52,6 +66,8 @@ export interface ExportSource {
    * When missing (script segments), every visible layer of the preset is on the whole time.
    */
   layerClips?: ExportLayerClip[];
+  /** Animation scripts the presenter plays (timeline exports only). */
+  performances?: ExportPerformance[];
   /** The badge every frame carries. Comes from governance, never from the author's preview choice. */
   contentSource: ContentSourceType;
   badgeAr: string;
@@ -148,6 +164,7 @@ export function timelineExportSource(lesson: Lesson, sceneId: string | null = nu
   const captions: ExportCaption[] = [];
   const audio: ExportAudioClip[] = [];
   const layerClips: ExportLayerClip[] = [];
+  const performances: ExportPerformance[] = [];
   for (const { scene, start } of picked) {
     const off = start - base;
     for (const track of scene.tracks) {
@@ -158,7 +175,17 @@ export function timelineExportSource(lesson: Lesson, sceneId: string | null = nu
         if (clip.kind === "caption") captions.push({ startSec: s0, endSec: s1, text: clip.payload.text });
         else if (clip.kind === "stage-layer")
           layerClips.push({ layerId: clip.payload.layerId, startSec: s0, endSec: s1, animation: clip.payload.animation });
-        else if (clip.kind === "audio" && !track.muted)
+        else if (clip.kind === "performance") {
+          const pl = clip.payload as { script: LocalMediaRef; visibleParts?: VisibleParts };
+          performances.push({
+            media: pl.script,
+            startSec: s0,
+            endSec: s1,
+            sourceInSec: clip.sourceInMs / 1000,
+            speed: clip.freeze ? 0 : clip.speed,
+            ...(pl.visibleParts ? { visibleParts: pl.visibleParts } : {}),
+          });
+        } else if (clip.kind === "audio" && !track.muted)
           audio.push({
             media: clip.payload.media,
             startSec: s0,
@@ -180,6 +207,7 @@ export function timelineExportSource(lesson: Lesson, sceneId: string | null = nu
     captions,
     audio,
     layerClips,
+    performances,
     contentSource: gov.effectiveContentSource,
     badgeAr: gov.badgeAr,
     badgeEn: gov.badgeEn,
@@ -223,5 +251,21 @@ export function trimSource(source: ExportSource, startSec: number, endSec: numbe
     layerClips: source.layerClips
       ?.filter((c) => c.endSec > start && c.startSec < end)
       .map((c) => ({ ...c, startSec: c.startSec - start, endSec: Math.min(end, c.endSec) - start })),
+    performances: source.performances
+      ?.filter((c) => c.endSec > start && c.startSec < end)
+      .map((c) => {
+        const cut = Math.max(0, start - c.startSec);
+        return { ...c, startSec: Math.max(0, c.startSec - start), endSec: Math.min(end, c.endSec) - start, sourceInSec: c.sourceInSec + cut * c.speed };
+      }),
   };
+}
+
+/** The performance playing at a time and its script time in ms, if any. */
+export function performanceAtSec(source: ExportSource, t: number): { performance: ExportPerformance; scriptMs: number } | null {
+  const list = source.performances ?? [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const p = list[i];
+    if (t >= p.startSec && t < p.endSec) return { performance: p, scriptMs: Math.round((p.sourceInSec + (t - p.startSec) * p.speed) * 1000) };
+  }
+  return null;
 }

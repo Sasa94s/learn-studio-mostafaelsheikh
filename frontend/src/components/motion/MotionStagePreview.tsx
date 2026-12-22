@@ -4,6 +4,8 @@ import React from "react";
 import { StagePreview } from "@/components/blueprint/StagePreview";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { layerClipAt, sampleSceneMotion } from "@/lib/motion/timeline";
+import { usePresenterPerformance } from "@/components/avatars/usePresenterPerformance";
+import { KIT_AVATARS } from "@/lib/avatars/library";
 
 type Props = React.ComponentProps<typeof StagePreview>;
 
@@ -20,5 +22,14 @@ export function MotionStagePreview(props: Props) {
   const frame = scene && !props.reducedMotion ? sampleSceneMotion(scene, timeMs, aspect) : null;
   const layer = props.selectedLayer ?? null;
   const path = scene && layer ? layerClipAt(scene, layer, timeMs)?.motion?.path : undefined;
-  return <StagePreview {...props} motionFrame={frame} motionPath={layer && path ? { layer, points: path.points } : null} />;
+  const onStage = props.previewSource === "human-supervised" ? props.primaryAvatar ?? KIT_AVATARS[0] : props.secondaryAvatar ?? KIT_AVATARS[1];
+  const performance = usePresenterPerformance(scene, timeMs, onStage, !!props.reducedMotion);
+  return (
+    <StagePreview
+      {...props}
+      motionFrame={frame}
+      motionPath={layer && path ? { layer, points: path.points } : null}
+      presenterPerformance={performance}
+    />
+  );
 }

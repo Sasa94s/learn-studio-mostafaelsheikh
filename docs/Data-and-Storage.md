@@ -82,7 +82,8 @@ names, durations and media references), `learn-studio.recording-options.v1` (the
 panel's choices) and `learn-studio.prompter.v1` (the script reader's settings and the user's own
 text per lesson). See [Recording](Recording.md#where-recordings-are-kept). Animation scripts
 from motion capture are kept the same way: the JSON in the media store and an index in
-`learn-studio.animation-scripts.v1` ([Motion Capture](Motion-Capture.md#where-it-is-stored)).
+`learn-studio.animation-scripts.v1` ([Motion Capture](Motion-Capture.md#where-it-is-stored)). Each avatar's rigged model (`.glb`) is a file there too, with the avatar-to-file map in
+`learn-studio.avatar-rigs.v1`.
 
 ## Firestore (Option A)
 

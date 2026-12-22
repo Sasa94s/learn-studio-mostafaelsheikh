@@ -116,7 +116,8 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **Arabic lip-sync module:** letters to Oculus visemes, handed to TalkingHead ready-made.
 - [x] **Motion planner:** idle, speech, mood, gesture and look layers from the performance track, with seeded takes; motion preview in the persona and TalkingHead playback of a rigged model from the device.
 - [x] **Motion capture:** record yourself or pick a video; MediaPipe face, hand and pose models read it on the device into an animation script (anim-v1) that any avatar plays with only the parts it shows; preview, save, export and import ([Motion Capture](Motion-Capture.md)).
-- [ ] **Animation scripts on the timeline and in the MP4 export**, arm retargeting on a rigged skeleton, and live capture from the camera.
+- [x] **Animation scripts on the timeline and in the export:** Performance clips played by the presenter on the stage and in MP4, WebM, GIF and thumbnails; each avatar's rigged model (Mixamo or Ready Player Me) posed with arms, fingers, head, spine and face ([Motion Capture](Motion-Capture.md#on-the-timeline-and-in-the-export)).
+- [ ] **Live capture** from the camera, without recording a take first.
 - [ ] **Performance lane** on the lesson timeline to edit visemes, blinks and gestures (the persona preview shows a read-only one).
 - [ ] **Rigged Cartoon model** in TalkingHead, pointing at the real stage box position.
 - [ ] **Phase 2, full generation:** spike on the Mac for open generative motion models (MLX or MPS), then generated body, hand and face motion from the voice and the performance track.
