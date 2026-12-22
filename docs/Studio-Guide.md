@@ -57,13 +57,19 @@ Export) arranges them for the job. Covered in depth on
   the preset, then **Light**/**Dark**, **Primary 3D**/**Cartoon AI**, **Animated**/**Static**,
   **Zones** and **full screen**. Between them: the **template** button (Change template), **Import**
   and **Preview**.
+- **Options bar (under the toolbar):** like Photoshop's options bar and Office's Home ribbon, the
+  common settings of the selection in one row: which **Text**, the **Font** (each shown in its
+  own face), size **−**/**+**, weight and **Bold**, alignment, line height, letter spacing,
+  direction, color, **Reset to brand** and **Fonts…** (the font library), then the selected
+  layer's **Animation** with **Apply**, **Revert** and **Replay**. Click the diagram card or the
+  captions on the stage to style that text. See [Options bar](Blueprint-Studio.md#options-bar).
 - **Status bar (bottom):** hints and messages, and the zoom: **−**, the zoom level (click for
   100%), **+** and **Fit**.
 - **Panels:** **Preset & export** (preset picker, **Save Preset**, **Clone Version**,
   **Download AI Video Generator Kit (.zip)**, **Export all pilot treatments**, **Export video**), **Layers**
   (reorder, hide), **Parameters** (one tab per domain, with **Browse portrait…** on Primary and
   Secondary), **Animation** (style of the selected layer, with **Apply**, **Revert** and
-  **Replay**), **Typography**, **Effects** (color, filters, background removal, device frames,
+  **Replay**; also in the options bar), **Typography** (the font library and every text setting), **Effects** (color, filters, background removal, device frames,
   shadows and the animated background of the selected layer and its timeline clip; see
   [Visual Effects](Visual-Effects.md)), **Avatars** (**New real avatar**, **New cartoon avatar**,
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),

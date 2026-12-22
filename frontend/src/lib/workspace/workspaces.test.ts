@@ -50,7 +50,7 @@ describe("side docks", () => {
     l = floatPanel(l, "layers", rect);
     expect(panelHome(l, "layers")).toBeNull();
     expect(l.rects.layers).toEqual(rect);
-    expect(l.side.right.groups.map((g) => g.panels)).toEqual([["parameters", "typography", "animation", "effects"]]);
+    expect(l.side.right.groups.map((g) => g.panels)).toEqual([["parameters", "effects"]]);
   });
 
   it("never docks the timeline into a side dock", () => {
@@ -59,14 +59,14 @@ describe("side docks", () => {
   });
 
   it("brings a docked panel behind another tab to the front instead of closing it", () => {
-    let l = togglePanel(defaultLayout(), "typography");
-    expect(l.open.typography).toBe(true);
-    expect(panelHome(l, "typography")!.group.active).toBe("typography");
-    l = togglePanel(l, "typography");
-    expect(l.open.typography).toBe(false);
+    let l = togglePanel(defaultLayout(), "effects");
+    expect(l.open.effects).toBe(true);
+    expect(panelHome(l, "effects")!.group.active).toBe("effects");
+    l = togglePanel(l, "effects");
+    expect(l.open.effects).toBe(false);
     // Closed, it keeps its place and opens there again.
-    l = setPanelOpen(l, "typography", true);
-    expect(panelHome(l, "typography")!.group.active).toBe("typography");
+    l = setPanelOpen(l, "effects", true);
+    expect(panelHome(l, "effects")!.group.active).toBe("effects");
   });
 
   it("closes a whole group and hides an empty dock", () => {

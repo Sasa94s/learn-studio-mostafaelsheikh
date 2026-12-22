@@ -12,7 +12,7 @@ import { MOTION_CAPTURE_EVENT } from "@/lib/avatars/captureRequest";
 import { AudioMixPlayer } from "@/components/audio/AudioMixPlayer";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
-import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick, ScanFace } from "lucide-react";
+import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, RefreshCw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick, ScanFace } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import { RecordingPanel } from "@/components/recording/RecordingPanel";
 import { RecordingBar } from "@/components/recording/RecordingBar";
@@ -45,6 +45,7 @@ import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
 import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
 import { FloatingPanel } from "@/components/workspace/FloatingPanel";
 import { SideDock, type DockedContent } from "@/components/workspace/SideDock";
+import { OptionsBar } from "@/components/stage/OptionsBar";
 import { dockHintAt, type DropHint } from "@/components/workspace/dockDrop";
 import { StudioCursorEffectsPanel } from "@/components/cursor/CursorEffectsPanel";
 import { MediaBin } from "@/components/media/MediaBin";
@@ -1151,14 +1152,17 @@ export function BlueprintStudio({
         )}
       </div>
 
-      {/* Stage toolbar */}
+      {/* Stage toolbar, and under it the options bar for the selection (Photoshop, Office) */}
       {!hideUi && (
+        <div
+          ref={toolbarRef}
+          className="absolute top-3 z-10 flex w-max -translate-x-1/2 flex-col items-center gap-1.5"
+          style={{ left: freeCenter, maxWidth: Math.max(240, canvasSize.width - insets.left - insets.right - 16) }}
+        >
         <div
           role="toolbar"
           aria-label="Stage"
-          ref={toolbarRef}
-          className="absolute top-3 z-10 flex -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface px-2 py-1.5 text-xs shadow-brand"
-          style={{ left: freeCenter, maxWidth: Math.max(240, canvasSize.width - insets.left - insets.right - 16) }}
+          className="flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border border-edge bg-surface px-2 py-1.5 text-xs shadow-brand"
         >
           <div className="flex items-center rounded border border-edge bg-raised p-0.5" role="group" aria-label="Tools">
             {(
@@ -1271,6 +1275,57 @@ export function BlueprintStudio({
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
+        </div>
+        {!fullscreen && (
+          <OptionsBar
+            preset={preset}
+            fonts={fonts}
+            canWrite={canWrite}
+            selectedLayer={selectedLayer}
+            onChangePreset={onChangePreset}
+            onOpenFontLibrary={() => workspace.show("typography")}
+            animation={
+              selectedLayer ? (
+                <div className="flex items-center gap-1" role="group" aria-label="Animation">
+                  <label className="flex items-center gap-1" title={`${layerLabel(layout, selectedLayer)}: animation style. Picking one previews it on the stage; Apply keeps it.`}>
+                    <Play className="h-3.5 w-3.5 text-accent" aria-hidden />
+                    <span className="sr-only">Animation style</span>
+                    <select
+                      aria-label="Animation style"
+                      disabled={!canWrite}
+                      value={animDraft?.layer === selectedLayer ? animDraft.style : layerAnimation(layout, selectedLayer)}
+                      onChange={(e) => {
+                        const style = e.target.value as StageAnimationStyle;
+                        setAnimDraft(style === layerAnimation(layout, selectedLayer) ? null : { layer: selectedLayer, style });
+                        setReplayKey((k) => k + 1);
+                      }}
+                      className="h-7 rounded border border-edge bg-raised px-1.5 text-ink hover:border-accent disabled:opacity-40"
+                    >
+                      {animationStylesFor(selectedLayer).map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {animDraft?.layer === selectedLayer && (
+                    <>
+                      <button type="button" onClick={applyAnimation} disabled={!canWrite} className="h-7 rounded bg-accent px-2 font-semibold text-accent-ink disabled:opacity-40">
+                        Apply
+                      </button>
+                      <button type="button" onClick={() => setAnimDraft(null)} aria-label="Revert animation" title="Revert" className="flex h-7 w-7 items-center justify-center rounded border border-edge text-ink hover:border-accent">
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  )}
+                  <button type="button" onClick={() => setReplayKey((k) => k + 1)} aria-label="Replay animation" title="Replay" className="flex h-7 w-7 items-center justify-center rounded border border-edge text-ink hover:border-accent">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : undefined
+            }
+          />
+        )}
         </div>
       )}
 
