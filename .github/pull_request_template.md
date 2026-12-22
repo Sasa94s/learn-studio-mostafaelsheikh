@@ -13,6 +13,7 @@ Docs and the platform plan are part of every change (docs/Contributing.md).
 - [ ] The docs pages this change affects are updated in this pull request (see the table in `docs/Contributing.md`), or nothing user-, operator- or developer-facing changed.
 - [ ] `docs/Platform-Plan.md` is updated if a decision, status, open item or cost changed.
 - [ ] `docs/Roadmap.md` is updated if roadmap work was finished or created.
+- [ ] The work item on the plan page in Claude is updated (link in `CLAUDE.md`).
 - [ ] If the blueprint schema changed: `python3 scripts/docs/blueprint_reference.py` was run.
 - [ ] New pages are in `docs/README.md`, `docs/_Sidebar.md` and `mkdocs.yml`.
 - [ ] After merge: publish the docs to the studio (`npm run docs:publish` in `firebase/`, or the Publish docs workflow).

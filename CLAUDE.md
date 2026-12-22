@@ -15,6 +15,18 @@ A change that leaves the docs or the plan out of date is not finished. When the 
 schema changes, run `python3 scripts/docs/blueprint_reference.py`. A new docs page goes into
 `docs/README.md`, `docs/_Sidebar.md` and `mkdocs.yml`.
 
+## The full plan in Claude
+
+Mostafa follows the whole studio in one private page: <https://claude.ai/artifact/CVcf6sPFc4aQTn8B23R33j>.
+Update it without being asked when work starts, finishes, pauses or gets blocked, when a pull
+request opens or merges, and when something new is asked for.
+
+The page draws the `items` collection of its database, one document per work item. Change your
+own item only (`db_get` `items/<id>`, then `db_write` `update` with `ifVersion`), never the page:
+`state`, `left`, `next` (the first step to resume from cold), `waits` and `waitsFor`, `branch`,
+`prs`, `updatedAt`. The fields and allowed values are in the comment at the top of the page's
+HTML. If the session has no artifact tools, say in the reply what to change.
+
 ## Checks
 
 ```bash
