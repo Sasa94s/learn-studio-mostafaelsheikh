@@ -6,7 +6,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
-
 from tracker.evaluate import score
 from tracker.head import Head, rotation
 from tracker.labels import HEAD, INDEX, SHAPES, mirror_index
