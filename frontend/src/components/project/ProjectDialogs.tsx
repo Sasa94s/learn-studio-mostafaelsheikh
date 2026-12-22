@@ -18,6 +18,9 @@ const ghost = "rounded border border-edge px-3 py-1.5 text-ink hover:border-acce
 const primary = "rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink disabled:opacity-40";
 const link = "rounded px-1.5 py-0.5 text-ink-body hover:bg-raised hover:text-ink disabled:opacity-40";
 
+/** The stage is drawn at this width and scaled down, because its small text has a minimum size. */
+const THUMB_W = 640;
+
 /** A small, still picture of a stage. */
 function Thumb({ preset, theme, avatars, templates, tone = "light", source = "human-supervised" }: {
   preset: BlueprintPreset;
@@ -27,9 +30,20 @@ function Thumb({ preset, theme, avatars, templates, tone = "light", source = "hu
   tone?: "light" | "dark";
   source?: ContentSourceType;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.4);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setScale(el.clientWidth / THUMB_W));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // The stage takes 48% of its box when vertical and 75% when square (StagePreview), so it is taller than 16:9.
+  const fit = { "16:9": 1, "9:16": 360 / 546, "1:1": 360 / 480 }[preset.primaryChar.aspectRatio] ?? 1;
   return (
-    <div className="pointer-events-none flex aspect-video items-center justify-center overflow-hidden rounded bg-ground" aria-hidden>
-      <div style={{ width: { "16:9": "100%", "9:16": "31.6%", "1:1": "56.2%" }[preset.primaryChar.aspectRatio] ?? "100%" }}>
+    <div ref={box} className="pointer-events-none relative aspect-video overflow-hidden rounded bg-ground" aria-hidden>
+      <div className="absolute left-1/2 top-1/2" style={{ width: THUMB_W, transform: `translate(-50%, -50%) scale(${scale * fit})` }}>
         <StagePreview
           preset={preset}
           templates={templates}

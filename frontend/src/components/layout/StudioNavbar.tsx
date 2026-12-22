@@ -133,7 +133,7 @@ export function StudioNavbar({
               className="flex h-9 items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 text-xs font-medium text-ink hover:border-accent"
               title="Documentation (owner only)"
             >
-              <BookOpen className="h-4 w-4 text-accent" /> Docs
+              <BookOpen className="h-4 w-4 text-accent" /> <span className="max-[1360px]:sr-only">Docs</span>
             </Link>
           )}
 

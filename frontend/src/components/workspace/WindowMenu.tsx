@@ -44,7 +44,7 @@ export function WindowMenu({ workspace }: { workspace: Workspace }) {
         onClick={() => setOpen((o) => !o)}
         className={`flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium text-ink hover:border-accent ${open ? "border-accent bg-raised" : "border-edge bg-surface"}`}
       >
-        <PanelsTopLeft className="h-4 w-4 text-accent" /> Window
+        <PanelsTopLeft className="h-4 w-4 text-accent max-[1360px]:hidden" /> Window
       </button>
       {open && (
         <div role="menu" aria-label="Window" className="absolute right-0 top-full z-[80] mt-1 w-72 rounded-lg border border-edge bg-surface p-1 text-xs text-ink shadow-brand">
