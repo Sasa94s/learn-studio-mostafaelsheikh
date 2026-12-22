@@ -122,7 +122,7 @@ export function VideoExportPanel({
           const faceMap = player ? null : faceMapFor(avatar);
           const picture = faceMap ? (await assetsFor(t)).presenter : null;
           const face = faceMap && picture ? new PictureFacePlayer(picture.image, faceMap) : null;
-          return makePerformer(scripts, personaFor(avatar).delivery.visibleParts, player, face);
+          return makePerformer(scripts, personaFor(avatar).delivery.visibleParts, player, face, personaFor(avatar).delivery.emotions);
         })()
       );
     }

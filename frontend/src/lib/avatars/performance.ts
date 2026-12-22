@@ -6,8 +6,9 @@
  * See docs/Motion-Capture.md.
  */
 import type { Clip, LocalMediaRef, Scene, Track } from "@/types/timeline";
-import type { AnimationScript, VisibleParts } from "@/types/animationScript";
+import type { AnimationScript, EmotionSettings, VisibleParts } from "@/types/animationScript";
 import { addClip, createTrack, newId, registerClipKind, sanitizeMediaRef, sourceTimeAt } from "@/lib/timeline";
+import { sanitizeEmotionSettings, withEmotions } from "./emotions";
 import { VISIBLE_PARTS, VISIBLE_PARTS_IDS, partOf, sampleScript, type Frame } from "./animationScript";
 
 export interface PerformanceClipPayload {
@@ -16,6 +17,8 @@ export interface PerformanceClipPayload {
   scriptId: string;
   /** Overrides the avatar's own setting for this clip. */
   visibleParts?: VisibleParts;
+  /** Overrides the avatar's emotions for this clip. */
+  emotions?: EmotionSettings;
 }
 
 declare module "@/types/timeline" {
@@ -35,6 +38,8 @@ registerClipKind("performance", {
     if (!o || !script || typeof o.scriptId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(o.scriptId)) return null;
     const out: PerformanceClipPayload = { script, scriptId: o.scriptId };
     if (VISIBLE_PARTS_IDS.includes(o.visibleParts as VisibleParts)) out.visibleParts = o.visibleParts as VisibleParts;
+    const emotions = sanitizeEmotionSettings(o.emotions);
+    if (emotions) out.emotions = emotions;
     return out;
   },
 });
@@ -92,11 +97,11 @@ export function scenePerformances(scene: Scene): Clip<"performance">[] {
     .flatMap((t) => t.clips.filter((c): c is Clip<"performance"> => c.kind === "performance"));
 }
 
-/** A script frame with only the parts the avatar shows. */
-export function visibleFrame(script: Pick<AnimationScript, "channels">, scriptMs: number, visible: VisibleParts): Frame {
+/** A script frame with its emotion, and only the parts the avatar shows. */
+export function visibleFrame(script: Pick<AnimationScript, "channels" | "emotions">, scriptMs: number, visible: VisibleParts, emotions?: EmotionSettings): Frame {
   const parts = new Set(VISIBLE_PARTS[visible]);
   const out: Frame = {};
-  for (const [k, v] of Object.entries(sampleScript(script, scriptMs))) {
+  for (const [k, v] of Object.entries(withEmotions(sampleScript(script, scriptMs), script.emotions, scriptMs, emotions))) {
     const part = partOf(k);
     if (part && parts.has(part)) out[k] = v;
   }

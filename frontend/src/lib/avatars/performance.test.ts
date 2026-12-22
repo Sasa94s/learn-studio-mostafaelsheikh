@@ -331,3 +331,23 @@ describe("the Cartoon avatar's own model", () => {
     }
   });
 });
+
+describe("emotions on a performance clip", () => {
+  it("keeps the clip's setting when the scene is read, and it wins over the avatar's in the export", () => {
+    const emotions = { mode: "custom" as const, strength: 1, levels: { happy: 0 } };
+    let scene = placePerformance(createScene({ durationMs: 4000 }), entry, 0);
+    scene = { ...scene, tracks: scene.tracks.map((t) => ({ ...t, clips: t.clips.map((c) => (c.kind === "performance" ? { ...c, payload: { ...c.payload, emotions } } : c)) })) } as typeof scene;
+    const kept = scenePerformances(normalizeScene(scene)!)[0];
+    expect(kept.payload.emotions).toEqual(emotions);
+
+    const lesson = { ...DEFAULT_COURSES.flatMap((c) => c.lessons)[0], video: { version: 1, scenes: [scene] } } as unknown as Lesson;
+    const source = timelineExportSource(lesson)!;
+    const frames: Record<string, number>[] = [];
+    const rig = { resize() {}, render: (f: Record<string, number>) => (frames.push(f), { width: 1, height: 1 } as never) };
+    const happy = { ...script(), emotions: [{ startMs: 0, endMs: 4000, emotion: "happy" as const }] };
+    makePerformer(new Map([["m1", happy]]), "full-body", rig).at(source, 2, { w: 1, h: 1 });
+    // Happy is off for this clip, so the warm smile plays instead.
+    expect(frames[0]["face.mouthSmileLeft"]).toBeLessThan(0.45);
+    expect(frames[0]["face.mouthSmileLeft"]).toBeGreaterThan(0.3);
+  });
+});

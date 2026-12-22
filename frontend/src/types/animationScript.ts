@@ -17,8 +17,29 @@ export interface ScriptTrack {
   v: number[];
 }
 
+export type EmotionId =
+  | "neutral" | "warm" | "happy" | "excited" | "surprised" | "curious"
+  | "thinking" | "serious" | "confident" | "doubtful" | "concerned";
+
+/** The emotion of one phrase. How it looks is decided when the script plays (lib/avatars/emotions.ts). */
+export interface EmotionMoment {
+  startMs: number;
+  endMs: number;
+  emotion: EmotionId;
+}
+
+export interface EmotionSettings {
+  /** auto: the emotions chosen from the words, kept right for teaching. custom: a level for each. */
+  mode: "auto" | "custom";
+  /** Overall strength, 0 - 1.5. */
+  strength: number;
+  /** 0 (never) - 1.5 for each emotion, used in custom. A missing one has its auto level. */
+  levels: Partial<Record<EmotionId, number>>;
+}
+
 export interface AnimationScriptSource {
-  kind: "camera-take" | "video-file";
+  /** generated: written for a lesson by the Hybrid Agent OS connector. */
+  kind: "camera-take" | "video-file" | "generated";
   /** Take or file name. */
   name: string;
   takeId?: string;
@@ -41,6 +62,8 @@ export interface AnimationScript {
   /** Share of frames (0 - 1) where the face, at least one hand, and the body were found. */
   coverage: { face: number; hands: number; body: number };
   channels: Record<string, ScriptTrack>;
+  /** Emotions of a generated script, in time order. They are added to the channels when it plays. */
+  emotions?: EmotionMoment[];
   /** What was read aloud, when the take was recorded with the script reader. */
   spokenText?: string;
 }

@@ -3,6 +3,7 @@
  * shrinking the channels, reading them back at any time, and keeping only the parts an avatar
  * shows. Pure code, so it is tested without a camera. See docs/Motion-Capture.md.
  */
+import { emotionMomentProblems } from "./emotions";
 import type { AnimationScript, BodyPart, ScriptTrack, VisibleParts } from "@/types/animationScript";
 
 /** The 52 ARKit face blendshapes MediaPipe's face landmarker returns (its "_neutral" is skipped). */
@@ -359,6 +360,7 @@ export function validateAnimationScript(s: AnimationScript): string[] {
   if (typeof s.name !== "string" || !s.name.trim() || s.name.length > 160) errors.push("The script needs a name of at most 160 characters.");
   if (!(s.durationMs > 0 && s.durationMs <= MAX_SCRIPT_MS)) errors.push("A script lasts at most 30 minutes.");
   if (!(s.sampleFps > 0 && s.sampleFps <= 60)) errors.push("The sample rate must be 1 to 60 frames a second.");
+  errors.push(...emotionMomentProblems(s.emotions));
   const entries = Object.entries(s.channels ?? {});
   if (entries.length > MAX_SCRIPT_CHANNELS) errors.push(`At most ${MAX_SCRIPT_CHANNELS} channels.`);
   for (const [k, track] of entries) {

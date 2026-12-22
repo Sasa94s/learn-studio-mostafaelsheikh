@@ -136,7 +136,8 @@ Each persona has a **motion style** (blinks, breathing, head, face, gestures, ey
 and a **motion preview** that plays a line with it. The study of other tools, the motion layers,
 the Arabic lip-sync and the motion planner are in [Avatar Motion](Avatar-Motion.md). **Parts it
 shows** (`delivery.visibleParts`: face, face and hands, upper body or full body) says which
-channels of a captured animation script the avatar plays ([Motion Capture](Motion-Capture.md)).
+channels of a captured animation script the avatar plays ([Motion Capture](Motion-Capture.md)). **Advanced: emotions** (`delivery.emotions`) says which
+emotions it may show and how strong ([Emotions](Motion-Capture.md#emotions)).
 
 See [AI Media Plan → Avatar performance](AI-Media-Plan.md#avatar-performance) for the models,
 where they run and what they cost. In short:
