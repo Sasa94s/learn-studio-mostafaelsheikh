@@ -137,6 +137,11 @@ export function presenterPose(frame: Frame): PresenterPose {
   };
 }
 
+/** The pose when the picture's own head turns (lib/avatars/pictureFace.ts): only the body moves the whole picture. */
+export function bodyPose(frame: Frame): PresenterPose {
+  return presenterPose(Object.fromEntries(Object.entries(frame).filter(([k]) => !k.startsWith("head."))));
+}
+
 /** A CSS transform for the pose, around the box's bottom centre. */
 export function poseTransform(p: PresenterPose): string {
   return `translate(${(p.dx * 100).toFixed(2)}%, ${(p.dy * 100).toFixed(2)}%) rotate(${p.rotateDeg.toFixed(2)}deg) scale(${p.scale.toFixed(3)})`;

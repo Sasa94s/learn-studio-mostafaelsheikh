@@ -2,8 +2,8 @@
 
 /**
  * The timeline's animation script on the stage's presenter at the playhead: the posed rigged
- * model when the avatar has one on this device, otherwise a pose for its flat picture. The same
- * rules as the video export (lib/avatars/performer.ts). See docs/Motion-Capture.md.
+ * model when the avatar has one on this device, otherwise a pose for its flat picture, with a
+ * face frame when it is a kit Cartoon picture. The same rules as the video export (lib/avatars/performer.ts). See docs/Motion-Capture.md.
  */
 import React from "react";
 import type { Scene } from "@/types/timeline";
@@ -11,7 +11,8 @@ import type { AvatarProfile } from "@/types/avatar";
 import type { AnimationScript, VisibleParts } from "@/types/animationScript";
 import { getMediaStore } from "@/lib/media/localStore";
 import { parseAnimationScript, type Frame } from "@/lib/avatars/animationScript";
-import { performanceAt, presenterPose, visibleFrame, type PresenterPose } from "@/lib/avatars/performance";
+import { bodyPose, performanceAt, presenterPose, visibleFrame, type PresenterPose } from "@/lib/avatars/performance";
+import { faceMapFor } from "@/lib/avatars/pictureFace";
 import { personaFor } from "@/lib/avatars/persona";
 import { RIG_CHANGED_EVENT, rigFor } from "@/lib/avatars/rigStore";
 import type { RigPlayer } from "@/lib/avatars/rigPlayer";
@@ -50,6 +51,8 @@ function loadPlayer(mediaId: string): Promise<RigPlayer | null> {
 export interface PresenterPerformance {
   pose: PresenterPose | null;
   rig: React.ReactNode | null;
+  /** The script frame for a kit Cartoon picture's own face; null when the picture's face stays still. */
+  face: Frame | null;
 }
 
 export function usePresenterPerformance(scene: Scene | null, timeMs: number, avatar: AvatarProfile | undefined, off: boolean): PresenterPerformance | null {
@@ -89,8 +92,9 @@ export function usePresenterPerformance(scene: Scene | null, timeMs: number, ava
   const visible = hit.clip.payload.visibleParts ?? personaFor(avatar).delivery.visibleParts;
   const frame = visibleFrame(script.s, hit.scriptMs, visible);
   const p = rigId && player?.id === rigId ? player.p : null;
-  if (p) return { pose: null, rig: <RigView player={p} frame={frame} visible={visible} /> };
-  return { pose: presenterPose(frame), rig: null };
+  if (p) return { pose: null, rig: <RigView player={p} frame={frame} visible={visible} />, face: null };
+  if (faceMapFor(avatar)) return { pose: bodyPose(frame), rig: null, face: frame };
+  return { pose: presenterPose(frame), rig: null, face: null };
 }
 
 /** The posed model, drawn into the presenter's box at its size. */

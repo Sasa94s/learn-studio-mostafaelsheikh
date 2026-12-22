@@ -15,6 +15,7 @@ import { loadStageAssets } from "@/lib/export/assets";
 import type { PresenterPerformer } from "@/lib/export/frame";
 import type { ExportSource } from "@/lib/export/source";
 import { loadSourceScripts, makePerformer } from "@/lib/avatars/performer";
+import { PictureFacePlayer, faceMapFor } from "@/lib/avatars/pictureFace";
 import { personaFor } from "@/lib/avatars/persona";
 import { rigFor } from "@/lib/avatars/rigStore";
 import { getMediaStore } from "@/lib/media/localStore";
@@ -118,7 +119,10 @@ export function VideoExportPanel({
               player = null; // the flat picture follows the script instead
             }
           }
-          return makePerformer(scripts, personaFor(avatar).delivery.visibleParts, player);
+          const faceMap = player ? null : faceMapFor(avatar);
+          const picture = faceMap ? (await assetsFor(t)).presenter : null;
+          const face = faceMap && picture ? new PictureFacePlayer(picture.image, faceMap) : null;
+          return makePerformer(scripts, personaFor(avatar).delivery.visibleParts, player, face);
         })()
       );
     }

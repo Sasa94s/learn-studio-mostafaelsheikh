@@ -138,15 +138,39 @@ script:
 
 - **With a rigged model** for the avatar on this device, the posed model is drawn in the
   presenter's box, from its bottom edge like a cut-out.
-- **Without one**, the avatar's picture (portrait or kit cut-out) follows the script a little:
+- **Without one, for the kit's two Cartoon pictures**, the lips, eyelids and head of the picture
+  itself move ([below](#the-cartoon-pictures)), and the whole picture follows the body.
+- **Without one, for any other picture** (a Real presenter or an uploaded portrait), the whole
+  picture follows the script a little:
   - it tilts with the body's side lean and the head's roll (at most 8 degrees);
   - it slides with the head's turn and dips with a nod;
   - it grows slightly when leaning in.
 
-  A flat picture cannot move its lips or hands; that needs a model.
+  Its face is not changed. No flat picture can move its hands; that needs a model.
 
 The preview and the export use the same code: the export renders each frame at its exact time
 (`lib/avatars/performer.ts`). A script that is not on this device leaves the presenter still.
+
+## The Cartoon pictures
+
+**AI avatar** and **Concept AI avatar**, and clones that keep their kit image, speak without a 3D
+model (`lib/avatars/pictureFace.ts`). The picture itself is bent; no AI model is used:
+
+- **Lips:** the jaw and lower lip drop with `jawOpen`, `mouthLowerDown` and `mouthFunnel`, the
+  mouth narrows with `mouthPucker` and widens with `mouthStretch`, the corners follow the smile,
+  and `mouthPress` or `mouthClose` shuts the lips fully (ب, م). The inside of the mouth is drawn
+  with teeth and tongue; the Concept avatar's own teeth are kept.
+- **Eyelids:** `eyeBlinkLeft` and `eyeBlinkRight` pull the skin over each eye.
+- **Head:** it turns on the neck with roll, yaw and pitch (at most 5 degrees), while the shoulders
+  stay.
+
+Where the lips, eyes and neck are was measured once for each picture and is kept in the code
+(`FACE_MAPS`). A new kit Cartoon picture needs its own entry; until then it follows as a whole.
+
+This is for Cartoon avatars only. A Real presenter's picture and every uploaded portrait can show a
+real person, so their faces are never made to speak: `faceMapFor` returns nothing for them.
+
+Eyebrows, gaze and hands do not move on a picture. The preview and the export call the same code.
 
 ## Where it is stored
 
@@ -185,6 +209,7 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 | `frontend/src/lib/avatars/motionCapture.ts` | Loads the three MediaPipe tasks and reads a video into a script. |
 | `frontend/src/lib/avatars/animationLibrary.ts` | Saving, listing, loading and deleting scripts; TalkingHead values for a frame. |
 | `frontend/src/lib/avatars/performance.ts` | The Performance clip kind, the clip at a time, visible parts of a frame, the pose of a flat picture. |
+| `frontend/src/lib/avatars/pictureFace.ts` | The lips, eyelids and head of the kit's Cartoon pictures. |
 | `frontend/src/lib/avatars/rigPose.ts`, `rigPlayer.ts` | Posing a rigged model from a frame, and drawing it. |
 | `frontend/src/lib/avatars/performer.ts` | The export's presenter at each frame. |
 | `frontend/src/lib/avatars/rigStore.ts` | Each avatar's model on this device. |

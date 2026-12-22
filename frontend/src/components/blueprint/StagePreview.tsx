@@ -6,7 +6,8 @@ import type { AvatarProfile } from "@/types/avatar";
 import { BRAND_TOKENS, droneFileName, wrapCaption } from "@/lib/bundle/compile";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { KIT_AVATARS } from "@/lib/avatars/library";
-import { poseTransform, type PresenterPose } from "@/lib/avatars/performance";
+import { poseTransform } from "@/lib/avatars/performance";
+import type { PresenterPerformance } from "@/components/avatars/usePresenterPerformance";
 import {
   assetLayerId,
   captionPlacement,
@@ -82,8 +83,8 @@ interface Props {
   overlay?: React.ReactNode;
   /** Keyframes, paths, behaviors and camera at the playhead (lib/motion). Missing means none. */
   motionFrame?: MotionFrame | null;
-  /** The timeline's animation script on the presenter: a rigged model, or a pose for the picture. */
-  presenterPerformance?: { pose: PresenterPose | null; rig: React.ReactNode | null } | null;
+  /** The timeline's animation script on the presenter: a rigged model, or a pose (and a face) for the picture. */
+  presenterPerformance?: PresenterPerformance | null;
   /** The selected layer's motion path, drawn as a guide. */
   motionPath?: { layer: StageLayerId; points: { x: number; y: number }[] } | null;
   /** Effects of the timeline clips at the playhead, drawn after each layer's preset effects. */
@@ -807,6 +808,7 @@ export function StagePreview({
           <AvatarPortraitView
             avatar={avatar}
             srcOverride={removedSrc ?? undefined}
+            faceFrame={presenterPerformance?.face}
             filter={cutout ? undefined : avatarFilter}
             className="h-full w-full"
             style={

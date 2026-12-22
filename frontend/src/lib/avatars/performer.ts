@@ -1,7 +1,8 @@
 /**
  * Plays a source's animation scripts on the presenter, for the video export: loads each script
  * once, and the avatar's rigged model when it has one on this device. With a model, each frame is
- * the posed model's picture; without one, the flat picture follows the head and body.
+ * the posed model's picture; without one, a kit Cartoon picture moves its lips, eyelids and head,
+ * and any other picture follows the head and body as a whole.
  * See docs/Motion-Capture.md#on-the-timeline-and-in-the-export.
  */
 import type { AnimationScript, VisibleParts } from "@/types/animationScript";
@@ -9,18 +10,23 @@ import type { LocalMediaRef } from "@/types/timeline";
 import type { PresenterPerformer } from "@/lib/export/frame";
 import { performanceAtSec, type ExportSource } from "@/lib/export/source";
 import { parseAnimationScript, type Frame } from "./animationScript";
-import { presenterPose, visibleFrame } from "./performance";
+import { bodyPose, presenterPose, visibleFrame } from "./performance";
 
 export interface Renderer {
   resize(width: number, height: number): void;
   render(frame: Frame, visible: VisibleParts): CanvasImageSource & { width: number; height: number };
 }
 
+/** Draws a kit Cartoon picture with the face of a frame (PictureFacePlayer). */
+export interface FaceRenderer {
+  render(frame: Frame): CanvasImageSource & { width: number; height: number };
+}
+
 /**
- * A performer from loaded scripts (by media id) and an optional model renderer. Pure, so it is
- * tested without files or WebGL.
+ * A performer from loaded scripts (by media id), an optional model renderer and an optional
+ * picture-face renderer, used when there is no model. Pure, so it is tested without files or WebGL.
  */
-export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts: VisibleParts, rig: Renderer | null): PresenterPerformer {
+export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts: VisibleParts, rig: Renderer | null, face: FaceRenderer | null = null): PresenterPerformer {
   return {
     at(source: ExportSource, t: number, box: { w: number; h: number }) {
       const hit = performanceAtSec(source, t);
@@ -32,6 +38,10 @@ export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts
         rig.resize(box.w, box.h);
         const image = rig.render(frame, visible);
         return { image, width: image.width, height: image.height };
+      }
+      if (face) {
+        const image = face.render(frame);
+        return { pose: bodyPose(frame), picture: { image, width: image.width, height: image.height } };
       }
       return { pose: presenterPose(frame) };
     },
