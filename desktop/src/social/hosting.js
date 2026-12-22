@@ -4,8 +4,8 @@ const crypto = require("node:crypto");
 const { call } = require("./http");
 
 /**
- * Instagram fetches pictures from a public address and has no way to receive the file itself. The
- * picture is lent to it from the user's own cloud (an S3-compatible store or Dropbox, linked in
+ * Instagram fetches pictures, and Threads every file, from a public address: neither can be handed
+ * the file itself. It is lent to them from the user's own cloud (an S3-compatible store or Dropbox, linked in
  * Cloud storage) under a random name, through a link that ends within hours, and deleted after.
  */
 
@@ -42,7 +42,7 @@ function presign(conn, method, key, now = new Date(), seconds = LINK_SECONDS) {
 async function lendFromS3(conn, file, name, fetch) {
   const prefix = String(conn.prefix || "").trim().replace(/^\/+|\/+$/g, "");
   const key = `${prefix ? `${prefix}/` : ""}social-temp/${name}`;
-  await call(fetch, "Cloud upload for Instagram", presign(conn, "PUT", key), { method: "PUT", body: file });
+  await call(fetch, "Cloud upload", presign(conn, "PUT", key), { method: "PUT", body: file });
   return { url: presign(conn, "GET", key), remove: () => call(fetch, "Cloud clean-up", presign(conn, "DELETE", key), { method: "DELETE" }) };
 }
 
@@ -50,23 +50,23 @@ async function lendFromDropbox(token, file, name, fetch) {
   const path = `/social-temp/${name}`;
   const auth = { authorization: `Bearer ${token}` };
   const rpc = (route) => call(fetch, "Dropbox", `https://api.dropboxapi.com/2/files/${route}`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ path }) });
-  await call(fetch, "Cloud upload for Instagram", "https://content.dropboxapi.com/2/files/upload", {
+  await call(fetch, "Cloud upload", "https://content.dropboxapi.com/2/files/upload", {
     method: "POST",
     headers: { ...auth, "content-type": "application/octet-stream", "dropbox-api-arg": JSON.stringify({ path, mode: "overwrite", mute: true }) },
     body: file,
   });
   const { json } = await rpc("get_temporary_link");
-  if (!json || typeof json.link !== "string") throw new Error("Dropbox gave no link for the picture.");
+  if (!json || typeof json.link !== "string") throw new Error("Dropbox gave no link for the file.");
   return { url: json.link, remove: () => rpc("delete_v2") };
 }
 
-/** Puts a picture at a public address for a short while. `remove` takes it down. */
+/** Puts a file at a public address for a short while. `remove` takes it down. */
 async function lend({ connection, dropboxToken, file, ext, fetch }) {
-  if (!connection) throw new Error("Instagram pictures need a linked cloud. Pick one in Publish → Accounts.");
+  if (!connection) throw new Error("This post needs a linked cloud to lend its files. Pick one in Publish → Accounts.");
   const name = `${crypto.randomBytes(16).toString("hex")}.${ext}`;
   if (connection.provider === "s3") return lendFromS3(connection, file, name, fetch);
   if (connection.provider === "dropbox") return lendFromDropbox(await dropboxToken(connection), file, name, fetch);
-  throw new Error("Instagram pictures can go through an S3-compatible store or Dropbox only.");
+  throw new Error("Files can be lent through an S3-compatible store or Dropbox only.");
 }
 
 module.exports = { LINK_SECONDS, presign, lend };

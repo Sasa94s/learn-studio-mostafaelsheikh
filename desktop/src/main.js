@@ -15,6 +15,12 @@ const { createMediaFolder } = require("./media");
 const { EMPTY: EMPTY_PROJECT_MENU, parseProjectMenu, fileMenu } = require("./projectMenu");
 const { CAPTURE_TYPES, describeSources, pickSource, displayFor, createCursorPoller } = require("./recording");
 
+// The end-to-end tests (desktop/e2e) put stand-ins for the network, the keychain and the browser
+// here, so that no test reaches a real account. A packaged app never reads this.
+const standIns = !app.isPackaged && process.env.LEARN_STUDIO_E2E ? require(path.resolve(process.env.LEARN_STUDIO_E2E))(app) : {};
+const openExternal = standIns.openExternal || ((url) => shell.openExternal(url));
+const keychain = standIns.safeStorage || safeStorage;
+
 const APP_DIR = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..");
 const WEB_ROOT = path.join(APP_DIR, "web");
 
@@ -62,7 +68,7 @@ function serveBundledExport() {
 }
 
 function openOutside(url) {
-  if (/^https?:|^mailto:/i.test(url)) shell.openExternal(url);
+  if (/^https?:|^mailto:/i.test(url)) openExternal(url);
 }
 
 function waitingPage(url) {
@@ -312,7 +318,7 @@ ipcMain.handle("desktop:google-sign-in", (event) => {
   return signInWithBrowser({
     clientId: config.googleClientId,
     clientSecret: config.googleClientSecret,
-    openExternal: (url) => shell.openExternal(url),
+    openExternal,
   });
 });
 
@@ -320,7 +326,7 @@ ipcMain.handle("desktop:google-sign-in", (event) => {
 ipcMain.handle("desktop:cloud-sign-in", (event, request) => {
   assertAppSender(event);
   const { provider, clientId, clientSecret } = request || {};
-  return cloudSignIn({ provider, clientId, clientSecret, config, openExternal: (url) => shell.openExternal(url) });
+  return cloudSignIn({ provider, clientId, clientSecret, config, openExternal });
 });
 
 ipcMain.handle("desktop:cloud-refresh", (event, request) => {
@@ -331,7 +337,7 @@ ipcMain.handle("desktop:cloud-refresh", (event, request) => {
 
 let secretStore = null;
 function secrets() {
-  if (!secretStore) secretStore = createSecretStore({ file: path.join(app.getPath("userData"), "cloud-secrets.json"), safeStorage });
+  if (!secretStore) secretStore = createSecretStore({ file: path.join(app.getPath("userData"), "cloud-secrets.json"), safeStorage: keychain });
   return secretStore;
 }
 
@@ -404,12 +410,13 @@ function startSocial() {
     queueFile: path.join(userData, "social-queue.json"),
     libraryFile: path.join(userData, "social-library.json"),
     mediaDir: media().dir,
-    secrets: createSecretStore({ file: path.join(userData, "social-secrets.json"), safeStorage }),
+    secrets: createSecretStore({ file: path.join(userData, "social-secrets.json"), safeStorage: keychain }),
     cloudSecrets: secrets(),
     cloudRefresh,
     config,
-    openExternal: (url) => shell.openExternal(url),
+    openExternal,
     onChange: socialChanged,
+    ...standIns.social,
   });
   const tick = () => social.tick().catch((err) => console.error("Social queue:", err));
   setInterval(tick, 15_000);
@@ -420,6 +427,8 @@ function startSocial() {
 }
 
 const SOCIAL_CALLS = ["connect", "disconnect", "saveApp", "savePrefs", "publish", "retry", "reschedule", "markPublished", "remove"];
+/** Calls that answer the page directly instead of changing what it shows. */
+const ASK_CALLS = ["comments", "reply", "likeComment", "playlists", "createPlaylist"];
 const LIBRARY_CALLS = ["library", "libraryRead", "libraryUpdate", "libraryRemove"];
 ipcMain.handle("desktop:social", async (event, method, ...args) => {
   assertAppSender(event);
@@ -427,10 +436,11 @@ ipcMain.handle("desktop:social", async (event, method, ...args) => {
     await social[method](...args);
     return social.library();
   }
+  if (ASK_CALLS.includes(method)) return social[method](...args);
   if (method === "openAtLogin") app.setLoginItemSettings({ openAtLogin: args[0] === true });
   else if (method !== "snapshot") {
     if (!SOCIAL_CALLS.includes(method)) throw new Error("Refused: unknown request.");
-    return social[method](...args);
+    await social[method](...args);
   }
   return { ...social.snapshot(), openAtLogin: app.getLoginItemSettings().openAtLogin };
 });

@@ -17,8 +17,9 @@ const PAGE = (title, text) => `<!doctype html><meta charset="utf-8"><title>Learn
 /**
  * `what` names the sign-in in messages. `open` opens the provider's page once the listener is up.
  * `onCode` trades the code for whatever the caller wants back; its result resolves the promise.
+ * `param` names what the provider sends back in place of a code.
  */
-function waitForCode({ what, path, port, state, open, onCode, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+function waitForCode({ what, path, port, state, open, onCode, param = "code", timeoutMs = DEFAULT_TIMEOUT_MS }) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let answered = false;
@@ -31,14 +32,14 @@ function waitForCode({ what, path, port, state, open, onCode, timeoutMs = DEFAUL
       }
       answered = true;
       const error = url.searchParams.get("error_description") || url.searchParams.get("error");
-      const code = url.searchParams.get("code");
+      const code = url.searchParams.get(param);
       if (url.searchParams.get("state") !== state || error || !code) {
         res.writeHead(400, html).end(PAGE("Linking did not finish", "Close this tab and try again from Learn Studio."));
         finish(new Error(error ? `${what} failed: ${error}` : `${what} returned an unexpected answer.`));
         return;
       }
       try {
-        const result = await onCode(code);
+        const result = await onCode(code, url.searchParams);
         res.writeHead(200, html).end(PAGE("Linked", "You can close this tab and go back to Learn Studio."));
         finish(null, result);
       } catch (err) {

@@ -21,7 +21,6 @@ const config = {
   previewUrl: env.LEARN_STUDIO_PREVIEW_URL || "http://localhost:3100",
   googleClientId: env.LEARN_STUDIO_GOOGLE_CLIENT_ID || "",
   googleClientSecret: env.LEARN_STUDIO_GOOGLE_CLIENT_SECRET || "",
-  xClientId: env.LEARN_STUDIO_X_CLIENT_ID || "",
   updateFeedUrl: env.LEARN_STUDIO_UPDATE_FEED_URL || "",
 };
 fs.writeFileSync(path.join(root, "app-config.json"), JSON.stringify(config, null, 2) + "\n");

@@ -1,62 +1,15 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { createSocialService } = require("../src/social/service");
+const { T0, json, setup, post } = require("./helpers/social");
 const { createQueue, startTime, MINUTE, DAY } = require("../src/social/queue");
-const { authUrl, clientFor, connect, SCOPES } = require("../src/social/auth");
+const { authUrl, connect, SCOPES } = require("../src/social/auth");
 const { presign } = require("../src/social/hosting");
 const { parsePost } = require("../src/social/validate");
 const { PublishError } = require("../src/social/http");
-
-const T0 = Date.parse("2026-12-22T12:00:00Z");
-const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
-const memorySecrets = (start = {}) => {
-  const data = { ...start };
-  return { data, get: (k) => data[k] ?? null, set: (k, v) => void (data[k] = v), delete: (k) => void delete data[k] };
-};
-
-/** A service on a temporary folder, with one account per platform and a scripted network. */
-function setup({ answer, tokens = {}, cloud = [], jobs } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ls-social-"));
-  const put = (content, ext) => {
-    const name = `${crypto.createHash("sha256").update(content).digest("hex")}.${ext}`;
-    fs.writeFileSync(path.join(dir, name), content);
-    return name;
-  };
-  const clock = { t: T0 };
-  const calls = [];
-  const account = (platform, extra) => ({ id: `acc-${platform}`, platform, externalId: `${platform}-1`, name: platform, handle: "mostafa", connectedAt: "", tokens: { accessToken: `tok-${platform}`, refreshToken: "r1", expiresAt: null, ...(tokens[platform] || {}) }, ...extra });
-  const secrets = memorySecrets({
-    me_learn_studio_social_accounts_v1: JSON.stringify(["facebook", "instagram", "x", "youtube"].map((p) => account(p))),
-    me_learn_studio_social_apps_v1: JSON.stringify({ meta: { clientId: "meta1", clientSecret: "msec" }, x: { clientId: "xid1" }, youtube: { clientId: "gid1", clientSecret: "gsec" } }),
-  });
-  const queueFile = path.join(dir, "queue.json");
-  if (jobs) fs.writeFileSync(queueFile, JSON.stringify({ jobs }));
-  const service = createSocialService({
-    queueFile,
-    libraryFile: path.join(dir, "library.json"),
-    mediaDir: dir,
-    secrets,
-    cloudSecrets: memorySecrets({ me_learn_studio_cloud_connections_v1: JSON.stringify(cloud) }),
-    cloudRefresh: async () => ({ accessToken: "fresh" }),
-    now: () => clock.t,
-    sleep: async (ms) => void (clock.t += ms),
-    openExternal: async () => {},
-    fetch: async (url, init = {}) => {
-      const body = init.body instanceof Blob ? `${init.body.size} bytes` : init.body instanceof URLSearchParams || init.body instanceof FormData ? Object.fromEntries(init.body) : init.body;
-      const c = { url: String(url), method: init.method || "GET", headers: new Headers(init.headers), body };
-      calls.push(c);
-      return answer(c, calls.length);
-    },
-  });
-  return { service, put, clock, calls, secrets, queueFile, job: (i = 0) => service.snapshot().jobs[i] };
-}
-
-const post = (platform, units, at = null) => ({ postId: "p1", title: "Post", targets: [{ accountId: `acc-${platform}`, at, units }] });
 
 test("Facebook: pictures go up unpublished with their captions, then one post holds them and Facebook keeps the time", async () => {
   let n = 0;
@@ -158,35 +111,6 @@ test("Instagram: pictures without a linked cloud are refused before anything is 
   assert.equal(s.service.snapshot().jobs.length, 0);
 });
 
-test("X: media is uploaded, a second post answers the first, and an old token is renewed once and stored", async () => {
-  let tweet = 0;
-  const s = setup({
-    tokens: { x: { expiresAt: T0 - 1 } },
-    answer: (c) => {
-      if (c.url.endsWith("/oauth2/token")) return json({ access_token: "new-x", refresh_token: "r2", expires_in: 7200 });
-      if (c.url.endsWith("/initialize")) return json({ data: { id: "77" } });
-      if (c.url.endsWith("/finalize")) return json({ data: { id: "77", processing_info: { state: "pending", check_after_secs: 1 } } });
-      if (c.url.includes("command=STATUS")) return json({ data: { processing_info: { state: "succeeded" } } });
-      if (c.url.endsWith("/tweets")) return json({ data: { id: `t${++tweet}` } }, 201);
-      return new Response(null, { status: 204 });
-    },
-  });
-  await s.service.publish(
-    post("x", [
-      { id: "u1", kind: "video", text: "One", media: [{ file: s.put("vid", "mp4"), mime: "video/mp4" }] },
-      { id: "u2", kind: "photos", reply: true, media: [{ file: s.put("pic", "png"), mime: "image/png", alt: "Alt" }] },
-    ])
-  );
-  await new Promise((r) => setTimeout(r, 80));
-  assert.equal(s.job().error, null);
-  const tweets = s.calls.filter((c) => c.url.endsWith("/tweets")).map((c) => JSON.parse(c.body));
-  assert.deepEqual(tweets[0], { text: "One", media: { media_ids: ["77"] } });
-  assert.deepEqual(tweets[1].reply, { in_reply_to_tweet_id: "t1" });
-  assert.equal(s.calls.filter((c) => c.url.endsWith("/oauth2/token")).length, 1);
-  assert.equal(JSON.parse(s.secrets.data.me_learn_studio_social_accounts_v1)[2].tokens.refreshToken, "r2");
-  assert.equal(JSON.parse(s.calls.find((c) => c.url.endsWith("/initialize")).body).media_category, "tweet_video");
-});
-
 test("YouTube: a scheduled video is private with its publish time; a refused thumbnail does not fail it", async () => {
   const s = setup({
     answer: (c) => {
@@ -212,14 +136,14 @@ test("YouTube: a scheduled video is private with its publish time; a refused thu
 });
 
 test("a dropped connection while posting is never repeated by itself; one before posting is", async () => {
-  let drop = "/tweets";
+  let drop = "/sendMessage";
   const s = setup({
     answer: (c) => {
       if (c.url.endsWith(drop)) throw new TypeError("fetch failed");
-      return json({ data: { id: "1" } });
+      return json({ ok: true, id: "m1", result: { message_id: 7 } });
     },
   });
-  await s.service.publish(post("x", [{ id: "u1", kind: "text", text: "Hi" }]));
+  await s.service.publish(post("telegram", [{ id: "u1", kind: "text", text: "Hi" }]));
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(s.job().state, "check");
   s.clock.t += DAY;
@@ -227,8 +151,8 @@ test("a dropped connection while posting is never repeated by itself; one before
   assert.equal(s.calls.length, 1);
   s.service.markPublished(s.job().id);
 
-  drop = "/initialize";
-  await s.service.publish(post("x", [{ id: "u1", kind: "photos", media: [{ file: s.put("p", "png"), mime: "image/png" }] }]));
+  drop = "/api/v2/media";
+  await s.service.publish(post("mastodon", [{ id: "u1", kind: "photos", media: [{ file: s.put("p", "png"), mime: "image/png" }] }]));
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(s.job(1).state, "waiting");
   drop = "nothing";
@@ -238,7 +162,7 @@ test("a dropped connection while posting is never repeated by itself; one before
 });
 
 const queueWith = (publishUnit, clock, file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ls-q-")), "q.json")) => ({ file, q: createQueue({ file, publishUnit, cancelResult: async () => {}, now: () => clock.t }) });
-const job = (over) => ({ postId: "p", title: "", platform: "x", accountId: "a", accountName: "a", at: null, units: [{ id: "u1", kind: "text", text: "t", media: [] }], ...over });
+const job = (over) => ({ postId: "p", title: "", platform: "telegram", accountId: "a", accountName: "a", at: null, units: [{ id: "u1", kind: "text", text: "t", media: [] }], ...over });
 
 test("a post goes out late when the Mac is back within the hour, and asks after that", async () => {
   const clock = { t: T0 };
@@ -291,22 +215,26 @@ test("a post cut off by the app closing must be checked, not repeated", async ()
   await again.tick();
 });
 
-test("who holds the time: YouTube and Facebook early, X and Instagram on this Mac", () => {
+test("who holds the time: Facebook, YouTube, WordPress and single Mastodon posts early, the rest on this Mac", () => {
   const at = T0 + 60 * DAY;
-  assert.equal(startTime({ platform: "youtube", at }, T0), T0);
-  assert.equal(startTime({ platform: "facebook", at }, T0), at - 28 * DAY);
-  assert.equal(startTime({ platform: "facebook", at: T0 + 5 * MINUTE }, T0), T0 + 5 * MINUTE);
-  assert.equal(startTime({ platform: "x", at }, T0), at);
+  const start = (platform, over) => startTime(job({ platform, at, ...over }), T0);
+  assert.equal(start("youtube"), T0);
+  assert.equal(start("wordpress"), T0);
+  assert.equal(start("facebook"), at - 28 * DAY);
+  assert.equal(start("facebook", { at: T0 + 5 * MINUTE }), T0 + 5 * MINUTE);
+  assert.equal(start("mastodon"), T0);
+  assert.equal(start("mastodon", { units: [{ id: "a", media: [] }, { id: "b", media: [] }] }), at, "a thread needs the first post's id");
+  for (const p of ["instagram", "threads", "linkedin", "telegram", "discord", "bluesky", "dev"]) assert.equal(start(p), at, p);
 });
 
 test("the queue refuses files outside the media store, foreign accounts and wrong mixes", () => {
-  const accounts = [{ id: "acc-x", platform: "x", name: "x" }, { id: "acc-youtube", platform: "youtube", name: "y" }];
+  const accounts = [{ id: "acc-bluesky", platform: "bluesky", name: "b" }, { id: "acc-youtube", platform: "youtube", name: "y" }];
   const good = { file: `${"a".repeat(64)}.jpg`, mime: "image/jpeg" };
-  assert.throws(() => parsePost(post("x", [{ id: "u", kind: "photos", media: [{ file: "../../etc/passwd", mime: "image/jpeg" }] }]), accounts, T0), /media store/);
+  assert.throws(() => parsePost(post("bluesky", [{ id: "u", kind: "photos", media: [{ file: "../../etc/passwd", mime: "image/jpeg" }] }]), accounts, T0), /media store/);
   assert.throws(() => parsePost(post("facebook", [{ id: "u", kind: "text", text: "a" }]), accounts, T0), /not connected/);
-  assert.throws(() => parsePost(post("x", [{ id: "u", kind: "photos", media: Array(5).fill(good) }]), accounts, T0), /too many/);
-  assert.throws(() => parsePost(post("youtube", [{ id: "u", kind: "photos", media: [good] }]), accounts, T0), /videos only/);
-  assert.throws(() => parsePost(post("x", [{ id: "u", kind: "text", text: "a" }], T0 - DAY), accounts, T0), /past/);
+  assert.throws(() => parsePost(post("bluesky", [{ id: "u", kind: "photos", media: Array(5).fill(good) }]), accounts, T0), /too many/);
+  assert.throws(() => parsePost(post("youtube", [{ id: "u", kind: "photos", media: [good] }]), accounts, T0), /does not take this kind/);
+  assert.throws(() => parsePost(post("bluesky", [{ id: "u", kind: "text", text: "a" }], T0 - DAY), accounts, T0), /past/);
 });
 
 test("the page sees names only: no token, no secret", () => {
@@ -342,11 +270,10 @@ test("one Meta sign-in brings the Pages and their Instagram accounts", async () 
   assert.deepEqual(found.map((f) => [f.platform, f.name, f.tokens.expiresAt]), [["facebook", "Page", null], ["instagram", "@me", null]]);
 });
 
-test("X and YouTube sign in with PKCE; missing apps are named", async () => {
-  const x = new URL(authUrl("x", { clientId: "xid" }, { state: "s", challenge: "c" }));
-  assert.equal(x.searchParams.get("redirect_uri"), "http://127.0.0.1:53682/social/callback");
-  assert.match(x.searchParams.get("scope"), /media\.write offline\.access/);
-  assert.equal(x.searchParams.get("code_challenge_method"), "S256");
+test("YouTube signs in with PKCE; missing apps are named", async () => {
+  const url = new URL(authUrl("youtube", { clientId: "gid" }, { state: "s", challenge: "c" }));
+  assert.equal(url.searchParams.get("redirect_uri"), "http://127.0.0.1:53682/social/callback");
+  assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   await assert.rejects(connect({ provider: "meta", apps: {} }), /Meta app/);
 });
 
@@ -419,33 +346,12 @@ test("old posts: a YouTube change sends back what is there, so nothing else is c
   assert.equal(post.publishAt, null);
 });
 
-test("old posts: X edits within its hour and only text; Instagram captions stay", async () => {
-  const controls = (min) => ({ is_edit_eligible: true, edits_remaining: 5, editable_until: new Date(T0 + min * MINUTE).toISOString() });
-  const s = setup({
-    answer: (c) => {
-      if (c.url.includes("/users/"))
-        return json({
-          data: [
-            { id: "1", text: "new", edit_controls: controls(30) },
-            { id: "2", text: "late", edit_controls: controls(-1) },
-            { id: "3", text: "pic", edit_controls: controls(30), attachments: { media_keys: ["m"] } },
-          ],
-          includes: { media: [{ media_key: "m", type: "photo", url: "https://pbs.twimg.com/a.jpg" }] },
-          meta: {},
-        });
-      if (c.url.includes("/media?")) return json({ data: [{ id: "i1", caption: "Hi", media_type: "IMAGE", media_url: "https://cdn/x.jpg" }] });
-      return json({ data: { id: "9" } });
-    },
-  });
-  await s.service.libraryRead("acc-x");
-  assert.deepEqual(s.service.library()["acc-x"].posts.map((p) => p.can.edit.length), [1, 0, 0]);
-  await s.service.libraryUpdate("acc-x", "1", { text: "fixed" });
-  assert.deepEqual(JSON.parse(s.calls.at(-1).body), { text: "fixed", edit_options: { previous_post_id: "1" } });
-  assert.equal(s.service.library()["acc-x"].posts[0].id, "9");
+test("old posts: Instagram captions stay, and a disconnected account's list is forgotten", async () => {
+  const s = setup({ answer: () => json({ data: [{ id: "i1", caption: "Hi", media_type: "IMAGE", media_url: "https://cdn/x.jpg" }] }) });
   await s.service.libraryRead("acc-instagram");
   await assert.rejects(s.service.libraryUpdate("acc-instagram", "i1", { text: "x" }), /does not let/);
-  s.service.disconnect("acc-x");
-  assert.equal(s.service.library()["acc-x"], undefined);
+  s.service.disconnect("acc-instagram");
+  assert.equal(s.service.library()["acc-instagram"], undefined);
 });
 
 test("live streaming's permission is asked for only when it is turned on", () => {
@@ -455,8 +361,3 @@ test("live streaming's permission is asked for only when it is turned on", () =>
   assert.ok(!scope("constructor").includes("publish_video"));
 });
 
-test("X: a build that carries the client id needs nothing entered; an entered one wins", () => {
-  assert.equal(clientFor("x", {}, { xClientId: "built" }).clientId, "built");
-  assert.equal(clientFor("x", { x: { clientId: "own" } }, { xClientId: "built" }).clientId, "own");
-  assert.throws(() => clientFor("x", {}, {}), /client id/);
-});

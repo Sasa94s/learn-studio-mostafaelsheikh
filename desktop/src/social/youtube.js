@@ -1,10 +1,20 @@
 "use strict";
 
-const { PublishError, call, idFrom } = require("./http");
+const crypto = require("node:crypto");
+const { PublishError, call, idFrom, jsonBody } = require("./http");
 
+const API = "https://www.googleapis.com/youtube/v3";
 const UPLOAD = "https://www.googleapis.com/upload/youtube/v3";
 /** Google wants pieces in multiples of 256 KiB. */
 const CHUNK = 16 * 1024 * 1024;
+
+/** Subtitles for a video that is up. YouTube takes the details and the file as one body. */
+async function addCaptions(ctx, headers, videoId, captions) {
+  const mark = `ls-${crypto.randomUUID()}`;
+  const details = JSON.stringify({ snippet: { videoId, language: captions.lang, name: "" } });
+  const body = new Blob([`--${mark}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${details}\r\n--${mark}\r\ncontent-type: text/vtt\r\n\r\n`, await ctx.file(captions), `\r\n--${mark}--`]);
+  await call(ctx.fetch, "YouTube subtitles", `${UPLOAD}/captions?uploadType=multipart&part=snippet`, { method: "POST", headers: { ...headers, "content-type": `multipart/related; boundary=${mark}` }, body });
+}
 
 /** One video. YouTube holds a scheduled one itself: it stays private until publishAt. */
 async function publishYouTube(ctx, unit) {
@@ -51,17 +61,33 @@ async function publishYouTube(ctx, unit) {
     sent = next;
     ctx.progress(sent / file.size);
   }
-  let warning;
+  // The video is up from here on: what cannot be added to it is reported, never a reason to upload it again.
+  const missing = [];
   if (unit.thumbnail) {
     try {
       const image = await ctx.file(unit.thumbnail);
       await call(ctx.fetch, "YouTube thumbnail", `${UPLOAD}/thumbnails/set?videoId=${encodeURIComponent(video)}`, { method: "POST", headers: { ...(await auth()), "content-type": unit.thumbnail.mime }, body: image });
     } catch (err) {
-      // The video is up; only its picture is missing (a channel needs a verified phone for this).
-      warning = `The video is up, but its thumbnail was not set. ${err.message}`;
+      // A channel needs a verified phone for this.
+      missing.push(`its thumbnail was not set. ${err.message}`);
     }
   }
-  return { id: video, url: `https://www.youtube.com/watch?v=${video}`, scheduled: !!at && at > ctx.now(), ...(warning ? { warning } : {}) };
+  if (unit.media[0].captions) {
+    try {
+      await addCaptions(ctx, await auth(), video, unit.media[0].captions);
+    } catch (err) {
+      missing.push(`its subtitles were not added. ${err.message}`);
+    }
+  }
+  if (y.playlistId) {
+    try {
+      const item = { snippet: { playlistId: y.playlistId, resourceId: { kind: "youtube#video", videoId: video } } };
+      await call(ctx.fetch, "YouTube playlist", `${API}/playlistItems?part=snippet`, jsonBody(item, await auth()));
+    } catch (err) {
+      missing.push(`it was not added to the playlist. ${err.message}`);
+    }
+  }
+  return { id: video, url: `https://www.youtube.com/watch?v=${video}`, scheduled: !!at && at > ctx.now(), ...(missing.length ? { warning: `The video is up, but ${missing.join(" Also, ")}` } : {}) };
 }
 
 module.exports = { UPLOAD, CHUNK, publishYouTube };

@@ -12,7 +12,7 @@ import { PROJECT_EXT } from "@/lib/stage/projectFile";
 import { PLATFORMS } from "@/lib/social/limits";
 import type { ProjectOutput } from "@/lib/social/outputs";
 import { defaultTarget, emptyDraft, parseDraft, planPost, postRequest, serializeDraft } from "@/lib/social/plan";
-import { prepareFile, prepareOutput, type ProjectRender } from "@/lib/social/prepare";
+import { prepareCaptions, prepareFile, prepareOutput, type ProjectRender } from "@/lib/social/prepare";
 import { AccountsView } from "./AccountsView";
 import { Composer, type Preparing } from "./Composer";
 import { LibraryView } from "./LibraryView";
@@ -128,6 +128,15 @@ export function PublishWorkspace({ projects, courses, avatars, themeIdOf, draftK
       }
     }
   };
+  const addCaptions = async (mediaId: string, file: File) => {
+    setProblems([]);
+    try {
+      const captions = await prepareCaptions(file, file.name);
+      setDraft((d) => ({ ...d, media: d.media.map((m) => (m.id === mediaId ? { ...m, captions } : m)) }));
+    } catch (e) {
+      setProblems([e instanceof Error ? e.message : String(e)]);
+    }
+  };
   const addOutputs = (render: ProjectRender, outputs: ProjectOutput[]) => {
     setPicker(null);
     setProblems([]);
@@ -142,7 +151,7 @@ export function PublishWorkspace({ projects, courses, avatars, themeIdOf, draftK
   /** A new post keeps the accounts' settings, but not what belonged to the last one. */
   const nextDraft = (d: PostDraft): PostDraft => ({
     ...emptyDraft(),
-    targets: Object.fromEntries(Object.entries(d.targets).map(([id, t]) => [id, { ...t, text: null, at: null, without: [], thumbnailId: null, synthetic: null }])),
+    targets: Object.fromEntries(Object.entries(d.targets).map(([id, t]) => [id, { ...t, text: null, title: null, at: null, without: [], thumbnailId: null, synthetic: null, spoiler: "", canonicalUrl: "" }])),
   });
   const publish = async () => {
     // Planned again at this moment: a time may have passed while the dialog was open.
@@ -195,6 +204,8 @@ export function PublishWorkspace({ projects, courses, avatars, themeIdOf, draftK
           preparing={preparing}
           onCancelPreparing={stopPreparing}
           onFiles={(f) => void addFiles(f)}
+          onCaptions={(id, f) => void addCaptions(id, f)}
+          social={social}
           onPickProject={() => setPicker({ startWith: projects.project?.id ?? null })}
           onAccounts={() => setView("accounts")}
           onPublish={social.available ? publish : undefined}

@@ -3,7 +3,6 @@
 const crypto = require("node:crypto");
 const { waitForCode } = require("../loopback");
 const { GRAPH, VERSION } = require("./meta");
-const { API: X_API } = require("./x");
 const { call, form } = require("./http");
 
 /**
@@ -15,23 +14,19 @@ const { call, form } = require("./http");
 
 const PORT = 53682;
 const PATH = "/social/callback";
-/** Meta and Google take localhost; X refuses the word localhost and wants the number. */
 const REDIRECTS = {
   meta: `http://localhost:${PORT}${PATH}`,
-  x: `http://127.0.0.1:${PORT}${PATH}`,
   youtube: `http://127.0.0.1:${PORT}${PATH}`,
 };
 const SCOPES = {
-  meta: ["pages_show_list", "pages_read_engagement", "pages_read_user_content", "pages_manage_posts", "instagram_basic", "instagram_content_publish", "instagram_manage_contents"],
-  x: ["tweet.read", "tweet.write", "users.read", "media.write", "offline.access"],
-  // Uploading, reading, changing and deleting videos, and live broadcasts.
+  meta: ["pages_show_list", "pages_read_engagement", "pages_read_user_content", "pages_manage_posts", "pages_manage_engagement", "instagram_basic", "instagram_content_publish", "instagram_manage_contents", "instagram_manage_comments"],
+  // Uploading, reading, changing and deleting videos, playlists, subtitles, comments, and live broadcasts.
   youtube: ["https://www.googleapis.com/auth/youtube.force-ssl"],
 };
 /** Asked for only when the feature is turned on: connect(provider, { feature: "live" }). */
 const EXTRA_SCOPES = { live: { meta: ["publish_video"] } };
-const NAMES = { meta: "Facebook and Instagram", x: "X", youtube: "YouTube" };
+const NAMES = { meta: "Facebook and Instagram", youtube: "YouTube" };
 const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
-const X_TOKEN = `${X_API}/oauth2/token`;
 
 const base64url = (buf) => Buffer.from(buf).toString("base64url");
 
@@ -43,21 +38,15 @@ function clientFor(provider, apps, config = {}) {
     if (!app.clientId || !app.clientSecret) throw new Error("Add the Meta app's id and secret in Accounts first.");
     return app;
   }
-  if (provider === "youtube") {
-    const own = app.clientId ? app : { clientId: config.googleClientId, clientSecret: config.googleClientSecret };
-    if (!own.clientId) throw new Error("Add a Google desktop client in Accounts first.");
-    return own;
-  }
-  const clientId = app.clientId || config.xClientId;
-  if (!clientId) throw new Error("Add the X app's client id in Accounts first.");
-  return { ...app, clientId };
+  const own = app.clientId ? app : { clientId: config.googleClientId, clientSecret: config.googleClientSecret };
+  if (!own.clientId) throw new Error("Add a Google desktop client in Accounts first.");
+  return own;
 }
 
 function authUrl(provider, client, { state, challenge, feature }) {
   const extra = (Object.hasOwn(EXTRA_SCOPES, String(feature)) && EXTRA_SCOPES[feature][provider]) || [];
   const base = {
     meta: `https://www.facebook.com/${VERSION}/dialog/oauth`,
-    x: "https://x.com/i/oauth2/authorize",
     youtube: "https://accounts.google.com/o/oauth2/v2/auth",
   }[provider];
   const url = new URL(base);
@@ -68,11 +57,9 @@ function authUrl(provider, client, { state, challenge, feature }) {
   set("state", state);
   if (provider === "meta" && client.configId) set("config_id", client.configId);
   else set("scope", [...SCOPES[provider], ...extra].join(provider === "meta" ? "," : " "));
-  if (provider !== "meta") {
+  if (provider === "youtube") {
     set("code_challenge", challenge);
     set("code_challenge_method", "S256");
-  }
-  if (provider === "youtube") {
     set("access_type", "offline");
     set("prompt", "consent select_account");
   }
@@ -114,14 +101,6 @@ async function metaAccounts({ fetch, client, code }) {
   return accounts;
 }
 
-async function xAccounts({ fetch, client, code, verifier, now }) {
-  const { json } = await call(fetch, "X sign-in", X_TOKEN, post({ grant_type: "authorization_code", code, client_id: client.clientId, redirect_uri: REDIRECTS.x, code_verifier: verifier }));
-  const tokens = tokensFrom(json, now);
-  const me = (await call(fetch, "X account", `${X_API}/users/me`, { headers: { authorization: `Bearer ${tokens.accessToken}` } })).json;
-  if (!me || !me.data || !me.data.id) throw new Error("X did not say which account signed in.");
-  return [{ platform: "x", externalId: String(me.data.id), name: `@${me.data.username}`, handle: String(me.data.username || ""), tokens }];
-}
-
 async function youtubeAccounts({ fetch, client, code, verifier, now }) {
   const { json } = await call(
     fetch,
@@ -142,7 +121,7 @@ async function connect({ provider, feature, apps, config, openExternal, fetch, n
   const verifier = base64url(crypto.randomBytes(32));
   const challenge = base64url(crypto.createHash("sha256").update(verifier).digest());
   const state = base64url(crypto.randomBytes(16));
-  const read = { meta: metaAccounts, x: xAccounts, youtube: youtubeAccounts }[provider];
+  const read = { meta: metaAccounts, youtube: youtubeAccounts }[provider];
   return waitForCode({
     what: `${NAMES[provider]} sign-in`,
     path: PATH,
@@ -154,18 +133,25 @@ async function connect({ provider, feature, apps, config, openExternal, fetch, n
   });
 }
 
-/** Fresh tokens for an X or YouTube account. X gives a new refresh token each time: store it at once. */
+/** Fresh tokens for a YouTube account. A Page's token has no end, so Meta's accounts never need this. */
 async function refresh({ account, apps, config, fetch, now = Date.now }) {
   const client = clientFor(account.platform, apps, config);
   if (!account.tokens.refreshToken) throw new Error(`Connect ${account.name} again: its sign-in ran out.`);
-  const isX = account.platform === "x";
   const { json } = await call(
     fetch,
-    `${NAMES[account.platform]} sign-in`,
-    isX ? X_TOKEN : GOOGLE_TOKEN,
-    post({ grant_type: "refresh_token", refresh_token: account.tokens.refreshToken, client_id: client.clientId, client_secret: isX ? "" : client.clientSecret })
+    "YouTube sign-in",
+    GOOGLE_TOKEN,
+    post({ grant_type: "refresh_token", refresh_token: account.tokens.refreshToken, client_id: client.clientId, client_secret: client.clientSecret })
   );
   return tokensFrom(json, now(), account.tokens.refreshToken);
 }
 
-module.exports = { PORT, PATH, REDIRECTS, SCOPES, authUrl, clientFor, connect, refresh };
+/** For connectors with a sign-in page of their own: `open(redirect, state)` gives its address. */
+const browserFor =
+  ({ openExternal, port = PORT, timeoutMs }) =>
+  ({ what, param, open, onCode }) => {
+    const state = base64url(crypto.randomBytes(16));
+    return waitForCode({ what, param, path: PATH, port, state, timeoutMs, open: async () => openExternal(await open(`http://127.0.0.1:${port}${PATH}`, state)), onCode });
+  };
+
+module.exports = { browserFor, PORT, PATH, REDIRECTS, SCOPES, authUrl, clientFor, connect, refresh };

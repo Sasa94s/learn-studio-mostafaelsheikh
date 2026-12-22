@@ -8,7 +8,7 @@ use the presenter and drone images that ship with the app or are stored on the d
 
 _Last reviewed: 2026-12-21._
 
-The **Publish** tab renders with the same engine and uploads to YouTube, Facebook, Instagram and X ([Social Publishing](Social-Publishing.md)).
+The **Publish** tab renders with the same engine and uploads to YouTube, Facebook, Instagram, LinkedIn and others ([Social Publishing](Social-Publishing.md)).
 
 ## How it works
 

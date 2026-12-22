@@ -24,6 +24,9 @@ function reasonFrom(json, status) {
       if (text) return String(text).slice(0, 300);
     }
     if (json.error_description) return String(json.error_description).slice(0, 300);
+    // Discord, WordPress, LinkedIn and Bluesky write it here, Telegram in `description`.
+    if (typeof json.message === "string" && json.message) return json.message.slice(0, 300);
+    if (typeof json.description === "string" && json.description) return json.description.slice(0, 300);
     if (typeof e === "string") return e.slice(0, 300);
     if (Array.isArray(json.errors) && json.errors[0]) return String(json.errors[0].detail || json.errors[0].message || json.errors[0].title).slice(0, 300);
     if (json.detail) return String(json.detail).slice(0, 300);
@@ -73,10 +76,12 @@ function idFrom(what, value, commit = false) {
   throw new PublishError(`${what}: the platform returned no id.`, { uncertain: commit });
 }
 
+const jsonBody = (body, headers = {}, method = "POST") => ({ method, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+
 const form = (fields) => {
   const body = new URLSearchParams();
   for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== null && v !== "") body.set(k, String(v));
   return body;
 };
 
-module.exports = { PublishError, call, form, idFrom, reasonFrom };
+module.exports = { PublishError, call, form, idFrom, jsonBody, reasonFrom };

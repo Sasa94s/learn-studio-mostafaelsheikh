@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ArrowDown, ArrowUp, FileUp, Film, FolderOpen, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, FileText, FileUp, Film, FolderOpen, Trash2 } from "lucide-react";
 import type { DraftMedia, PostDraft, SocialAccount, TargetSettings, VideoPrivacy } from "@/types/social";
 import { Modal } from "@/components/project/ProjectDialogs";
-import { YOUTUBE_CATEGORIES, platformLabel, textCount } from "@/lib/social/limits";
-import { defaultTarget, describeUnit, type TargetPlan } from "@/lib/social/plan";
-import { Check, PlatformMark, TimeInput, card, dollars, field, ghost, linkButton, primary, showTime, suggestedTime } from "./ui";
+import { X_TEXT, YOUTUBE_CATEGORIES, platformInfo, platformLabel, textCount, xLength, xShareUrl } from "@/lib/social/limits";
+import { articleParts, defaultTarget, describeUnit, type TargetPlan } from "@/lib/social/plan";
+import { PlaylistPicker } from "./PlaylistPicker";
+import type { Social } from "./useSocial";
+import { Check, PlatformMark, TimeInput, card, field, ghost, linkButton, primary, showTime, suggestedTime } from "./ui";
 
 export interface Preparing {
   id: string;
@@ -23,6 +25,9 @@ interface Props {
   preparing: Preparing[];
   onCancelPreparing: () => void;
   onFiles: (files: File[]) => void;
+  /** Adds a subtitle file to a video. */
+  onCaptions: (mediaId: string, file: File) => void;
+  social: Social;
   onPickProject: () => void;
   onAccounts: () => void;
   /** Missing on the website: posts are written here and published in the Mac app. */
@@ -33,12 +38,12 @@ interface Props {
 
 const TIME_ZONE = typeof Intl === "undefined" ? "" : Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-function MediaRow({ item, first, last, onChange, onMove, onRemove }: { item: DraftMedia; first: boolean; last: boolean; onChange: (patch: Partial<DraftMedia>) => void; onMove: (by: 1 | -1) => void; onRemove: () => void }) {
+function MediaRow({ item, first, last, onChange, onCaptions, onMove, onRemove }: { item: DraftMedia; first: boolean; last: boolean; onChange: (patch: Partial<DraftMedia>) => void; onCaptions: (file: File) => void; onMove: (by: 1 | -1) => void; onRemove: () => void }) {
   return (
     <li className="flex gap-3 rounded-lg border border-line p-2">
       <div className="relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded bg-ground">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {item.thumb ? <img src={item.thumb} alt="" className="h-full w-full object-contain" /> : <Film className="h-5 w-5 text-ink-muted" />}
+        {item.thumb ? <img src={item.thumb} alt="" className="h-full w-full object-contain" /> : item.kind === "document" ? <FileText className="h-5 w-5 text-ink-muted" /> : <Film className="h-5 w-5 text-ink-muted" />}
         {item.kind === "video" && <span className="absolute bottom-1 end-1 rounded bg-black/70 px-1 text-[10px] text-white">{item.durationMs ? `${Math.round(item.durationMs / 1000)} s` : "Video"}</span>}
       </div>
       <div className="min-w-0 flex-1 space-y-1.5">
@@ -49,18 +54,43 @@ function MediaRow({ item, first, last, onChange, onMove, onRemove }: { item: Dra
           <button type="button" className={linkButton} disabled={last} aria-label={`Move ${item.name} down`} onClick={() => onMove(1)}><ArrowDown className="h-3.5 w-3.5" /></button>
           <button type="button" className={linkButton} aria-label={`Remove ${item.name}`} onClick={onRemove}><Trash2 className="h-3.5 w-3.5" /></button>
         </div>
-        {item.kind === "video" && <input className={field} dir="auto" maxLength={255} value={item.title} onChange={(e) => onChange({ title: e.target.value })} aria-label="Video title" placeholder="Video title (YouTube and Facebook)" />}
+        {item.kind === "video" && <input className={field} dir="auto" maxLength={255} value={item.title} onChange={(e) => onChange({ title: e.target.value })} aria-label="Video title" placeholder="Video title (YouTube, Facebook and LinkedIn)" />}
         <input className={field} dir="auto" maxLength={2000} value={item.caption} onChange={(e) => onChange({ caption: e.target.value })} aria-label="Caption" placeholder="Caption (optional)" />
         {item.kind === "image" && <input className={field} dir="auto" maxLength={1000} value={item.alt} onChange={(e) => onChange({ alt: e.target.value })} aria-label="Description for blind readers" placeholder="Describe the picture for blind readers (optional)" />}
+        {item.kind === "video" &&
+          (item.captions ? (
+            <p className="flex items-center gap-2 text-ink-muted">
+              <span className="min-w-0 truncate" dir="auto">Subtitles ({item.captions.lang}): {item.captions.name}</span>
+              <button type="button" className={linkButton} onClick={() => onChange({ captions: undefined })}>Remove</button>
+            </p>
+          ) : (
+            <label className="block text-ink-muted">
+              Subtitles for YouTube and Bluesky (optional){" "}
+              <input
+                type="file"
+                accept=".vtt,.srt"
+                aria-label={`Subtitles for ${item.name}`}
+                className="max-w-full"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onCaptions(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          ))}
       </div>
     </li>
   );
 }
 
-function TargetCard({ account, settings: s, draft, plan, onChange }: { account: SocialAccount; settings: TargetSettings; draft: PostDraft; plan: TargetPlan | undefined; onChange: (patch: Partial<TargetSettings>) => void }) {
+function TargetCard({ account, settings: s, draft, plan, social, onChange }: { social: Social; account: SocialAccount; settings: TargetSettings; draft: PostDraft; plan: TargetPlan | undefined; onChange: (patch: Partial<TargetSettings>) => void }) {
   const [open, setOpen] = useState(false);
   const { platform } = account;
-  const count = textCount(platform, s.text ?? draft.text, s.premium);
+  const info = platformInfo(platform);
+  const text = s.text ?? draft.text;
+  const count = textCount(account, text);
+  const article = platform === "wordpress" || platform === "dev";
   const pictures = draft.media.filter((m) => m.kind === "image");
   const hasCaptions = draft.media.some((m) => m.caption.trim());
   /** Nothing is wrong yet with a post that was not started. */
@@ -91,7 +121,6 @@ function TargetCard({ account, settings: s, draft, plan, onChange }: { account: 
           </ol>
           <p className="text-ink-muted">
             {plan.at === null ? "As soon as you publish" : showTime(plan.at)}
-            {plan.cost > 0 && ` · X charges about ${dollars(plan.cost)}`}
             {` · ${count.used} / ${count.max}${platform === "youtube" ? " bytes" : ""}`}
           </p>
           {!empty && plan.errors.map((e) => <p key={e} className="text-danger">{e}</p>)}
@@ -115,31 +144,75 @@ function TargetCard({ account, settings: s, draft, plan, onChange }: { account: 
               <div className="flex flex-wrap gap-2">
                 {draft.media.map((m) => {
                   const on = !s.without.includes(m.id);
-                  const never = platform === "youtube" && m.kind === "image";
+                  const never = platform === "youtube" ? m.kind !== "video" : platform === "dev" || (m.kind === "document" && !info.documents);
                   return (
                     <button
                       key={m.id}
                       type="button"
                       aria-pressed={on && !never}
                       disabled={never}
-                      title={never ? "YouTube takes videos only" : m.name}
+                      title={never ? `${info.label} does not take this file` : m.name}
                       aria-label={m.name}
                       onClick={() => onChange({ without: on ? [...s.without, m.id] : s.without.filter((x) => x !== m.id) })}
                       className={`h-12 w-16 overflow-hidden rounded border bg-ground ${on && !never ? "border-accent ring-1 ring-accent" : "border-line opacity-40"}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {m.thumb ? <img src={m.thumb} alt="" className="h-full w-full object-contain" /> : <Film className="mx-auto h-4 w-4" />}
+                      {m.thumb ? <img src={m.thumb} alt="" className="h-full w-full object-contain" /> : m.kind === "document" ? <FileText className="mx-auto h-4 w-4" /> : <Film className="mx-auto h-4 w-4" />}
                     </button>
                   );
                 })}
               </div>
             </fieldset>
           )}
-          {(platform === "instagram" || platform === "x") && hasCaptions && (
+          {!info.captions && platform !== "dev" && hasCaptions && (
             <Check label={`Add the captions to the text (${platformLabel(platform)} has no caption per picture)`} checked={s.captionsInText} onChange={(captionsInText) => onChange({ captionsInText })} />
           )}
           {platform === "instagram" && <Check label="Show a Reel in the feed too" checked={s.shareToFeed} onChange={(shareToFeed) => onChange({ shareToFeed })} />}
-          {platform === "x" && <Check label="This account has X Premium (longer posts and videos)" checked={s.premium} onChange={(premium) => onChange({ premium })} />}
+          {(platform === "telegram" || platform === "discord") && <Check label="Arrives without a sound" checked={s.silent} onChange={(silent) => onChange({ silent })} />}
+          {(platform === "mastodon" || platform === "linkedin") && (
+            <label className="block">
+              <span className="text-ink-muted">Who sees it</span>
+              <select className={field} value={platform === "linkedin" && s.privacy === "unlisted" ? "private" : s.privacy} onChange={(e) => onChange({ privacy: e.target.value as VideoPrivacy })}>
+                <option value="public">Everyone</option>
+                {platform === "mastodon" && <option value="unlisted">Everyone, but not in public timelines</option>}
+                <option value="private">{platform === "mastodon" ? "Followers only" : "Connections only"}</option>
+              </select>
+            </label>
+          )}
+          {platform === "mastodon" && (
+            <label className="block">
+              <span className="text-ink-muted">Hide it behind a line, such as &quot;Quiz answer&quot; (optional)</span>
+              <input className={field} dir="auto" maxLength={200} value={s.spoiler} onChange={(e) => onChange({ spoiler: e.target.value })} />
+            </label>
+          )}
+          {platform === "threads" && (
+            <label className="block">
+              <span className="text-ink-muted">Topic (optional)</span>
+              <input className={field} dir="auto" maxLength={50} value={s.topic} onChange={(e) => onChange({ topic: e.target.value })} />
+            </label>
+          )}
+          {article && (
+            <>
+              <label className="block">
+                <span className="text-ink-muted">Title</span>
+                <input className={field} dir="auto" maxLength={250} value={s.title ?? articleParts(text.trim(), null).title} onChange={(e) => onChange({ title: e.target.value })} />
+              </label>
+              {s.title === null ? <p className="text-ink-muted">Taken from the first line of the text.</p> : <button type="button" className={linkButton} onClick={() => onChange({ title: null })}>Use the first line of the text</button>}
+              <label className="block">
+                <span className="text-ink-muted">Tags, with commas between{platform === "dev" ? " (up to 4)" : ""}</span>
+                <input className={field} dir="auto" value={s.tags} onChange={(e) => onChange({ tags: e.target.value })} />
+              </label>
+              {platform === "dev" && (
+                <>
+                  <p className="text-ink-muted">The text is Markdown on DEV.</p>
+                  <label className="block"><span className="text-ink-muted">Series (optional)</span><input className={field} dir="auto" maxLength={100} value={s.series} onChange={(e) => onChange({ series: e.target.value })} /></label>
+                  <label className="block"><span className="text-ink-muted">Address of the original, if it was published elsewhere first (optional)</span><input className={field} dir="ltr" value={s.canonicalUrl} onChange={(e) => onChange({ canonicalUrl: e.target.value })} /></label>
+                </>
+              )}
+              {platform === "wordpress" && pictures.length > 0 && <Check label="Use the first picture as the article's featured image" checked={s.cover} onChange={(cover) => onChange({ cover })} />}
+              <Check label="Send it as a draft, and publish it there myself" checked={s.draft} onChange={(draft) => onChange({ draft })} />
+            </>
+          )}
           {platform === "youtube" && (
             <>
               <div className="grid grid-cols-2 gap-2">
@@ -162,6 +235,7 @@ function TargetCard({ account, settings: s, draft, plan, onChange }: { account: 
                 <span className="text-ink-muted">Tags, with commas between</span>
                 <input className={field} dir="auto" value={s.tags} onChange={(e) => onChange({ tags: e.target.value })} />
               </label>
+              {social.available && <PlaylistPicker accountId={account.id} social={social} value={s.playlistId} onChange={(playlistId) => onChange({ playlistId })} />}
               {pictures.length > 0 && (
                 <label className="block">
                   <span className="text-ink-muted">Thumbnail</span>
@@ -184,7 +258,36 @@ function TargetCard({ account, settings: s, draft, plan, onChange }: { account: 
   );
 }
 
-export function Composer({ draft, onDraft, accounts, plans, preparing, onCancelPreparing, onFiles, onPickProject, onAccounts, onPublish, publishing, onClear }: Props) {
+/** X through its share page: free, and the person presses Post there. */
+function ShareOnX({ draft, onDraft }: { draft: PostDraft; onDraft: Props["onDraft"] }) {
+  const text = draft.xText ?? draft.text;
+  const used = xLength(text.trim());
+  const over = used > X_TEXT;
+  return (
+    <section className={card} aria-label="Share on X">
+      <div className="flex items-center gap-2">
+        <span aria-hidden className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-raised text-[11px] font-bold">X</span>
+        <div>
+          <div className="font-semibold">X</div>
+          <div className="text-ink-muted">Opens X with the text ready. You press Post there.</div>
+        </div>
+      </div>
+      <div className="mt-2 space-y-2">
+        <Check label="Different text here" checked={draft.xText !== null} onChange={(on) => onDraft((d) => ({ ...d, xText: on ? d.text : null }))} />
+        {draft.xText !== null && <textarea className={field} rows={3} dir="auto" aria-label="Text for X" value={draft.xText} onChange={(e) => onDraft((d) => ({ ...d, xText: e.target.value }))} />}
+        <p className={over ? "text-danger" : "text-ink-muted"}>{used} / {X_TEXT}{over ? ": X asks you to shorten it" : ""}</p>
+        {draft.media.length > 0 && <p className="text-ink-muted">Files cannot be sent along: add them on X&apos;s page.</p>}
+        {text.trim() ? (
+          <a className={ghost} href={xShareUrl(text.trim())} target="_blank" rel="noreferrer">Open X with this text <ExternalLink className="h-3 w-3" /></a>
+        ) : (
+          <button type="button" className={ghost} disabled>Open X with this text</button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function Composer({ draft, onDraft, accounts, plans, preparing, onCancelPreparing, onFiles, onCaptions, social, onPickProject, onAccounts, onPublish, publishing, onClear }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -207,7 +310,7 @@ export function Composer({ draft, onDraft, accounts, plans, preparing, onCancelP
 
         <section
           className={`${card} ${over ? "border-accent bg-raised" : ""}`}
-          aria-label="Pictures and videos"
+          aria-label="Files"
           onDragOver={(e) => {
             if (![...e.dataTransfer.types].includes("Files")) return;
             e.preventDefault();
@@ -221,7 +324,7 @@ export function Composer({ draft, onDraft, accounts, plans, preparing, onCancelP
           }}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-semibold">Pictures and videos</h2>
+            <h2 className="font-semibold">Files</h2>
             <span className="ms-auto" />
             <button type="button" className={ghost} onClick={onPickProject}><FolderOpen className="h-3.5 w-3.5" /> From a project…</button>
             <button type="button" className={ghost} onClick={() => input.current?.click()}><FileUp className="h-3.5 w-3.5" /> From files…</button>
@@ -230,14 +333,14 @@ export function Composer({ draft, onDraft, accounts, plans, preparing, onCancelP
               type="file"
               multiple
               hidden
-              accept=".png,.jpg,.jpeg,.webp,.gif,.avif,.svg,.mp4,.m4v,.mov,.webm,.lstudio"
+              accept=".png,.jpg,.jpeg,.webp,.gif,.avif,.svg,.mp4,.m4v,.mov,.webm,.pdf,.lstudio"
               onChange={(e) => {
                 onFiles([...(e.target.files ?? [])]);
                 e.target.value = "";
               }}
             />
           </div>
-          {!draft.media.length && !preparing.length && <p className="mt-3 rounded border border-dashed border-edge p-6 text-center text-ink-muted">Add pictures and videos, or drop them here. Each video or picture can come from its own project.</p>}
+          {!draft.media.length && !preparing.length && <p className="mt-3 rounded border border-dashed border-edge p-6 text-center text-ink-muted">Add pictures, videos or PDFs, or drop them here. Each video or picture can come from its own project.</p>}
           {draft.media.length > 0 && (
             <ul className="mt-3 space-y-2">
               {draft.media.map((m, i) => (
@@ -247,6 +350,7 @@ export function Composer({ draft, onDraft, accounts, plans, preparing, onCancelP
                   first={i === 0}
                   last={i === draft.media.length - 1}
                   onChange={(patch) => setMedia((l) => l.map((x) => (x.id === m.id ? { ...x, ...patch } : x)))}
+                  onCaptions={(file) => onCaptions(m.id, file)}
                   onMove={(by) =>
                     setMedia((l) => {
                       const next = [...l];
@@ -296,6 +400,7 @@ export function Composer({ draft, onDraft, accounts, plans, preparing, onCancelP
             <TargetCard
               key={a.id}
               account={a}
+              social={social}
               settings={settings}
               draft={draft}
               plan={plans.find((p) => p.account.id === a.id)}
@@ -309,6 +414,7 @@ export function Composer({ draft, onDraft, accounts, plans, preparing, onCancelP
             <button type="button" className={`${primary} mt-2`} onClick={onAccounts}>Connect accounts</button>
           </div>
         )}
+        <ShareOnX draft={draft} onDraft={onDraft} />
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={ghost} disabled={empty} onClick={onClear}>Clear</button>
           <span className="ms-auto" />
@@ -326,7 +432,7 @@ export function Composer({ draft, onDraft, accounts, plans, preparing, onCancelP
                 <PlatformMark platform={p.account.platform} />
                 <div className="min-w-0">
                   <div className="font-semibold" dir="auto">{p.account.name}</div>
-                  <div className="text-ink-muted">{p.at === null ? "Now" : showTime(p.at)}{p.cost > 0 && ` · about ${dollars(p.cost)}`}</div>
+                  <div className="text-ink-muted">{p.at === null ? "Now" : showTime(p.at)}</div>
                   {p.units.map((u) => (
                     <div key={u.id}>
                       {describeUnit(u)}

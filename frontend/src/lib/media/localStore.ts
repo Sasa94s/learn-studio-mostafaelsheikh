@@ -77,6 +77,9 @@ const EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
   "image/gif": "gif",
   "application/json": "json",
+  // Social posts: documents and subtitles.
+  "application/pdf": "pdf",
+  "text/vtt": "vtt",
 };
 
 /** File extensions the store (and the Mac app's file handler) accepts. */

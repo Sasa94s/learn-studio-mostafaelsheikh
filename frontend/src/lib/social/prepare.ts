@@ -16,12 +16,19 @@ import { probeMedia } from "@/lib/media/probe";
 import { getAssetFile } from "@/lib/stage/assetStore";
 import { classifyFile } from "@/lib/stage/importFiles";
 import { resolveTheme, themeAvatar } from "@/lib/themes/themes";
-import { INSTAGRAM_ASPECT } from "./limits";
+import { cuesToVtt, parseCaptions } from "@/lib/captions/format";
+import type { CaptionCue } from "@/types/captions";
+import { INSTAGRAM_ASPECT, textLanguage } from "./limits";
 import { renderSource, type ProjectOutput } from "./outputs";
 
-/** Under X's 5 MB for a picture; the other platforms take more. */
+/** Taken by every platform but Bluesky, which gets a smaller one. */
 const MAX_IMAGE = 4.8 * 1024 * 1024;
+/** Bluesky's 2,000,000 bytes, with some room. */
+const MAX_SMALL = 1_950_000;
 const MAX_SIDE = 4096;
+/** LinkedIn's limit, the highest of those that take a document. */
+const MAX_PDF = 100 * 1024 * 1024;
+const CAPTION_CHARS = 42;
 
 export interface ProjectRender {
   project: StudioProject;
@@ -84,17 +91,20 @@ async function decode(file: Blob): Promise<{ image: CanvasImageSource } & Size> 
   }
 }
 
-async function toJpeg(image: CanvasImageSource, from: Size, aspect?: number): Promise<{ blob: Blob } & Size> {
+async function toJpeg(image: CanvasImageSource, from: Size, aspect?: number, maxBytes = MAX_IMAGE): Promise<{ blob: Blob } & Size> {
   const k = Math.min(1, MAX_SIDE / Math.max(from.width, from.height));
   let [w, h] = [Math.round(from.width * k), Math.round(from.height * k)];
   if (aspect && w / h > aspect) h = Math.round(w / aspect);
   else if (aspect) w = Math.round(h * aspect);
   for (const q of [0.92, 0.85, 0.75, 0.6]) {
     const blob = await drawJpeg(image, from, { width: w, height: h }, q);
-    if (blob.size <= MAX_IMAGE) return { blob, width: w, height: h };
+    if (blob.size <= maxBytes) return { blob, width: w, height: h };
   }
-  const half = { width: Math.round(w / 2), height: Math.round(h / 2) };
-  return { blob: await drawJpeg(image, from, half, 0.85), ...half };
+  for (;;) {
+    [w, h] = [Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2))];
+    const blob = await drawJpeg(image, from, { width: w, height: h }, 0.85);
+    if (blob.size <= maxBytes || w < 200) return { blob, width: w, height: h };
+  }
 }
 
 /** The aspect Instagram needs for a picture outside its limits, or undefined. */
@@ -116,7 +126,7 @@ async function pictureItem(file: Blob, name: string): Promise<DraftMedia> {
     throw new Error(`${name}: this picture could not be read.`);
   }
   const jpeg = await toJpeg(d.image, d);
-  // An animated GIF stays one where it plays (X); the others get its first frame.
+  // An animated GIF stays one where it plays; the others get its first frame.
   const isGif = file.type === "image/gif";
   const main = isGif ? await store(file, name, d) : await store(jpeg.blob, name, jpeg);
   const aspect = instagramAspect(d.width, d.height);
@@ -125,8 +135,32 @@ async function pictureItem(file: Blob, name: string): Promise<DraftMedia> {
     const fitted = await toJpeg(d.image, d, aspect);
     instagram = await store(fitted.blob, `${name} (Instagram)`, fitted);
   } else if (isGif) instagram = await store(jpeg.blob, `${name} (picture)`, jpeg);
+  let small: StoredFile | undefined;
+  if (isGif || jpeg.blob.size > MAX_SMALL) {
+    const light = jpeg.blob.size > MAX_SMALL ? await toJpeg(d.image, d, undefined, MAX_SMALL) : jpeg;
+    small = await store(light.blob, `${name} (Bluesky)`, light);
+  }
   const { thumbDataUrl } = await probeMedia(jpeg.blob);
-  return { ...main, id: newId(), kind: "image", name, durationMs: null, caption: "", alt: "", title: "", synthetic: false, thumb: thumbDataUrl ?? null, ...(instagram ? { instagram } : {}) };
+  return { ...main, id: newId(), kind: "image", name, durationMs: null, caption: "", alt: "", title: "", synthetic: false, thumb: thumbDataUrl ?? null, ...(instagram ? { instagram } : {}), ...(small ? { small } : {}) };
+}
+
+/** Turns a subtitle file (VTT or SRT) into the VTT that YouTube and Bluesky take. */
+export async function prepareCaptions(file: Blob, name: string): Promise<NonNullable<DraftMedia["captions"]>> {
+  const { cues } = parseCaptions(await file.text());
+  if (!cues.length) throw new Error(`${name}: no subtitles were found. Use a .vtt or .srt file.`);
+  return storeCaptions(cues, name);
+}
+
+async function storeCaptions(cues: CaptionCue[], name: string): Promise<NonNullable<DraftMedia["captions"]>> {
+  const { file, mime } = await store(new Blob([cuesToVtt(cues, CAPTION_CHARS)], { type: "text/vtt" }), `${name}.vtt`);
+  return { file, mime, name, lang: textLanguage(cues.map((c) => c.text).join(" ")) ?? "ar" };
+}
+
+async function documentItem(file: Blob, name: string): Promise<DraftMedia> {
+  if ((await file.slice(0, 5).text()) !== "%PDF-") throw new Error(`${name}: this is not a PDF.`);
+  if (file.size > MAX_PDF) throw new Error(`${name}: documents over 100 MB are too big.`);
+  const main = await store(file.type === "application/pdf" ? file : new Blob([file], { type: "application/pdf" }), name);
+  return { ...main, id: newId(), kind: "document", name, durationMs: null, caption: "", alt: "", title: "", synthetic: false, thumb: null };
 }
 
 /** WebM to MP4 with H.264 and AAC, which every platform takes. */
@@ -165,9 +199,10 @@ const TYPES: Record<string, string> = { mov: "video/quicktime", m4v: "video/mp4"
 
 /** A picture or video file from this device. */
 export async function prepareFile(file: Blob, name: string, opts: RenderOptions = {}): Promise<DraftMedia> {
+  if (/\.pdf$/i.test(name)) return documentItem(file, name);
   const { kind, reason } = classifyFile(name, file.type, file.size);
   if (!kind) throw new Error(reason?.replace(/, a font or a preset \.json/, "").replace("cannot be imported", "cannot be posted"));
-  if (kind === "font" || kind === "preset" || kind === "project") throw new Error(`${name} is not a picture or a video.`);
+  if (kind === "font" || kind === "preset" || kind === "project") throw new Error(`${name} is not a picture, a video or a PDF.`);
   const typed = file.type ? file : new Blob([file], { type: TYPES[name.split(".").pop()!.toLowerCase()] ?? "" });
   return kind === "video" ? videoItem(typed, name, opts) : pictureItem(typed, name);
 }
@@ -181,6 +216,9 @@ export async function prepareOutput(r: ProjectRender, output: ProjectOutput, opt
   if (source.type === "render") {
     item = await videoItem(await renderProject(r, source.sceneId, exportPreset("mp4-1080p30"), 0, opts), name, opts);
     item.title = source.sceneId ? output.label.replace(/^Scene: /, "") : r.project.name;
+    // The project's own subtitles go with its video.
+    const cues = renderSource(r.lesson, source.sceneId).captions.filter((c) => c.text.trim() && c.endSec > c.startSec);
+    if (cues.length) item.captions = await storeCaptions(cues.map((c, i) => ({ ...c, id: `c${i}` })), item.title);
   } else if (source.type === "still") {
     item = await pictureItem(await renderProject(r, null, exportPreset("png-thumbnail"), source.atSec), name);
   } else {

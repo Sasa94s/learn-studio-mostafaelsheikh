@@ -2,7 +2,6 @@
 
 const { PublishError, call, form } = require("./http");
 const { GRAPH } = require("./meta");
-const { API: X_API } = require("./x");
 
 /**
  * The posts an account already has, whichever tool made them: reading them, changing what the
@@ -73,52 +72,6 @@ const instagram = {
   },
 };
 
-// ---- X ----
-
-const x = {
-  async list(ctx, cursor) {
-    const url = api(`${X_API}/users/${ctx.account.externalId}/tweets`, {
-      max_results: PAGE_SIZE,
-      exclude: "retweets",
-      "tweet.fields": "created_at,public_metrics,attachments,edit_controls,note_tweet",
-      expansions: "attachments.media_keys",
-      "media.fields": "type,url,preview_image_url",
-      ...(cursor ? { pagination_token: cursor } : {}),
-    });
-    const json = (await call(ctx.fetch, "X posts", url, { headers: await auth(ctx) })).json || {};
-    const media = new Map(((json.includes && json.includes.media) || []).map((m) => [m.media_key, m]));
-    const posts = (json.data || []).map((p) => {
-      const files = ((p.attachments && p.attachments.media_keys) || []).map((k) => media.get(k)).filter(Boolean);
-      const m = p.public_metrics || {};
-      const e = p.edit_controls || {};
-      const until = Date.parse(e.editable_until || "");
-      const attached = !!(p.attachments && Object.keys(p.attachments).length);
-      return {
-        id: String(p.id),
-        kind: files.some((f) => f.type !== "photo") ? "video" : files.length ? "photo" : "text",
-        text: str(p.note_tweet && p.note_tweet.text) || str(p.text),
-        createdAt: str(p.created_at),
-        url: `https://x.com/${ctx.account.handle || "i"}/status/${p.id}`,
-        image: files.length ? https(files[0].url) || https(files[0].preview_image_url) : null,
-        stats: { views: count(m.impression_count), likes: count(m.like_count), comments: count(m.reply_count), shares: (count(m.retweet_count) || 0) + (count(m.quote_count) || 0) },
-        // X edits for an hour, for Premium accounts. An edit sends the whole post again, so one with files would lose them.
-        can: { edit: e.is_edit_eligible && Number(e.edits_remaining) > 0 && !attached && until > ctx.now() ? ["text"] : [], remove: true, ...(until ? { editUntil: until } : {}) },
-      };
-    });
-    return { posts, next: (json.meta && json.meta.next_token) || null };
-  },
-  async update(ctx, post, patch) {
-    const body = JSON.stringify({ text: patch.text, edit_options: { previous_post_id: post.id } });
-    const { json } = await call(ctx.fetch, "X edit", `${X_API}/tweets`, { method: "POST", headers: { ...(await auth(ctx)), "content-type": "application/json" }, body }, { commit: true });
-    // Every edit is a new post id on X.
-    const id = json && json.data && json.data.id ? String(json.data.id) : post.id;
-    return { ...post, id, text: patch.text, url: `https://x.com/${ctx.account.handle || "i"}/status/${id}` };
-  },
-  async remove(ctx, post) {
-    await call(ctx.fetch, "X", `${X_API}/tweets/${encodeURIComponent(post.id)}`, { method: "DELETE", headers: await auth(ctx) });
-  },
-};
-
 // ---- YouTube ----
 
 const readVideos = async (ctx, ids) =>
@@ -182,28 +135,31 @@ const youtube = {
   },
 };
 
-const LIBRARY = { facebook, instagram, x, youtube };
+const LIBRARY = { facebook, instagram, youtube };
 
-const LIMITS = { facebook: 63_206, x: 25_000, youtube: 5000 };
-
-/** The changes the platform allows for this post, checked; anything else is refused. */
-function parsePatch(platform, post, value) {
+/**
+ * The changes the platform allows for this post, checked; anything else is refused. `limits` has
+ * the platform's longest text and most tags.
+ */
+function parsePatch(platform, post, value, { text = 0, tags = 60 } = {}) {
   const patch = {};
   const v = value && typeof value === "object" ? value : {};
+  const youtube = platform === "youtube";
   for (const key of Object.keys(v)) {
     if (!post.can.edit.includes(key)) throw new Error("This platform does not let an app change that.");
     if (key === "tags") {
-      if (!Array.isArray(v.tags) || v.tags.length > 60 || v.tags.some((t) => typeof t !== "string" || !t.trim() || t.length > 100)) throw new Error("The tags are not valid.");
+      if (!Array.isArray(v.tags) || v.tags.length > tags || v.tags.some((t) => typeof t !== "string" || !t.trim() || t.length > 100)) throw new Error("The tags are not valid.");
       patch.tags = v.tags;
     } else if (key === "privacy") {
       if (!["public", "unlisted", "private"].includes(v.privacy)) throw new Error("Unknown visibility.");
       patch.privacy = v.privacy;
     } else if (key === "title") {
-      if (typeof v.title !== "string" || !v.title.trim() || v.title.length > 100 || /[<>]/.test(v.title)) throw new Error("YouTube needs a title of up to 100 characters without < or >.");
+      if (typeof v.title !== "string" || !v.title.trim() || v.title.length > (youtube ? 100 : 250)) throw new Error("The title is empty or too long.");
+      if (youtube && /[<>]/.test(v.title)) throw new Error("YouTube does not take < or > in a title.");
       patch.title = v.title;
     } else {
-      if (typeof v.text !== "string" || (platform === "youtube" ? Buffer.byteLength(v.text) : v.text.length) > LIMITS[platform]) throw new Error("The text is too long.");
-      if (platform === "youtube" ? /[<>]/.test(v.text) : !v.text.trim()) throw new Error(platform === "youtube" ? "YouTube does not take < or > in a description." : "The text is empty.");
+      if (typeof v.text !== "string" || (youtube ? Buffer.byteLength(v.text) : [...v.text].length) > text) throw new Error("The text is too long.");
+      if (youtube ? /[<>]/.test(v.text) : !v.text.trim()) throw new Error(youtube ? "YouTube does not take < or > in a description." : "The text is empty.");
       patch.text = v.text;
     }
   }

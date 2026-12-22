@@ -2,9 +2,11 @@
  * Social publishing (docs/Social-Publishing.md). The page plans posts; the Mac app's main process
  * holds the accounts and the queue and does the posting (desktop/src/social/).
  */
-export type SocialPlatform = "facebook" | "instagram" | "x" | "youtube";
-/** One sign-in each. Meta's brings Facebook Pages and Instagram accounts. */
-export type SocialProvider = "meta" | "x" | "youtube";
+export type SocialPlatform = "facebook" | "instagram" | "youtube" | "linkedin" | "threads" | "telegram" | "discord" | "mastodon" | "bluesky" | "wordpress" | "dev";
+/** Sign-ins that need an app the studio's owner registers. Meta's brings Facebook Pages and Instagram accounts. */
+export type SocialProvider = "meta" | "youtube";
+/** What Connect takes: one of those, or a platform that needs nothing registered. */
+export type ConnectTarget = SocialProvider | Exclude<SocialPlatform, "facebook" | "instagram" | "youtube">;
 export type VideoPrivacy = "public" | "unlisted" | "private";
 
 export interface SocialAccount {
@@ -12,6 +14,17 @@ export interface SocialAccount {
   platform: SocialPlatform;
   name: string;
   connectedAt: string;
+  /** What this account's own server allows (Mastodon). */
+  limits?: { text: number; media: number; link: number; imageBytes: number | null; videoBytes: number | null };
+  /** When a sign-in that cannot be renewed by itself ends, in ms. */
+  endsAt?: number;
+}
+
+export interface CaptionFile {
+  file: string;
+  mime: string;
+  /** Its language, such as "ar". */
+  lang: string;
 }
 
 /** A file in the local media store, `<sha256>.<ext>`. */
@@ -20,23 +33,39 @@ export interface UnitMedia {
   mime: string;
   caption?: string;
   alt?: string;
+  name?: string;
+  width?: number;
+  height?: number;
+  /** A video's subtitles. */
+  captions?: CaptionFile;
 }
 
 /** One post on one platform. */
 export interface SocialUnit {
   id: string;
-  kind: "text" | "photos" | "video" | "carousel";
+  kind: "text" | "photos" | "video" | "carousel" | "document" | "article";
   text: string;
   title?: string;
-  /** Facebook's link preview, for a post without files. */
+  /** The link to show a preview of, for a post without files. */
   link?: string;
-  /** X: answers the unit before it, which makes a thread. */
+  /** Answers the unit before it, which makes a thread. */
   reply?: boolean;
   /** Instagram: false keeps a Reel out of the profile grid's feed. */
   shareToFeed?: boolean;
   media: UnitMedia[];
   thumbnail?: UnitMedia;
-  youtube?: { privacy: VideoPrivacy; categoryId: string; tags: string[]; madeForKids: boolean; synthetic: boolean; notify: boolean };
+  youtube?: { privacy: VideoPrivacy; categoryId: string; tags: string[]; madeForKids: boolean; synthetic: boolean; notify: boolean; playlistId: string };
+  /** Telegram and Discord: arrives without a sound. */
+  silent?: boolean;
+  /** Mastodon and LinkedIn. "private" is followers or connections only. */
+  visibility?: VideoPrivacy;
+  /** Mastodon: hides the post behind this line. */
+  spoiler?: string;
+  lang?: string;
+  /** Threads' topic. */
+  topic?: string;
+  /** WordPress and DEV. */
+  article?: { draft: boolean; cover: boolean; tags: string[]; series: string; canonicalUrl: string };
 }
 
 export interface SocialPostRequest {
@@ -67,10 +96,10 @@ export interface SocialJob {
 }
 
 export interface SocialPrefs {
-  /** How late an Instagram or X post may go out by itself. */
+  /** How late a post that this Mac sends may go out by itself. */
   lateMinutes: number;
   keepAwake: boolean;
-  /** The linked cloud that lends Instagram its pictures. */
+  /** The linked cloud that lends Instagram its pictures and Threads its files. */
   imageHost: { connectionId: string; clientId: string } | null;
 }
 
@@ -107,7 +136,28 @@ export interface LivePost {
   publishAt?: string | null;
   /** null: the platform does not say. */
   stats: { views: number | null; likes: number | null; comments: number | null; shares: number | null };
-  can: { edit: EditableField[]; remove: boolean; editUntil?: number };
+  can: { edit: EditableField[]; remove: boolean };
+  /** The longest text an edit may have, when it is not the platform's usual one. */
+  maxText?: number;
+}
+
+/** A comment or a reply under a post. */
+export interface PostComment {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+  likes: number | null;
+  mine: boolean;
+  /** An answer to another comment. */
+  nested: boolean;
+  liked?: boolean;
+  can: { reply: boolean; like: boolean };
+}
+
+export interface Playlist {
+  id: string;
+  title: string;
 }
 
 export interface LivePostPatch {
@@ -132,11 +182,11 @@ export interface StoredFile {
 
 export interface DraftMedia extends StoredFile {
   id: string;
-  kind: "image" | "video";
+  kind: "image" | "video" | "document";
   /** Where it came from, shown under it. */
   name: string;
   durationMs: number | null;
-  /** Optional. Facebook shows it under the picture; the other platforms cannot. */
+  /** Optional. Facebook, Telegram and WordPress show it with the picture. */
   caption: string;
   /** Describes a picture for people who cannot see it. */
   alt: string;
@@ -147,6 +197,10 @@ export interface DraftMedia extends StoredFile {
   thumb: string | null;
   /** A JPEG for Instagram, when this file is not one it takes (GIF, too wide or too tall). */
   instagram?: StoredFile;
+  /** A JPEG under 2 MB for Bluesky, when this picture is larger or a GIF. */
+  small?: StoredFile;
+  /** A video's subtitles, for YouTube and Bluesky. */
+  captions?: CaptionFile & { name: string };
 }
 
 export interface TargetSettings {
@@ -160,8 +214,6 @@ export interface TargetSettings {
   /** Adds the pictures' captions to the text, where the platform has no captions of its own. */
   captionsInText: boolean;
   shareToFeed: boolean;
-  /** X Premium: longer posts. */
-  premium: boolean;
   privacy: VideoPrivacy;
   categoryId: string;
   tags: string;
@@ -171,6 +223,22 @@ export interface TargetSettings {
   notify: boolean;
   /** YouTube: a picture of this post used as the video's thumbnail. */
   thumbnailId: string | null;
+  /** YouTube. */
+  playlistId: string;
+  /** WordPress and DEV; null takes the text's first line. */
+  title: string | null;
+  draft: boolean;
+  /** WordPress: the first picture is the article's own, not part of its body. */
+  cover: boolean;
+  /** DEV. */
+  series: string;
+  canonicalUrl: string;
+  /** Mastodon. */
+  spoiler: string;
+  /** Threads. */
+  topic: string;
+  /** Telegram and Discord. */
+  silent: boolean;
 }
 
 export interface PostDraft {
@@ -181,4 +249,6 @@ export interface PostDraft {
   at: number | null;
   /** By account id. */
   targets: Record<string, TargetSettings>;
+  /** Its own text for X, which gets it through a share link; null uses the post's. */
+  xText: string | null;
 }

@@ -1,4 +1,4 @@
-import type { LiveLibrary, LivePostPatch, SocialPostRequest, SocialPrefs, SocialProvider, SocialSnapshot } from "@/types/social";
+import type { ConnectTarget, LiveLibrary, LivePostPatch, Playlist, PostComment, SocialPostRequest, SocialPrefs, SocialProvider, SocialSnapshot } from "@/types/social";
 
 /**
  * The Mac app (desktop/, Electron) exposes `window.learnStudioDesktop` from its preload script.
@@ -64,7 +64,8 @@ export interface DesktopRecordingBridge {
 /** What the Mac app's social service answers. Tokens and secrets are never in it. */
 export interface SocialCalls {
   snapshot(): SocialSnapshot;
-  connect(provider: SocialProvider): SocialSnapshot;
+  /** `fields` is what the person typed, such as a bot token; it goes to the keychain, never back. */
+  connect(target: ConnectTarget, options?: { fields: Record<string, string> }): SocialSnapshot;
   disconnect(accountId: string): SocialSnapshot;
   saveApp(provider: SocialProvider, app: { clientId: string; clientSecret?: string; configId?: string }): SocialSnapshot;
   savePrefs(patch: Partial<SocialPrefs>): SocialSnapshot;
@@ -79,6 +80,12 @@ export interface SocialCalls {
   libraryRead(accountId: string, more?: boolean): LiveLibrary;
   libraryUpdate(accountId: string, postId: string, patch: LivePostPatch): LiveLibrary;
   libraryRemove(accountId: string, postId: string): LiveLibrary;
+  comments(accountId: string, postId: string): PostComment[];
+  /** Answers a comment, or the post itself when `commentId` is null. Public at once. */
+  reply(accountId: string, postId: string, commentId: string | null, text: string): void;
+  likeComment(accountId: string, postId: string, commentId: string): void;
+  playlists(accountId: string): Playlist[];
+  createPlaylist(accountId: string, title: string): Playlist;
 }
 
 export interface DesktopSocialBridge {

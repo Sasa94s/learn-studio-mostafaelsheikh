@@ -40,7 +40,7 @@ flowchart LR
 | `desktop/src/googleAuth.js` | Google sign-in through the system browser (OAuth 2.0 with PKCE and a loopback redirect). |
 | `desktop/src/cloudAuth.js` | Save in cloud sign-in for OneDrive, Google Drive and Dropbox: system browser, PKCE, fixed loopback `http://localhost:53682/cloud/callback`; token exchange and refresh in the main process. Endpoints and scopes are fixed in the file. Google Drive uses the built-in desktop client, or the one set in the studio's Cloud storage settings when the app has none. See [Cloud Storage](Cloud-Storage.md#sign-in-flows). |
 | `desktop/src/secretStore.js` | Cloud connections (tokens and keys) encrypted with Electron `safeStorage` (the macOS keychain) in `cloud-secrets.json` in the user data folder. Only `me_learn_studio_*` keys are accepted. |
-| `desktop/src/social/` | Publishing to Facebook, Instagram, X and YouTube: sign-in, the queue and its clock, old posts. Tokens are in `social-secrets.json` (keychain-encrypted), the queue in `social-queue.json` ([Social Publishing](Social-Publishing.md)). |
+| `desktop/src/social/` | Publishing to social platforms: one connector per platform, sign-in, the queue and its clock, old posts, comments. Tokens are in `social-secrets.json` (keychain-encrypted), the queue in `social-queue.json` ([Social Publishing](Social-Publishing.md)). |
 | `desktop/src/updater.js` | Checks the update feed, verifies the download's SHA-256 and swaps the app bundle. |
 | `desktop/src/config.js` | Reads `app-config.json` and environment overrides; decides the mode. |
 | `frontend/src/lib/desktop.ts` | The web side of the bridge. The web app uses it only when it runs inside the Mac app. |

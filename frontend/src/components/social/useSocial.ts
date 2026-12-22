@@ -40,6 +40,16 @@ export function useSocial() {
     }
   }, []);
 
+  /** Asks for an answer that is not part of what the page keeps, such as a post's comments. */
+  const ask = useCallback(async <K extends "comments" | "reply" | "likeComment" | "playlists" | "createPlaylist">(method: K, ...args: Parameters<SocialCalls[K]>): Promise<ReturnType<SocialCalls[K]>> => {
+    if (!bridge.current) throw new Error("This works in the Mac app.");
+    try {
+      return await bridge.current.call(method, ...args);
+    } catch (e) {
+      throw new Error(errorText(e));
+    }
+  }, []);
+
   useEffect(() => {
     const social = getDesktopBridge()?.social ?? null;
     bridge.current = social;
@@ -51,7 +61,7 @@ export function useSocial() {
     return social.onChange(refresh);
   }, [call]);
 
-  return { available, snapshot, library, busy, error, setError, call };
+  return { available, snapshot, library, busy, error, setError, call, ask };
 }
 
 export type Social = ReturnType<typeof useSocial>;

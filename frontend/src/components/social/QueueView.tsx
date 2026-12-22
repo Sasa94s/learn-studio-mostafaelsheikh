@@ -3,11 +3,9 @@
 import React, { useState } from "react";
 import type { SocialJob } from "@/types/social";
 import { describeUnit } from "@/lib/social/plan";
-import { platformLabel } from "@/lib/social/limits";
+import { platformInfo, platformLabel } from "@/lib/social/limits";
 import type { Social } from "./useSocial";
 import { PlatformMark, TimeInput, card, ghost, linkButton, showTime } from "./ui";
-
-const HELD = ["facebook", "youtube"];
 
 function stateText(job: SocialJob): string {
   switch (job.state) {
@@ -62,7 +60,7 @@ function JobRow({ job, social }: { job: SocialJob; social: Social }) {
           {job.state !== "running" &&
             (removing ? (
               <>
-                <span className="text-danger">{job.state !== "scheduled" ? "Remove from this list?" : job.platform === "youtube" ? "Cancel, and delete the uploaded video from YouTube?" : "Cancel this post?"}</span>
+                <span className="text-danger">{job.state !== "scheduled" ? "Remove from this list?" : job.platform === "youtube" ? "Cancel, and delete the uploaded video from YouTube?" : `Cancel this post on ${platformLabel(job.platform)}?`}</span>
                 <button type="button" className={`${linkButton} !text-danger`} disabled={busy} onClick={() => run("remove")}>Yes</button>
                 <button type="button" className={linkButton} autoFocus onClick={() => setRemoving(false)}>No</button>
               </>
@@ -85,7 +83,7 @@ export function QueueView({ social, onCompose }: { social: Social; onCompose: ()
   const jobs = social.snapshot?.jobs ?? [];
   const posts = new Map<string, SocialJob[]>();
   for (const j of [...jobs].sort((a, b) => b.createdAt - a.createdAt)) posts.set(j.postId, [...(posts.get(j.postId) ?? []), j]);
-  const macNeeded = jobs.some((j) => j.state === "waiting" && j.at !== null && !HELD.includes(j.platform));
+  const onMac = [...new Set(jobs.filter((j) => j.state === "waiting" && j.at !== null && platformInfo(j.platform).holds !== true).map((j) => platformLabel(j.platform)))];
   if (!posts.size)
     return (
       <div className={`${card} text-center`}>
@@ -95,7 +93,7 @@ export function QueueView({ social, onCompose }: { social: Social; onCompose: ()
     );
   return (
     <div className="space-y-3">
-      {macNeeded && <p className={`${card} text-ink-body`}>Instagram and X posts go out from this Mac: keep it on, awake and online at their times. Facebook and YouTube keep their own times.</p>}
+      {onMac.length > 0 && <p className={`${card} text-ink-body`}>Posts for {onMac.join(", ")} go out from this Mac: keep it on, awake and online at their times.</p>}
       {[...posts.values()].map((list) => (
         <section key={list[0].postId} className={card}>
           <h2 className="truncate font-semibold" dir="auto">{list[0].title}</h2>

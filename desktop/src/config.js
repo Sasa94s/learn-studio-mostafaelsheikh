@@ -32,8 +32,6 @@ function resolveConfig(fileConfig = {}, env = {}) {
     startUrl: mode === "preview" ? preview.toString() : BUNDLED_URL,
     googleClientId: pick(env, "LEARN_STUDIO_GOOGLE_CLIENT_ID", file.googleClientId || ""),
     googleClientSecret: pick(env, "LEARN_STUDIO_GOOGLE_CLIENT_SECRET", file.googleClientSecret || ""),
-    // Public by design (OAuth native app with PKCE, no secret).
-    xClientId: pick(env, "LEARN_STUDIO_X_CLIENT_ID", file.xClientId || ""),
     updateFeedUrl: mode === "preview" ? "" : pick(env, "LEARN_STUDIO_UPDATE_FEED_URL", file.updateFeedUrl || ""),
   };
 }
