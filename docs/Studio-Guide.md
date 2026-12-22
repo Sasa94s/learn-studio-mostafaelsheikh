@@ -148,7 +148,14 @@ that lesson's video; any other project has a timeline of its own ([Projects](Pro
   holds the frame at the playhead for 1 second (`⌥F`); **Marker** at the playhead (`M`); the
   clip's **Speed**; the stage-layer clip's **Animation** (or **Preset style** to follow the
   stage layout); **Scene in**, the transition this scene comes in with; the scene's title,
-  order and bin; and the zoom slider with **Fit** (`⇧Z`).
+  order and bin; **Follow**, how the timeline scrolls with the playhead; and the zoom slider
+  with **Fit** (`⇧Z`).
+- **Following the playhead:** while playing, the timeline scrolls by itself so the playhead stays
+  in view, as in Premiere Pro, Final Cut Pro and DaVinci Resolve. **Follow** sets how: **Page**
+  (the default) turns a page when the playhead reaches the right edge, **Smooth** keeps the
+  playhead in the middle and moves the clips under it, **Off** never scrolls. After a seek or a
+  frame step the timeline also brings the playhead back into view (except with **Off**). The
+  choice is kept per browser.
 - **Ruler and tracks:** click or drag on the ruler to move the playhead; click a marker to jump to
   it. Drag a clip to move it and its edges to trim it; moves and trims snap to clip edges,
   markers and the playhead, and holding `⌘` or `Ctrl` while dragging skips snapping. Each track

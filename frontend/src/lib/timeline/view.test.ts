@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitZoom, formatTimecode, rulerStep, rulerTicks, stepFrames, zoomStep } from "./view";
+import { fitZoom, followScroll, formatTimecode, rulerStep, rulerTicks, stepFrames, zoomStep } from "./view";
 
 describe("timeline view", () => {
   it("formats timecode in minutes, seconds and frames", () => {
@@ -23,5 +23,22 @@ describe("timeline view", () => {
     expect(rulerStep(10)).toBe(10_000);
     const ticks = rulerTicks(2000, 80);
     expect(ticks.filter((t) => t.major).map((t) => t.ms)).toEqual([0, 1000, 2000]);
+  });
+});
+
+describe("followScroll", () => {
+  it("turns a page when the playhead reaches the right edge while playing", () => {
+    expect(followScroll("page", true, 500, 0, 1000)).toBeNull();
+    expect(followScroll("page", true, 980, 0, 1000)).toBe(980 - 32);
+    expect(followScroll("page", true, 100, 400, 1000)).toBe(68);
+  });
+  it("keeps the playhead centred in smooth mode", () => {
+    expect(followScroll("smooth", true, 1500, 0, 1000)).toBe(1000);
+    expect(followScroll("smooth", true, 200, 0, 1000)).toBeNull();
+  });
+  it("only brings it back into view while paused, and never scrolls when off", () => {
+    expect(followScroll("smooth", false, 500, 0, 1000)).toBeNull();
+    expect(followScroll("page", false, 3000, 0, 1000)).toBe(2500);
+    expect(followScroll("off", true, 3000, 0, 1000)).toBeNull();
   });
 });
