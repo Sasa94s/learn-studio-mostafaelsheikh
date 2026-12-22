@@ -112,6 +112,7 @@ export type SessionState = "idle" | "starting" | "recording" | "paused" | "stopp
 
 interface Running {
   kind: SourceKind;
+  stream: StreamLike;
   recorder: RecorderLike;
   chunks: Blob[];
   mimeType: string;
@@ -119,6 +120,15 @@ interface Running {
   height?: number;
   label?: string;
   stopped: Promise<void>;
+}
+
+/** What to ask the camera for: 720p at 30 frames a second when it can. */
+export function cameraConstraints(deviceId?: string): Record<string, unknown> {
+  return { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+}
+
+export function micConstraints(deviceId?: string): Record<string, unknown> {
+  return { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 }
 
 /** Maps a getUserMedia/getDisplayMedia failure to a sentence for the user. */
@@ -160,6 +170,11 @@ export class RecordingSession {
     return Math.max(0, now - this.startTime - this.pausedTotal);
   }
 
+  /** The live stream of a source while it records, for a self view or a level meter. */
+  streamFor(kind: SourceKind): StreamLike | null {
+    return this.running.find((r) => r.kind === kind)?.stream ?? null;
+  }
+
   /** True while events should go into the cursor track. */
   get capturing(): boolean {
     return this.state === "recording";
@@ -195,7 +210,7 @@ export class RecordingSession {
       }
       if (o.camera) {
         try {
-          const cam = await this.env.getUserMedia({ video: o.cameraId ? { deviceId: { exact: o.cameraId } } : { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+          const cam = await this.env.getUserMedia({ video: cameraConstraints(o.cameraId), audio: false });
           this.streams.push(cam);
           const v = cam.getVideoTracks()[0];
           if (v) sources.push({ kind: "camera", track: v });
@@ -206,7 +221,7 @@ export class RecordingSession {
       if (o.mic) {
         try {
           const mic = await this.env.getUserMedia({
-            audio: { ...(o.micId ? { deviceId: { exact: o.micId } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            audio: micConstraints(o.micId),
             video: false,
           });
           this.streams.push(mic);
@@ -227,7 +242,8 @@ export class RecordingSession {
     for (const { kind, track } of sources) {
       const isVideo = kind === "screen" || kind === "camera";
       const mimeType = (isVideo ? videoType : audioType) ?? (isVideo ? "video/webm" : "audio/webm");
-      const recorder = this.env.createRecorder(this.env.streamOf(track), isVideo ? videoType : audioType);
+      const stream = this.env.streamOf(track);
+      const recorder = this.env.createRecorder(stream, isVideo ? videoType : audioType);
       const chunks: Blob[] = [];
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) chunks.push(e.data);
@@ -236,7 +252,7 @@ export class RecordingSession {
         recorder.onstop = () => resolve();
       });
       const s = track.getSettings?.() ?? {};
-      this.running.push({ kind, recorder, chunks, mimeType, width: s.width, height: s.height, label: track.label, stopped });
+      this.running.push({ kind, stream, recorder, chunks, mimeType, width: s.width, height: s.height, label: track.label, stopped });
       track.addEventListener?.("ended", () => {
         if (this.state === "recording" || this.state === "paused") this.onEnded?.();
       });
@@ -334,6 +350,11 @@ export function browserMediaEnv(): MediaEnv {
 /** True when this browser can record at all. */
 export function canRecord(): boolean {
   return typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia;
+}
+
+/** True when this browser can record the camera or the microphone, even if it cannot record the screen. */
+export function canRecordSelf(): boolean {
+  return typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
 }
 
 /**

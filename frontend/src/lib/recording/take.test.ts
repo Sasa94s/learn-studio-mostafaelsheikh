@@ -94,4 +94,19 @@ describe("recorded takes", () => {
     expect(parseTakes("{")).toEqual([]);
     expect(parseTakes(JSON.stringify([{ id: "t", name: "n", durationMs: 1, media: [] }, { id: 5 }]))).toHaveLength(1);
   });
+
+  it("keeps the stage layers to the new end and takes the presenter off while the take plays", async () => {
+    const take = await saveTake(createMediaStore(memoryBackend()), result(), "Take A");
+    const spans = (s: ReturnType<typeof createScene>, layer: string) =>
+      s.tracks.flatMap((t) => t.clips.filter((c) => c.kind === "stage-layer" && (c.payload as { layerId: string }).layerId === layer).map((c) => [c.startMs, c.startMs + c.durationMs]));
+    const base = createScene({ durationMs: 3000 });
+    const plain = placeTake(base, take, { atMs: 1000 });
+    expect(spans(plain, "drone")).toEqual([[0, 3000]]);
+    const longer = placeTake(base, take, { atMs: 1000, keepLayers: true });
+    expect(spans(longer, "drone")).toEqual([[0, 5000]]);
+    expect(spans(longer, "presenter")).toEqual([[0, 5000]]);
+    expect(spans(placeTake(base, take, { atMs: 1000, keepLayers: true, hidePresenter: true }), "presenter")).toEqual([[0, 1000]]);
+    expect(spans(placeTake(base, take, { keepLayers: true, hidePresenter: true }), "presenter")).toEqual([]);
+    expect(spans(placeTake(createScene({ durationMs: 9000 }), take, { atMs: 1000, hidePresenter: true }), "presenter")).toEqual([[0, 1000], [5000, 9000]]);
+  });
 });

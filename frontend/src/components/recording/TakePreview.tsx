@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Pause, Play, X } from "lucide-react";
+import { Mic, Pause, Play, X } from "lucide-react";
 import { getMediaStore } from "@/lib/media/localStore";
 import { cursorAt, type CursorTrack } from "@/lib/recording/cursorTrack";
 import { layoutPreset, mirrorRect, type LayoutPresetId, type StageRect } from "@/lib/recording/layouts";
@@ -14,7 +14,7 @@ const box = (r: StageRect): React.CSSProperties => ({ left: `${r.x}%`, top: `${r
  * Plays a take from this device with the chosen layout: screen and camera on a 16:9 stage, mic
  * and system audio in sync, and the cursor track drawn as a dot over the screen.
  */
-export function TakePreview({ take, layout, mirror, onClose }: { take: RecordedTake; layout: LayoutPresetId; mirror: boolean; onClose: () => void }) {
+export function TakePreview({ take, layout, mirror, onClose, footer }: { take: RecordedTake; layout: LayoutPresetId; mirror: boolean; onClose: () => void; footer?: React.ReactNode }) {
   const [urls, setUrls] = useState<Partial<Record<string, string>>>({});
   const [cursor, setCursor] = useState<CursorTrack | null>(null);
   const [missing, setMissing] = useState(false);
@@ -70,6 +70,7 @@ export function TakePreview({ take, layout, mirror, onClose }: { take: RecordedT
     }
   };
 
+  const soundOnly = !take.media.some((m) => m.kind === "screen" || m.kind === "camera");
   const p = layoutPreset(layout);
   const screenRect = mirror ? mirrorRect(p.screen) : p.screen;
   const cameraRect = mirror ? mirrorRect(p.camera) : p.camera;
@@ -84,7 +85,8 @@ export function TakePreview({ take, layout, mirror, onClose }: { take: RecordedT
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
+        <div className={`relative w-full overflow-hidden rounded-lg bg-black ${soundOnly ? "h-24" : "aspect-video"}`}>
+          {soundOnly && <Mic className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 text-white/60" aria-hidden />}
           {urls.screen && screenRect && (
             <div className="absolute" style={box(screenRect)}>
               <video
@@ -176,6 +178,7 @@ export function TakePreview({ take, layout, mirror, onClose }: { take: RecordedT
         </div>
         {missing && <p className="mt-2 text-xs text-danger">Some files of this take are not on this device any more.</p>}
         {take.warnings.length > 0 && <p className="mt-2 text-xs text-ink-muted">{take.warnings.join(" ")}</p>}
+        {footer}
       </div>
     </div>
   );

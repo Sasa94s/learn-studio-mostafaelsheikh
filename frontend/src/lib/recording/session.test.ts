@@ -165,4 +165,13 @@ describe("recording session", () => {
     expect(describeCaptureError({ name: "NotFoundError" }, "Microphone")).toBe("Microphone: no such device was found.");
     expect(describeCaptureError(new Error("boom"), "Screen")).toBe("Screen: boom");
   });
+
+  it("gives the live camera stream while recording, for the self view", async () => {
+    const { env } = fakeEnv();
+    const s = new RecordingSession(env, { screen: false, camera: true, mic: true, systemAudio: false, cursor: false });
+    expect(s.streamFor("camera")).toBeNull();
+    await s.start();
+    expect(s.streamFor("camera")?.getVideoTracks()).toHaveLength(1);
+    expect(s.streamFor("screen")).toBeNull();
+  });
 });

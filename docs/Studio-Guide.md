@@ -84,7 +84,8 @@ floating panel over it that you show and hide as you need. Covered in depth on
   (comments pinned to a time, review files, review links and the verdict; owner, reviewer,
   author and AI pipeline; see [Review and Collaboration](Review-and-Collaboration.md)) and
   **Recording** (screen, camera, microphone, system audio and the cursor track, layouts,
-  **Record**, **Pause**, **Stop** and the takes on this device; see [Recording](Recording.md)).
+  **Record**, **Pause**, **Stop** and the takes on this device, and a script reader for recording
+  yourself on video or voice only while reading the lesson; see [Recording](Recording.md)).
   While a take records, a red bar near the bottom shows the time with **Pause**, **Resume** and
   **Stop**.
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import type { Scene } from "@/types/timeline";
 import { createScene } from "@/lib/timeline";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { placeTake, type PlaceTakeOptions, type RecordedTake } from "@/lib/recording/take";
@@ -24,13 +25,13 @@ export function useRecording() {
 
   const { canEdit, scene, video, lesson, editScene, setVideo, timeMs } = studio;
 
-  /** Puts a take on the current scene at the playhead (or on a new first scene). */
+  /** Puts a take on the current scene at the playhead (or on a new first scene). `extra` edits the scene in the same undo step. */
   const place = useCallback(
-    (take: RecordedTake, opts: PlaceTakeOptions = {}) => {
+    (take: RecordedTake, opts: PlaceTakeOptions = {}, extra: (scene: Scene, atMs: number) => Scene = (s) => s) => {
       if (!canEdit || !lesson) return false;
       const at = { atMs: timeMs, ...opts };
-      if (scene) editScene((s) => placeTake(s, take, at));
-      else setVideo({ ...video, scenes: [placeTake(createScene({ title: "Scene 1", presetId: lesson.presetId }), take, { ...at, atMs: 0 })] });
+      if (scene) editScene((s) => extra(placeTake(s, take, at), at.atMs));
+      else setVideo({ ...video, scenes: [extra(placeTake(createScene({ title: "Scene 1", presetId: lesson.presetId }), take, { ...at, atMs: 0 }), 0)] });
       return true;
     },
     [canEdit, lesson, scene, video, editScene, setVideo, timeMs]
