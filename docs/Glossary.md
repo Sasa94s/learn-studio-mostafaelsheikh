@@ -54,6 +54,7 @@
 | Media bin | The Stage Canvas panel listing a project's video, audio, images and titles; files stay on the device, records in Firestore `media_items`. See [Media Bin and Asset Library](Media-Library.md). |
 | Media library | Media bin items kept for reuse in every project (`inLibrary`). |
 | Motion path | A smooth curve a layer follows over time, from a template or its own points. |
+| Options bar | The row under the stage toolbar with the common settings of the selection (text style, then animation), like Photoshop's options bar and Office's Home ribbon. See [Blueprint Studio](Blueprint-Studio.md#options-bar). |
 | Option A | Firebase Auth and Firestore: the chosen sign-in and storage. |
 | Option B | FastAPI with Google OIDC and (later) PostgreSQL: the fallback. |
 | Owner | The single administrator, set by the configured owner email. |

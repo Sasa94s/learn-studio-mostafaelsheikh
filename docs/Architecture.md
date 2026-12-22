@@ -45,7 +45,7 @@ flowchart TB
 | Canvas workspace | `frontend/src/lib/workspace/`, `frontend/src/components/workspace/` | The side docks with tabbed panel groups, the floating panels over the stage, the workspaces (`workspaces.ts`), the Window menu and its shortcuts, the saved panel layout, pan and zoom (`viewport.ts`, `useCanvasView.ts`) and the right-click menus (`ContextMenu.tsx`). |
 | Visual effects | `frontend/src/lib/effects/`, `frontend/src/components/effects/` | Effect stacks per layer and per timeline clip, their CSS, background removal (chroma key, MediaPipe) and animated backgrounds. See [Visual Effects](Visual-Effects.md). |
 | Docs pages | `frontend/src/app/docs/`, `components/docs/`, `lib/docs/` | Shows this wiki to the signed-in owner, loaded from Firestore `docs_pages` (never part of the static build). See [Documentation](Documentation.md#the-docs-in-the-studio). |
-| Components | `frontend/src/components/` | `blueprint/` (inspector, stage preview, diff), `course/` (workspace, editors, learner views), `presets/`, `governance/`, `auth/`, `layout/`, `brand/`. |
+| Components | `frontend/src/components/` | `blueprint/` (inspector, stage preview, diff), `stage/` (stage parts such as the options bar, `OptionsBar.tsx`), `course/` (workspace, editors, learner views), `presets/`, `governance/`, `auth/`, `layout/`, `brand/`. |
 | Blueprint schema and guardrails | `shared/blueprint-schema.json`, `frontend/src/lib/blueprint/` | Field definitions, guardrails, normalization, contrast math. |
 | Governance | `frontend/src/lib/governance.ts`, `lessonContent.ts`, `session/signoffs.ts` | Content-source rules and sign-off verification. |
 | Sessions | `frontend/src/lib/session/` | Auth mode, Firebase and OIDC clients, roles, Firestore repository. |
