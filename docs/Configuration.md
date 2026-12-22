@@ -90,6 +90,7 @@ environment at launch, which overrides the file. See [Mac App](Mac-App.md).
 | `LEARN_STUDIO_PREVIEW_URL` | `http://localhost:3100` | What the preview app shows. Must be http or https. |
 | `LEARN_STUDIO_GOOGLE_CLIENT_ID` | empty | Google OAuth client of type **Desktop app**, in the Firebase project. Needed for sign-in in the app, and for Google Drive in Save in cloud. |
 | `LEARN_STUDIO_GOOGLE_CLIENT_SECRET` | empty | That desktop client's secret. Not confidential to Google, but never committed. |
+| `LEARN_STUDIO_X_CLIENT_ID` | empty | Client ID of the X app (Native App, OAuth 2.0), so that users only press **Connect** ([Social Publishing](Social-Publishing.md#connecting-as-a-user)). Not a secret. X charges the app's owner for every user's posts. |
 | `LEARN_STUDIO_UPDATE_FEED_URL` | empty (updates off) | Public HTTPS URL of `latest.json`. Ignored by the preview app. |
 | `LEARN_STUDIO_RELEASE_BASE_URL` | empty | Used only by the **Mac app** workflow to write the zip's URL into `latest.json`. |
 

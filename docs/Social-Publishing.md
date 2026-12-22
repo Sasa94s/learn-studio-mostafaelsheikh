@@ -129,6 +129,36 @@ then press **Connect** and sign in with the browser. Nothing here goes into the 
 3. **Publish the consent screen.** While it is in Testing, the sign-in ends after 7 days.
 4. Paste the client id and secret, connect, and pick the channel.
 
+## Connecting as a user
+
+Connecting is the usual sign-in: press **Connect**, sign in on the platform's own page, allow
+access. A user registers nothing, but each platform wants the *studio* registered once by its owner.
+
+| | Press Connect with nothing to enter | Before accounts other than the owner's can use it |
+| --- | --- | --- |
+| YouTube | Yes, when the Mac app is built with the Google client | Google's verification of the sensitive scope. Until then: a warning screen and at most 100 users ever. All users share the project's daily limits |
+| X | Yes, when the Mac app is built with `LEARN_STUDIO_X_CLIENT_ID` | No review step found in X's docs. The app's owner pays X for every user's posts |
+| Facebook, Instagram | Not yet: the app's secret must not be inside an app that others can open, so a small sign-in server is needed. Until then the id and secret are entered once in **App settings** | **Business Verification**, and **App Review** of each permission (Advanced Access). Without them it works only for people with a role on the Meta app |
+
+Checked in December 2026: [Meta access levels](https://developers.facebook.com/documentation/development/graph-api/overview/access-levels),
+[Meta login security](https://developers.facebook.com/documentation/facebook-login/security),
+[Google app audience](https://support.google.com/cloud/answer/15549945).
+
+### Likes
+
+Not built. What the platforms allow an app to do for the signed-in account:
+
+| | Like through the API |
+| --- | --- |
+| Facebook | Yes, as the Page (`pages_manage_engagement`), free |
+| Instagram | Yes, public posts and comments, not stories (`instagram_manage_engagement`), free |
+| YouTube | Yes, with the permission the studio already asks for; 50 of the 10,000 daily units each |
+| X | **No.** [X removed](https://docs.x.com/changelog) likes, follows and quote posts from every self-serve plan in April 2026; only Enterprise has them |
+
+X also limits replies by apps to people who mentioned or quoted the account (February 2026). A thread
+replies to the account's own posts; this is reported to be still allowed, but X's docs do not say
+so. Check it with the first real thread.
+
 ## Costs
 
 Facebook, Instagram and YouTube are free. X charges its developer account:

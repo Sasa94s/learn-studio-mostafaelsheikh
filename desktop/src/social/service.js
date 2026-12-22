@@ -164,7 +164,7 @@ function createSocialService({ queueFile, libraryFile, mediaDir, secrets, cloudS
       apps: Object.fromEntries(
         PROVIDERS.map((p) => {
           const a = saved[p] || {};
-          const builtIn = p === "youtube" && !a.clientId && !!config.googleClientId;
+          const builtIn = !a.clientId && !!{ youtube: config.googleClientId, x: config.xClientId }[p];
           return [p, { clientId: a.clientId || "", hasSecret: !!a.clientSecret, configId: a.configId || "", builtIn, redirectUri: REDIRECTS[p] }];
         })
       ),

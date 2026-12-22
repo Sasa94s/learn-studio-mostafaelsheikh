@@ -48,8 +48,9 @@ function clientFor(provider, apps, config = {}) {
     if (!own.clientId) throw new Error("Add a Google desktop client in Accounts first.");
     return own;
   }
-  if (!app.clientId) throw new Error("Add the X app's client id in Accounts first.");
-  return app;
+  const clientId = app.clientId || config.xClientId;
+  if (!clientId) throw new Error("Add the X app's client id in Accounts first.");
+  return { ...app, clientId };
 }
 
 function authUrl(provider, client, { state, challenge, feature }) {

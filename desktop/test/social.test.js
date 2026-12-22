@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { createSocialService } = require("../src/social/service");
 const { createQueue, startTime, MINUTE, DAY } = require("../src/social/queue");
-const { authUrl, connect, SCOPES } = require("../src/social/auth");
+const { authUrl, clientFor, connect, SCOPES } = require("../src/social/auth");
 const { presign } = require("../src/social/hosting");
 const { parsePost } = require("../src/social/validate");
 const { PublishError } = require("../src/social/http");
@@ -453,4 +453,10 @@ test("live streaming's permission is asked for only when it is turned on", () =>
   assert.ok(!scope().includes("publish_video"));
   assert.ok(scope("live").includes("publish_video"));
   assert.ok(!scope("constructor").includes("publish_video"));
+});
+
+test("X: a build that carries the client id needs nothing entered; an entered one wins", () => {
+  assert.equal(clientFor("x", {}, { xClientId: "built" }).clientId, "built");
+  assert.equal(clientFor("x", { x: { clientId: "own" } }, { xClientId: "built" }).clientId, "own");
+  assert.throws(() => clientFor("x", {}, {}), /client id/);
 });
