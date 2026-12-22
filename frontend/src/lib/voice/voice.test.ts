@@ -1,17 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Concept, Lesson, ScriptSegment } from "@/types/course";
 import type { Clip, Scene } from "@/types/timeline";
 import "@/lib/timeline/kinds";
 import { clipEnd, normalizeScene, rippleInsertTime } from "@/lib/timeline";
 import { sceneFromScript } from "@/lib/stage/scriptScenes";
+import { base64ToBytes, decodeWav, encodeWav } from "@/lib/audio/voicePreview";
+import { resetMediaStoreForTests } from "@/lib/media/localStore";
 import { captionTracks } from "@/lib/captions/timeline";
 import { numberWords, speakableText, speakableWords } from "./egyptianText";
 import { alignWords, engineStatus, speak, VoiceEngineOffError, type EngineRequest, type EngineTransport } from "./engine";
+import { addOwnVoice, loadOwnVoices, parseOwnVoices, referenceWav, removeOwnVoice, voiceReference } from "./ownVoices";
+import { NATURAL, SPEAKING_STYLES, parseSpeaking, styleOf, withPauses } from "./speaking";
 import { LINE_GAP_MS, hasAiNarration, makeNarration, narratedTimeline, narrationClips, narrationLines, placeNarration, staleLines, timeWrittenWords, type NarrationTake } from "./narration";
 
 const say = (t: string) => speakableText(speakableWords(t));
 const enc = (v: unknown) => new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v)).buffer as ArrayBuffer;
-const WAV = enc("RIFF0000WAVE" + "x".repeat(60));
+const speech = (...parts: [ms: number, level: number][]) =>
+  Float32Array.from(parts.flatMap(([ms, level]) => Array.from({ length: ms * 24 }, (_, i) => Math.sin(i / 10) * level)));
+const WAV = encodeWav(speech([100, 0.5]), 24000).buffer as ArrayBuffer;
 
 const segment = (id: string, shotCode: string, startSec: number, endSec: number, spokenText: string): ScriptSegment =>
   ({ id, shotCode, startSec, endSec, spokenText, visualNote: "", droneCue: "calm_idle", expression: "warm_explaining" }) as ScriptSegment;
@@ -66,14 +72,88 @@ describe("voice engine client", () => {
   it("asks for Egyptian Arabic and takes only a WAV", async () => {
     let sent: EngineRequest | null = null;
     const t: EngineTransport = async (r) => ((sent = r), { status: 200, body: WAV });
-    expect((await speak("أهلاً", "Mostafa", t)).byteLength).toBe(WAV.byteLength);
+    expect((await speak("أهلاً", { voice: "Mostafa" }, t)).byteLength).toBe(WAV.byteLength);
     expect(sent!.json).toMatchObject({ model: "narrator", input: "أهلاً", voice: "Mostafa", language: "arz" });
-    await expect(speak("أهلاً", null, answer("<html>"))).rejects.toThrow(/not a WAV/);
-    await expect(speak("أهلاً", null, answer({ error: { message: "out of memory" } }, 503))).rejects.toThrow(/503.*out of memory/);
+    await expect(speak("أهلاً", { voice: null }, answer("<html>"))).rejects.toThrow(/not a WAV/);
+    await expect(speak("أهلاً", { voice: null }, answer({ error: { message: "out of memory" } }, 503))).rejects.toThrow(/503.*out of memory/);
   });
   it("reads word times and drops broken ones", async () => {
     const words = [{ word: "أهلاً", start: 0.1, end: 0.52 }, { word: "x", start: 2, end: 1 }];
     expect(await alignWords(WAV, "أهلاً", answer({ words }))).toEqual([{ text: "أهلاً", startMs: 100, endMs: 520 }]);
+  });
+});
+
+describe("voice and speaking are separate settings", () => {
+  const [calm, lively] = [SPEAKING_STYLES[1].speaking, SPEAKING_STYLES[2].speaking];
+  const sentFor = async (opts: Parameters<typeof speak>[1]) => {
+    let sent: EngineRequest | null = null;
+    await speak("أهلاً", opts, async (r) => ((sent = r), { status: 200, body: WAV }));
+    return sent!.json as Record<string, unknown>;
+  };
+
+  it("sends any way of speaking with any voice, and nothing extra for Natural", async () => {
+    const reference = { wavBase64: "UklGRg==", text: "كلام التسجيل" };
+    expect(await sentFor({ voice: "Karim", speaking: calm })).toMatchObject({ voice: "Karim", speed: calm.pace });
+    const own = await sentFor({ voice: "own:1", reference, speaking: lively });
+    expect(own).toMatchObject({ voice_ref: { type: "base64", data: "UklGRg==" }, reference_text: "كلام التسجيل", speed: lively.pace });
+    expect(own).not.toHaveProperty("voice");
+    expect(Object.keys(await sentFor({ voice: "Karim", speaking: NATURAL })).sort()).toEqual(["input", "language", "model", "seed", "voice"]);
+  });
+
+  it("keeps settings in range and names the ones that match a style", () => {
+    expect(parseSpeaking({ pace: 9, pauses: -1 })).toEqual({ pace: 1.25, pauses: 0.5 });
+    expect(parseSpeaking({ pace: "fast" })).toEqual(NATURAL);
+    for (const s of SPEAKING_STYLES) expect(styleOf(parseSpeaking(JSON.parse(JSON.stringify(s.speaking))))?.id).toBe(s.id);
+    expect(styleOf({ pace: 0.8, pauses: 1 })).toBeNull();
+  });
+
+  it("changes only the quiet between phrases, never the words", () => {
+    // Quiet, a phrase, a pause, a phrase, a gap too short to be a pause, a phrase, quiet.
+    const line = speech([300, 0], [500, 0.5], [400, 0], [500, 0.4], [60, 0], [500, 0.5], [200, 0]);
+    const wav = encodeWav(line, 24000).buffer as ArrayBuffer;
+    const ms = (b: ArrayBuffer) => decodeWav(new Uint8Array(b)).samples.length / 24;
+    expect(withPauses(wav, 1)).toBe(wav);
+    for (const [pauses, added] of [[2, 400], [1.5, 200], [0.5, -200]]) {
+      const out = withPauses(wav, pauses);
+      expect(Math.abs(ms(out) - ms(wav) - added)).toBeLessThanOrEqual(10);
+      const [spoken, before] = [out, wav].map((b) => decodeWav(new Uint8Array(b)).samples.filter((x) => x !== 0));
+      expect(spoken.length).toBe(before.length);
+      expect(spoken.every((x, i) => Math.abs(x - before[i]) < 1e-3)).toBe(true);
+    }
+    expect(ms(withPauses(encodeWav(new Float32Array(2400), 24000).buffer as ArrayBuffer, 2))).toBe(100);
+  });
+
+  it("makes lines again when only the way of speaking changed; older narration counts as Natural", () => {
+    const lines = narrationLines(scene(), [concept]);
+    const s = placeNarration(scene(), [concept], [take("s1", 3000), take("s2", 2000, { speaking: calm }), take("s3", 1000, { speaking: NATURAL })]);
+    expect(staleLines(s, lines, "Mostafa").map((l) => l.segmentId)).toEqual(["s2"]);
+    expect(staleLines(s, lines, "Mostafa", calm).map((l) => l.segmentId)).toEqual(["s1", "s3"]);
+  });
+
+  it("adds the owner's voice only with consent, a transcript and a clip that suits the engine", async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+    resetMediaStoreForTests();
+    const tone = (sec: number) => ({ channels: [Float32Array.from({ length: sec * 48000 }, (_, i) => Math.sin(i / 20) / 2)], sampleRate: 48000 });
+    const file = new File(["x"], "me.m4a");
+    const input = { name: "صوتي", text: "أهلاً  بيكم", ownVoice: true, file };
+    await expect(addOwnVoice({ ...input, ownVoice: false }, async () => tone(5))).rejects.toThrow(/own voice/);
+    await expect(addOwnVoice({ ...input, text: " " }, async () => tone(5))).rejects.toThrow(/what is said/);
+    await expect(addOwnVoice(input, async () => tone(2))).rejects.toThrow(/3 to 15 seconds/);
+    expect(() => referenceWav([new Float32Array(48000 * 5)], 48000)).toThrow(/silent/);
+    expect(loadOwnVoices()).toEqual([]);
+
+    const voice = await addOwnVoice(input, async () => tone(5));
+    expect(loadOwnVoices()).toEqual([voice]);
+    expect(parseOwnVoices([{ ...voice, consent: {} }, { ...voice, id: "Karim" }])).toEqual([]);
+    const ref = await voiceReference(voice);
+    expect(ref.text).toBe("أهلاً بيكم");
+    const wav = decodeWav(base64ToBytes(ref.wavBase64));
+    expect([wav.sampleRate, wav.samples.length]).toEqual([24000, 5 * 24000]);
+    await removeOwnVoice(voice.id);
+    expect(loadOwnVoices()).toEqual([]);
+    await expect(voiceReference(voice)).rejects.toThrow(/not on this device/);
+    vi.unstubAllGlobals();
   });
 });
 

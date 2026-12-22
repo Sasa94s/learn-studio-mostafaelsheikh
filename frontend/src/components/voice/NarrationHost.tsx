@@ -11,6 +11,8 @@ import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { importAudioFile } from "@/lib/audio/localAudio";
 import { VoiceEngineOffError, releaseEngine } from "@/lib/voice/engine";
 import { makeNarration, placeNarration, type NarrationLine } from "@/lib/voice/narration";
+import { voiceReference, type OwnVoice } from "@/lib/voice/ownVoices";
+import type { Speaking } from "@/lib/voice/speaking";
 
 export interface NarrationJob {
   running: boolean;
@@ -21,7 +23,9 @@ export interface NarrationJob {
 
 interface NarrationRequest {
   lines: NarrationLine[];
-  voice: string | null;
+  /** An engine voice, the owner's own, or null for the engine's default. */
+  voice: string | OwnVoice | null;
+  speaking: Speaking;
   canAlign: boolean;
 }
 
@@ -75,10 +79,13 @@ export function NarrationHost() {
   useBusyWork(running ? "Making the narration" : null);
 
   useEffect(() => {
-    runner = async ({ lines, voice, canAlign }, signal) => {
+    runner = async ({ lines, voice, speaking, canAlign }, signal) => {
       const { sceneId, lesson } = latest.current;
+      const own = voice !== null && typeof voice === "object" ? voice : null;
       const { takes, untimed, error } = await makeNarration(lines, {
-        voice,
+        voice: own ? own.id : (voice as string | null),
+        reference: own ? await voiceReference(own) : null,
+        speaking,
         canAlign,
         signal,
         save: async (wav, name) => (await importAudioFile(new File([wav], name, { type: "audio/wav" }), "ai-voice")).ref,

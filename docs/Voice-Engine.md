@@ -50,7 +50,7 @@ it, 20 seconds for the first line because the model loads, and 1.9 GB of memory 
 ## Make a lesson's voice
 
 1. Open the lesson on the canvas and the **Audio** panel (the Audio workspace, `⌥⇧4`).
-2. Under **Narration**, pick a voice and press **Make the voice**. The panel can be closed while it
+2. Under **Narration**, pick a [**Voice** and a way of **Speaking**](#voice-and-speaking), and press **Make the voice**. The panel can be closed while it
    works. **Stop** keeps the lines that are finished.
 3. Press **Play** on the timeline, or **Preview** (`K`).
 
@@ -58,11 +58,40 @@ it, 20 seconds for the first line because the model loads, and 1.9 GB of memory 
   starts. It is one undo step.
 - Speech longer than its place pushes the rest of the scene back: clips, captions and markers move
   together and the stage layers stay on. Locked tracks do not move.
-- When the script or the voice changes, **Update the voice** makes only the lines that changed.
+- When the script, the voice or the way of speaking changes, **Update the voice** makes only the lines that changed.
   **Make all again** makes every line.
 - The first play mixes the scene; the playhead waits for it, so no words are lost.
 - With Whisper installed, every word gets its time, on the clip and on the caption of the same
   line, for word highlight and lip-sync.
+
+## Voice and speaking
+
+Two separate settings, and any voice goes with any way of speaking:
+
+- **Voice** is whose voice it is: a voice installed in the engine, or your own under **My voice**.
+- **Speaking** is how the lines are said: **Natural** (the model's own), **Calm, for explaining**,
+  **Lively**, or **Custom** with **Pace** (75% to 125%) and **Pauses** between phrases (50% to
+  250%).
+
+The tone comes with the voice: the narrator copies the manner of the recording too, and has no setting
+that changes tone alone (its sampling settings were tried and made no steady difference). So speak in
+the clip the way the lessons should sound; for two clearly different tones, such as calm and lively,
+add two recordings as two voices. The pace is set in the engine and the pauses in the finished audio.
+
+### Add your own voice
+
+Owner only (`voice:manage`). **Add my voice** takes a recording of 3 to 15 seconds, the exact words
+said in it, and your confirmation that it is your own voice. No training and no other download is
+needed. Best is 5 to 10 seconds of you alone, without music or noise.
+
+- The recording is saved as 24 kHz mono in this device's media store, and its name, words, SHA-256
+  and consent time in this browser or Mac app. Nothing is uploaded, and the recording goes to the
+  engine on this computer with each line. The preview at `localhost:3100` and the Mac app keep
+  separate lists.
+- **Remove** deletes the recording too. Speech already made with it stays on the timeline.
+- A lesson keeps only the voice's id. On another device the voice is not there, so its lines show
+  as needing an update; the finished audio still plays where its file is.
+- It is still AI speech: labelled and disclosed like any other narration.
 
 ## How it works
 
@@ -70,12 +99,14 @@ it, 20 seconds for the first line because the model loads, and 1.9 GB of memory 
 | --- | --- |
 | Egyptian text for speech: numbers, times, prices, `pay_9481` | `frontend/src/lib/voice/egyptianText.ts` |
 | Calls to the engine | `frontend/src/lib/voice/engine.ts` |
+| Ways of speaking and what they send | `frontend/src/lib/voice/speaking.ts` |
+| The owner's own voices and their consent | `frontend/src/lib/voice/ownVoices.ts` |
 | Lines, placing clips, word times, preview times | `frontend/src/lib/voice/narration.ts` |
 | Background job and panel section | `frontend/src/components/voice/` |
 | The Mac app's bridge (its pages cannot call the engine directly) | `desktop/src/voice.js` |
 
 A narration clip is an ordinary audio clip with a `narration` field: the segment, the text that was
-spoken, the voice, `contentSource: "ai-generated"` and `words` (`text`, `startMs`, `endMs` from the
+spoken, the voice, `speaking` (missing means Natural), `contentSource: "ai-generated"` and `words` (`text`, `startMs`, `endMs` from the
 start of the clip's audio). Lip-sync reads `words`.
 
 The engine is asked with an OpenAI-style API, so another engine can take its place by serving the
@@ -95,6 +126,7 @@ The alternative for lessons that are sold is NAMAA (Chatterbox, MIT).
 
 ## Not yet
 
-- Mostafa's own voice: audio.cpp can run his Applio (RVC) model after the speech; not connected.
+- A voice trained on many recordings: audio.cpp can run an Applio (RVC) model after the speech; not
+  connected.
 - Starting the engine from the Mac app, or at login.
 - A voice per avatar from its [persona](Avatar-Persona.md), and the avatar's lips following `words`.
