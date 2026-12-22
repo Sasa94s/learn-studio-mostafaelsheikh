@@ -51,7 +51,8 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `src/lib/stage/templates.test.ts` | The Lesson frame's zones with today's layers inside them; a layer moved out of its zone and Fit to zone; Blank hides every layer and has no zones; the Lesson frame links the drone to the text box; saving a stage as a template and making a new stage from it. |
 | `src/lib/stage/componentTemplates.test.ts` | Each component template changes only its part; the four studio frames with every layer in its zone; Light/Dark turns the toned parts; own backgrounds replace each other and go to the back; the presenter template never changes the preset |
 | `src/lib/stage/importFiles.test.ts` | Which file becomes what (image, SVG, video, font, preset, project); hints for PSD, AI and XD; size limits; fitting dropped items into half the stage; cascading several drops; reading preset JSON. |
-| `src/lib/stage/projectFile.test.ts` | The `.lstudio` file round trip (preset, the template it uses, imported files); refusing other files and newer versions; ignoring paths outside `assets/`. |
+| `src/lib/project/project.test.ts` | New projects from a template and size without changing the preset they came from; course lessons live or as a snapshot; independent copies with an unreviewed lesson; renaming; free names; files that cannot grant a review; broken concepts dropped; the library and the session kept apart. |
+| `src/lib/stage/projectFile.test.ts` | The `.lstudio` file round trip (project, the template it uses, imported files, timeline recordings once each); no sign-off in the file; version 1 files; refusing other files and newer versions; ignoring paths outside `assets/`. |
 | `src/lib/stage/snap.test.ts` | Snapping to the stage centre and to another layer's edges, Shift's axis lock, distances in video pixels, the X/Y range inside a zone, and the snap distance at any zoom. |
 | `src/lib/stage/playback.test.ts` | Reading a lesson's segments, the segment at a time, one-shot styles playing once, and the drone presenting its box on a concept cue. |
 | `src/lib/workspace/viewport.test.ts` | Canvas navigation: fit for every aspect ratio, zoom against the video's real width, zoom steps and limits, zooming toward the pointer, wheel and pinch factors, keeping the stage on the canvas, the zoom shortcuts, and ignoring keys while typing. |
@@ -79,6 +80,7 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `cloudAuth.test.js` | Cloud sign-in URLs per provider (least access, PKCE, fixed loopback), Google Drive using the built-in desktop client or the one set in the studio, client id checks, the full loopback flow without a secret, a forged `state`, refresh with Google's secret and OneDrive's scopes. |
 | `secretStore.test.js` | Values written encrypted and read back, unknown keys refused, a missing keychain refused. |
 | `buildInfo.test.js` | Reading `build-info.json` (missing or broken file), and when a different build counts as new. |
+| `projectMenu.test.js` | The File menu: malformed state from the page dropped, recent projects sent by id, project items off with no project open. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
 
 Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).

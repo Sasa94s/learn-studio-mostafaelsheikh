@@ -1,17 +1,18 @@
 # Templates, Import and Project Files
 
 The Stage Canvas works like a design tool's document: a stage starts from a **template**,
-files are **imported** onto it by dropping, pasting or **File > Import**, the whole project
-saves as **one file**, and the lesson can be **played** on the canvas before export. The code
+files are **imported** onto it by dropping, pasting or **File > Import**, it all belongs to a
+[project](Projects.md), and the lesson can be **played** on the canvas before export. The code
 is in `frontend/src/lib/stage/` (logic, with tests) and `frontend/src/components/stage/` (the
 picker, the import hook and the preview bar).
 
 ## Templates
 
 A template is a starting stage: which layers show, where each one sits, and the **zones**
-where each layer belongs. **New from template…** (**Whole stage** tab; the template button in the stage toolbar,
-the Layers panel, the canvas right-click menu, or `⌘N` in the Mac app's File menu) opens a
-gallery with a live thumbnail of each template; **Create** applies it.
+where each layer belongs. **New Project…** starts a project from one. **Change template…** (**Whole stage** tab; the
+template button in the stage toolbar, the Layers panel, the canvas right-click menu, or the File
+menu) opens a gallery with a live thumbnail of each template; **Use template** applies it to the
+open project.
 
 | Template | What it gives |
 | --- | --- |
@@ -21,8 +22,8 @@ gallery with a live thumbnail of each template; **Create** applies it.
 | Your own | Templates saved with **Save as template…** (below). Marked "yours" in the gallery, with a delete button. |
 
 Applying a template replaces only the stage layout (positions, shown layers, imported items,
-subtitle edge, drone link); looks, lighting, voices and typography stay. Nothing is saved until
-**Save Preset**. The template id is kept in `stageLayout.templateId`.
+subtitle edge, drone link); looks, lighting, voices and typography stay. Nothing is kept until
+the project is saved. The template id is kept in `stageLayout.templateId`.
 
 ### Component templates
 
@@ -57,7 +58,7 @@ wall and the shelves behind the presenter are reconstructed. Code: `lib/stage/co
 
 **Background > Browse…** (or **Browse backgrounds…** in the canvas menu) adds an image, SVG or video
 from this computer. It goes on the stage at once, filling it behind every layer, and stays in the
-gallery marked "yours" for every preset. **Save Preset** keeps it in the preset. Up to 60; the bin
+gallery marked "yours" for every project. Saving the project keeps it on this stage. Up to 60; the bin
 button takes one off the list, and presets that use it keep it.
 
 The list is on this device (`localStorage` key `learn-studio.backgrounds.v1`) with the files in the
@@ -165,24 +166,17 @@ until the project file brings the files along.
 
 ## Project files
 
-A whole project saves as **one file** with the extension **`.lstudio`**: a zip (as `.xd` and
-`.sketch` files are) with `project.json` (the preset, the template it uses, and the list of
-files) and the imported files under `assets/`.
-
-- **Save Project As…** (`⌘⇧S`, or the Mac app's File menu) downloads `<slug>_v<version>.lstudio`.
-  In the Mac app a save dialog asks where.
-- **Open Project…** (`⌘O`), or drop a `.lstudio` file on the app, puts the files in this device's
-  asset library, adds the template to your templates, and imports the preset (owner and author).
-
-`lib/stage/projectFile.ts` checks the format and version (a newer file asks to update the app)
-and only reads files under `assets/`. The extension is `PROJECT_EXT` in that file; `.lstudio` is temporary and may change.
+**File > Export Project File…** puts the whole project, with its files and recordings, in one
+`.lstudio` file; **Open Project… > Open a file…**, or dropping it on the app, opens it. Projects,
+the File menu and the file format are on [Projects and the File Menu](Projects.md). The extension
+is `PROJECT_EXT` in `lib/stage/projectFile.ts`; `.lstudio` is temporary and may change.
 
 ## Lesson preview
 
 **Preview** in the stage toolbar (or `K`, or **Play Preview** in the Mac app's File menu) plays
 the selected lesson's video on the canvas: its script segments in time, each segment's spoken
 text as the subtitles, its drone cue as the drone's motion, and the layers' animation styles.
-Without a selected lesson it plays the sample lesson.
+It is off when the project's lesson has no video segments, as in a new project.
 
 The bar above the status bar has back to start, play and pause, stop, the time, the video
 picker (when the lesson has several video concepts) and a timeline with a block per segment

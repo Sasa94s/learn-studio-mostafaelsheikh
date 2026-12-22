@@ -51,11 +51,12 @@ ignores anything else. Inside the app, the page leaves these keys to the menu so
 not toggle a panel twice. The panel list in `main.js` must match
 `frontend/src/lib/workspace/panels.ts`; a frontend test checks it.
 
-The **File** menu holds **New from Template…** (`⌘N`), **Open Project…** (`⌘O`), **Save Project
-As…** (`⌘⇧S`), **Save as Template…**, **Import…** (`⌘⇧I`) and **Play Preview** (`K`). They travel
-on the same channel as type `file` commands, checked against `FILE_COMMANDS` in `panels.ts` (a
-test checks the menu sends only those). Files dropped on the window are imported by the page; a
-file dropped anywhere else never replaces the app (the window refuses `file:` navigation).
+The **File** menu is the studio's own ([Projects and the File Menu](Projects.md#file-menu)): **New
+Project…** (`⌘N`), **Open Project…** (`⌘O`), **Open Recent**, **Close Project** (`⌘W`), **Save**
+(`⌘S`), **Save As…** (`⌘⇧S`), **Import…** (`⌘⇧I`), the exports and the templates, plus **Play
+Preview** (`K`) and **Close Window** (`⌘⇧W`). It works on every tab; items about the stage need the
+Stage Canvas. The page tells the app which projects are recent and which items apply
+(`setProjectMenu`), and the app checks what it is sent (`desktop/src/projectMenu.js`).
 
 The **View** menu holds the canvas zoom: **Zoom In** (`⌘ =`), **Zoom Out** (`⌘ −`), **Zoom to
 Fit** (`⌘ 0`) and **Actual Size** (`⌘ 1`). They zoom the stage canvas, not the whole page, and
@@ -117,8 +118,8 @@ The app supports the Firebase sign-in mode (Option A). Option B's HTTP-only cook
 Saving and opening files works through the Mac's own dialogs, with no extra permissions:
 
 - Downloads, such as the AI Video Generator Kit `.zip` and preset exports, open a **Save** dialog.
-- File pickers (portrait and audio uploads, **Import…**, **Open Project…**) open the Mac's **Open** dialog.
-- **Save Project As…** opens a **Save** dialog for the `.lstudio` file.
+- File pickers (portrait and audio uploads, **Import…**, **Open a file…**) open the Mac's **Open** dialog.
+- **Export Project File…** opens a **Save** dialog for the `.lstudio` file.
 - Files dragged onto the window are imported (see [Templates, Import and Project Files](Templates-and-Projects.md#import)).
 
 The page never gets general disk access; it only sees the files you pick, plus its own media

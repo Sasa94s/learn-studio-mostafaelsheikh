@@ -57,7 +57,7 @@ shared playhead of the [Timeline](Timeline.md) (`useStudioScene()`):
 Nothing in the review needs a network. Offline (the Mac app, and demo mode in a browser) the
 comments and verdicts live in this device's storage, and people review by passing a file:
 
-1. The author exports the lesson's review (**Export review**), or sends the project file, and
+1. The author exports the lesson's review (**Export review**), and
    the reviewer opens the lesson on their machine.
 2. The reviewer comments, resolves and gives the verdict on their copy, then exports the review
    and sends the file back.
@@ -69,8 +69,9 @@ The file is JSON, `<lesson-slug>_review_<date>.lsreview.json`:
 `{ format: "learn-studio-review", version: 1, lessonId, exportedAt, comments, decisions }`.
 `parseReviewBundle` refuses other files and files from a newer app, and drops comments that
 fail the same checks as the Firestore rules. The project file (`.lstudio`, see
-[Templates and Projects](Templates-and-Projects.md#project-files)) holds a preset and its files
-today; once it carries lessons, each lesson's review goes in it as `review/<lessonId>.json` in the same format (`reviewPathInProject`).
+[Projects](Projects.md#project-files)) carries the lesson but not its review yet; the review will go
+in it as `review/<lessonId>.json` in the same format (`reviewPathInProject`). Only a project over a
+course lesson can be approved.
 
 A verdict in a file is a record of what the reviewer decided. The badge itself still comes only
 from approving in the studio, where governance and the sign-off check apply.

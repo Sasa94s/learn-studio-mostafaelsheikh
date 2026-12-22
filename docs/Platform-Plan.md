@@ -96,6 +96,7 @@ replaced; do not delete it.
 | 2026-12-22 | **The timeline is docked under the stage, like a video editor.** It spans the whole canvas at the bottom, open by default, with a resize edge, collapse to its header and hide (`Alt+9`); the stage, floating panels and status bar keep above it. Its tools and keys follow Final Cut Pro, Premiere Pro, DaVinci Resolve and CapCut (Select/Blade, snapping, `⌘B` split, `Delete` lift and `⇧Delete` ripple, `J/K/L`-style play keys, frame stepping, timecode at 25 fps, zoom and Fit). Keys act only while the timeline has focus. | Mostafa: the timeline should be like in video editors and fixed in the canvas, following the well-known editing tools. | Implemented; see [Timeline](Timeline.md#the-docked-timeline) |
 | 2026-12-22 | **A lesson opens with its script on the timeline.** When its video has no scenes, the timeline shows one scene per video concept made from the script the stage preview plays: subtitles as a caption track, a marker per segment, and each layer cut where the script changes its animation, all editable. It is shown without saving; the first edit saves it. A blank project with no concepts opens empty. | Mostafa: when a project opens, everything the stage preview shows (subtitles, animated layers) should already be on the timeline, and he should be able to edit it. | Implemented; see [Timeline](Timeline.md#what-a-lesson-opens-with) |
 | 2026-12-22 | **Script reader for recording.** Mostafa reads the lesson's script inside the app while recording himself on video or voice only. The text scrolls by words per minute, by loudness, or by hand, all on the device. The take keeps which line was read when (`script-v1`), for captions and for the animation script made from a camera take. | Mostafa's request, in three options; the third (a video of himself into an animation script for any avatar) is separate work that reads the same camera takes. | Implemented (options 1 and 2) |
+| 2026-12-22 | **What the canvas opens is a project, with a File menu.** A project has its own copy of a stage and a timeline, and is created, opened, saved, saved as, reverted and closed from File (top bar and Mac menu bar), with a start screen when none is open. The first one is a temporary "Experimental project" over the first lesson. Projects are kept on the device; `.lstudio` files (version 2) carry the timeline and its recordings. A project over a course lesson edits that lesson's timeline directly; new projects and copies have their own, always unreviewed. | Mostafa asked to treat what opens at launch as a project (today's is temporary, for experiments) and to control projects from File with the options the well-known tools have. | Implemented |
 
 ## Where things stand
 
@@ -106,6 +107,7 @@ replaced; do not delete it.
 | Stage editor (select, drag, resize, layers, animation styles, full screen) | Done |
 | Canvas-first studio: full-window stage, floating panels, Window menu (web and Mac app), zoom | Done |
 | Canvas controls: pan and zoom like design tools, right-click menus, selection window and group moves | Done |
+| Projects: File menu, device library, start screen, session restore ([Projects](Projects.md)) | Done; adding a project's lesson to a course is next |
 | Templates with zones, own templates, drone presents its box, subtitle edges, drag-and-drop import, `.lstudio` project files, lesson preview | Done |
 | Component templates, the four studio lesson frames, own backgrounds on the device | Done; video backgrounds are not drawn in exports yet |
 | Smart guides, snapping, Shift axis lock, distances and X/Y fields in a zone | Done |
@@ -176,6 +178,8 @@ replaced; do not delete it.
 | Mac app: update host | Choose a free public place for the zip and `latest.json` (a public releases repository, Cloudflare R2 or Pages). Until then the updater is off; Mostafa's Mac is kept current by the rebuild script. |
 | Panel presets and docking | Possible next steps for the canvas: saved panel arrangements per task (for example "Avatars" or "Typography"), docking panels side by side, and syncing the layout across devices. Waiting on Mostafa's feedback on the canvas. |
 | Project file extension | `.lstudio` is temporary (Mostafa, 2026-12-21). Changing it is one constant (`PROJECT_EXT` in `frontend/src/lib/stage/projectFile.ts`); older files would need to keep opening. |
+| Projects into courses | A new project's lesson lives only in the project. Putting it into a course (and through review) is the next step. |
+| Projects across devices | Projects are on the device that made them and move as `.lstudio` files. Syncing them needs a storage choice within the free tiers. |
 | Imported files across devices | Imported files live on the device that imported them (the local media store, shared with the media bin); project files carry them between devices. Syncing them needs a storage choice within the free tiers. |
 | Editing template zones directly | Zones are measured from the layers when a template is saved; dragging zone outlines is a possible next step. |
 | Media bin across devices | The bin's records sync through Firestore but files do not, so a record made elsewhere shows "file not on this device". Today files move by `.lspkg` package or through the Cloud storage panel; the bin's own Save in cloud and Open from cloud buttons are the next step (see "Save in cloud for recordings and the media bin"). |
@@ -190,7 +194,7 @@ replaced; do not delete it.
 | Video export audio | Narration and recorded audio need the local media store from the recording PR; exports are silent until then. |
 | Remotion licence | Free for individuals and small companies; confirm before the video export PR, or render with WebCodecs directly. |
 | Snapping while resizing | Guides and distances show while moving; resizing does not snap yet. |
-| Review files inside `.lstudio` | Put each lesson's review in the project file as `review/<lessonId>.json` once project files carry lessons (the format is ready). |
+| Review files inside `.lstudio` | Put each lesson's review in the project file as `review/<lessonId>.json` (project files carry the lesson now, and the format is ready). |
 | Review storage in FastAPI | Option B has no review comments, links or verdicts yet; the Review panel says so. |
 | Comment notifications | Email or in-app notice when someone comments or replies. Needs a free sender (for example a Cloudflare Worker); not started. |
 | Which compact wordmarks are current | The studio's two compact wordmarks differ from the production kit's. Waiting on Mostafa's answer. |

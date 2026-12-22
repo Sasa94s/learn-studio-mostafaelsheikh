@@ -48,6 +48,7 @@ without the other is not finished.
 | `desktop/` or `frontend/src/lib/desktop.ts` | [Mac App](Mac-App.md) |
 | Tests or checks | [Testing](Testing.md) |
 | Workflows | [CI Switch](CI-Switch.md) (and its [Arabic version](CI-Switch.ar.md)) |
+| `frontend/src/lib/project/`, `components/project/`, the File menu or `.lstudio` files | [Projects and the File Menu](Projects.md) |
 | Stage templates, zones, import, project files or the lesson preview | [Templates, Import and Project Files](Templates-and-Projects.md) |
 | A new screen or button | [Studio Guide](Studio-Guide.md) |
 | A new term | [Glossary](Glossary.md) |
