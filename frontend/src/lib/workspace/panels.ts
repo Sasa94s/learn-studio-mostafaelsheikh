@@ -27,6 +27,7 @@ export type PanelId =
   | "media"
   | "review"
   | "recording"
+  | "live"
   | "audio"
   | "mocap"
   | "captions";
@@ -217,6 +218,13 @@ export const PANELS: PanelDef[] = [
     hint: "Record the screen, camera, microphone and cursor",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 380, h: null },
+  },
+  {
+    id: "live",
+    title: "Live stream",
+    hint: "Go live on YouTube, Facebook, Instagram, X and other platforms at once (Mac app)",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
   },
   {
     id: "audio",

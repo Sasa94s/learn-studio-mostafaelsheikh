@@ -39,11 +39,11 @@ export const WORKSPACE_PRESETS: WorkspacePreset[] = [
   {
     id: "record",
     title: "Record",
-    hint: "Recording and cursor effects, with the media bin and the timeline",
+    hint: "Recording, live streaming and cursor effects, with the media bin and the timeline",
     build: () =>
       arrangedLayout({
         left: [P("media")],
-        right: [P("recording"), P("cursor", "mocap")],
+        right: [P("recording", "live"), P("cursor", "mocap")],
         leftWidth: 360,
       }),
   },

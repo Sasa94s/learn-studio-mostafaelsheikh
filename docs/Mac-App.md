@@ -140,6 +140,13 @@ app: **Camera**, **Microphone**, **Screen & System Audio Recording** and, on mac
 on in **System Settings > Privacy & Security** and restart the app. Details:
 [Recording](Recording.md#mac-app-permissions).
 
+## Live streaming
+
+The app sends a live to every chosen platform itself, over RTMP and RTMPS, from the main process
+(`desktop/src/live/`). Stream keys are kept in `live-secrets.json` in the data folder, encrypted
+with the keychain. The camera, microphone and screen use the permissions above. While a live runs, the Mac stays
+awake and quitting asks first. See [Live Streaming](Live-Streaming.md).
+
 ## Updates
 
 | Where | How it stays current |

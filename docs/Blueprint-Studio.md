@@ -198,7 +198,7 @@ top bar, with `Alt+Shift+1` to `Alt+Shift+6`, or from the Mac app's **Window ▸
 | --- | --- | --- | --- |
 | **Edit** (first) | Preset & export + Media bin; Layers | Parameters + Effects | Open |
 | **Design** | Layers; Preset & export + Avatars | Parameters; Effects + Motion | Folded |
-| **Record** | Media bin | Recording; Cursor effects + Motion capture | Open |
+| **Record** | Media bin | Recording + Live stream; Cursor effects + Motion capture | Open |
 | **Audio** | Media bin | Audio + Voices; Captions | Open, taller |
 | **Review** | Layers + Versions | Review + Interactions; Captions | Open |
 | **Export** | Preset & export | Video export; Cloud storage | Folded |
