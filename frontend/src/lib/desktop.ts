@@ -59,6 +59,14 @@ export interface DesktopRecordingBridge {
   cursorStop(): Promise<{ width: number; height: number; scale: number; samples: { t: number; x: number; y: number }[] } | null>;
 }
 
+export interface DesktopProjectMenu {
+  recent: { id: string; name: string }[];
+  /** A project is open. */
+  open: boolean;
+  canWrite: boolean;
+  canRevert: boolean;
+}
+
 export interface DesktopBridge {
   platform: string;
   info(): Promise<{ version: string; mode: "bundled" | "preview"; platform: string }>;
@@ -69,6 +77,8 @@ export interface DesktopBridge {
    * a function that stops listening. Older app builds do not have it.
    */
   onPanelCommand?(listener: (command: unknown) => void): () => void;
+  /** Fills File > Open Recent and turns the project items on or off. Older app builds do not have it. */
+  setProjectMenu?(state: DesktopProjectMenu): Promise<void>;
   /** Cloud storage sign-in in the system browser (loopback, PKCE). Older app builds do not have it. */
   cloudSignIn?(request: { provider: DesktopCloudProvider; clientId: string; clientSecret?: string }): Promise<DesktopCloudTokens>;
   cloudRefresh?(request: { provider: DesktopCloudProvider; clientId: string; clientSecret?: string; refreshToken: string }): Promise<DesktopCloudTokens>;

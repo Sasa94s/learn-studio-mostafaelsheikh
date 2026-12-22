@@ -47,7 +47,7 @@ interface Props {
 
 export type PickerTab = "stage" | ComponentSlot;
 
-/** File > New from Template: pick a starting stage, or a template for one part of the stage. */
+/** File > Change Template: pick another starting stage, or a template for one part of the stage. */
 export function TemplatePicker({ preset, theme, primaryAvatar, secondaryAvatar, templates, previewTheme, previewSource, initialTab = "stage", onCreate, onApplyComponent, ownBackgrounds, onApplyBackground, onBrowseBackground, onDeleteBackground, onDeleteTemplate, onClose }: Props) {
   const [tab, setTab] = useState<PickerTab>(initialTab);
   const [adding, setAdding] = useState(false);
@@ -164,7 +164,7 @@ export function TemplatePicker({ preset, theme, primaryAvatar, secondaryAvatar, 
                   />
                 ))}
             </div>
-            <p className="mt-3 text-ink-muted">Changes only this part of the stage. Save the preset to keep it.</p>
+            <p className="mt-3 text-ink-muted">Changes only this part of the stage. Save the project to keep it.</p>
             <div className="mt-3 flex justify-end">
               <button type="button" onClick={onClose} className="rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink">
                 Done
@@ -235,15 +235,15 @@ export function TemplatePicker({ preset, theme, primaryAvatar, secondaryAvatar, 
           })}
         </div>
         <p className="mt-3 text-ink-muted">
-          The template replaces this preset&apos;s stage layout (positions, shown layers and imported items). Looks, lighting,
-          voices and typography stay. Save the preset to keep it.
+          The template replaces this project&apos;s stage layout (positions, shown layers and imported items). Looks, lighting,
+          voices and typography stay. Save the project to keep it.
         </p>
         <div className="mt-3 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded border border-edge px-3 py-1.5 text-ink hover:border-accent">
             Cancel
           </button>
           <button type="button" onClick={() => onCreate(picked)} className="rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink">
-            Create
+            Use template
           </button>
         </div>
         </>

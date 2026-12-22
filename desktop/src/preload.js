@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
     ipcRenderer.on("studio:panel-command", handler);
     return () => ipcRenderer.removeListener("studio:panel-command", handler);
   },
+  // File > Open Recent, and which project items are on.
+  setProjectMenu: (state) => ipcRenderer.invoke("desktop:project-menu", state),
   // Local media files, named <sha256>.<ext> (frontend/src/lib/media/localStore.ts).
   media: {
     write: (name, data) => ipcRenderer.invoke("desktop:media-write", name, data),

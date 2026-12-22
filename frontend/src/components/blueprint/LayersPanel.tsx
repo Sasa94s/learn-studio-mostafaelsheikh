@@ -50,7 +50,7 @@ export function LayersPanel({ preset, canWrite, selectedLayer, onSelectLayer, on
         </span>
         {onNewFromTemplate && (
           <button type="button" disabled={!canWrite} onClick={onNewFromTemplate} className="text-accent underline disabled:opacity-40">
-            New from template…
+            Change template…
           </button>
         )}
       </div>

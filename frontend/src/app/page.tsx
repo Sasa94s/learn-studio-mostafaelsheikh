@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { BlueprintPreset } from "@/types/blueprint";
 import { Course, Lesson, ProjectSubmissionRecord } from "@/types/course";
 import type { StudioUser } from "@/types/auth";
@@ -24,7 +24,13 @@ import { KIT_AVATARS } from "@/lib/avatars/library";
 import type { FontAsset } from "@/types/typography";
 import type { MediaItem } from "@/types/media";
 import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
-import { useWorkspaceLayout } from "@/components/workspace/useWorkspaceLayout";
+import { FILE_COMMAND_EVENT, sendFileCommand, useWorkspaceLayout } from "@/components/workspace/useWorkspaceLayout";
+import { useProjects } from "@/components/project/useProjects";
+import { FileMenu } from "@/components/project/FileMenu";
+import { ProjectDialogs, StartScreen } from "@/components/project/ProjectDialogs";
+import { RECENT_LIMIT, courseLesson, uniqueProjectName } from "@/lib/project/project";
+import type { FileCommandDetail } from "@/lib/workspace/panels";
+import { getDesktopBridge } from "@/lib/desktop";
 import { WindowMenu } from "@/components/workspace/WindowMenu";
 import type { ReviewDecisionKind, ReviewLink } from "@/types/review";
 import { REVIEW_STAFF, newReviewId, readReviewParam, reviewAccess } from "@/lib/review/comments";
@@ -45,9 +51,10 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const [activeTab, setActiveTab] = useState<"blueprint" | "courses" | "presets" | "governance">("blueprint");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [presets, setPresets] = useState<BlueprintPreset[]>(DEFAULT_PRESETS);
-  const [activePresetId, setActivePresetId] = useState<string>(DEFAULT_PRESETS[0].id);
   const [courses, setCourses] = useState<Course[]>(DEFAULT_COURSES);
-  const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(DEFAULT_COURSES[0].lessons[0]);
+  const [loaded, setLoaded] = useState(false);
+  /** The lesson picked in Course & Concepts; it opens when the canvas is shown again. */
+  const [pickedLesson, setPickedLesson] = useState<Lesson | null>(null);
   const [submissions, setSubmissions] = useState<ProjectSubmissionRecord[]>([]);
   const [avatars, setAvatars] = useState<AvatarProfile[]>(KIT_AVATARS);
   const [fonts, setFonts] = useState<FontAsset[]>(BUILT_IN_FONTS);
@@ -62,6 +69,26 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const [reviewLink, setReviewLink] = useState<ReviewLink | null>(null);
   const [reviewLinkShown, setReviewLinkShown] = useState(false);
   const onCanvas = activeTab === "blueprint";
+  const canWrite = hasPermission(role, "blueprint:write");
+
+  const projects = useProjects({
+    scope: session.mode === "demo" ? "demo" : user.id,
+    ready: loaded,
+    courses,
+    presets,
+    canWrite,
+    onNotice: setNotice,
+    onShow: () => setActiveTab("blueprint"),
+  });
+  const project = projects.project;
+  const selectedLesson = projects.lesson;
+  const trackThemeOf = (lessonId: string | undefined) => courses.find((c) => c.lessons.some((l) => l.id === lessonId))?.themeId;
+  // The project has its own copy of its preset, so the canvas list shows that copy.
+  const canvasPresets = !project
+    ? presets
+    : presets.some((p) => p.id === project.preset.id)
+      ? presets.map((p) => (p.id === project.preset.id ? project.preset : p))
+      : [project.preset, ...presets];
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -82,14 +109,8 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
       setAvatars(a);
       setFonts(f);
       setVoiceModels(v);
-      if (p.length) {
-        setPresets(p);
-        setActivePresetId(p[0].id);
-      }
-      if (c.length) {
-        setCourses(c);
-        setSelectedLesson(c[0].lessons[0] || null);
-      }
+      if (p.length) setPresets(p);
+      if (c.length) setCourses(c);
       setSubmissions(s);
       const demoted = (repo as { demotedLessonIds?: string[] }).demotedLessonIds ?? [];
       if (demoted.length) {
@@ -97,7 +118,9 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
           `${demoted.length} lesson(s) are shown as مولّد بالذكاء الاصطناعي because their review sign-off is missing or older than the content. An owner or reviewer can approve them again.`
         );
       }
-    })().catch((e: unknown) => setNotice(`Could not load studio data: ${e instanceof Error ? e.message : String(e)}`));
+    })()
+      .catch((e: unknown) => setNotice(`Could not load studio data: ${e instanceof Error ? e.message : String(e)}`))
+      .finally(() => setLoaded(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -117,14 +140,81 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   // Review staff land on the canvas with the lesson selected and the Review panel open.
   const linkedLesson = reviewLink ? courses.flatMap((c) => c.lessons).find((l) => l.id === reviewLink.lessonId) ?? null : null;
   useEffect(() => {
-    if (!reviewLink || !linkedLesson || reviewLinkShown || !REVIEW_STAFF.includes(role)) return;
+    if (!reviewLink || !linkedLesson || reviewLinkShown || projects.status === "loading" || !REVIEW_STAFF.includes(role)) return;
     setReviewLinkShown(true);
-    setSelectedLesson(linkedLesson);
+    projects.openLesson(linkedLesson);
     setActiveTab("blueprint");
     workspace.show("review");
-  }, [reviewLink, linkedLesson, reviewLinkShown, role, workspace]);
+  }, [reviewLink, linkedLesson, reviewLinkShown, role, workspace, projects]);
 
-  const activePreset = presets.find((p) => p.id === activePresetId) || presets[0];
+  // ---- File menu commands (the menu, the Mac app's menu bar and the shortcuts) ----
+  const runProjectCommand = useRef<(d: FileCommandDetail) => void>(() => {});
+  runProjectCommand.current = ({ command, id }) => {
+    if (projects.status === "loading" || projects.dialog) return;
+    const open = projects.project;
+    if (command === "open-project") projects.setDialog({ kind: "open" });
+    else if (command === "open-recent" && id) {
+      if (id !== open?.id) projects.openById(id);
+    } else if (command === "new-project" && canWrite) projects.setDialog({ kind: "new" });
+    else if (!open) return;
+    else if (command === "close-project") projects.close();
+    else if (command === "export-project") void projects.exportFile();
+    else if (!canWrite) return;
+    else if (command === "save-project") projects.save();
+    else if (command === "save-project-as") projects.setDialog({ kind: "name", mode: "save-as", suggested: uniqueProjectName(open.name, [open.name, ...projects.library.map((p) => p.name)]) });
+    else if (command === "rename-project") projects.setDialog({ kind: "name", mode: "rename", suggested: open.name });
+    else if (command === "revert-project" && projects.canRevert) projects.setDialog({ kind: "revert" });
+  };
+  useEffect(() => {
+    const onCommand = (e: Event) => runProjectCommand.current((e as CustomEvent<FileCommandDetail>).detail);
+    window.addEventListener(FILE_COMMAND_EVENT, onCommand);
+    return () => window.removeEventListener(FILE_COMMAND_EVENT, onCommand);
+  }, []);
+  useEffect(() => {
+    // In the Mac app the native File menu owns these keys.
+    if (getDesktopBridge()?.onPanelCommand) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      const command = k === "s" ? (e.shiftKey ? "save-project-as" : "save-project") : k === "o" && !e.shiftKey ? "open-project" : null;
+      if (!command) return;
+      e.preventDefault();
+      sendFileCommand(command);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const recentKey = JSON.stringify(projects.library.slice(0, RECENT_LIMIT).map(({ id, name }) => ({ id, name })));
+  const projectOpen = projects.status === "open";
+  useEffect(() => {
+    getDesktopBridge()
+      ?.setProjectMenu?.({ recent: JSON.parse(recentKey), open: projectOpen, canWrite, canRevert: projects.canRevert })
+      .catch(() => undefined); // The page's own File menu still works.
+  }, [recentKey, projectOpen, canWrite, projects.canRevert]);
+
+  const projectTitle = project ? `${projects.dirty ? "• " : ""}${project.name}` : null;
+  useEffect(() => {
+    document.title = projectTitle ? `${projectTitle} | Learn Studio` : "Mostafa ElSheikh | Learn Studio";
+  }, [projectTitle]);
+
+  /** Opening the canvas after picking another lesson shows that lesson. */
+  const handleTab = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    if (tab !== "blueprint" || !pickedLesson) return;
+    projects.openLesson(pickedLesson);
+    setPickedLesson(null);
+  };
+
+  // Presets edited in this project and switched away from, so switching back keeps the edits.
+  const editedPresets = useRef(new Map<string, BlueprintPreset>());
+  useEffect(() => editedPresets.current.clear(), [projects.revision]);
+  const putPresetInProject = (id: string) => {
+    const next = editedPresets.current.get(id) ?? presets.find((p) => p.id === id);
+    if (!project || !next || id === project.preset.id) return;
+    editedPresets.current.set(project.preset.id, project.preset);
+    projects.edit({ preset: next });
+  };
 
   /** Storage can refuse a write (rules, network); show why instead of failing silently. */
   const guarded =
@@ -137,13 +227,18 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
       }
     };
 
-  const handleUpdateActivePreset = (next: BlueprintPreset) => {
-    setPresets((prev) => prev.map((p) => (p.id === next.id ? next : p)));
-  };
 
   const handleSavePreset = guarded(async (preset: BlueprintPreset) => {
     const next = await repo.savePreset(preset);
     setPresets(next);
+  });
+
+  /** Saves the project's preset to the vault; storage may correct fields, so the project takes them. */
+  const handleSaveProjectPreset = guarded(async (preset: BlueprintPreset) => {
+    const next = await repo.savePreset(preset);
+    setPresets(next);
+    const saved = next.find((p) => p.id === preset.id);
+    if (saved) projects.edit({ preset: saved });
   });
 
   const handleClonePreset = guarded(async (preset: BlueprintPreset) => {
@@ -156,15 +251,13 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     };
     const next = await repo.savePreset(cloned);
     setPresets(next);
-    setActivePresetId(cloned.id);
+    if (project && canWrite) projects.edit({ preset: next.find((p) => p.id === cloned.id) ?? cloned });
   });
 
   const handleDeletePreset = guarded(async (id: string) => {
     const next = await repo.deletePreset(id);
+    // A project that uses the preset keeps its own copy.
     setPresets(next);
-    if (activePresetId === id && next[0]) {
-      setActivePresetId(next[0].id);
-    }
   });
 
   /** Throws on refusal so the avatar editor can keep the owner's unsaved edits. */
@@ -210,11 +303,17 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
 
   /** Timeline edits from the canvas save the lesson through review governance, like course edits. */
   const handleChangeLessonVideo = guarded(async (lessonId: string, video: LessonVideo) => {
+    if (project && project.lesson.id === lessonId && !(project.linked && courseLesson(courses, lessonId))) {
+      // The project's own lesson: kept in the project and saved with it.
+      const { lesson, notice: governanceNotice } = applyLessonGovernance(project.lesson, { ...project.lesson, video }, user);
+      projects.edit({ lesson });
+      if (governanceNotice) setNotice(governanceNotice);
+      return;
+    }
     const course = courses.find((c) => c.lessons.some((l) => l.id === lessonId));
     const prev = course?.lessons.find((l) => l.id === lessonId);
     if (!course || !prev) return;
     const { lesson, notice: governanceNotice } = applyLessonGovernance(prev, { ...prev, video }, user);
-    setSelectedLesson(lesson);
     setCourses(await repo.saveCourse({ ...course, lessons: course.lessons.map((l) => (l.id === lessonId ? lesson : l)) }));
     if (governanceNotice) setNotice(governanceNotice);
   });
@@ -241,7 +340,6 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     const { lesson, notice: governanceNotice } = applyLessonGovernance(prev, { ...prev, contentSource: "human-supervised" }, user);
     if (lesson.contentSource !== "human-supervised") throw new Error(governanceNotice ?? "Only an owner or reviewer can approve بإشراف مصطفى.");
     setCourses(await repo.saveCourse({ ...course, lessons: course.lessons.map((l) => (l.id === lesson.id ? lesson : l)) }));
-    setSelectedLesson(lesson);
     await recordDecision(lesson, "approved", note);
   };
 
@@ -259,9 +357,9 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const handleResetDemo = guarded(async () => {
     await repo.resetDemoData();
     setPresets(DEFAULT_PRESETS);
-    setActivePresetId(DEFAULT_PRESETS[0].id);
     setCourses(DEFAULT_COURSES);
-    setSelectedLesson(DEFAULT_COURSES[0].lessons[0]);
+    setPickedLesson(null);
+    await projects.reset();
     setSubmissions([]);
     setAvatars(KIT_AVATARS);
     setFonts(BUILT_IN_FONTS);
@@ -292,30 +390,38 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     <div className={onCanvas ? "flex h-screen flex-col overflow-hidden bg-ground text-ink" : "min-h-screen bg-ground text-ink"}>
       <StudioNavbar
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTab}
         theme={theme}
         onToggleTheme={() => setTheme(theme === "light" ? "dark" : "light")}
         user={user}
         onSwitchRole={session.switchRole}
         onSignOut={() => void session.signOut()}
-        activeLens={activePreset.droneDesign.activeLens}
-        windowMenu={onCanvas ? <WindowMenu workspace={workspace} /> : undefined}
+        activeLens={(project?.preset ?? presets[0]).droneDesign.activeLens}
+        fileMenu={projects.status === "loading" ? undefined : <FileMenu projects={projects} canWrite={canWrite} onCanvas={onCanvas} />}
+        project={project && { name: project.name, dirty: projects.dirty, temporary: project.temporary }}
+        windowMenu={onCanvas && project ? <WindowMenu workspace={workspace} /> : undefined}
       />
 
       {onCanvas && (
         <main className="relative min-h-0 flex-1">
           {noticeBar}
+          {!project ? (
+            projects.status === "closed" && (
+              <StartScreen projects={projects} avatars={avatars} canWrite={canWrite} themeOf={(p) => p.themeId ?? (p.linked ? trackThemeOf(p.lesson.id) : undefined)} />
+            )
+          ) : (
           <BlueprintStudio
+            key={projects.revision}
             workspace={workspace}
-            preset={activePreset}
-            presets={presets}
+            preset={project.preset}
+            presets={canvasPresets}
             selectedLesson={selectedLesson}
             user={user}
-            canWrite={hasPermission(role, "blueprint:write")}
+            canWrite={canWrite}
             canExport={hasPermission(role, "bundle:export")}
-            onSelectPreset={setActivePresetId}
-            onChangePreset={handleUpdateActivePreset}
-            onSavePreset={handleSavePreset}
+            onSelectPreset={putPresetInProject}
+            onChangePreset={(preset) => projects.edit({ preset })}
+            onSavePreset={handleSaveProjectPreset}
             onClonePreset={handleClonePreset}
             avatars={avatars}
             canManageAvatars={hasPermission(role, "avatar:manage")}
@@ -326,7 +432,12 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             onSaveVoiceModel={handleSaveVoiceModel}
             onDeleteVoiceModel={handleDeleteVoiceModel}
             fonts={fonts}
-            trackThemeId={courses.find((c) => c.lessons.some((l) => l.id === selectedLesson?.id))?.themeId}
+            trackThemeId={project.linked ? trackThemeOf(selectedLesson?.id) : undefined}
+            projectThemeId={project.themeId}
+            onChangeTheme={(themeId) => projects.edit({ themeId })}
+            initialView={project.view}
+            onViewChange={projects.setView}
+            onOpenProjectFile={projects.openFile}
             canManageFonts={hasPermission(role, "preset:manage")}
             onSaveFont={handleSaveFont}
             onDeleteFont={handleDeleteFont}
@@ -337,7 +448,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             onDeleteMediaItem={handleDeleteMediaItem}
             onChangeLessonVideo={(id, video) => void handleChangeLessonVideo(id, video)}
             canImportPresets={hasPermission(role, "preset:manage")}
-            onImportPreset={handleSavePreset}
+            onImportPreset={handleSaveProjectPreset}
             reviewPanel={
               <CanvasReviewPanel
                 user={user}
@@ -347,6 +458,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
               />
             }
           />
+          )}
         </main>
       )}
 
@@ -364,20 +476,20 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             canExport={hasPermission(role, "bundle:export")}
             onSaveCourse={handleSaveCourse}
             onSaveSubmission={handleSaveSubmission}
-            onSelectLessonForStudio={setSelectedLesson}
+            onSelectLessonForStudio={setPickedLesson}
           />
         )}
 
         {activeTab === "presets" && (
           <PresetVault
             presets={presets}
-            activePresetId={activePreset.id}
-            selectedLesson={selectedLesson}
+            activePresetId={project?.preset.id ?? ""}
+            selectedLesson={pickedLesson ?? selectedLesson}
             canManage={hasPermission(role, "preset:manage")}
             canExport={hasPermission(role, "bundle:export")}
             onSelect={(id) => {
-              setActivePresetId(id);
-              setActiveTab("blueprint");
+              putPresetInProject(id);
+              handleTab("blueprint");
             }}
             onImportPreset={handleSavePreset}
             onClonePreset={handleClonePreset}
@@ -395,6 +507,14 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
         )}
       </main>
       )}
+      <ProjectDialogs
+        projects={projects}
+        avatars={avatars}
+        canWrite={canWrite}
+        themeOf={(p) => p.themeId ?? (p.linked ? trackThemeOf(p.lesson.id) : undefined)}
+        base={project?.preset ?? presets[0]}
+        defaultThemeId={project?.themeId}
+      />
     </div>
   );
 }

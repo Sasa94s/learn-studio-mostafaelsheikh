@@ -11,6 +11,7 @@ const { createSecretStore } = require("./secretStore");
 const { checkForUpdate, stageUpdate } = require("./updater");
 const { readBuildInfo, isNewBuild } = require("./buildInfo");
 const { createMediaFolder } = require("./media");
+const { EMPTY: EMPTY_PROJECT_MENU, parseProjectMenu, fileMenu } = require("./projectMenu");
 const { CAPTURE_TYPES, describeSources, pickSource, displayFor, createCursorPoller } = require("./recording");
 
 const APP_DIR = app.isPackaged ? process.resourcesPath : path.join(__dirname, "..");
@@ -207,6 +208,9 @@ function sendPanelCommand(command) {
   if (win) win.webContents.send("studio:panel-command", command);
 }
 
+// What the page last said about its projects; the menu starts with only Open Project on.
+let projectMenu = EMPTY_PROJECT_MENU;
+
 function buildMenu() {
   const template = [
     {
@@ -224,22 +228,7 @@ function buildMenu() {
         { role: "quit" },
       ],
     },
-    {
-      label: "File",
-      submenu: [
-        { label: "New from Template…", accelerator: "CmdOrCtrl+N", click: () => sendPanelCommand({ type: "file", command: "new-from-template" }) },
-        { label: "Open Project…", accelerator: "CmdOrCtrl+O", click: () => sendPanelCommand({ type: "file", command: "open-project" }) },
-        { type: "separator" },
-        { label: "Save Project As…", accelerator: "CmdOrCtrl+Shift+S", click: () => sendPanelCommand({ type: "file", command: "save-project" }) },
-        { label: "Save as Template…", click: () => sendPanelCommand({ type: "file", command: "save-template" }) },
-        { type: "separator" },
-        { label: "Import…", accelerator: "CmdOrCtrl+Shift+I", click: () => sendPanelCommand({ type: "file", command: "import" }) },
-        { type: "separator" },
-        { label: "Play Preview", accelerator: "K", registerAccelerator: false, click: () => sendPanelCommand({ type: "file", command: "play-preview" }) },
-        { type: "separator" },
-        { role: "close" },
-      ],
-    },
+    fileMenu(projectMenu, sendPanelCommand),
     { role: "editMenu" },
     {
       // The canvas zooms itself; page zoom would blur the stage and the panels together.
@@ -285,6 +274,12 @@ function buildMenu() {
 ipcMain.handle("desktop:info", (event) => {
   assertAppSender(event);
   return { version: app.getVersion(), mode: config.mode, platform: process.platform };
+});
+
+ipcMain.handle("desktop:project-menu", (event, state) => {
+  assertAppSender(event);
+  projectMenu = parseProjectMenu(state);
+  buildMenu();
 });
 
 ipcMain.handle("desktop:google-sign-in", (event) => {
