@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from .labels import LIP_SHAPES, SHAPES
+from .labels import LIP_SHAPES, POINT_MIRROR, SHAPES, mirror_index
 from .model import FaceNet
 
 
@@ -39,6 +39,7 @@ def main() -> None:
     print(f"answering the average face would score {spread:.4f}", flush=True)
     opt = torch.optim.AdamW(net.parameters(), o.lr, weight_decay=0.02)
     weight = torch.tensor([2.0 if s in LIP_SHAPES else 1.0 for s in SHAPES], device=dev)
+    flip = torch.from_numpy(mirror_index())
     steps, step, start = o.epochs * (len(images) // o.batch), 0, time.time()
     print(f"{dev}, {sum(p.numel() for p in net.parameters()) / 1e6:.2f} M weights, {len(images)} faces, {steps} steps", flush=True)
     done = 0.0
@@ -53,13 +54,20 @@ def main() -> None:
             idx = np.sort(order[b : b + o.batch])
             x = torch.from_numpy(images[idx]).to(dev).permute(0, 3, 1, 2).float() / 255
             i = torch.from_numpy(idx)
+            t_shapes, t_pose, t_points = (y[k][i] for k in ("shapes", "pose", "points"))
+            if torch.rand(()) < 0.5:  # a flipped face is a new face, with left and right swapped
+                x = x.flip(3)
+                t_shapes = t_shapes[:, flip]
+                t_pose = t_pose * torch.tensor([1.0, -1.0, -1.0])
+                t_points = t_points[:, POINT_MIRROR] * torch.tensor([-1.0, 1.0]) + torch.tensor([1.0, 0.0])
+            t_shapes, t_pose, t_points = t_shapes.to(dev), t_pose.to(dev), t_points.to(dev)
             with torch.autocast(dev, torch.bfloat16, enabled=dev != "mps"):
                 shapes, pose, points = (t.float() for t in net(x))
             # Squared error, not absolute: most shapes are 0 in most faces, and absolute error is
             # smallest when the network answers 0 to everything.
-            loss_s = ((shapes - y["shapes"][i].to(dev)) ** 2 * weight).mean()
-            loss_p = F.smooth_l1_loss(pose, y["pose"][i].to(dev), beta=0.1)
-            loss_m = F.smooth_l1_loss(points, y["points"][i].to(dev), beta=0.02)
+            loss_s = ((shapes - t_shapes) ** 2 * weight).mean()
+            loss_p = F.smooth_l1_loss(pose, t_pose, beta=0.1)
+            loss_m = F.smooth_l1_loss(points, t_points, beta=0.02)
             loss = loss_s * 20 + loss_p + loss_m * 4
             opt.zero_grad()
             loss.backward()

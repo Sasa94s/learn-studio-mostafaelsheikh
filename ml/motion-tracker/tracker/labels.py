@@ -81,6 +81,18 @@ INDEX: dict[str, int] = {s: i for i, s in enumerate(SHAPES)}
 LIP_SHAPES: list[str] = [s for s in SHAPES if s.startswith(("mouth", "jaw", "tongue"))]
 
 
+#: Landmarks the network places: the usual 68 face points (jaw 0-16, brows 17-26, nose 27-35, eyes
+#: 36-47, lips 48-67), then the centres of the person's right and left iris.
+POINTS = 70
+_FLIP68 = (
+    list(range(16, -1, -1)) + list(range(26, 16, -1)) + [27, 28, 29, 30, 35, 34, 33, 32, 31]
+    + [45, 44, 43, 42, 47, 46, 39, 38, 37, 36, 41, 40]
+    + [54, 53, 52, 51, 50, 49, 48, 59, 58, 57, 56, 55, 64, 63, 62, 61, 60, 67, 66, 65]
+)
+#: For each landmark, the one it becomes when the picture is flipped.
+POINT_MIRROR = np.array(_FLIP68 + [69, 68])
+
+
 def mirror_index() -> np.ndarray:
     """For each shape, the index of the shape it becomes when the picture is flipped."""
     out = []

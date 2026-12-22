@@ -25,6 +25,15 @@ python -m tracker.baseline_mediapipe ../../frontend/public/vendor/mediapipe/mode
 python -m tracker.evaluate data/test ours=data/ours.npz mediapipe=data/mediapipe.npz
 ```
 
+To build the page that tests both on a real recording, and check it with a drawn video:
+
+```bash
+cd realtest && npm install && npm test
+node build.mjs ../data/face.onnx ../../../frontend/public/vendor/mediapipe/models/face_landmarker.task ../data/motion-test.html
+cd .. && python -m tracker.talking data/talk.webm --still 3
+node realtest/check.mjs data/motion-test.html data/talk.webm   # needs Playwright
+```
+
 The 3D head (33 MB) is downloaded once into `~/.cache/motion-tracker` and checked by SHA-256.
 Set `MOTION_TRACKER_DATA` to keep it elsewhere. Training uses the Apple GPU when there is one.
 
@@ -37,4 +46,6 @@ Set `MOTION_TRACKER_DATA` to keep it elsewhere. Training uses the Apple GPU when
 | `tracker/data.py` | Draws a set with all cores. |
 | `tracker/model.py`, `train.py` | The network and its training. |
 | `tracker/predict.py`, `baseline_mediapipe.py`, `evaluate.py` | Answers of each tracker, and their scores. |
+| `tracker/talking.py` | A short drawn video with true points, to check the test page. |
+| `realtest/` | The offline page that compares both trackers on a real recording. |
 | `tracker/export.py` | The ONNX file for the app. |

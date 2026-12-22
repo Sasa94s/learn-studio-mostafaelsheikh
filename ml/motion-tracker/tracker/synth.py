@@ -53,7 +53,7 @@ def sample_expression(rng: np.random.Generator) -> np.ndarray:
                 x[INDEX[k]] += v * w * strength
         extra = 0.05
     elif kind < 0.92:
-        extra = rng.uniform(0.05, 0.3)
+        extra = rng.uniform(0.03, 0.22)
     else:
         extra = 0.0
     on = rng.random(len(x)) < extra
@@ -70,9 +70,23 @@ def sample_expression(rng: np.random.Generator) -> np.ndarray:
             x[j] *= 0.15
         else:
             x[i] *= 0.15
+    # The lip positions Arabic needs most are rare by chance, so they get their own share.
+    lips = rng.random()
+    if lips < 0.12:
+        x[INDEX["tongueOut"]] = rng.uniform(0.15, 1)
+    elif lips < 0.24:  # closed over an open jaw, as in ب and م inside a word
+        x[INDEX["jawOpen"]] = x[INDEX["mouthClose"]] = rng.uniform(0.05, 0.6)
+        x[INDEX["tongueOut"]] = 0
     # Blinks are frequent and must be read at every stage of closing.
     if rng.random() < 0.3:
         x[INDEX["eyeBlinkLeft"]] = x[INDEX["eyeBlinkRight"]] = rng.random()
+    # A tongue behind closed teeth cannot be seen, so it is not asked for.
+    tongue = x[INDEX["tongueOut"]]
+    if tongue > 0.05:
+        x[INDEX["jawOpen"]] = max(x[INDEX["jawOpen"]], 0.12 + 0.25 * tongue)
+        x[INDEX["mouthClose"]] = 0
+        for k in ("mouthPressLeft", "mouthPressRight", "mouthRollLower", "mouthRollUpper"):
+            x[INDEX[k]] *= 0.2
     # Lips can only be closed over a jaw that is open.
     x[INDEX["mouthClose"]] = min(x[INDEX["mouthClose"]], x[INDEX["jawOpen"]])
     gaze = np.clip(rng.normal(0, 0.35, 2), -1, 1)
@@ -99,7 +113,6 @@ class FaceMaker:
         self.head = head or Head()
         self.size = size
         g = self.head.groups
-        self.landmarks = self._pick_landmarks()
         p = self.head.template
         skin = g["skin_exterior"] > 0.5
         self.scalp_y = np.where(skin, p[:, 1] - 0.55 * np.maximum(p[:, 2] - 0.03, 0), -1).astype(np.float32)
@@ -107,21 +120,6 @@ class FaceMaker:
                              + g["right_parotid_region"] * 0.6 + g["upper_lip_region"] + g["lower_lip_region"] * 0.7, 0, 1) * (1 - np.clip(g["upper_lip"] + g["lower_lip"], 0, 1))
         self.brow = np.clip(g["left_brow_region"] + g["right_brow_region"], 0, 1)
         self.brow_center = p[g["left_brow_region"] > 0.5].mean(0)[1]
-
-    def _pick_landmarks(self) -> np.ndarray:
-        """About 90 vertices spread over the eyes, brows, nose, lips and jaw, found by farthest point."""
-        g, p, out = self.head.groups, self.head.template, []
-        for name, count in (("upper_lip", 14), ("lower_lip", 14), ("left_orbital_region", 12), ("right_orbital_region", 12), ("left_brow_region", 5),
-                            ("right_brow_region", 5), ("nose_region", 8), ("chin_region", 5), ("left_cheek_region", 4), ("right_cheek_region", 4),
-                            ("left_parotid_region", 3), ("right_parotid_region", 3), ("forehead_region", 3)):
-            ids = np.flatnonzero(g[name] > 0.5)
-            pick = [ids[np.argmax(p[ids, 0])]]
-            dist = np.full(len(ids), np.inf)
-            for _ in range(count - 1):
-                dist = np.minimum(dist, np.linalg.norm(p[ids] - p[pick[-1]], axis=1))
-                pick.append(ids[np.argmax(dist)])
-            out += pick
-        return np.array(out)
 
     # -------------------------------------------------------------- looks
 
@@ -221,18 +219,24 @@ class FaceMaker:
             pose = np.clip(rng.normal(0, 1, 3) * (0.22, 0.38, 0.14), -0.95, 0.95)
         pose = np.asarray(pose, np.float32)
         v = self.head.vertices(who, x)
-        center = v[self.landmarks].mean(0) - (0, 0, 0.06)
+        center = self.head.landmarks(v).mean(0) - (0, 0, 0.06)
         v = ((v - center) @ rotation(*pose).T).astype(np.float32)
+        marks = self.head.landmarks(v)
 
         n = self.size * 2
         dist = rng.uniform(0.35, 1.6)
         depth = dist - v[:, 2]
-        face = v[self.landmarks] / depth[self.landmarks, None]
+        face = marks / (dist - marks[:, 2:])
         spread = np.ptp(face[:, :2], axis=0).max()
-        focal = n * rng.uniform(0.66, 0.92) / spread
+        focal = n * rng.uniform(0.62, 0.94) / spread
         mid = (face[:, :2].max(0) + face[:, :2].min(0)) / 2
-        shift = rng.uniform(-0.05, 0.05, 2) * n
-        xy = np.stack([n / 2 + shift[0] + focal * (v[:, 0] / depth - mid[0]), n / 2 + shift[1] - focal * (v[:, 1] / depth - mid[1])], 1).astype(np.float32)
+        shift = rng.uniform(-0.07, 0.07, 2) * n
+
+
+        def place(p):
+            return (n / 2 + shift + focal * (p - mid) * (1, -1)).astype(np.float32)
+
+        xy, marks_xy = place(v[:, :2] / depth[:, None]), place(face[:, :2])
 
         albedo, gloss = self._albedo(rng)
         normals = vertex_normals(v, self.head.triangles)
@@ -256,8 +260,8 @@ class FaceMaker:
             if rng.random() < 0.25:
                 self._glasses(img, xy, rng, n)
             if rng.random() < 0.12:
-                self._hand(img, albedo[self.landmarks].mean(0) * (base + 0.4), xy[self.landmarks[:28]].mean(0), rng, n)
-        return Sample(self._camera(img, rng, plain), x, pose, (xy[self.landmarks] / n).astype(np.float32))
+                self._hand(img, albedo[self.head.mark_ids[27:31, 0]].mean(0) * (base + 0.4), marks_xy[48:68].mean(0), rng, n)
+        return Sample(self._camera(img, rng, plain), x, pose, (marks_xy / n).astype(np.float32))
 
     def _camera(self, img, rng, plain):
         img = cv2.resize(np.clip(img, 0, 1.5), (self.size, self.size), interpolation=cv2.INTER_AREA)

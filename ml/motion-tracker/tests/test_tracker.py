@@ -6,9 +6,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+
 from tracker.evaluate import score
 from tracker.head import Head, rotation
-from tracker.labels import HEAD, INDEX, SHAPES, mirror_index
+from tracker.labels import HEAD, INDEX, POINT_MIRROR, POINTS, SHAPES, mirror_index
 from tracker.model import FaceNet
 from tracker.synth import SIZE, VISEMES, FaceMaker, sample_expression
 
@@ -70,8 +71,8 @@ def test_size_changes_detail_not_labels(maker):
 
 def test_person_is_not_mirrored_in_the_picture(maker):
     s = maker.make(np.random.default_rng(1), one(), np.zeros(maker.head.identity_dim, np.float32), np.zeros(3), plain=True)
-    x = maker.head.template[maker.landmarks][:, 0]
-    assert np.corrcoef(x, s.points[:, 0])[0, 1] > 0.95  # the person's left is on the right of the picture
+    x = maker.head.landmarks(maker.head.template)[:, 0]
+    assert s.points.shape == (POINTS, 2) and np.corrcoef(x, s.points[:, 0])[0, 1] > 0.95  # the person's left is on the right of the picture
 
 
 def test_expressions_stay_in_range_and_visemes_are_known():
@@ -85,6 +86,18 @@ def test_expressions_stay_in_range_and_visemes_are_known():
 def test_mirror_is_its_own_inverse():
     m = mirror_index()
     assert (m[m] == np.arange(len(m))).all() and m[INDEX["eyeBlinkLeft"]] == INDEX["eyeBlinkRight"]
+
+
+def test_landmark_mirror_matches_the_head():
+    p = Head().landmarks(Head().template)
+    assert np.abs(p[POINT_MIRROR] * (-1, 1, 1) - p).max() < 0.004
+
+
+def test_tongue_is_visible_when_asked_for():
+    rng = np.random.default_rng(0)
+    x = np.stack([sample_expression(rng) for _ in range(500)])
+    out = x[:, INDEX["tongueOut"]] > 0.05
+    assert out.mean() > 0.05 and (x[out, INDEX["jawOpen"]] >= 0.12).all()
 
 
 def test_network_shapes():

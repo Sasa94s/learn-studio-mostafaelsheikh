@@ -177,7 +177,7 @@ replaced; do not delete it.
 | Motion styles | Four built-in styles ship (هادي وبيشرح, فضولي وحيوي, رسمي, حماسي); Mostafa to say if he wants them changed or more added. See [Avatar Motion](Avatar-Motion.md#motion-styles). |
 | Rigged cartoon model | A rigged 3D model (GLB with ARKit or Oculus visemes) made from the cartoon design, for TalkingHead. |
 | Motion capture follow-ups | Measure reading and live speed on the Mac mini; our own rigged Cartoon model; our own tracking model in place of MediaPipe. See [Motion Capture](Motion-Capture.md#not-built-yet). |
-| Motion tracker model | Mostafa to record about three minutes on the Mac as the real test set; more realistic drawn faces and a face finder; then hands and body. See [the steps](Motion-Tracker-Model.md#steps). |
+| Motion tracker model | Mostafa agreed to record about three minutes on the Mac, then marks 60 pictures in the offline test page; more realistic drawn faces and a face finder; then hands and body. See [the steps](Motion-Tracker-Model.md#steps). |
 | Portrait reference file name | Mostafa sent the presenter images and an ID-style portrait photo on 2026-12-21. Confirm whether that photo is `88433858-F163-4683-85C2-78B6DB00058B.png`, which the presets name. |
 | Portrait in the Video Generator Kit | The prompts name the portrait file, but the kit does not carry the image yet. Adding it changes both builders and the golden fixture. |
 | Avatars and fonts in FastAPI | `/api/avatars` and `/api/fonts` keep their data in memory, like the other Option B data. |

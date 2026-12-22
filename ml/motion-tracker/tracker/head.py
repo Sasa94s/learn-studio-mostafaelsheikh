@@ -8,6 +8,7 @@ start from random numbers.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import urllib.request
 from pathlib import Path
@@ -61,10 +62,17 @@ class Head:
         self.joint_basis = d["joint_identity_basis"]
         names = [str(x) for x in d["vertex_group_names"]]
         self.groups = {k: v for k, v in zip(names, d["vertex_groups"])}
+        marks = json.loads((Path(__file__).parent / "landmarks68.json").read_text())
+        self.mark_ids, self.mark_weights = np.array(marks["indices"]), np.array(marks["weights"], np.float32)[..., None]
         # The clear cornea shell would hide the iris, so it is not drawn.
         shell = self.groups["eye_exteriors"] > 0.5
         tri = d["triangles"]
         self.triangles = tri[~shell[tri].any(1)].astype(np.int32)
+
+    def landmarks(self, v: np.ndarray) -> np.ndarray:
+        """The 70 landmarks of posed vertices (see `labels.POINTS`)."""
+        iris = [v[self.groups["pupils"] * self.groups[k] > 0.5].mean(0) for k in ("right_eye", "left_eye")]
+        return np.concatenate([(v[self.mark_ids] * self.mark_weights).sum(1), np.array(iris)])
 
     def vertices(self, identity: np.ndarray, arkit: np.ndarray) -> np.ndarray:
         """Posed vertices in metres, before the head turn. Eyeballs turn with the look shapes."""
