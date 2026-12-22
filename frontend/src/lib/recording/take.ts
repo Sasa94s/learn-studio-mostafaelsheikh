@@ -5,9 +5,10 @@
  */
 
 import type { Clip, LocalMediaRef, Scene, Track } from "@/types/timeline";
-import { addClip, clipEnd, createTrack, newId, sourceTimeAt } from "@/lib/timeline";
+import { addClip, clipEnd, createTrack, newId, removeClip, sourceTimeAt, splitClip } from "@/lib/timeline";
 import type { MediaRecord, MediaStore } from "@/lib/media/localStore";
 import { parseCursorTrack, type CursorTrack } from "./cursorTrack";
+import type { ScriptTrack } from "./prompter";
 import { LAYOUT_PRESET_IDS, defaultLayoutFor, layoutPreset, mirrorRect, type LayoutPresetId, type StageRect } from "./layouts";
 import { SOURCE_LABELS, type RecordingResult, type SourceKind } from "./session";
 
@@ -36,6 +37,8 @@ export interface RecordedTake {
   durationMs: number;
   media: TakeMedia[];
   cursor: LocalMediaRef | null;
+  /** Which script line was read when (`script-v1`), for a take made with the script reader. */
+  script?: LocalMediaRef;
   warnings: string[];
 }
 
@@ -61,8 +64,8 @@ export function takeName(startedAt: string, timeZone?: string): string {
   return `Take ${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
 }
 
-/** Saves every source and the cursor track to the store, and returns the take. */
-export async function saveTake(store: MediaStore, result: RecordingResult, name = takeName(result.startedAt)): Promise<RecordedTake> {
+/** Saves every source, the cursor track and the script track to the store, and returns the take. */
+export async function saveTake(store: MediaStore, result: RecordingResult, name = takeName(result.startedAt), scriptTrack: ScriptTrack | null = null): Promise<RecordedTake> {
   const media: TakeMedia[] = [];
   for (const s of result.sources) {
     const rec = await store.putMedia(s.blob, {
@@ -87,7 +90,17 @@ export async function saveTake(store: MediaStore, result: RecordingResult, name 
     });
     cursor = refFromRecord(rec);
   }
-  return { id: newId("take"), name, startedAt: result.startedAt, durationMs: result.durationMs, media, cursor, warnings: result.warnings };
+  let script: LocalMediaRef | null = null;
+  if (scriptTrack) {
+    const rec = await store.putMedia(new Blob([JSON.stringify(scriptTrack)], { type: "application/json" }), {
+      name: `${name} - Script.json`,
+      source: "recording",
+      mime: "application/json",
+      durationMs: result.durationMs,
+    });
+    script = refFromRecord(rec);
+  }
+  return { id: newId("take"), name, startedAt: result.startedAt, durationMs: result.durationMs, media, cursor, ...(script ? { script } : {}), warnings: result.warnings };
 }
 
 /** Reads a take's cursor track back from the store. */
@@ -107,6 +120,26 @@ export interface PlaceTakeOptions {
   layout?: LayoutPresetId;
   /** Mirror the layout for a right-to-left lesson. */
   mirror?: boolean;
+  /** When the take makes the scene longer, keep the stage layers that ran to its end on screen to the new end. */
+  keepLayers?: boolean;
+  /** Take the presenter (the avatar) off the stage while the take plays. */
+  hidePresenter?: boolean;
+}
+
+/** Cuts the presenter's clips out of a time range. Locked tracks are left alone. */
+function withoutPresenter(scene: Scene, fromMs: number, toMs: number): Scene {
+  let next = scene;
+  for (const track of scene.tracks) {
+    if (track.locked) continue;
+    for (const c of track.clips) {
+      if (c.kind !== "stage-layer" || (c as Clip<"stage-layer">).payload.layerId !== "presenter") continue;
+      if (clipEnd(c) <= fromMs || c.startMs >= toMs) continue;
+      const left = splitClip(next, c.id, fromMs);
+      const middleId = left.rightId ?? c.id;
+      next = removeClip(splitClip(left.scene, middleId, toMs).scene, middleId);
+    }
+  }
+  return next;
 }
 
 function layoutFor(kind: SourceKind, id: LayoutPresetId, mirror: boolean): Clip["recordingLayout"] {
@@ -127,6 +160,18 @@ export function placeTake(scene: Scene, take: RecordedTake, opts: PlaceTakeOptio
   const groupId = take.id;
   let next: Scene = { ...scene, durationMs: Math.max(scene.durationMs, atMs + take.durationMs) };
   const common = (label: string) => ({ id: newId("clip"), startMs: atMs, durationMs: take.durationMs, sourceInMs: 0, speed: 1, label, groupId });
+
+  if (opts.keepLayers && next.durationMs > scene.durationMs) {
+    next = {
+      ...next,
+      tracks: next.tracks.map((t) =>
+        t.kind !== "stage-layer" || t.locked
+          ? t
+          : { ...t, clips: t.clips.map((c) => (clipEnd(c) === scene.durationMs ? ({ ...c, durationMs: next.durationMs - c.startMs } as Clip) : c)) }
+      ),
+    };
+  }
+  if (opts.hidePresenter) next = withoutPresenter(next, atMs, atMs + take.durationMs);
 
   for (const kind of order) {
     const m = take.media.find((x) => x.kind === kind);

@@ -75,10 +75,11 @@ rewrites all three. Data stays in that browser only.
 
 Recordings and other large media are not stored in localStorage or Firestore. They are files on
 the user's own device: the Mac app's `Media/` folder, or the browser's private file storage
-(OPFS). Files are named by SHA-256; lessons keep only a `LocalMediaRef` to them. Two small
+(OPFS). Files are named by SHA-256; lessons keep only a `LocalMediaRef` to them. Three small
 localStorage keys go with them: `learn-studio.recording-takes.v1` (the takes on this device:
-names, durations and media references) and `learn-studio.recording-options.v1` (the Recording
-panel's choices). See [Recording](Recording.md#where-recordings-are-kept).
+names, durations and media references), `learn-studio.recording-options.v1` (the Recording
+panel's choices) and `learn-studio.prompter.v1` (the script reader's settings and the user's own
+text per lesson). See [Recording](Recording.md#where-recordings-are-kept).
 
 ## Firestore (Option A)
 

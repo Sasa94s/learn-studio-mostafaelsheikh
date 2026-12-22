@@ -1651,7 +1651,7 @@ export function BlueprintStudio({
             />
           )}
           {reviewPanel && panel("review", <MessageSquare className="h-3.5 w-3.5 text-accent" />, reviewPanel)}
-          {panel("recording", <Circle className="h-3.5 w-3.5 text-danger" />, <RecordingPanel />)}
+          {panel("recording", <Circle className="h-3.5 w-3.5 text-danger" />, <RecordingPanel maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />)}
           {panel("audio", <AudioLines className="h-3.5 w-3.5 text-accent" />, <AudioPanel />)}
         </div>
       )}

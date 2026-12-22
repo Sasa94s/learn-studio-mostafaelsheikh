@@ -39,6 +39,7 @@ the reason).
 | Screen recording (full screen, window, region) | **Have (PR F):** full screen or a window, in the browser and the Mac app, saved on the device ([Recording](Recording.md)). Region: crop the clip (PR I). | Region recording later. |
 | Camera recording | **Have (PR F):** its own track, with a device menu. | |
 | Microphone (audio) recording | **Have (PR F):** straight into an audio track, with echo cancellation and noise suppression. | |
+| Reading a script while recording (teleprompter) | **Have:** the script reader shows the lesson's script while the camera and microphone, or the microphone alone, record ([Recording](Recording.md#reading-the-script)). | |
 | System audio recording | **Have (PR F):** tab or screen audio where the browser shares it; system audio in the Mac app on macOS 14.2 or later (Electron audio loopback). | |
 | Multi-track screen recording (screen, camera and mic as separate tracks) | **Have (PR F):** each source on its own timeline track, grouped by take. | |
 | Mouse paths, clicks and keystrokes recorded as data | **Have (PR F):** the `cursor-v1` track. Positions, clicks and keys inside the studio window; in the Mac app also the pointer over the whole recorded screen. Keys only while the red recording bar shows; password and payment fields redacted. | Clicks and keys in other apps would need a native hook: left out. |

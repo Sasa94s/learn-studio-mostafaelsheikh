@@ -71,6 +71,8 @@
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
 | Save in cloud | Linking your own OneDrive, Google Drive, Dropbox, S3-compatible store or WebDAV server and keeping cloud copies of media there. Media stays on the device by default. |
+| Script reader | The full-screen teleprompter in the Recording panel: shows the lesson's script while the camera and microphone, or the microphone alone, record. See [Recording](Recording.md#reading-the-script). |
+| Script track | A `script-v1` file saved with a take from the script reader: which script line was at the reading mark when. |
 | Secondary presenter / avatar | The cartoon 3D adult educator with the same likeness, for AI-generated lessons. |
 | Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |

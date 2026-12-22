@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Camera, Circle, Monitor, MousePointer2, Mic, Pause, Play, Square, Trash2, Volume2, Plus, Eye } from "lucide-react";
+import { Camera, Circle, FileText, Monitor, MousePointer2, Mic, Pause, Play, Square, Trash2, Volume2, Plus, Eye } from "lucide-react";
 import { getDesktopBridge, type DesktopCaptureSource } from "@/lib/desktop";
 import { getMediaStore } from "@/lib/media/localStore";
-import { DEFAULT_OPTIONS, SOURCE_LABELS, canRecord, optionsProblem, type RecordingOptions, type SourceKind } from "@/lib/recording/session";
+import { DEFAULT_OPTIONS, SOURCE_LABELS, canRecord, canRecordSelf, optionsProblem, type RecordingOptions, type SourceKind } from "@/lib/recording/session";
 import { LAYOUT_PRESETS, type LayoutPresetId } from "@/lib/recording/layouts";
 import type { RecordedTake } from "@/lib/recording/take";
 import { formatDuration, useRecording } from "./useRecording";
+import { ScriptReader, type ReaderMode } from "./ScriptReader";
 import { TakePreview } from "./TakePreview";
 
 const OPTIONS_KEY = "learn-studio.recording-options.v1";
@@ -37,7 +38,7 @@ const ICONS: Record<SourceKind, React.ReactNode> = {
 };
 
 /** The Recording panel: sources, devices, layout, the record button and this device's takes. */
-export function RecordingPanel() {
+export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxCharsPerCaptionLine`, for captions made from the script. */ maxCharsPerLine: number }) {
   const rec = useRecording();
   const [settings, setSettings] = useState(loadOptions);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -45,6 +46,7 @@ export function RecordingPanel() {
   const [desktopSystemAudio, setDesktopSystemAudio] = useState(true);
   const [chosen, setChosen] = useState<string | null>(null);
   const [preview, setPreview] = useState<RecordedTake | null>(null);
+  const [reader, setReader] = useState<ReaderMode | null>(null);
   const [storeKind, setStoreKind] = useState<string>("");
   const bridge = getDesktopBridge()?.recording;
   const { options, layout, mirror, autoPlace } = settings;
@@ -76,13 +78,14 @@ export function RecordingPanel() {
     };
   }, [bridge, options.screen]);
 
-  // A finished take goes on the timeline at the playhead, if that is switched on.
+  // A finished take goes on the timeline at the playhead, if that is switched on. The script
+  // reader shows its takes first and places them itself.
   const { lastTake, place, controller } = rec;
   useEffect(() => {
-    if (!lastTake) return;
+    if (!lastTake || reader) return;
     if (autoPlace) place(lastTake, { layout, mirror });
     controller.clearLastTake();
-  }, [lastTake, autoPlace, layout, mirror, place, controller]);
+  }, [lastTake, reader, autoPlace, layout, mirror, place, controller]);
 
   const setOpt = (patch: Partial<RecordingOptions>) => setSettings((s) => ({ ...s, options: { ...s.options, ...patch } }));
   const problem = optionsProblem(options);
@@ -107,12 +110,59 @@ export function RecordingPanel() {
     </label>
   );
 
+  const readerButton = (mode: ReaderMode, icon: React.ReactNode, label: string, hint: string) => (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => {
+        rec.controller.clearError();
+        setReader(mode);
+      }}
+      className="rounded-lg border border-edge bg-ground px-2 py-1.5 text-left hover:border-accent disabled:opacity-40"
+    >
+      <span className="flex items-center gap-1 font-medium text-ink">
+        {icon}
+        {label}
+      </span>
+      <span className="block text-[10px] text-ink-muted">{hint}</span>
+    </button>
+  );
+  const scriptSection = (
+    <div>
+      <div className="mb-1 flex items-center gap-1 font-semibold text-ink">
+        <FileText className="h-3.5 w-3.5 text-accent" /> Read the script and record
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        {readerButton("video", ICONS.camera, "Me on video", "Camera and microphone")}
+        {readerButton("voice", ICONS.mic, "Voice only", "Microphone")}
+      </div>
+      {reader && (
+        <ScriptReader
+          mode={reader}
+          cameraId={options.cameraId}
+          micId={options.micId}
+          onDevices={setOpt}
+          devices={devices}
+          maxCharsPerLine={maxCharsPerLine}
+          onClose={() => setReader(null)}
+        />
+      )}
+    </div>
+  );
+
   if (!canRecord()) {
-    return <p className="text-xs text-ink-muted">This browser cannot record the screen. Use the Mac app, or a current Chrome, Edge, Firefox or Safari on a computer.</p>;
+    return (
+      <div className="space-y-3 text-xs">
+        {canRecordSelf() && scriptSection}
+        <p className="text-ink-muted">This browser cannot record the screen. Use the Mac app, or a current Chrome, Edge, Firefox or Safari on a computer.</p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-3 text-xs">
+      {scriptSection}
+      <div className="border-t border-line pt-2 font-semibold text-ink">Screen, camera and sound</div>
       <div className="grid grid-cols-2 gap-1.5">
         {toggle("Screen", ICONS.screen, options.screen, (v) => setOpt({ screen: v, ...(v ? {} : { systemAudio: false }) }))}
         {toggle("Camera", ICONS.camera, options.camera, (v) => setOpt({ camera: v }))}

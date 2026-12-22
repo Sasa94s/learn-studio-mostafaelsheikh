@@ -6,7 +6,9 @@ pressed, kept as data next to the video instead of being burnt into it. This is 
 [Camtasia parity](Camtasia-Parity.md). Cursor effects and keystroke callouts (PR G) and
 SmartFocus auto zoom (PR H) read the cursor track.
 
-_Last reviewed: 2026-12-21._
+To record yourself while reading the lesson's script, see [Reading the script](#reading-the-script).
+
+_Last reviewed: 2026-12-22._
 
 ## Where recordings are kept
 
@@ -58,6 +60,69 @@ itself. Record another window or screen to keep it out.
 | Mac app | macOS 14.2 or later, through Electron's audio loopback. macOS asks once for *System Audio Recording*. If it is refused, the take has no system audio track. |
 
 When system audio was asked for and not shared, the take says so.
+
+## Reading the script
+
+**Window > Recording > Read the script and record** opens the script reader (a teleprompter)
+over the whole window, with the lesson's script on it:
+
+- **Me on video** records the camera and the microphone.
+- **Voice only** records the microphone.
+
+The screen and the cursor track are off in both, and no key press is recorded.
+
+1. Pick the **script**: one of the lesson's concepts (its [script segments](Course-Authoring.md)),
+   the whole lesson, or **My own text**, which is kept in this browser per lesson and never
+   added to the lesson.
+2. Set the **pace** (50 to 220 words a minute) and the text **size**. **Rehearse** scrolls the
+   text without recording.
+3. Press **Record**. After the 3 second countdown the text starts moving.
+4. Press **Stop**. Watch the take, then **Record again**, **Keep for later** (it stays under
+   *Takes on this device*) or **Add to the timeline** at the playhead.
+
+| Text moves | What happens |
+| --- | --- |
+| At a steady pace | The text scrolls at the chosen words per minute. |
+| Only while I speak | The same, but the text waits while the microphone hears silence. It goes by loudness, not by the words, so it does not know which word was said. |
+| When I press ↓ | The text stays until the next line is asked for. |
+
+Keys: **Space** pauses and resumes (or rehearses before recording), **↑ ↓** change the line,
+**+ −** change the pace, **Esc** closes the reader but never stops a running take. Clicking a
+line reads from it, and the mouse wheel moves the text. **Mirror text** flips it for a glass
+prompter in front of the lens, and **Visual notes** shows each segment's note above its line.
+
+The line being read sits high on the screen, near the webcam, so the eyes stay close to the
+lens. The self view is mirrored like a mirror; the recording is not. The **framing guide** (waist
+up with hands, or full body) is drawn on the self view only. It helps when the take will be used
+to capture movement.
+
+**On the timeline**, a take from the reader also:
+
+- keeps the stage layers on screen to the take's end when it makes the scene longer;
+- for a video that fills the stage, takes the avatar off while it plays
+  (*Hide the avatar while I am on screen*), since stage layers are drawn in front of recordings;
+- can add a caption track made from the script. Its times are estimates from the scrolling, so
+  check them in the [Captions](Captions-and-Transcripts.md) panel. Like other captions it starts as
+  `مولّد بالذكاء الاصطناعي` until an owner or reviewer approves it.
+
+### The script track (`script-v1`)
+
+A take made with the reader has `take.script`, a `LocalMediaRef` to a JSON file read with
+`loadScriptTrack` (type `ScriptTrack` in `frontend/src/lib/recording/prompter.ts`):
+
+```ts
+{
+  version: 1,
+  language: string,                    // "ar-EG" when the script has Arabic, else "en"
+  conceptId?: string,
+  wordsPerMinute: number,
+  lines: { segmentId?, text, startMs, endMs }[],
+}
+```
+
+Times are ms from the start of the take, pauses left out. They say when the line was at the
+reading mark, not when each word was spoken. Lines passed in under 300 ms are left out, and a line
+read twice is listed twice.
 
 ## On the timeline
 
@@ -155,6 +220,8 @@ use the camera, microphone or screen.
 | --- | --- |
 | `frontend/src/lib/media/localStore.ts` | The local media store (OPFS, Mac app folder, memory). |
 | `frontend/src/lib/recording/session.ts` | One recording: a MediaRecorder per source, pause and resume, error messages, the page's cursor events. |
+| `frontend/src/lib/recording/prompter.ts` | The script reader's logic: scripts of a lesson, position and pace, the voice gate, the script track and captions from it. |
+| `frontend/src/components/recording/ScriptReader.tsx` | The script reader's screen. |
 | `frontend/src/lib/recording/cursorTrack.ts` | The cursor track type, recorder and helpers. |
 | `frontend/src/lib/recording/layouts.ts` | The layout presets. |
 | `frontend/src/lib/recording/take.ts` | Saving a take, placing it on a scene, changing its layout. |
@@ -164,6 +231,8 @@ use the camera, microphone or screen.
 
 ## Not yet
 
+- Following the reader's actual words. That needs live speech recognition on the device.
+- Showing the camera take inside the presenter's box; it fills the stage or sits in a corner.
 - Recording a region of the screen (crop the screen clip instead, with PR I).
 - Very long takes are held in memory until Stop; a take of an hour of screen video at 6 Mbit/s
   is about 2.7 GB. Writing chunks to disk while recording is a follow-up.
