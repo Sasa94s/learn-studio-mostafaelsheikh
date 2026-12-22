@@ -106,6 +106,13 @@ Cut Pro, Premiere Pro, DaVinci Resolve, CapCut). It is open by default; the stag
 panels and the status bar keep to the room above it. It edits the selected lesson's video as
 scenes on a timeline ([Timeline](Timeline.md)). Pick the lesson in Course & Concepts first.
 
+- **What it opens with:** a lesson whose video has no scenes yet opens with the timeline made
+  from its script, the same one the stage preview plays: a scene per video concept, a subtitle
+  track (`العربية (script)`) with each segment's spoken text, a marker per segment named after
+  its shot code, and each stage layer cut where the script changes its animation (the drone's
+  cue per segment, such as **Subtle nod · Float**, and the box the drone presents). It is not
+  saved until you change something; the first edit saves it as the lesson's video. A blank
+  lesson with no video concepts opens empty.
 - **The dock:** drag its top edge to make it taller or shorter (or focus the edge and press the
   up and down arrows); double-click the edge, or use the arrow at the right of its header, to
   collapse it to the header and open it again; **×** or `Alt+9` (Window menu, **Timeline**) hides
@@ -118,7 +125,8 @@ scenes on a timeline ([Timeline](Timeline.md)). Pick the lesson in Course & Conc
   **Snap** (`N`); **Undo** and **Redo**; **Split** the selected clip at the playhead (`⌘B` or
   `S`); **Delete** leaves a gap (`Delete`), **Ripple delete** closes it (`⇧Delete`); **Freeze**
   holds the frame at the playhead for 1 second (`⌥F`); **Marker** at the playhead (`M`); the
-  clip's **Speed**; **Scene in**, the transition this scene comes in with; the scene's title,
+  clip's **Speed**; the stage-layer clip's **Animation** (or **Preset style** to follow the
+  stage layout); **Scene in**, the transition this scene comes in with; the scene's title,
   order and bin; and the zoom slider with **Fit** (`⇧Z`).
 - **Ruler and tracks:** click or drag on the ruler to move the playhead; click a marker to jump to
   it. Drag a clip to move it and its edges to trim it; moves and trims snap to clip edges,

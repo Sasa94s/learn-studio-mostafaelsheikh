@@ -1024,7 +1024,7 @@ export function BlueprintStudio({
   const tool = "rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent";
 
   return (
-    <StudioSceneProvider lesson={selectedLesson ?? null} canEdit={canWrite} onChangeLessonVideo={onChangeLessonVideo}>
+    <StudioSceneProvider lesson={selectedLesson ?? null} preset={preset} canEdit={canWrite} onChangeLessonVideo={onChangeLessonVideo}>
     <RecordingBar />
     <div
       ref={canvasRef}
