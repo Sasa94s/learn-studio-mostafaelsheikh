@@ -37,14 +37,12 @@ describe("workspace panels", () => {
       "preset",
       "layers",
       "parameters",
-      "animation",
-      "typography",
       "effects",
       "timeline",
       "media",
     ]);
     expect(l.side.left.groups.map((g) => g.panels)).toEqual([["preset", "media"], ["layers"]]);
-    expect(l.side.right.groups.map((g) => g.panels)).toEqual([["parameters", "typography", "animation", "effects"]]);
+    expect(l.side.right.groups.map((g) => g.panels)).toEqual([["parameters", "effects"]]);
   });
 
   it("toggles a panel and brings a shown panel to the front", () => {

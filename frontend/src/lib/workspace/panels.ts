@@ -100,7 +100,7 @@ export const PANELS: PanelDef[] = [
   {
     id: "animation",
     title: "Animation",
-    hint: "Animation style of the selected layer",
+    hint: "Animation style of the selected layer, with notes (also in the options bar)",
     key: "4",
     defaultOpen: false,
     defaultRect: { anchor: "left", x: 324, y: PANEL_GAP, w: 320, h: null },
@@ -108,7 +108,7 @@ export const PANELS: PanelDef[] = [
   {
     id: "typography",
     title: "Typography",
-    hint: "Fonts and text styles of the stage text",
+    hint: "Font library (add fonts from a file or a link) and every text setting; common ones are in the options bar",
     key: "5",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: 424, y: PANEL_GAP, w: 380, h: null },
@@ -369,7 +369,9 @@ export function arrangedLayout(arrangement: {
 /** The studio's first arrangement: the Edit workspace (see workspaces.ts). */
 export const DEFAULT_ARRANGEMENT = {
   left: [["preset", "media"], ["layers"]] as PanelId[][],
-  right: [["parameters", "typography", "animation", "effects"]] as PanelId[][],
+  // Text styles and the animation style are in the options bar over the stage, so their
+  // panels are not docked by default; the Window menu still opens them.
+  right: [["parameters", "effects"]] as PanelId[][],
 };
 
 export function defaultLayout(): WorkspaceLayout {

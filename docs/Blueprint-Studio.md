@@ -164,6 +164,8 @@ picks the arrangement for the kind of work.
 - **Stage toolbar** at the top, centred in the free space: the **Select** (V) and **Hand** (H)
   tools, theme, drone style, light or dark,
   Primary 3D or Cartoon AI, animated or static, safe zones and full screen.
+- **Options bar** under the stage toolbar: the common settings of what is selected, in one row,
+  as in Photoshop's options bar and Office's Home ribbon. See [Options bar](#options-bar).
 - **Status bar** at the bottom: the selection hint or the latest message, and the zoom
   (**−**, the zoom level, which goes to 100% when clicked, **+** and **Fit**).
 - **Side docks** (`frontend/src/components/workspace/SideDock.tsx`): a column at the left and
@@ -194,8 +196,8 @@ top bar, with `Alt+Shift+1` to `Alt+Shift+6`, or from the Mac app's **Window ▸
 
 | Workspace | Left dock | Right dock | Timeline |
 | --- | --- | --- | --- |
-| **Edit** (first) | Preset & export + Media bin; Layers | Parameters + Typography + Animation + Effects | Open |
-| **Design** | Layers; Preset & export + Avatars | Parameters; Typography + Animation + Effects + Motion | Folded |
+| **Edit** (first) | Preset & export + Media bin; Layers | Parameters + Effects | Open |
+| **Design** | Layers; Preset & export + Avatars | Parameters; Effects + Motion | Folded |
 | **Record** | Media bin | Recording; Cursor effects + Motion capture | Open |
 | **Audio** | Media bin | Audio + Voices; Captions | Open, taller |
 | **Review** | Layers + Versions | Review + Interactions; Captions | Open |
@@ -213,8 +215,8 @@ existed open in Edit.
 | Preset & export | 1 | Preset picker, Save Preset, Clone Version, both kit exports | Tab, left dock |
 | Layers | 2 | Stage layers, front first: show or hide, bring forward or send backward (`stageLayout.layerOrder`, `stageLayout.hiddenLayers`). The lockup and badge are always on top. | Left dock |
 | Parameters | 3 | The 5-domain inspector; on Primary and Secondary, the avatar strip with **Browse portrait…** | Front tab, right dock |
-| Animation | 4 | The [animation style](#animation-styles) of the selected layer | Tab, right dock |
-| Typography | 5 | Text styles and the font library (see [Typography and fonts](#typography-and-fonts)) | Tab, right dock |
+| Animation | 4 | The [animation style](#animation-styles) of the selected layer (also in the [options bar](#options-bar)) | Closed |
+| Typography | 5 | The font library and every text setting (see [Typography and fonts](#typography-and-fonts)); the common ones are in the [options bar](#options-bar) | Closed |
 | Avatars | 6 | The [avatar library](#avatar-library) | No |
 | Voices | 7 | The voice library (owner only, `voice:manage`) | No |
 | Versions | 8 | The [version diff viewer](#presets-versions-and-diffs) | No |
@@ -282,9 +284,34 @@ opens a submenu, and Esc closes it.
 Options that change the preset are disabled for roles that cannot edit it. The `[` and `]` keys
 arrange the selected layers without the menu.
 
+### Options bar
+
+Under the stage toolbar, the **options bar** (`frontend/src/components/stage/OptionsBar.tsx`,
+helpers in `frontend/src/lib/typography/optionsBar.ts`) shows the common settings of what is
+selected, the way Photoshop's options bar follows the tool and Office's Home ribbon keeps the
+Font and Paragraph groups in one row. Text and animation styles need no side panel, so the Edit
+and Design workspaces no longer dock Typography and Animation; the Window menu still opens them.
+
+- **Text:** which text the bar edits. Selecting the diagram or captions box picks its text; with
+  any other selection it keeps the last one, and the list also reaches the lockup and the badge.
+  A dot marks texts that have their own style.
+- **Font** menu (as in Office's font list): _Preset default_, then the library grouped as Arabic,
+  Latin and Monospace, each font drawn in its own face.
+- **Size** in % of the layer's own size, with **−** and **+** in 5% steps (Office's Grow and
+  Shrink Font), then **weight** and **Bold**.
+- **Paragraph:** align to the start, centre or end, line height, letter spacing and direction
+  (Auto, RTL, LTR). The lockup and badge keep these and their colors on brand, as in the panel.
+- **Color**, the contrast and blue/purple **warning** sign, **Reset to brand** and **Fonts…**,
+  which opens the Typography panel to add fonts from a file or a link.
+- **Animation** of the selected layer: picking a style previews it on the stage, then **Apply**,
+  **Revert** and **Replay**, as in the Animation panel.
+
+The bar edits the same `preset.typography` and `stageLayout.animations` as the panels, so either
+can be used. It hides in full screen and with the whole interface hidden (`Ctrl/Cmd+\`).
+
 ### Animation styles
 
-Select a layer (in **Layers** or on the stage) and pick its animation style in the **Animation** panel: **Idle** (default), **None**,
+Select a layer (in **Layers** or on the stage) and pick its animation style in the [options bar](#options-bar) or the **Animation** panel: **Idle** (default), **None**,
 **Float**, **Pulse**, **Fade in**, **Slide in** or **Drone presents** (boxes and imported items: the companion drone flies to the box and opens it, see [Companion drone and its box](Templates-and-Projects.md#companion-drone-and-its-box)). The stage plays the choice right away as a
 preview; **Apply** keeps it (`stageLayout.animations`), **Revert** drops it and **Replay**
 plays one-shot styles again. Idle is each layer's own calm loop: the drone's hover from the
@@ -296,7 +323,8 @@ the system's reduced-motion setting turn all of them off.
 The **Typography** panel (`frontend/src/components/blueprint/TypographyPanel.tsx`,
 `frontend/src/lib/typography/`) styles the four text layers on the stage: **Captions**,
 **Diagram card**, the **Lockup** (Mostafa ElSheikh | Learn) and the **Content-source badge**.
-Selecting the diagram or captions box on the stage opens its style.
+Selecting the diagram or captions box on the stage opens its style. The common settings are
+also in the [options bar](#options-bar) over the stage, which is the quicker way to style text.
 
 - **Typeface:** _Preset default_ uses the dialogue theme's brand fonts. Otherwise pick a font
   from the library, grouped as Arabic, Latin and Monospace, each with a sample line. The

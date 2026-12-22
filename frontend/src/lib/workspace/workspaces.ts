@@ -28,11 +28,11 @@ export const WORKSPACE_PRESETS: WorkspacePreset[] = [
   {
     id: "design",
     title: "Design",
-    hint: "Stage layout: layers, parameters, type, animation and effects; timeline folded",
+    hint: "Stage layout: layers, parameters, effects and motion; timeline folded",
     build: () =>
       arrangedLayout({
         left: [P("layers"), P("preset", "avatars")],
-        right: [P("parameters"), P("typography", "animation", "effects", "motion")],
+        right: [P("parameters"), P("effects", "motion")],
         timeline: "collapsed",
       }),
   },
