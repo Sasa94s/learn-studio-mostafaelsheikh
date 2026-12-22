@@ -35,6 +35,31 @@ This is the third way to drive an avatar, next to the motion planner that works 
 The avatar editor sets the default parts under **Persona > Delivery > Parts it shows**
 (`persona.delivery.visibleParts`, `upper-body` by default).
 
+## Live from the camera
+
+**Follow me live**, in the same panel, makes an avatar follow you while you are in front of the
+camera:
+
+1. Pick the avatar and choose **Follow me live**. The browser or the Mac app asks for the camera.
+2. An avatar with a rigged model on this device follows with its face, hands and body. A kit
+   Cartoon picture follows with its lips, eyelids and head. Any other avatar shows the figure.
+3. The line below says which parts the camera sees and how many pictures a second are read.
+4. **Stop**, or closing the panel, turns the camera off.
+
+Nothing is recorded and no picture leaves the device. To keep a motion, use **Record myself**.
+
+The values are steadied before they reach the avatar (`FrameFollower`): eyelids and lips follow
+almost at once, the body more calmly. A part that goes out of sight holds for a moment, then the
+face, head and torso ease back to rest.
+
+## The tracker
+
+Reading a video and following the camera both use the `MotionTracker` interface in
+`lib/avatars/motionTracker.ts`: `read(video, timeMs)` returns the anim-v1 channels of one picture
+and which parts were seen, and `close()` frees it. A part that is not seen is left out, never sent
+as 0. Players ignore channels they do not know. `loadMotionTracker` is the only place that picks
+the tracker, which is MediaPipe today (`mediapipeTracker.ts`).
+
 ## What it reads
 
 The studio uses the MediaPipe tasks for the web (`@mediapipe/tasks-vision` 1.5.0, Apache-2.0) with
@@ -206,7 +231,10 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 | --- | --- |
 | `frontend/src/types/animationScript.ts` | The script types. |
 | `frontend/src/lib/avatars/animationScript.ts` | Channels from landmarks, smoothing, keyframe reduction, sampling, visible parts, checks. |
-| `frontend/src/lib/avatars/motionCapture.ts` | Loads the three MediaPipe tasks and reads a video into a script. |
+| `frontend/src/lib/avatars/motionTracker.ts` | The tracker interface, and which tracker the studio uses. |
+| `frontend/src/lib/avatars/mediapipeTracker.ts` | The MediaPipe tracker: loads its three tasks and reads one picture. |
+| `frontend/src/lib/avatars/motionCapture.ts` | Reads a video into a script. |
+| `frontend/src/lib/avatars/liveMirror.ts` | Follows the camera: reads each picture once and steadies the values. |
 | `frontend/src/lib/avatars/animationLibrary.ts` | Saving, listing, loading and deleting scripts; TalkingHead values for a frame. |
 | `frontend/src/lib/avatars/performance.ts` | The Performance clip kind, the clip at a time, visible parts of a frame, the pose of a flat picture. |
 | `frontend/src/lib/avatars/pictureFace.ts` | The lips, eyelids and head of the kit's Cartoon pictures. |
@@ -214,13 +242,14 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 | `frontend/src/lib/avatars/performer.ts` | The export's presenter at each frame. |
 | `frontend/src/lib/avatars/rigStore.ts` | Each avatar's model on this device. |
 | `frontend/src/components/avatars/usePresenterPerformance.tsx` | The stage preview's presenter at the playhead. |
-| `frontend/src/components/avatars/MotionCapturePanel.tsx` | The panel and the figure. |
+| `frontend/src/components/avatars/MotionCapturePanel.tsx`, `LiveMirrorSection.tsx`, `ScriptFigure.tsx` | The panel, the live section and the figure. |
 | `frontend/scripts/fetch-mediapipe-models.mjs` | The one-time model download. |
 
 ## Not built yet
 
-- **Live capture** from the camera with no recording.
-- Measuring reading speed on the Mac.
+- Measuring reading speed on the Mac, for videos and live. The cloud test container, with no GPU,
+  followed the camera at only 3 pictures a second.
+- A tracking model of our own in place of MediaPipe.
 - The rigged Cartoon model itself (Mostafa's design as a `.glb`). Until it exists, any Mixamo
   or Ready Player Me model can be used to try it.
 - Lip-sync from the voice blended with a captured face, and a model for the drone.
