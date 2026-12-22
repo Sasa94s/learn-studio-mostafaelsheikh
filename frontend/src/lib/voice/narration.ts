@@ -16,7 +16,7 @@ import { defaultTrackSettings } from "@/lib/audio/mix";
 import { trackAudioSettings, withTrackAudio } from "@/lib/audio/timelineAudio";
 import { speakableText, speakableWords, type SpokenWord } from "./egyptianText";
 import { alignWords, speak, type EngineTransport, type TimedWord, type VoiceReference } from "./engine";
-import { NATURAL, sameSpeaking, type Speaking } from "./speaking";
+import { NATURAL, combineSpeaking, sameSpeaking, type Speaking } from "./speaking";
 
 export interface NarrationWord {
   /** The word as the script writes it. */
@@ -176,6 +176,8 @@ export function timeWrittenWords(words: SpokenWord[], timed: TimedWord[]): Narra
 export interface MakeNarrationOptions extends Manner {
   /** The recording to imitate for a style, when the voice is the owner's own. */
   referenceFor?: (styleId: string) => Promise<VoiceReference>;
+  /** A style's own pace and pauses, which go under the ones for all lines. */
+  speakingFor?: (styleId: string) => Speaking | undefined;
   canAlign: boolean;
   transport?: EngineTransport;
   /** Saves a WAV on this device and returns its reference. */
@@ -205,7 +207,7 @@ export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationO
     try {
       const style = opts.styleOf?.(line);
       const reference = style && opts.referenceFor ? await opts.referenceFor(style) : null;
-      const wav = await speak(line.spoken, { voice: opts.voice, speaking: opts.speaking, reference }, opts.transport, opts.signal);
+      const wav = await speak(line.spoken, { voice: opts.voice, speaking: combineSpeaking(opts.speaking ?? NATURAL, (style && opts.speakingFor?.(style)) || NATURAL), reference }, opts.transport, opts.signal);
       const media = await opts.save(wav, `${line.shotCode || line.segmentId}.wav`);
       made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: opts.voice, ...(style ? { style } : {}), ...(opts.speaking ? { speaking: opts.speaking } : {}) } });
     } catch (err) {

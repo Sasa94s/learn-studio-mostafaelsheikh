@@ -113,11 +113,18 @@ read line of 3 to 15 seconds for each; you confirm that it is your own voice. **
 chosen voice, with their own confirmation. No training and no other download is needed. Best is 5 to
 10 seconds of you alone, without music or noise.
 
+**Make one from settings** makes a way of speaking without a new recording. The slider from Calm to
+Lively picks the closest of the voice's own recordings, by its pace, pauses and pitch movement, and
+sets a pace and pauses to go with it. Both can be changed, **Try it** says a line with them, and the
+name follows the slider until you write one. The tone always comes from a real recording, so a voice
+with one recording changes only in pace and pauses.
+
 - Each recording is saved as 24 kHz mono in this device's media store, and its names, words, SHA-256
   and consent time in this browser or Mac app. Nothing is uploaded, and the recording goes to the
   engine on this computer with each line. The preview at `localhost:3100` and the Mac app keep
   separate lists.
-- Removing a way of speaking, or the whole voice, deletes its recordings too. Speech already made
+- Removing a way of speaking, or the whole voice, deletes its recordings too, unless a way of speaking
+  made from the settings still uses the recording. Speech already made
   stays on the timeline.
 - A lesson keeps the voice's id, and the names of the ways of speaking picked for single lines. A name
   the voice does not have falls back to the one under **Speaking**. On another device the voice is
@@ -132,6 +139,7 @@ chosen voice, with their own confirmation. No training and no other download is 
 | Calls to the engine | `frontend/src/lib/voice/engine.ts` |
 | Pace and pauses, and what they send | `frontend/src/lib/voice/speaking.ts` |
 | The way of speaking picked for a line | `frontend/src/lib/voice/autoStyle.ts` |
+| A way of speaking from the settings: energy, nearest recording | `frontend/src/lib/voice/tunedStyle.ts` |
 | The owner's own voices, their ways of speaking and consent | `frontend/src/lib/voice/ownVoices.ts` |
 | Lines, placing clips, word times, preview times | `frontend/src/lib/voice/narration.ts` |
 | Background job and panel section | `frontend/src/components/voice/` |

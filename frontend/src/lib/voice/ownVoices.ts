@@ -10,6 +10,7 @@
 import { bytesToBase64, encodeWav, resample, toMono } from "@/lib/audio/voicePreview";
 import { getMediaStore } from "@/lib/media/localStore";
 import type { VoiceReference } from "./engine";
+import { NATURAL, parseSpeaking, sameSpeaking, type Speaking } from "./speaking";
 
 export interface VoiceStyle {
   /** `style:` and a random part: this clip. A new clip is a new style, so its lines are made again. */
@@ -22,6 +23,8 @@ export interface VoiceStyle {
   sha256: string;
   durationMs: number;
   consent: { ownVoice: true; confirmedAt: string };
+  /** Its own pace and pauses, for a style made from the settings with another style's clip. */
+  speaking?: Speaking;
 }
 
 export interface OwnVoice {
@@ -56,7 +59,17 @@ function parseStyle(raw: unknown): VoiceStyle | null {
   if (typeof v.id !== "string" || !/^style:[a-z0-9-]{1,64}$/.test(v.id) || !name || !text) return null;
   if (typeof v.mediaId !== "string" || typeof v.sha256 !== "string" || !Number.isFinite(v.durationMs)) return null;
   if (consent.ownVoice !== true || typeof consent.confirmedAt !== "string" || !consent.confirmedAt) return null;
-  return { id: v.id, name, text, mediaId: v.mediaId, sha256: v.sha256, durationMs: v.durationMs as number, consent: { ownVoice: true, confirmedAt: consent.confirmedAt } };
+  const speaking = parseSpeaking(v.speaking);
+  return {
+    id: v.id,
+    name,
+    text,
+    mediaId: v.mediaId,
+    sha256: v.sha256,
+    durationMs: v.durationMs as number,
+    consent: { ownVoice: true, confirmedAt: consent.confirmedAt },
+    ...(sameSpeaking(speaking, NATURAL) ? {} : { speaking }),
+  };
 }
 
 export function parseOwnVoices(raw: unknown): OwnVoice[] {
@@ -149,21 +162,36 @@ export async function addOwnVoice(input: NewVoiceStyle & { name: string }, decod
   return voice;
 }
 
+/** The voice, when a style with this name can be added to it. */
+function voiceFor(voiceId: string, styleName: string): OwnVoice {
+  const voice = loadOwnVoices().find((v) => v.id === voiceId);
+  if (!voice) throw new Error("This voice is no longer on this device.");
+  if (voice.styles.some((s) => sameName(s.name, oneLine(styleName, MAX_NAME)))) throw new Error("This voice already has a style with that name.");
+  return voice;
+}
+
+function withStyle(voice: OwnVoice, style: VoiceStyle): OwnVoice {
+  const next = { ...voice, styles: [...voice.styles, style] };
+  saveOwnVoices(loadOwnVoices().map((v) => (v.id === voice.id ? next : v)));
+  return next;
+}
+
 /** Adds another way of speaking to a voice, from another clip. */
 export async function addVoiceStyle(voiceId: string, input: NewVoiceStyle, decode = decodeClip): Promise<OwnVoice> {
-  const find = () => {
-    const voice = loadOwnVoices().find((v) => v.id === voiceId);
-    if (!voice) throw new Error("This voice is no longer on this device.");
-    if (voice.styles.some((s) => sameName(s.name, oneLine(input.style, MAX_NAME)))) throw new Error("This voice already has a style with that name.");
-    return voice;
-  };
-  find();
+  voiceFor(voiceId, input.style);
   const style = await makeStyle(input, decode);
   // Read again: the list may have changed while the clip was read.
-  const voice = find();
-  const next = { ...voice, styles: [...voice.styles, style] };
-  saveOwnVoices(loadOwnVoices().map((v) => (v.id === voiceId ? next : v)));
-  return next;
+  return withStyle(voiceFor(voiceId, input.style), style);
+}
+
+/** Adds a way of speaking made from the settings: a clip the voice already has, with its own pace and pauses. */
+export function addTunedStyle(voiceId: string, baseId: string, input: { style: string; speaking: Speaking }): OwnVoice {
+  const name = oneLine(input.style, MAX_NAME);
+  if (!name) throw new Error("Give the way of speaking a name.");
+  const voice = voiceFor(voiceId, name);
+  const base = voice.styles.find((s) => s.id === baseId);
+  if (!base) throw new Error("The recording for this way of speaking is no longer on this device.");
+  return withStyle(voice, { ...base, id: `style:${crypto.randomUUID()}`, name, speaking: parseSpeaking(input.speaking) });
 }
 
 /** Saves the list and deletes the clips nothing in it uses any more. */

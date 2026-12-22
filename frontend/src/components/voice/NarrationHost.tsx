@@ -12,7 +12,7 @@ import { importAudioFile } from "@/lib/audio/localAudio";
 import { VoiceEngineOffError, releaseEngine, speak, type VoiceReference } from "@/lib/voice/engine";
 import { makeNarration, placeNarration, type NarrationLine } from "@/lib/voice/narration";
 import { styleNamed, voiceReference, type OwnVoice } from "@/lib/voice/ownVoices";
-import type { Speaking } from "@/lib/voice/speaking";
+import { NATURAL, combineSpeaking, type Speaking } from "@/lib/voice/speaking";
 
 export interface NarrationJob {
   running: boolean;
@@ -80,7 +80,8 @@ export async function tryLine({ text, voice, styleName, speaking }: { text: stri
   clearTimeout(idle);
   try {
     if (voice === null || typeof voice === "string") return await speak(text, { voice, speaking });
-    return await speak(text, { voice: voice.id, speaking, reference: await voiceReference(voice, styleNamed(voice, styleName).id) });
+    const style = styleNamed(voice, styleName);
+    return await speak(text, { voice: voice.id, speaking: combineSpeaking(speaking, style.speaking ?? NATURAL), reference: await voiceReference(voice, style.id) });
   } finally {
     clearTimeout(idle);
     idle = setTimeout(() => {
@@ -114,6 +115,7 @@ export function NarrationHost() {
               return hit;
             }
           : undefined,
+        speakingFor: own ? (id) => own.styles.find((s) => s.id === id)?.speaking : undefined,
         speaking,
         canAlign,
         signal,
