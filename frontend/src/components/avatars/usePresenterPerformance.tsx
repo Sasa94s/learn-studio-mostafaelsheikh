@@ -14,7 +14,7 @@ import { parseAnimationScript, type Frame } from "@/lib/avatars/animationScript"
 import { bodyPose, performanceAt, presenterPose, visibleFrame, type PresenterPose } from "@/lib/avatars/performance";
 import { faceMapFor } from "@/lib/avatars/pictureFace";
 import { personaFor } from "@/lib/avatars/persona";
-import { RIG_CHANGED_EVENT, rigFor } from "@/lib/avatars/rigStore";
+import { RIG_CHANGED_EVENT, rigSourceFor, type RigSource } from "@/lib/avatars/rigStore";
 import type { RigPlayer } from "@/lib/avatars/rigPlayer";
 
 const scripts = new Map<string, Promise<AnimationScript | null>>();
@@ -33,19 +33,19 @@ function loadScript(mediaId: string): Promise<AnimationScript | null> {
   return scripts.get(mediaId)!;
 }
 
-function loadPlayer(mediaId: string): Promise<RigPlayer | null> {
-  if (!players.has(mediaId)) {
+function loadPlayer(rig: RigSource): Promise<RigPlayer | null> {
+  if (!players.has(rig.key)) {
     players.set(
-      mediaId,
+      rig.key,
       (async () => {
-        const m = await getMediaStore().getMedia(mediaId);
-        if (!m) return null;
+        const file = await rig.load();
+        if (!file) return null;
         const { RigPlayer } = await import("@/lib/avatars/rigPlayer");
-        return RigPlayer.load(m.blob);
+        return RigPlayer.load(file);
       })().catch(() => null)
     );
   }
-  return players.get(mediaId)!;
+  return players.get(rig.key)!;
 }
 
 export interface PresenterPerformance {
@@ -77,20 +77,23 @@ export function usePresenterPerformance(scene: Scene | null, timeMs: number, ava
     return () => window.removeEventListener(RIG_CHANGED_EVENT, on);
   }, []);
 
-  const rig = avatar && mediaId ? rigFor(avatar.id) : null;
-  const rigId = rig?.mediaId ?? null;
+  const rig = avatar && mediaId ? rigSourceFor(avatar, getMediaStore) : null;
+  const rigId = rig?.key ?? null;
+  const rigNow = React.useRef(rig);
+  rigNow.current = rig;
   React.useEffect(() => {
-    if (!rigId) return;
+    if (!rigId || !rigNow.current) return;
     let live = true;
-    void loadPlayer(rigId).then((p) => live && setPlayer({ id: rigId, p }));
+    void loadPlayer(rigNow.current).then((p) => live && setPlayer({ id: rigId, p }));
     return () => {
       live = false;
     };
   }, [rigId, rigVersion]);
 
   if (!hit || !avatar || !script || script.id !== mediaId || !script.s) return null;
-  const visible = hit.clip.payload.visibleParts ?? personaFor(avatar).delivery.visibleParts;
-  const frame = visibleFrame(script.s, hit.scriptMs, visible);
+  const { delivery } = personaFor(avatar);
+  const visible = hit.clip.payload.visibleParts ?? delivery.visibleParts;
+  const frame = visibleFrame(script.s, hit.scriptMs, visible, hit.clip.payload.emotions ?? delivery.emotions);
   const p = rigId && player?.id === rigId ? player.p : null;
   if (p) return { pose: null, rig: <RigView player={p} frame={frame} visible={visible} />, face: null };
   if (faceMapFor(avatar)) return { pose: bodyPose(frame), rig: null, face: frame };

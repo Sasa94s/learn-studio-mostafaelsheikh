@@ -14,7 +14,10 @@
  * Every edit is a single undo step.
  */
 import React, { useEffect, useRef, useState } from "react";
+import type { EmotionSettings } from "@/types/animationScript";
 import type { MediaItem } from "@/types/media";
+import { AUTO_EMOTIONS } from "@/lib/avatars/emotions";
+import { EmotionControls } from "@/components/avatars/EmotionControls";
 import { MEDIA_DRAG_TYPE, dropItem } from "@/lib/media/timelineClips";
 import {
   ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Eye, EyeOff, Flag, Lock, Magnet, MousePointer2, Pause, Play, Plus, Redo2,
@@ -186,6 +189,16 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
   const freeze = () => {
     if (sel && sel.clip.kind !== "stage-layer") edit((s) => insertFreezeFrame(s, sel.clip.id, timeMs, 1000));
   };
+  const clipEmotions = sel?.clip.kind === "performance" ? (sel.clip as Clip<"performance">).payload.emotions : undefined;
+  const setClipEmotions = (emotions: EmotionSettings | undefined) =>
+    sel &&
+    edit((s) =>
+      updateClip(s, sel.clip.id, (c) => {
+        const { emotions: _old, ...rest } = (c as Clip<"performance">).payload;
+        void _old;
+        return { ...c, payload: emotions ? { ...rest, emotions } : rest } as Clip;
+      })
+    );
   const addMarker = () =>
     edit((s) => ({
       ...s,
@@ -425,6 +438,25 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
                 </select>
               </label>
             ) : null}
+            {sel && sel.clip.kind === "performance" ? (
+              <label className="inline-flex items-center gap-1 text-ink-muted" title="The emotions the presenter may show during this clip">
+                Emotions
+                <select
+                  aria-label="Clip emotions"
+                  className="rounded border border-edge bg-surface px-1 py-0.5 text-ink"
+                  disabled={!canEdit || sel.track.locked}
+                  value={clipEmotions?.mode ?? ""}
+                  onChange={(e) => {
+                    const mode = e.target.value as EmotionSettings["mode"] | "";
+                    setClipEmotions(mode ? { ...(clipEmotions ?? AUTO_EMOTIONS), mode } : undefined);
+                  }}
+                >
+                  <option value="">Avatar&apos;s setting</option>
+                  <option value="auto">Auto, for teaching</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </label>
+            ) : null}
             <label className="inline-flex items-center gap-1 text-ink-muted" title="How this scene comes in from the previous one">
               Scene in
               <select
@@ -480,6 +512,12 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
               </button>
             </span>
           </div>
+
+          {clipEmotions ? (
+            <div className="max-h-32 shrink-0 overflow-auto border-b border-edge px-2 py-1.5 text-[11px]">
+              <EmotionControls slidersOnly value={clipEmotions} disabled={!canEdit || sel?.track.locked} onChange={setClipEmotions} />
+            </div>
+          ) : null}
 
           {/* Ruler and tracks */}
           <div

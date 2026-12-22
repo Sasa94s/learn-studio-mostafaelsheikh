@@ -7,7 +7,7 @@
 import type { ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
 import type { Lesson, ScriptSegment } from "@/types/course";
 import type { LocalMediaRef } from "@/types/timeline";
-import type { VisibleParts } from "@/types/animationScript";
+import type { EmotionSettings, VisibleParts } from "@/types/animationScript";
 import { AI_BADGE_AR, AI_BADGE_EN, lessonGovernance } from "@/lib/bundle/compile";
 import { clipEnd, lessonDuration, sceneStarts } from "@/lib/timeline";
 
@@ -45,6 +45,7 @@ export interface ExportPerformance {
   speed: number;
   /** Overrides the avatar's own setting. */
   visibleParts?: VisibleParts;
+  emotions?: EmotionSettings;
 }
 
 /** A stage layer shown for a stretch of time, from a timeline stage-layer clip. */
@@ -176,7 +177,7 @@ export function timelineExportSource(lesson: Lesson, sceneId: string | null = nu
         else if (clip.kind === "stage-layer")
           layerClips.push({ layerId: clip.payload.layerId, startSec: s0, endSec: s1, animation: clip.payload.animation });
         else if (clip.kind === "performance") {
-          const pl = clip.payload as { script: LocalMediaRef; visibleParts?: VisibleParts };
+          const pl = clip.payload as { script: LocalMediaRef; visibleParts?: VisibleParts; emotions?: EmotionSettings };
           performances.push({
             media: pl.script,
             startSec: s0,
@@ -184,6 +185,7 @@ export function timelineExportSource(lesson: Lesson, sceneId: string | null = nu
             sourceInSec: clip.sourceInMs / 1000,
             speed: clip.freeze ? 0 : clip.speed,
             ...(pl.visibleParts ? { visibleParts: pl.visibleParts } : {}),
+            ...(pl.emotions ? { emotions: pl.emotions } : {}),
           });
         } else if (clip.kind === "audio" && !track.muted)
           audio.push({

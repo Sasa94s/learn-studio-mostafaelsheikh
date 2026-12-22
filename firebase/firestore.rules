@@ -85,7 +85,9 @@ service cloud.firestore {
         && p.delivery.gestureIntensity is number && p.delivery.gestureIntensity >= 0 && p.delivery.gestureIntensity <= 1
         && (!("voiceModelId" in p.delivery) || (p.delivery.voiceModelId is string && p.delivery.voiceModelId.matches("^[A-Za-z0-9_-]{1,80}$")))
         && (!("motion" in p.delivery) || isValidMotionStyle(p.delivery.motion))
-        && (!("visibleParts" in p.delivery) || p.delivery.visibleParts in ["face", "face-hands", "upper-body", "full-body"]);
+        && (!("visibleParts" in p.delivery) || p.delivery.visibleParts in ["face", "face-hands", "upper-body", "full-body"])
+        && (!("emotions" in p.delivery) || (p.delivery.emotions.mode in ["auto", "custom"] && p.delivery.emotions.strength >= 0 && p.delivery.emotions.strength <= 1.5
+          && p.delivery.emotions.levels is map && p.delivery.emotions.levels.size() <= 11));
     }
 
     function isUnit(n) {

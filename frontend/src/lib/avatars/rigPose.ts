@@ -121,6 +121,40 @@ export function bodyAxes(rig: RigModel): { left: THREE.Vector3; up: THREE.Vector
 
 const val = (f: Frame, k: string): number | undefined => (Number.isFinite(f[k]) ? f[k] : undefined);
 
+/**
+ * Turns a hand about its own forearm, whatever the model's rest pose is. With all three at 0 the
+ * hand is straight and its thumb is up when the forearm points forward (in front when the arm
+ * hangs). `roll` turns the palm up (+) or down and out (-), `pitch` bends the hand back (+) or
+ * toward the palm (-), `yaw` bends it toward the thumb (+). Radians.
+ */
+function turnHand(rig: RigModel, S: "Left" | "Right", fwd: THREE.Vector3, roll: number, pitch: number, yaw: number): void {
+  const at = (n: string) => {
+    const bone = rig.bones.get(`${S}${n}`);
+    return bone ? worldPos(bone) : null;
+  };
+  const hand = rig.bones.get(`${S}Hand`);
+  const [shoulder, elbow, wrist, middle, index, pinky] = ["Arm", "ForeArm", "Hand", "HandMiddle1", "HandIndex1", "HandPinky1"].map(at);
+  if (!hand || !shoulder || !elbow || !wrist || !middle || !index || !pinky) return;
+  const frameOf = (along: THREE.Vector3, thumb: THREE.Vector3) => {
+    const x = along.clone().normalize();
+    const y = thumb.clone().addScaledVector(x, -thumb.dot(x)).normalize();
+    return new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y));
+  };
+  const upper = elbow.clone().sub(shoulder).normalize();
+  const fore = wrist.clone().sub(elbow).normalize();
+  // A bent elbow says where the thumb is; a straight arm does not, so there it is the front.
+  const thumb = upper.clone().negate().addScaledVector(fwd, Math.max(0, upper.dot(fore)));
+  thumb.addScaledVector(fore, -thumb.dot(fore));
+  if (thumb.lengthSq() < 1e-6) return;
+  thumb.normalize();
+  const palm = new THREE.Vector3().crossVectors(fore, thumb).multiplyScalar(S === "Left" ? 1 : -1);
+  const palmTo = palm.clone().multiplyScalar(Math.cos(roll)).addScaledVector(thumb, Math.sin(roll));
+  const thumbTo = thumb.clone().multiplyScalar(Math.cos(roll)).addScaledVector(palm, -Math.sin(roll));
+  const along = fore.clone().addScaledVector(palmTo, -Math.tan(THREE.MathUtils.clamp(pitch, -1.3, 1.3))).addScaledVector(thumbTo, Math.tan(THREE.MathUtils.clamp(yaw, -1, 1)));
+  const now = frameOf(middle.clone().sub(wrist), index.clone().sub(pinky));
+  rotateBoneWorld(hand, new THREE.Quaternion().setFromRotationMatrix(frameOf(along, thumbTo).multiply(now.transpose())));
+}
+
 /** Puts the model back in its rest pose with every blend shape at 0. */
 export function resetRig(rig: RigModel): void {
   for (const [bone, q] of rig.rest) bone.quaternion.copy(q);
@@ -219,6 +253,13 @@ export function poseRig(rig: RigModel, frame: Frame, visible: VisibleParts): voi
   }
 
   if (parts.has("hands")) {
+    for (const [side, S] of [
+      ["L", "Left"],
+      ["R", "Right"],
+    ] as const) {
+      const turn = ["roll", "pitch", "yaw"].map((k) => val(frame, `hand.${side}.${k}`));
+      if (turn.some((v) => v !== undefined)) turnHand(rig, S, bFwd, turn[0] ?? 0, turn[1] ?? 0, turn[2] ?? 0);
+    }
     for (const [side, S] of [
       ["L", "Left"],
       ["R", "Right"],

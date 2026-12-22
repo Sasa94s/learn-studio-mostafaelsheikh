@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import type { AnimationScript } from "@/types/animationScript";
@@ -9,7 +10,9 @@ import { performanceAtSec, timelineExportSource, trimSource } from "@/lib/export
 import { NO_POSE, performanceAt, placePerformance, poseTransform, presenterPose, scenePerformances, visibleFrame } from "./performance";
 import { makePerformer } from "./performer";
 import { boneKey, morphKey, poseRig, rigModel } from "./rigPose";
-import { RIGS_STORAGE_KEY, clearRig, readRigs, rigFor } from "./rigStore";
+import { ARKIT_BLENDSHAPES } from "./animationScript";
+import { KIT_AVATARS, KIT_PRIMARY_AVATAR_ID, KIT_SECONDARY_AVATAR_ID } from "./library";
+import { KIT_MODELS, RIGS_STORAGE_KEY, clearRig, readRigs, rigFor, rigSourceFor } from "./rigStore";
 
 const entry = { id: "anim_abc", name: "Intro", durationMs: 4000, mediaId: "m1", sha256: "a".repeat(64) };
 
@@ -261,5 +264,90 @@ describe("each avatar's model on this device", () => {
     expect(rigFor("a1", storage)).toBeNull();
     mem.set(RIGS_STORAGE_KEY, "not json");
     expect(readRigs(storage)).toEqual({});
+  });
+});
+
+/** The kit model's bones and face shapes, read from the .glb without WebGL. */
+function kitModel() {
+  const file = readFileSync(`public${Object.values(KIT_MODELS)[0]}`);
+  const gltf = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8")) as {
+    nodes: { name: string; translation?: [number, number, number]; children?: number[]; mesh?: number }[];
+    meshes: { name: string; extras?: { targetNames: string[] } }[];
+  };
+  const root = new THREE.Group();
+  const bones = gltf.nodes.map((n) => {
+    const b = new THREE.Bone();
+    b.name = n.name;
+    if (n.translation) b.position.set(...n.translation);
+    return b;
+  });
+  gltf.nodes.forEach((n, i) => n.children?.forEach((c) => bones[i].add(bones[c])));
+  root.add(bones[gltf.nodes.findIndex((n) => n.name === "Hips")]);
+  root.updateMatrixWorld(true);
+  return { rig: rigModel(root, []), shapes: new Set(gltf.meshes.flatMap((m) => m.extras?.targetNames ?? [])), bytes: file.length };
+}
+
+describe("the Cartoon avatar's own model", () => {
+  const avatar = (id: string) => KIT_AVATARS.find((a) => a.id === id)!;
+  const mem = new Map<string, string>();
+  const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+  const store = () => {
+    throw new Error("the kit model needs no media store");
+  };
+
+  it("comes with the kit avatar, never with a real person's picture, and gives way to a chosen model", () => {
+    const cartoon = avatar(KIT_SECONDARY_AVATAR_ID);
+    expect(rigSourceFor(cartoon, store, storage)?.key).toBe(KIT_MODELS[cartoon.imageUrl!]);
+    expect(rigSourceFor(avatar(KIT_PRIMARY_AVATAR_ID), store, storage)).toBeNull();
+    expect(rigSourceFor({ ...cartoon, portrait: { dataUrl: "data:image/png;base64,AA==" } as never }, store, storage)).toBeNull();
+    mem.set(RIGS_STORAGE_KEY, JSON.stringify({ [cartoon.id]: { mediaId: "m", sha256: "s", name: "mine.glb" } }));
+    expect(rigSourceFor(cartoon, store, storage)?.name).toBe("mine.glb");
+  });
+
+  it("has every bone and face shape a script can move, and stays small", () => {
+    const { rig, shapes, bytes } = kitModel();
+    for (const S of ["Left", "Right"]) {
+      for (const n of ["Arm", "ForeArm", "Hand", "UpLeg", "Leg", "Foot"]) expect(rig.bones.has(`${S}${n}`), `${S}${n}`).toBe(true);
+      for (const f of ["Thumb", "Index", "Middle", "Ring", "Pinky"]) for (const j of [1, 2, 3, 4]) expect(rig.bones.has(`${S}Hand${f}${j}`), `${S}${f}${j}`).toBe(true);
+    }
+    expect([...ARKIT_BLENDSHAPES, "tongueOut"].filter((n) => n !== "_neutral" && !shapes.has(n))).toEqual([]);
+    expect(bytes).toBeLessThan(6_000_000);
+  });
+
+  it("turns each hand about its forearm", () => {
+    const { rig } = kitModel();
+    // Forearm forward, elbow bent: the thumb is up at 0 and the palm is up at a quarter turn.
+    const arm = (s: string) => ({ [`arm.${s}.raise`]: 0, [`arm.${s}.forward`]: 0, [`arm.${s}.out`]: 0, [`arm.${s}.foreDown`]: 0, [`arm.${s}.foreForward`]: 1, [`arm.${s}.foreOut`]: 0 });
+    for (const [s, S, k] of [["L", "Left", 1], ["R", "Right", -1]] as const) {
+      const across = () => dir(rig, `${S}HandPinky1`, `${S}HandIndex1`);
+      poseRig(rig, { ...arm(s), [`hand.${s}.roll`]: 0 }, "upper-body");
+      expect(across().y).toBeGreaterThan(0.95);
+      expect(dir(rig, `${S}Hand`, `${S}HandMiddle1`).z).toBeGreaterThan(0.95);
+      poseRig(rig, { ...arm(s), [`hand.${s}.roll`]: Math.PI / 2 }, "upper-body");
+      // Palm up: the thumb side points away from the body.
+      expect(across().x * k).toBeGreaterThan(0.95);
+      poseRig(rig, { ...arm(s), [`hand.${s}.roll`]: 0, [`hand.${s}.yaw`]: 0.5 }, "upper-body");
+      expect(dir(rig, `${S}Hand`, `${S}HandMiddle1`).y).toBeGreaterThan(0.4);
+    }
+  });
+});
+
+describe("emotions on a performance clip", () => {
+  it("keeps the clip's setting when the scene is read, and it wins over the avatar's in the export", () => {
+    const emotions = { mode: "custom" as const, strength: 1, levels: { happy: 0 } };
+    let scene = placePerformance(createScene({ durationMs: 4000 }), entry, 0);
+    scene = { ...scene, tracks: scene.tracks.map((t) => ({ ...t, clips: t.clips.map((c) => (c.kind === "performance" ? { ...c, payload: { ...c.payload, emotions } } : c)) })) } as typeof scene;
+    const kept = scenePerformances(normalizeScene(scene)!)[0];
+    expect(kept.payload.emotions).toEqual(emotions);
+
+    const lesson = { ...DEFAULT_COURSES.flatMap((c) => c.lessons)[0], video: { version: 1, scenes: [scene] } } as unknown as Lesson;
+    const source = timelineExportSource(lesson)!;
+    const frames: Record<string, number>[] = [];
+    const rig = { resize() {}, render: (f: Record<string, number>) => (frames.push(f), { width: 1, height: 1 } as never) };
+    const happy = { ...script(), emotions: [{ startMs: 0, endMs: 4000, emotion: "happy" as const }] };
+    makePerformer(new Map([["m1", happy]]), "full-body", rig).at(source, 2, { w: 1, h: 1 });
+    // Happy is off for this clip, so the warm smile plays instead.
+    expect(frames[0]["face.mouthSmileLeft"]).toBeLessThan(0.45);
+    expect(frames[0]["face.mouthSmileLeft"]).toBeGreaterThan(0.3);
   });
 });

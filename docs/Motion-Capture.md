@@ -41,8 +41,8 @@ The avatar editor sets the default parts under **Persona > Delivery > Parts it s
 camera:
 
 1. Pick the avatar and choose **Follow me live**. The browser or the Mac app asks for the camera.
-2. An avatar with a rigged model on this device follows with its face, hands and body. A kit
-   Cartoon picture follows with its lips, eyelids and head. Any other avatar shows the figure.
+2. The kit's AI avatar, and any avatar with a rigged model on this device, follows with its face,
+   hands and body. Another kit Cartoon picture follows with its lips, eyelids and head. Any other avatar shows the figure.
 3. The line below says which parts the camera sees and how many pictures a second are read.
 4. **Stop**, or closing the panel, turns the camera off.
 
@@ -105,6 +105,9 @@ picture were mirrored; camera takes are not mirrored, and the studio corrects fo
 - **Missing frames:** a frame where a part was not seen (for example a hand out of shot) holds the
   last value. A channel seen in under a fifth of the frames is dropped as noise.
 - `coverage` is the share of frames where the face, a hand and the body were found.
+- `emotions` is optional and only in a script made for a lesson (`source.kind` is `generated`): the
+  emotion of each phrase, as `{ "startMs": 0, "endMs": 1800, "emotion": "curious" }`, in time order.
+  The channels do not hold the emotion; it is added when the script plays ([below](#emotions)).
 - **Limits:** at most 30 minutes, at most 160 channels, and channel names that match
   `face|head|hand|arm|body|leg.<name>`. `parseAnimationScript` refuses anything else.
 
@@ -122,12 +125,15 @@ Applying the script is cheap, because only those channels are read and sent to t
 
 ## Playing it on a model
 
-Each avatar can have a **rigged model** (`.glb`) on this device:
+The kit's **AI avatar** comes with a model of its own
+([The Cartoon Avatar's 3D Model](Character-Model.md)). Any avatar can also be given a **rigged
+model** (`.glb`) on this device:
 
 1. Pick the avatar in **Apply to avatar**.
 2. Choose **Rigged model (.glb)**. The panel says how many bones and face shapes it found.
 3. The model is saved for that avatar. The stage and the export then use it instead of the
-   picture. **Remove model** goes back to the picture.
+   picture. **Remove model** goes back to the kit's
+   model or the picture.
 
 The model works when it uses the Mixamo or Ready Player Me bone names (`mixamorig:` or none)
 and the ARKit blend shape names (`browDown_L` and `browDownLeft` are both read). The file stays
@@ -143,6 +149,7 @@ The model is posed with three.js (MIT), frame by frame (`lib/avatars/rigPose.ts`
 | Head | Neck and head turn by pitch, yaw and roll, split 35/65. |
 | Torso | `Spine`, `Spine1` and `Spine2` share lean, side tilt and twist. |
 | Arms | Each upper arm is aimed along the captured direction (`raise`, `forward`, `out`), and each forearm along `foreDown`, `foreForward` and `foreOut`. These are measured in the body's own frame, so it works whatever the model's rest pose is (T-pose or A-pose). Older scripts without the forearm direction bend the elbow toward the front. |
+| Wrists | `hand.L\|R.roll` turns the palm up (+) or down (-) about the forearm, `pitch` bends the hand back (+) or toward the palm (-), and `yaw` bends it toward the thumb (+). At 0 the thumb is up when the forearm points forward. Optional: without them the hand follows the forearm. |
 | Fingers | Each joint of each finger bends toward the palm by its curl. |
 | Legs | Thigh raise and knee bend. |
 
@@ -154,14 +161,14 @@ picture has a transparent background, so the stage shows behind it.
 
 **Add to timeline** puts the open script on the current scene at the playhead, as a
 **Performance** clip on a Performance track (clip kind `performance`, payload `script` as a
-`LocalMediaRef`, `scriptId` and an optional `visibleParts` override). Clips can be moved,
+`LocalMediaRef`, `scriptId` and optional `visibleParts` and `emotions` overrides). Clips can be moved,
 trimmed, split and sped up like any clip; the script time follows. When clips overlap, the
 topmost visible track wins.
 
 While a Performance clip plays, the presenter on the stage, and in the video export, plays the
 script:
 
-- **With a rigged model** for the avatar on this device, the posed model is drawn in the
+- **With a rigged model** for the avatar, chosen on this device or the kit's own, the posed model is drawn in the
   presenter's box, from its bottom edge like a cut-out.
 - **Without one, for the kit's two Cartoon pictures**, the lips, eyelids and head of the picture
   itself move ([below](#the-cartoon-pictures)), and the whole picture follows the body.
@@ -176,10 +183,35 @@ script:
 The preview and the export use the same code: the export renders each frame at its exact time
 (`lib/avatars/performer.ts`). A script that is not on this device leaves the presenter still.
 
+### Emotions
+
+A script from the Hybrid Agent OS connector says what each phrase feels like: calm, warm, happy,
+excited, surprised, curious, thinking, serious, confident, doubtful, or sad or worried. How an
+emotion looks, how strong it is and whether it is allowed are decided while the script plays
+(`lib/avatars/emotions.ts`), so a changed setting shows at once and the lesson is not animated again.
+
+| Mode | What it does |
+| --- | --- |
+| **Auto, for teaching** (default) | Plays the emotion chosen from the meaning of the words. Sadness is off: an error, a problem or a missing value looks serious. |
+| **Custom** | A level for each emotion, from off to 150%. It starts from the Auto levels, so sadness is off until it is turned on. |
+
+- **Overall strength** (0 to 150%) works in both modes.
+- An emotion that is off is replaced by the nearest one that is on: sad by serious, excited by
+  happy, doubtful by thinking, and so on down to calm.
+- Only the sad look pulls the corners of the mouth down.
+- **For the avatar:** the persona's **Motion style > Advanced: emotions** (`delivery.emotions`).
+  Kit originals are read-only, so clone one first.
+- **For one lesson scene:** select its Performance clip and pick **Emotions** in the timeline's tools
+  (the clip's `emotions`). It wins over the avatar's setting. The connector can set it too.
+
+The setting changes the face, the head's tilt and the body's lean to the side. Hand gestures and
+the glances of a thinking phrase are part of the script and stay. Captured scripts have no
+`emotions` and play as recorded.
+
 ## The Cartoon pictures
 
-**AI avatar** and **Concept AI avatar**, and clones that keep their kit image, speak without a 3D
-model (`lib/avatars/pictureFace.ts`). The picture itself is bent; no AI model is used:
+**Concept AI avatar**, **AI avatar** when its 3D model cannot be loaded, and clones that keep
+their kit image, speak without a 3D model (`lib/avatars/pictureFace.ts`). The picture itself is bent; no AI model is used:
 
 - **Lips:** the jaw and lower lip drop with `jawOpen`, `mouthLowerDown` and `mouthFunnel`, the
   mouth narrows with `mouthPucker` and widens with `mouthStretch`, the corners follow the smile,
@@ -237,10 +269,12 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 | `frontend/src/lib/avatars/liveMirror.ts` | Follows the camera: reads each picture once and steadies the values. |
 | `frontend/src/lib/avatars/animationLibrary.ts` | Saving, listing, loading and deleting scripts; TalkingHead values for a frame. |
 | `frontend/src/lib/avatars/performance.ts` | The Performance clip kind, the clip at a time, visible parts of a frame, the pose of a flat picture. |
+| `frontend/src/lib/avatars/emotions.ts` | How each emotion looks, the settings, and the emotion added to a frame. |
+| `frontend/src/components/avatars/EmotionControls.tsx` | The emotion settings, for the avatar and for a clip. |
 | `frontend/src/lib/avatars/pictureFace.ts` | The lips, eyelids and head of the kit's Cartoon pictures. |
 | `frontend/src/lib/avatars/rigPose.ts`, `rigPlayer.ts` | Posing a rigged model from a frame, and drawing it. |
 | `frontend/src/lib/avatars/performer.ts` | The export's presenter at each frame. |
-| `frontend/src/lib/avatars/rigStore.ts` | Each avatar's model on this device. |
+| `frontend/src/lib/avatars/rigStore.ts` | Each avatar's model: the one chosen on this device, or the one its kit picture comes with. |
 | `frontend/src/components/avatars/usePresenterPerformance.tsx` | The stage preview's presenter at the playhead. |
 | `frontend/src/components/avatars/MotionCapturePanel.tsx`, `LiveMirrorSection.tsx`, `ScriptFigure.tsx` | The panel, the live section and the figure. |
 | `frontend/scripts/fetch-mediapipe-models.mjs` | The one-time model download. |
@@ -251,6 +285,5 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
   followed the camera at only 3 pictures a second.
 - **Our own tracking model** in place of MediaPipe: started, not in the app yet. See
   [Motion Tracker Model](Motion-Tracker-Model.md).
-- The rigged Cartoon model itself (Mostafa's design as a `.glb`). Until it exists, any Mixamo
-  or Ready Player Me model can be used to try it.
+- A model for the Concept AI avatar.
 - Lip-sync from the voice blended with a captured face, and a model for the drone.

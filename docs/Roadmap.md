@@ -119,11 +119,12 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **Animation scripts on the timeline and in the export:** Performance clips played by the presenter on the stage and in MP4, WebM, GIF and thumbnails; each avatar's rigged model (Mixamo or Ready Player Me) posed with arms, fingers, head, spine and face ([Motion Capture](Motion-Capture.md#on-the-timeline-and-in-the-export)).
 - [x] **Cartoon pictures that speak:** the kit's two Cartoon pictures move their lips, eyelids and head with a Performance clip, with no 3D model, on the stage and in the export ([Motion Capture](Motion-Capture.md#the-cartoon-pictures)).
 - [x] **Live from the camera:** an avatar follows the face, hands and body of whoever is in front of the camera, with nothing recorded, behind one tracker interface ([Motion Capture](Motion-Capture.md#live-from-the-camera)).
-- [ ] **Our own Cartoon model:** a rigged `.glb` built from the Cartoon avatar's design.
-- [ ] **Our own tracking model** in place of MediaPipe: the face data maker, network, training and comparison are in `ml/motion-tracker/`; next are a real test set, better pictures, hands and body ([Motion Tracker Model](Motion-Tracker-Model.md)).
+- [x] **Our own Cartoon model:** a rigged `.glb` built from the AI avatar's picture, with face shapes, fingers, wrists and body, used on the stage, in the export and live ([The Cartoon Avatar's 3D Model](Character-Model.md)).
+- [ ] **Our own tracking model** in place of MediaPipe: the face data maker, network, training and comparison are in `ml/motion-tracker/`; next are the real test, better pictures, hands and body ([Motion Tracker Model](Motion-Tracker-Model.md)).
 - [ ] **Live capture** from the camera, without recording a take first.
 - [ ] **Performance lane** on the lesson timeline to edit visemes, blinks and gestures (the persona preview shows a read-only one).
-- [ ] **Rigged Cartoon model** in TalkingHead, pointing at the real stage box position.
+- [x] **Emotion settings:** Auto for teaching (no sadness) or a level for each emotion, for an avatar or one Performance clip, shown at once ([Emotions](Motion-Capture.md#emotions)).
+- [ ] **The Cartoon model points** at the real stage box position.
 - [ ] **Phase 2, full generation:** spike on the Mac for open generative motion models (MLX or MPS), then generated body, hand and face motion from the voice and the performance track.
 - [x] **MP4 export in the browser:** done with WebCodecs and Mediabunny instead of Remotion's web renderer ([Video Export](Video-Export.md)).
 - [ ] **Kit:** audio, real captions and cues in the Video Generator Kit, each track hashed separately; golden fixture updated in both builders.
