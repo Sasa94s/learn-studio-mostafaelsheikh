@@ -106,6 +106,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [ ] **Spike on the Mac:** VoiceTut on MPS, Applio with each voice version and +3 semitones, Whisper MLX timings on Egyptian Arabic, MuseTalk MLX on a studio clip, and 2 or 3 local LLMs on a real lesson.
 - [ ] **Local media service:** FastAPI on `127.0.0.1`, started by the Mac app; one-time model setup; local file store.
 - [x] **Voice engine, draft voices:** the script spoken on the Mac by VoiceTut through audio.cpp, placed on the timeline, heard in playback and the preview, with word times ([Voice Engine](Voice-Engine.md)).
+- [x] **Voice and speaking settings:** whose voice and how it speaks are chosen apart, and the owner adds their own voice from a short recording ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
 - [ ] **AI script drafting** with the local LLM, returning a performance track, always saved as `ai-generated`.
 - [ ] **Own voice:** the engine's speech converted to Mostafa's own voice with Applio, per avatar voice version and pitch; Piper on CPU as a draft-only fallback.
 - [ ] **Decoupled Audio Studio:** Path A upload of Mostafa's WAV (Logic Pro / Shure SV200) or Path B through the local voice, with `synthesizedAudioDisclosed`; no voice except Mostafa's own.

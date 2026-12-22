@@ -15,7 +15,8 @@ import { addClip, clipEnd, createTrack, newId, rippleInsertTime } from "@/lib/ti
 import { defaultTrackSettings } from "@/lib/audio/mix";
 import { withTrackAudio } from "@/lib/audio/timelineAudio";
 import { speakableText, speakableWords, type SpokenWord } from "./egyptianText";
-import { alignWords, speak, type EngineTransport, type TimedWord } from "./engine";
+import { alignWords, speak, type EngineTransport, type TimedWord, type VoiceReference } from "./engine";
+import { NATURAL, sameSpeaking, type Speaking } from "./speaking";
 
 export interface NarrationWord {
   /** The word as the script writes it. */
@@ -29,8 +30,10 @@ export interface NarrationInfo {
   segmentId: string;
   /** The text that was sent to the voice, to notice when the script changed. */
   spoken: string;
-  /** The engine voice, or null for the engine's default. */
+  /** The engine voice or the owner's own (`own:…`), or null for the engine's default. */
   voice: string | null;
+  /** How it was said. Missing means Natural. */
+  speaking?: Speaking;
   contentSource: "ai-generated";
   /** Missing when the engine could not time the words. */
   words?: NarrationWord[];
@@ -59,6 +62,7 @@ export interface NarrationTake {
   segmentId: string;
   media: LocalMediaRef;
   voice: string | null;
+  speaking?: Speaking;
   words?: NarrationWord[];
 }
 
@@ -87,12 +91,12 @@ export function narrationLines(scene: Scene | null, concepts: Concept[]): Narrat
     .filter((l) => l.spoken);
 }
 
-/** The lines with no speech yet, or whose text or voice changed since it was made. */
-export function staleLines(scene: Scene, lines: NarrationLine[], voice: string | null): NarrationLine[] {
+/** The lines with no speech yet, or whose text, voice or way of speaking changed since it was made. */
+export function staleLines(scene: Scene, lines: NarrationLine[], voice: string | null, speaking: Speaking = NATURAL): NarrationLine[] {
   const clips = narrationClips(scene);
   return lines.filter((l) => {
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
-    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== voice);
+    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== voice || !sameSpeaking(c.narration.speaking ?? NATURAL, speaking));
   });
 }
 
@@ -135,6 +139,9 @@ export function timeWrittenWords(words: SpokenWord[], timed: TimedWord[]): Narra
 
 export interface MakeNarrationOptions {
   voice: string | null;
+  /** The recording to imitate when the voice is the owner's own. */
+  reference?: VoiceReference | null;
+  speaking?: Speaking;
   canAlign: boolean;
   transport?: EngineTransport;
   /** Saves a WAV on this device and returns its reference. */
@@ -162,9 +169,9 @@ export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationO
     if (opts.signal?.aborted) break;
     opts.onProgress?.("speaking", made.length, lines.length);
     try {
-      const wav = await speak(line.spoken, opts.voice, opts.transport, opts.signal);
+      const wav = await speak(line.spoken, opts, opts.transport, opts.signal);
       const media = await opts.save(wav, `${line.shotCode || line.segmentId}.wav`);
-      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: opts.voice } });
+      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: opts.voice, ...(opts.speaking ? { speaking: opts.speaking } : {}) } });
     } catch (err) {
       if (!opts.signal?.aborted) error = err instanceof Error ? err : new Error(String(err));
       break;
@@ -271,7 +278,7 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
       speed: 1,
       label: line.shotCode ? `${line.shotCode} (AI voice)` : "AI voice",
       payload: { media: take.media, volume: 1, fadeInMs: 0, fadeOutMs: 0 },
-      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
+      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.speaking ? { speaking: take.speaking } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
     } as Clip<"audio">;
     scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
   });

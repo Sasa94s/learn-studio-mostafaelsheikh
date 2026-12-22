@@ -1752,7 +1752,7 @@ export function BlueprintStudio({
           {reviewPanel && panel("review", <MessageSquare className="h-3.5 w-3.5 text-accent" />, reviewPanel)}
           {panel("recording", <Circle className="h-3.5 w-3.5 text-danger" />, <RecordingPanel maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />)}
           {panel("live", <Radio className="h-3.5 w-3.5 text-danger" />, <LivePanel />)}
-          {panel("audio", <AudioLines className="h-3.5 w-3.5 text-accent" />, <AudioPanel />)}
+          {panel("audio", <AudioLines className="h-3.5 w-3.5 text-accent" />, <AudioPanel canManageVoices={canManageVoices} />)}
           {panel("mocap", <ScanFace className="h-3.5 w-3.5 text-accent" />, <MotionCapturePanel avatars={avatars} />)}
           {(["left", "right"] as const).map((side) => (
             <SideDock

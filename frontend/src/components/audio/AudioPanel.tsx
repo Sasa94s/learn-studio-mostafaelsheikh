@@ -191,7 +191,7 @@ function Visualizer() {
   return <canvas ref={ref} aria-label="Audio visualizer" className="h-7 w-full rounded bg-surface text-accent" />;
 }
 
-export function AudioPanel() {
+export function AudioPanel({ canManageVoices = false }: { canManageVoices?: boolean }) {
   const { lesson, scene, sceneId, timeMs, setTimeMs, editScene, ensureScene, canEdit, playing, setPlaying } = useStudioScene();
   const [mix, setMix] = useState<MixSettings>(() => loadMix(sceneId));
   const [selected, setSelected] = useState<string | null>(null);
@@ -377,7 +377,7 @@ export function AudioPanel() {
         </p>
       )}
 
-      <NarrationSection />
+      <NarrationSection canManageVoices={canManageVoices} />
 
       {project.tracks.length === 0 ? (
         <p className="text-ink-muted">No audio in this scene yet. Add narration, music or sound effects; the files stay on this device.</p>

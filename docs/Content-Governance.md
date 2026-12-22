@@ -104,7 +104,9 @@ Audio is governed separately from the badge:
 - **Path B** (`path-b-synthesized-script`): synthesized narration from the script. It must
   always be disclosed: `discloseSynthesizedAudioIfUsed` is locked on, and the kit sets
   `synthesizedAudioDisclosed` whenever Path B is used.
-- `forbidUnauthorizedVoiceClone` is locked on: no voice cloning without consent.
+- `forbidUnauthorizedVoiceClone` is locked on: no voice cloning without consent. Only the owner
+  can add a voice to the narrator, only their own, and each one keeps the time they confirmed it
+  ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 
 ## Tests
 

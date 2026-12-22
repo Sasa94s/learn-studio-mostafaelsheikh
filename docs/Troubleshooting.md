@@ -118,6 +118,9 @@ under **Narration** ([Voice Engine](Voice-Engine.md)).
 **"The voice engine is not running on this computer."** Run `voice-engine/start.sh`, then press
 **Check again**. The studio must be open at `http://localhost:3100` or in the Mac app.
 
+**"The recording of … is not on this device."** The voice was added in another browser or in the Mac
+app, or the browser cleared its storage. Remove the voice and add it again.
+
 ## Known issues
 
 - **AI pipeline and submissions (Firebase).** The studio asks Firestore for every submission

@@ -5,6 +5,7 @@
  * through the app's main process, which only reaches this one address.
  */
 import { getDesktopBridge } from "@/lib/desktop";
+import { withPauses, type Speaking } from "./speaking";
 
 export const VOICE_ENGINE_URL = "http://127.0.0.1:8178";
 /** Model names in the engine's config: the voice that reads the script, and the word timer. */
@@ -115,16 +116,29 @@ export async function engineStatus(transport: EngineTransport = defaultTransport
   };
 }
 
+/** A recording to imitate, sent with each line: the engine keeps nothing. */
+export interface VoiceReference {
+  wavBase64: string;
+  /** Exactly what is said in it. */
+  text: string;
+}
+
+export interface SpeakOptions {
+  /** A voice installed in the engine; null takes the engine's default. Not used with a reference. */
+  voice: string | null;
+  reference?: VoiceReference | null;
+  speaking?: Speaking;
+}
+
 const isWav = (b: ArrayBuffer) => b.byteLength > 44 && text(b.slice(0, 4)) === "RIFF" && text(b.slice(8, 12)) === "WAVE";
 
-export async function speak(input: string, voice: string | null, transport: EngineTransport = defaultTransport, signal?: AbortSignal): Promise<ArrayBuffer> {
-  const res = await transport(
-    { method: "POST", path: "/v1/audio/speech", json: { model: NARRATOR_MODEL, input, language: NARRATION_LANGUAGE, seed: NARRATION_SEED, ...(voice ? { voice } : {}) } },
-    signal
-  );
+export async function speak(input: string, { voice, reference, speaking }: SpeakOptions, transport: EngineTransport = defaultTransport, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const who = reference ? { voice_ref: { type: "base64", data: reference.wavBase64 }, reference_text: reference.text } : voice ? { voice } : {};
+  const json = { model: NARRATOR_MODEL, input, language: NARRATION_LANGUAGE, seed: NARRATION_SEED, ...who, ...(speaking && speaking.pace !== 1 ? { speed: speaking.pace } : {}) };
+  const res = await transport({ method: "POST", path: "/v1/audio/speech", json }, signal);
   if (res.status !== 200) throw failure("The voice engine could not say this line", res);
   if (!isWav(res.body)) throw new Error("The voice engine answered with something that is not a WAV file.");
-  return res.body;
+  return withPauses(res.body, speaking?.pauses ?? 1);
 }
 
 /** When each spoken word starts and ends in the WAV. */
