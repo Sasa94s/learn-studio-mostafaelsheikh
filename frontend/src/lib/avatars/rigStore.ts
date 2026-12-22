@@ -1,8 +1,11 @@
 /**
  * The rigged model (.glb) each avatar plays animation scripts with, kept on this device: the
  * file in the local media store and a small map from avatar id to file in localStorage. Nothing
- * goes to Firestore, like recordings. See docs/Motion-Capture.md#playing-it-on-a-model.
+ * goes to Firestore, like recordings. The kit's Cartoon avatar comes with a model of its own, built
+ * by scripts/character, and plays it until another is chosen.
+ * See docs/Motion-Capture.md#playing-it-on-a-model and docs/Character-Model.md.
  */
+import type { AvatarProfile } from "@/types/avatar";
 import type { MediaStore } from "@/lib/media/localStore";
 
 export const RIGS_STORAGE_KEY = "learn-studio.avatar-rigs.v1";
@@ -37,6 +40,38 @@ export function readRigs(storage: Pick<Storage, "getItem"> = localStorage): Reco
 
 export function rigFor(avatarId: string, storage: Pick<Storage, "getItem"> = localStorage): AvatarRig | null {
   return readRigs(storage)[avatarId] ?? null;
+}
+
+/** Models that ship with the studio, by the kit picture they were built from. */
+export const KIT_MODELS: Record<string, string> = {
+  "/brand-kit/derived/presenters/studio-cartoon.webp": "/brand-kit/derived/models/studio-cartoon.glb",
+};
+
+/** Where an avatar's model comes from. `key` changes when the model does. */
+export interface RigSource {
+  key: string;
+  name: string;
+  load(): Promise<Blob | null>;
+}
+
+/** The avatar's own model on this device, or the one its kit picture comes with. */
+export function rigSourceFor(
+  avatar: Pick<AvatarProfile, "id" | "kind" | "portrait" | "imageUrl">,
+  store: () => MediaStore,
+  storage: Pick<Storage, "getItem"> = localStorage
+): RigSource | null {
+  const own = rigFor(avatar.id, storage);
+  if (own) return { key: own.sha256, name: own.name, load: async () => (await store().getMedia(own.mediaId))?.blob ?? null };
+  if (avatar.kind !== "secondary-cartoon-3d" || avatar.portrait || !avatar.imageUrl || !Object.hasOwn(KIT_MODELS, avatar.imageUrl)) return null;
+  const url = KIT_MODELS[avatar.imageUrl];
+  return {
+    key: url,
+    name: "The Cartoon avatar's own model",
+    load: async () => {
+      const res = await fetch(url);
+      return res.ok ? res.blob() : null;
+    },
+  };
 }
 
 export async function setRig(store: MediaStore, avatarId: string, file: File, storage: Storage2 = localStorage): Promise<AvatarRig> {

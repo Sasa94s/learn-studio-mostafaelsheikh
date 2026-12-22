@@ -49,7 +49,8 @@ export class RigPlayer {
     const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
     const data = await file.arrayBuffer();
     const gltf = await new GLTFLoader().parseAsync(data, "");
-    const rig = rigModel(gltf.scene, ARKIT_BLENDSHAPES);
+    // MediaPipe does not report the tongue, but a script may.
+    const rig = rigModel(gltf.scene, [...ARKIT_BLENDSHAPES, "tongueOut"]);
     if (!rig.bones.has("Head") && rig.morphs.size === 0) {
       throw new Error("This model has no skeleton (Mixamo or Ready Player Me bone names) and no ARKit blend shapes.");
     }

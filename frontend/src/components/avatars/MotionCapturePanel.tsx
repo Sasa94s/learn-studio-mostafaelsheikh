@@ -17,7 +17,7 @@ import {
 } from "@/lib/avatars/animationScript";
 import { deleteScript, listScripts, loadScript, saveScript, type AnimationScriptEntry } from "@/lib/avatars/animationLibrary";
 import { placePerformance } from "@/lib/avatars/performance";
-import { clearRig, rigFor, setRig } from "@/lib/avatars/rigStore";
+import { clearRig, rigFor, rigSourceFor, setRig } from "@/lib/avatars/rigStore";
 import type { RigPlayer } from "@/lib/avatars/rigPlayer";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { RigView } from "./usePresenterPerformance";
@@ -97,21 +97,30 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, view, visible]);
 
-  // The avatar's own rigged model on this device, if it has one.
-  const savedRig = avatarId ? rigFor(avatarId) : null;
-  const savedRigId = savedRig?.mediaId ?? null;
-  const savedRigName = savedRig?.name ?? "";
+  // The avatar's own rigged model on this device, or the one its kit picture comes with.
+  const ownRig = avatarId ? rigFor(avatarId) : null;
+  const rigSource = avatar ? rigSourceFor(avatar, getMediaStore) : null;
+  const rigNow = React.useRef(rigSource);
+  rigNow.current = rigSource;
+  const savedRigId = rigSource?.key ?? null;
+  const savedRigName = rigSource?.name ?? "";
   const loadedRigId = React.useRef<string | null>(null);
   React.useEffect(() => {
+    if (!savedRigId && loadedRigId.current) {
+      // The avatar picked now has no model: do not leave the last one's on screen.
+      loadedRigId.current = null;
+      setPlayer(null);
+      setRigStatus("");
+    }
     if (!savedRigId || loadedRigId.current === savedRigId) return;
     let live = true;
     setRigStatus(`Loading ${savedRigName}…`);
     void (async () => {
       try {
-        const got = await getMediaStore().getMedia(savedRigId);
+        const got = await rigNow.current?.load();
         if (!got) throw new Error("the file is no longer on this device");
         const { RigPlayer } = await import("@/lib/avatars/rigPlayer");
-        const p = await RigPlayer.load(got.blob);
+        const p = await RigPlayer.load(got);
         if (!live) return p.dispose();
         loadedRigId.current = savedRigId;
         setPlayer(p);
@@ -228,7 +237,7 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
       const p = await RigPlayer.load(file);
       setPlayer(p);
       if (avatar) {
-        loadedRigId.current = (await setRig(getMediaStore(), avatar.id, file)).mediaId;
+        loadedRigId.current = (await setRig(getMediaStore(), avatar.id, file)).sha256;
         setRigStatus(`${describeRig(file.name, p)} Saved on this device as ${avatar.name}'s model, for the stage and the export.`);
       } else {
         setRigStatus(`${describeRig(file.name, p)} Pick an avatar to keep it as that avatar's model.`);
@@ -422,7 +431,7 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
                 }}
               />
             </label>
-            {savedRig && avatar && (
+            {ownRig && avatar && (
               <button
                 type="button"
                 className={btn}
@@ -430,7 +439,7 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
                   clearRig(avatar.id);
                   loadedRigId.current = null;
                   setPlayer(null);
-                  setRigStatus(`${avatar.name} has no model now; the stage moves its picture instead.`);
+                  setRigStatus(`${avatar.name} ${rigSourceFor(avatar, getMediaStore) ? "plays the model its kit picture comes with" : "has no model now; the stage moves its picture instead"}.`);
                 }}
               >
                 Remove model

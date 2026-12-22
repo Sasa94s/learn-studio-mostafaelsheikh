@@ -154,8 +154,8 @@ Phase 1 uses ready-made libraries and plain code, with no generative model:
   looks to `lookAt` and `lookAtCamera`. TalkingHead blinks and sways by itself; its eye contact
   and head movement settings follow the style.
 
-Still to do in phase 1: the editable performance lane on the lesson timeline, the rigged
-Cartoon model, pointing at the real stage box position, real word timings from Whisper, and the
+Still to do in phase 1: the editable performance lane on the lesson timeline, the Cartoon
+model pointing at the real stage box position, real word timings from Whisper, and the
 Real presenter's gesture clips with MuseTalk.
 
 Motion captured from a video of Mostafa is a third driver next to the planner and recorded
@@ -187,8 +187,6 @@ word timings estimated from the text until the voice and Whisper are ready.
 
 ## What Mostafa needs to give
 
-- A **rigged 3D model of the Cartoon avatar** (GLB with ARKit and Oculus visemes and a Mixamo
-  rig), made from the cartoon design. TalkingHead cannot play a flat image.
 - **Short studio clips** of the Real presenter: idle, point left, right and up, count on fingers,
   open hands, thumbs up, shrug.
 - Changes to the four built-in motion styles, or more styles.
