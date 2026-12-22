@@ -157,6 +157,37 @@ The camera frames the model by the parts it shows: the head for `face`, from mid
 `face-hands`, from the hips up for `upper-body`, and the whole body for `full-body`. The
 picture has a transparent background, so the stage shows behind it.
 
+## Lighting
+
+A model is lit like a studio shot: a **key** light (the main one), a **fill** light that softens the
+key's shadows, a **rim** light from behind that draws the edge, and a soft **ambient** light (a sky
+colour from above and a ground colour from below). Each avatar keeps its own lighting on this
+device, and the stage, **Follow me live**, the panel preview and the export all draw with it.
+
+Open **Lighting for … 's model** under the model preview in the Motion capture panel. It shows when
+the chosen avatar has a model:
+
+| Setting | What it does |
+| --- | --- |
+| **Preset** | Starts from a look. Changing any value afterwards makes it **Custom**. |
+| **Tone mapping** | **Film (ACES)** for a cinematic roll-off, **Neutral** for true colours, **None** for flat cartoon colours. |
+| **Exposure** | Brightens or darkens the whole picture (0.3 to 2.5). |
+| **Ambient** and its two colours | How much soft light reaches every side. |
+| Each light: **Strength**, **Colour**, **Around**, **Height** | Strength 0 turns it off. **Around** is in degrees from the front (0), positive toward the model's left (the viewer's right), 180 behind. **Height** is degrees above level. |
+
+| Preset | Look |
+| --- | --- |
+| Studio (the default) | Even and clean, neutral tone mapping. |
+| Cinematic | Warm strong key, little fill, warm rim, film tone mapping. |
+| Cartoon studio | Bright and flat, high ambient, no tone mapping. |
+| Soft daylight | A large window to one side, gentle shadows. |
+| Dramatic | One strong side light, almost no fill, a strong edge. |
+
+No preset uses blue or purple light. Settings are kept in `localStorage` under
+`learn-studio.avatar-lighting.v1`; values out of range are clamped and anything missing comes from
+the preset (`lib/avatars/rigLighting.ts`). `RigPlayer.setLighting` applies them and only rebuilds
+when they change.
+
 ## On the timeline and in the export
 
 **Add to timeline** puts the open script on the current scene at the playhead, as a
@@ -275,6 +306,7 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 | `frontend/src/lib/avatars/rigPose.ts`, `rigPlayer.ts` | Posing a rigged model from a frame, and drawing it. |
 | `frontend/src/lib/avatars/performer.ts` | The export's presenter at each frame. |
 | `frontend/src/lib/avatars/rigStore.ts` | Each avatar's model: the one chosen on this device, or the one its kit picture comes with. |
+| `frontend/src/lib/avatars/rigLighting.ts`, `components/avatars/RigLightingControls.tsx` | Lighting presets, limits and each avatar's lighting on this device, and the panel that edits it. |
 | `frontend/src/components/avatars/usePresenterPerformance.tsx` | The stage preview's presenter at the playhead. |
 | `frontend/src/components/avatars/MotionCapturePanel.tsx`, `LiveMirrorSection.tsx`, `ScriptFigure.tsx` | The panel, the live section and the figure. |
 | `frontend/scripts/fetch-mediapipe-models.mjs` | The one-time model download. |

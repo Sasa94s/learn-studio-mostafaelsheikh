@@ -8,6 +8,9 @@ import * as THREE from "three";
 import type { VisibleParts } from "@/types/animationScript";
 import { ARKIT_BLENDSHAPES, type Frame } from "./animationScript";
 import { poseRig, resetRig, rigModel, type RigModel } from "./rigPose";
+import { DEFAULT_LIGHTING_PRESET, lightDirection, lightingKey, presetLighting, type RigLighting } from "./rigLighting";
+
+const TONE_MAPS = { aces: THREE.ACESFilmicToneMapping, neutral: THREE.NeutralToneMapping, none: THREE.NoToneMapping } as const;
 
 /** What part of the model the camera frames, as shares of its height from the feet. */
 export const FRAMING: Record<VisibleParts, { from: number; to: number }> = {
@@ -27,6 +30,9 @@ export class RigPlayer {
   private camera = new THREE.PerspectiveCamera(22, 1, 0.01, 100);
   private framed: VisibleParts | null = null;
   private box: THREE.Box3;
+  private ambient = new THREE.HemisphereLight(0xffffff, 0x8d8d8d, 1);
+  private lights = { key: new THREE.DirectionalLight(), fill: new THREE.DirectionalLight(), rim: new THREE.DirectionalLight() };
+  private lit = "";
 
   private constructor(readonly rig: RigModel, width: number, height: number) {
     this.canvas =
@@ -35,13 +41,39 @@ export class RigPlayer {
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.setSize(width, height, false);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8d8d, 2.2));
-    const key = new THREE.DirectionalLight(0xffffff, 2.4);
-    key.position.set(1.5, 3, 4);
-    this.scene.add(key);
+    this.scene.add(this.ambient);
+    for (const l of Object.values(this.lights)) this.scene.add(l, l.target);
     this.scene.add(rig.root);
     resetRig(rig);
     this.box = new THREE.Box3().setFromObject(rig.root, true);
+    this.setLighting(presetLighting(DEFAULT_LIGHTING_PRESET));
+  }
+
+  /** Relights the model: key, fill and rim around its centre, ambient, exposure and tone mapping. */
+  setLighting(lighting: RigLighting): void {
+    const k = lightingKey(lighting);
+    if (k === this.lit) return;
+    this.lit = k;
+    this.renderer.toneMapping = TONE_MAPS[lighting.toneMapping];
+    this.renderer.toneMappingExposure = lighting.exposure;
+    // Without tone mapping, exposure still has to brighten or darken the picture.
+    const gain = lighting.toneMapping === "none" ? lighting.exposure : 1;
+    this.ambient.color.set(lighting.ambient.sky);
+    this.ambient.groundColor.set(lighting.ambient.ground);
+    this.ambient.intensity = lighting.ambient.intensity * gain;
+    const centre = this.box.getCenter(new THREE.Vector3());
+    const reach = this.box.getSize(new THREE.Vector3()).length() * 2 || 4;
+    for (const name of ["key", "fill", "rim"] as const) {
+      const spec = lighting[name];
+      const l = this.lights[name];
+      const [x, y, z] = lightDirection(spec);
+      l.color.set(spec.color);
+      l.intensity = spec.intensity * gain;
+      l.visible = spec.intensity > 0;
+      l.position.set(centre.x + x * reach, centre.y + y * reach, centre.z + z * reach);
+      l.target.position.copy(centre);
+      l.target.updateMatrixWorld();
+    }
   }
 
   /** Reads a .glb file. Throws a readable error when it is not a usable model. */
