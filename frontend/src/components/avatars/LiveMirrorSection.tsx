@@ -11,7 +11,7 @@ import type { LiveMirror, LiveMirrorState } from "@/lib/avatars/liveMirror";
 import { bodyPose, poseTransform } from "@/lib/avatars/performance";
 import { personaFor } from "@/lib/avatars/persona";
 import { faceMapFor } from "@/lib/avatars/pictureFace";
-import { RIG_CHANGED_EVENT, rigFor } from "@/lib/avatars/rigStore";
+import { RIG_CHANGED_EVENT, rigSourceFor } from "@/lib/avatars/rigStore";
 import type { RigPlayer } from "@/lib/avatars/rigPlayer";
 import { AvatarPortraitView } from "./AvatarPortraitView";
 import { ScriptFigure } from "./ScriptFigure";
@@ -20,7 +20,7 @@ import { RigView } from "./usePresenterPerformance";
 const btn = "inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent disabled:opacity-40";
 
 /** Its own copy of the avatar's rigged model, so it never takes the canvas the stage is using. */
-function useOwnRig(avatarId: string): RigPlayer | null {
+function useOwnRig(avatar: AvatarProfile | undefined): RigPlayer | null {
   const [version, setVersion] = React.useState(0);
   const [player, setPlayer] = React.useState<RigPlayer | null>(null);
   React.useEffect(() => {
@@ -29,15 +29,15 @@ function useOwnRig(avatarId: string): RigPlayer | null {
     return () => window.removeEventListener(RIG_CHANGED_EVENT, on);
   }, []);
   React.useEffect(() => {
-    const rig = rigFor(avatarId);
+    const rig = avatar ? rigSourceFor(avatar, getMediaStore) : null;
     if (!rig) return;
     let live = true;
     let own: RigPlayer | null = null;
     void (async () => {
-      const file = await getMediaStore().getMedia(rig.mediaId);
+      const file = await rig.load();
       if (!file || !live) return;
       const { RigPlayer } = await import("@/lib/avatars/rigPlayer");
-      const p = await RigPlayer.load(file.blob);
+      const p = await RigPlayer.load(file);
       if (!live) return p.dispose();
       own = p;
       setPlayer(p);
@@ -47,7 +47,7 @@ function useOwnRig(avatarId: string): RigPlayer | null {
       setPlayer(null);
       own?.dispose();
     };
-  }, [avatarId, version]);
+  }, [avatar, version]);
   return player;
 }
 
@@ -124,7 +124,7 @@ export function LiveMirrorSection({ avatars, defaultVisible, blocked }: Props) {
   };
 
   const avatar = avatars.find((a) => a.id === avatarId);
-  const player = useOwnRig(avatarId);
+  const player = useOwnRig(avatar);
   const visible = avatar ? personaFor(avatar).delivery.visibleParts : defaultVisible;
   const parts = new Set(VISIBLE_PARTS[visible]);
   const frame: Frame = Object.fromEntries(

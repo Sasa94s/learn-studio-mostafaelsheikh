@@ -1,0 +1,53 @@
+# The Cartoon Avatar's 3D Model
+
+The kit's **AI avatar** has a rigged 3D model of its own:
+`frontend/public/brand-kit/derived/models/studio-cartoon.glb` (5.4 MB). It is built for the studio
+from the avatar's own Cartoon picture. No ready-made character is used: no Mixamo, Ready Player Me
+or generated model.
+
+During a Performance clip the model replaces the picture on the stage and in the video export, and
+it follows the camera in **Follow me live**. There is nothing to set up. It plays by the same rules
+as any rigged model ([Motion Capture](Motion-Capture.md#playing-it-on-a-model)), and a model chosen
+for the avatar on this device wins over it. If it cannot be loaded, the picture speaks instead.
+
+It is only for the Cartoon picture. A Real presenter and an uploaded portrait never get a model made
+from their picture.
+
+## What it can do
+
+| Part | Detail |
+| --- | --- |
+| Face | The 51 ARKit blend shapes the studio reads, plus `tongueOut`. Brows, lids, cheeks, lips and jaw are strong on purpose, so a feeling can be read at stage size. |
+| Eyes | Separate eyeballs that turn; the lids ride on them. |
+| Mouth | Teeth, a tongue and a dark inside. The lower teeth and tongue follow the jaw. |
+| Head | Hair, ears and neck; the neck and head bones share each turn. |
+| Hands | Five fingers with three joints each, and a wrist that turns the palm. |
+| Body | Hips, three spine bones, shoulders, arms, legs and feet, in the kit's dark crew-neck. |
+
+Bones use the Mixamo names without a prefix, and rest in an A-pose with the arms 42 degrees out.
+
+## How it is built
+
+```bash
+pip install numpy scipy scikit-image pillow
+python3 scripts/character/build.py
+```
+
+It takes a few seconds and always gives the same file.
+
+| File in `scripts/character/` | What it makes |
+| --- | --- |
+| `face_landmarks.json` | 468 face points, measured once on `studio-cartoon.webp`. |
+| `head.py` | The face surface from those points, the skull behind it, the blend shapes, and the skin texture taken from the picture and carried on around the sides. |
+| `body.py` | The skeleton, clothes and hands as smooth solid shapes turned into meshes, and how much each bone moves each point. |
+| `build.py` | Eyes, mouth, hair, ears, neck and collar; puts everything together. |
+| `glb.py` | Writes the `.glb`. Offsets are stored as small numbers (`KHR_mesh_quantization`). |
+
+After a change, look at the face and hands from several sides and run
+`src/lib/avatars/performance.test.ts`, which checks the bones, the face shapes and the file size.
+
+## Limits
+
+- The back and sides of the head are not in the picture, so they are a guess in the same style.
+- Hair and clothes do not swing.
+- The Concept AI avatar still uses its picture; it has no model yet.

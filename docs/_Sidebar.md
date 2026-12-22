@@ -15,6 +15,7 @@
 - [Avatar Persona](Avatar-Persona.md)
 - [Avatar Motion](Avatar-Motion.md)
 - [Motion Capture](Motion-Capture.md)
+- [The Cartoon Avatar's 3D Model](Character-Model.md)
 - [Timeline](Timeline.md)
 - [Annotations](Annotations.md)
 - [Video Export](Video-Export.md)
