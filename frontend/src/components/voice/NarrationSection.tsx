@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Play, Plus, RefreshCw, Speech, Square, Trash2 } from "lucide-react";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
+import { AUTO_STYLE } from "@/lib/voice/autoStyle";
 import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
 import { removeOwnVoice, removeVoiceStyle } from "@/lib/voice/ownVoices";
 import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
@@ -19,7 +20,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const { scene, canEdit, video, setVideo } = useStudioScene();
   const job = useNarrationJob();
   const choice = useNarrationChoice(canManageVoices);
-  const { status, check, problem, setProblem, voices, mine, readMine, own, voice, manner, speaking, speak, lines, stale, styleFor } = choice;
+  const { status, check, problem, setProblem, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, speak, lines, stale, styleFor } = choice;
   const [tuning, setTuning] = useState(false);
   const [adding, setAdding] = useState<"voice" | "style" | null>(null);
   const [removing, setRemoving] = useState<"voice" | "style" | null>(null);
@@ -142,7 +143,8 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
           {own && manner && (
             <div className={row}>
               <label htmlFor="narration-style">Speaking</label>
-              <select id="narration-style" className={select} value={manner.name} disabled={busy} onChange={(e) => pickStyle(e.target.value)}>
+              <select id="narration-style" className={select} value={auto ? AUTO_STYLE : manner.name} disabled={busy} onChange={(e) => pickStyle(e.target.value)}>
+                {own.styles.length > 1 && <option value={AUTO_STYLE}>Automatic, fits each line</option>}
                 {own.styles.map((s) => (
                   <option key={s.id} value={s.name}>
                     {s.name}
@@ -158,7 +160,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                   <Plus className="h-3 w-3" /> Add a way of speaking
                 </button>
               )}
-              {own && manner && own.styles.length > 1 && (
+              {own && manner && !auto && own.styles.length > 1 && (
                 <button type="button" className={btn} disabled={busy} onClick={() => remove("style")}>
                   <Trash2 className="h-3 w-3" /> {removing === "style" ? "Confirm: delete this recording" : `Remove ${manner.name}`}
                 </button>
@@ -180,7 +182,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               onAdded={(v) => {
                 readMine();
                 pickVoice(v.id);
-                pickStyle(v.styles[v.styles.length - 1].name);
+                pickStyle(AUTO_STYLE);
                 setAdding(null);
               }}
             />
@@ -242,7 +244,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                       disabled={busy || !canEdit}
                       onChange={(e) => setLineStyle(l.segmentId, e.target.value || null)}
                     >
-                      <option value="">Same as above</option>
+                      <option value="">{auto ? `Automatic: ${usualStyle(l)?.name}` : "Same as above"}</option>
                       {own.styles.map((s) => (
                         <option key={s.id} value={s.name}>
                           {s.name}
