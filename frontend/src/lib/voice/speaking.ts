@@ -47,6 +47,9 @@ export function parseSpeaking(raw: unknown): Speaking {
   return { pace: step(s.pace, PACE), pauses: step(s.pauses, PAUSES) };
 }
 
+/** One way of speaking on top of another, kept within what the engine can do. */
+export const combineSpeaking = (a: Speaking, b: Speaking): Speaking => parseSpeaking({ pace: a.pace * b.pace, pauses: a.pauses * b.pauses });
+
 /** Quiet shorter than this is part of a word, not a pause. */
 const MIN_PAUSE_SEC = 0.12;
 const FRAME_SEC = 0.01;

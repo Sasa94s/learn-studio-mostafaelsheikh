@@ -2,13 +2,14 @@
 
 /** Audio panel: turns the scene's script into speech with the voice engine on this computer. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Plus, RefreshCw, Speech, Square, Trash2 } from "lucide-react";
+import { Play, Plus, RefreshCw, SlidersHorizontal, Speech, Square, Trash2 } from "lucide-react";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { AUTO_STYLE } from "@/lib/voice/autoStyle";
 import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
-import { removeOwnVoice, removeVoiceStyle } from "@/lib/voice/ownVoices";
+import { removeOwnVoice, removeVoiceStyle, type OwnVoice } from "@/lib/voice/ownVoices";
 import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
 import { stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
+import { StyleTuner } from "./StyleTuner";
 import { errorText, useNarrationChoice } from "./useNarrationChoice";
 import { VoiceWizard } from "./VoiceWizard";
 
@@ -22,7 +23,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const choice = useNarrationChoice(canManageVoices);
   const { status, check, problem, setProblem, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, speak, lines, stale, styleFor } = choice;
   const [tuning, setTuning] = useState(false);
-  const [adding, setAdding] = useState<"voice" | "style" | null>(null);
+  const [adding, setAdding] = useState<"voice" | "style" | "settings" | null>(null);
   const [removing, setRemoving] = useState<"voice" | "style" | null>(null);
   /** The line being tried: getting its speech from the engine, or playing it. */
   const [trying, setTrying] = useState<{ segmentId: string; playing: boolean } | null>(null);
@@ -60,13 +61,14 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
     setTrying(null);
   }, []);
   useEffect(() => stopTrying, [stopTrying]);
-  const tryIt = async (line: NarrationLine) => {
+  /** `as`: a voice that is not saved yet, instead of the chosen one. */
+  const tryIt = async (line: NarrationLine, as?: OwnVoice) => {
     stopTrying();
     setProblem(null);
     const mineNow = attempt.current;
     setTrying({ segmentId: line.segmentId, playing: false });
     try {
-      const wav = await tryLine({ text: line.spoken, voice: own ?? voice, styleName: styleFor(line)?.name ?? null, speaking });
+      const wav = await tryLine({ text: line.spoken, voice: as ?? own ?? voice, styleName: as ? null : (styleFor(line)?.name ?? null), speaking });
       if (attempt.current !== mineNow) return;
       const audio = new Audio(URL.createObjectURL(new Blob([wav], { type: "audio/wav" })));
       player.current = audio;
@@ -160,6 +162,11 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                   <Plus className="h-3 w-3" /> Add a way of speaking
                 </button>
               )}
+              {own && (
+                <button type="button" className={btn} disabled={busy} onClick={() => setAdding("settings")}>
+                  <SlidersHorizontal className="h-3 w-3" /> Make one from settings
+                </button>
+              )}
               {own && manner && !auto && own.styles.length > 1 && (
                 <button type="button" className={btn} disabled={busy} onClick={() => remove("style")}>
                   <Trash2 className="h-3 w-3" /> {removing === "style" ? "Confirm: delete this recording" : `Remove ${manner.name}`}
@@ -175,7 +182,26 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               </button>
             </div>
           )}
-          {adding && (
+          {adding === "settings" && own && (
+            <StyleTuner
+              voice={own}
+              canTry={status?.state === "ready" && !busy}
+              trying={trying ? (trying.playing ? "playing" : "speaking") : null}
+              onTry={(v) => void tryIt(lines[0], v)}
+              onStop={stopTrying}
+              onClose={() => {
+                stopTrying();
+                setAdding(null);
+              }}
+              onAdded={(v) => {
+                stopTrying();
+                readMine();
+                pickStyle(v.styles[v.styles.length - 1].name);
+                setAdding(null);
+              }}
+            />
+          )}
+          {(adding === "voice" || adding === "style") && (
             <VoiceWizard
               voice={adding === "style" && own ? own : undefined}
               onClose={() => setAdding(null)}
