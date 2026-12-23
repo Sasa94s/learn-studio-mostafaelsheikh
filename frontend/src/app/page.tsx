@@ -33,6 +33,7 @@ import {
   versionOf,
   type PrivateChange,
 } from "@/lib/avatars/privateAvatars";
+import { deleteClipsOf, deviceClipStore } from "@/lib/avatars/referenceClips";
 import { copyRig, deleteRig } from "@/lib/avatars/rigStore";
 import { getMediaStore } from "@/lib/media/localStore";
 import type { FontAsset } from "@/types/typography";
@@ -340,6 +341,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     const next = await repo.deletePrivateAvatar(id);
     setPrivateAvatars(next);
     await deleteRig(getMediaStore(), id);
+    await deleteClipsOf(deviceClipStore(), id);
   };
 
   /** Before a private avatar's 3D model is replaced: the avatar as it is now goes to the archive. */

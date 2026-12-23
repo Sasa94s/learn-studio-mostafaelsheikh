@@ -89,6 +89,8 @@ from motion capture are kept the same way: the JSON in the media store and an in
 `learn-studio.avatar-rigs.v1`.
 The owner's private avatars are in the IndexedDB database `learn-studio-private-avatars`
 ([Private Avatars](Private-Avatars.md#where-they-are-kept)).
+Reference voice clips are in `learn-studio-reference-clips`, on the device only
+([Private Avatars](Private-Avatars.md#reference-voice-clips)).
 
 ## Firestore (Option A)
 

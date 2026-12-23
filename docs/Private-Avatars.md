@@ -30,6 +30,18 @@ or the shared project files. The studio has no list of them and downloads none.
 in use, so that can be undone too. **Delete for good** is the only way to lose one, and it deletes
 the model's file when no other avatar plays it.
 
+## Reference voice clips
+
+**Reference voice clips**, in the same place, keeps short recordings next to a private avatar: pick
+the avatar, **Add clip…**, listen, and write what to notice in the delivery (pace, pauses, energy).
+A clip is an audio or video file of up to 2 minutes and 50 MB, from the owner's own files.
+
+They hold real actors' voices, so they are for listening only. They cannot be chosen as a voice or a
+speaking style, are never sent to the voice engine and never enter voice training. They stay on the
+device in the IndexedDB database `learn-studio-reference-clips`, also with Firestore or FastAPI, and
+are not in the media bin, in project files or in any export. Removing an avatar keeps its clips;
+**Delete for good** deletes them with it.
+
 ## Where they are kept
 
 | Storage | Place | Who can read it |
@@ -74,4 +86,6 @@ project stays blocked until another avatar is chosen.
 
 `lib/avatars/privateAvatars.ts` holds the rules: `assertPublishable(preset)` throws for a preset
 that uses one. **Every new way to write a file or send a picture out of the studio must call it.**
-The stage preview must not. `lib/avatars/privateStore.ts` is the device storage.
+The stage preview must not. `lib/avatars/privateStore.ts` is the device storage. `lib/avatars/referenceClips.ts`
+holds the voice clips; a test fails when any code but its own panel and the avatar's deletion reads
+it.
