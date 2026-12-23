@@ -184,7 +184,7 @@ test("several takes of one caption are compared word for word, joined, and chang
   await wait(9500);
   await takes.getByRole("button", { name: "Stop recording" }).click();
   const list = takes.getByRole("list", { name: "Takes" });
-  await list.getByRole("button", { name: /^Take 3: / }).first().waitFor({ timeout: 30_000 });
+  await takes.getByRole("button", { name: /^Take 3: / }).first().waitFor({ timeout: 30_000 });
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("learn-studio.recording-takes.v1")).filter((t) => t.caption));
   assert.equal(kept.length, 3);
   assert.equal(new Set(kept.map((t) => t.caption.id)).size, 1);
@@ -192,16 +192,37 @@ test("several takes of one caption are compared word for word, joined, and chang
   // Without a choice the newest take is used. Any two words can be split.
   const result = takes.getByRole("group", { name: "The result" });
   await result.getByText("Take 3, all of it").waitFor();
-  if ((await list.getByRole("button", { name: /^Take 1: / }).count()) < 2) await takes.getByRole("button", { name: /^Split before/ }).nth(1).click();
-  await list.getByRole("button", { name: /^Take 1: / }).first().click();
+  // One playhead crosses the text and every take. It moves by word, and the caption is split at it.
+  const head = takes.getByRole("slider", { name: "Playhead" });
+  const [line, text, lastLane] = await Promise.all([head.boundingBox(), takes.getByLabel("The caption").boundingBox(), takes.getByRole("group", { name: "Parts of take 3" }).boundingBox()]);
+  assert.ok(line.y <= text.y + 1 && line.y + line.height >= lastLane.y + lastLane.height - 1, "the line crosses the text and every take");
+  const lanes = await takes.getByRole("region", { name: "Compare" }).boundingBox();
+  assert.ok(text.x > lanes.x + 90 && text.x + text.width <= lanes.x + lanes.width, "the whole caption is in view, beside the names of the takes");
+  await page.mouse.click(text.x + text.width * 0.5, text.y + 10);
+  const middle = Number(await head.getAttribute("aria-valuenow"));
+  assert.ok(middle > 2 && middle < 20, `pressing the text moves the line (${middle})`);
+  const count = () => takes.getByRole("group", { name: "Parts of take 1" }).getByRole("button").count();
+  for (let i = 0; i < 2; i++) {
+    const was = await count();
+    const change = (await takes.getByRole("button", { name: "Split here" }).isVisible()) ? 1 : -1;
+    await page.keyboard.press("s");
+    assert.equal(await count(), was + change);
+  }
+  await takes.getByRole("button", { name: "Compare this part" }).click();
+  await wait(600);
+  assert.notEqual(await head.getAttribute("aria-valuenow"), String(middle), "the line moves while it plays");
+  await page.keyboard.press("c");
+  await page.keyboard.press("Home");
+  await takes.getByRole("button", { name: /^Take 1: / }).first().click();
   await result.getByText("2 parts: take 1 + take 3").waitFor();
   await takes.getByRole("button", { name: "Stop take 1" }).waitFor();
+  await wait(400);
   // Another take carries on from the same word.
   await page.keyboard.press("2");
   await takes.getByRole("button", { name: "Stop take 2" }).waitFor();
   await list.getByRole("button", { name: "Use all of it" }).nth(1).click();
   await result.getByText("Take 2, all of it").waitFor();
-  await list.getByRole("button", { name: /^Take 1: / }).first().click();
+  await takes.getByRole("button", { name: /^Take 1: / }).first().click();
   await result.getByText("2 parts: take 1 + take 2").waitFor();
   await result.getByRole("button", { name: "Take 2 starts later" }).click();
   await wait(300);
@@ -233,7 +254,7 @@ test("several takes of one caption are compared word for word, joined, and chang
   await takes.getByRole("timer").waitFor();
   await wait(6000);
   await takes.getByRole("button", { name: "Stop recording" }).click();
-  await list.getByRole("button", { name: /^Take 4: / }).first().waitFor({ timeout: 30_000 });
+  await takes.getByRole("button", { name: /^Take 4: / }).first().waitFor({ timeout: 30_000 });
   await takes.getByRole("checkbox", { name: /side by side/ }).check();
   await takes.getByRole("button", { name: "Play take 3" }).click();
   await wait(1500);

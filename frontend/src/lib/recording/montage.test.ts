@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_MONTAGE, montageLength, montageParts, montageWords, moveCut, openMontage, partsOf, sayWith, toggleSplit, type MontageTake } from "./montage";
+import { EMPTY_MONTAGE, montageFrom, montageLength, montageParts, montageWords, moveCut, openMontage, partsOf, sayWith, toggleSplit, wordScale, type MontageTake } from "./montage";
 
 const take = (id: string, word: number, level: number): MontageTake => ({
   id,
@@ -37,6 +37,20 @@ describe("choosing between takes of a caption", () => {
     m = toggleSplit(m, [0, 2], 3, 4);
     expect(partsOf(m, [0, 2], 4)).toEqual([[0, 4]]);
     expect(montageParts(m, [A, B], 4)).toHaveLength(1);
+  });
+
+  it("plays from a place in the caption, whichever take says it", () => {
+    const parts = montageParts(sayWith(sayWith(EMPTY_MONTAGE, "a", [0, 2], 4), "b", [2, 4], 4), [A, B], 4);
+    expect(montageFrom(parts, [A, B], 0)).toEqual(parts);
+    expect(montageFrom(parts, [A, B], 1.5).map((p) => [p.takeId, p.range.startMs])).toEqual([["a", 550], ["b", 900]]);
+    expect(montageFrom(parts, [A, B], 3).map((p) => [p.takeId, p.range.startMs, p.range.endMs])).toEqual([["b", 1300, 1700]]);
+    expect(montageFrom(parts, [A, B], 4)).toEqual([]);
+  });
+
+  it("gives every word the same place across all takes, with room for its letters", () => {
+    const scale = wordScale(["a", "extraordinary", "b"], [0, 1000, 1100, 2000]);
+    expect([scale[0], scale[3]]).toEqual([0, 1]);
+    expect(scale[2] - scale[1]).toBeGreaterThan(0.25);
   });
 
   it("moves a cut by hand, not past the other end, and opens again as it was placed", () => {

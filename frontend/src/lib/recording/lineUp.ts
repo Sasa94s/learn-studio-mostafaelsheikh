@@ -252,15 +252,27 @@ export function lineUp(words: string[], heard: HeardTake[], lead = 0, timed?: Ta
   });
 }
 
-/** The same place in another take: how far along the word (or the pause) it is. */
-export function samePlace(ms: number, from: LinedUp, to: LinedUp): number {
-  const last = from.cuts.length - 1;
-  if (ms <= from.cuts[0]) return to.cuts[0];
-  if (ms >= from.cuts[last]) return to.cuts[last];
-  const i = Math.max(1, from.cuts.findIndex((c) => c > ms));
-  const along = (ms - from.cuts[i - 1]) / Math.max(1, from.cuts[i] - from.cuts[i - 1]);
-  return to.cuts[i - 1] + along * (to.cuts[i] - to.cuts[i - 1]);
+/** How far into the caption a moment of a take is, in words: 2.5 is the middle of the third word. */
+export function placeOf(ms: number, take: Pick<LinedUp, "cuts">): number {
+  const { cuts } = take;
+  const last = cuts.length - 1;
+  if (ms <= cuts[0]) return 0;
+  if (ms >= cuts[last]) return last;
+  const i = cuts.findIndex((c) => c > ms);
+  return i - 1 + (ms - cuts[i - 1]) / (cuts[i] - cuts[i - 1]);
 }
+
+/** The moment of a take that is this far into the caption. */
+export function momentAt(place: number, take: Pick<LinedUp, "cuts">): number {
+  const { cuts } = take;
+  const last = cuts.length - 1;
+  if (place >= last) return cuts[last];
+  const i = Math.max(0, Math.floor(place));
+  return cuts[i] + Math.max(0, place - i) * (cuts[i + 1] - cuts[i]);
+}
+
+/** The same place in another take: how far along the word (or the pause) it is. */
+export const samePlace = (ms: number, from: Pick<LinedUp, "cuts">, to: Pick<LinedUp, "cuts">): number => momentAt(placeOf(ms, from), to);
 
 /** Where the caption is worth splitting: after a comma or full stop, and where the takes pause. Word numbers, the first is 0. */
 export function naturalParts(words: string[], heard: HeardTake[], lined: LinedUp[]): number[] {

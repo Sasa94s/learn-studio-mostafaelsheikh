@@ -281,13 +281,23 @@ this one and starts the next at once; Space stops. *Next caption* goes on to the
 mixed: two takes by voice and one on camera, for example. Every take has the same safety as any other
 recording: it is written while you talk and comes back after a crash.
 
-**Compare.** The takes are rows and the words are columns, so the same words of every take are under each
-other, even when one was said faster. Press the number of a take (1 to 9) while another plays and it carries
-on in that take **from the same word**. With two camera takes or more, *Watch the takes side by side* plays the
-pictures together. A take that crackles, has no voice, or lost its file says so.
+**Compare.** The text is on top and every take is under it, all on one scale: each word is as wide in every take as it is in the
+text, even when one take said it faster. **One playhead crosses the text and all the takes**, so it is always at the same word in
+each of them. The whole caption is in view at once; only a very long one scrolls, and the playhead stays in view. Drag it, press any word, or use the arrow keys to go word by word. Everything starts from it:
+
+| At the playhead | Key | What it does |
+| --- | --- | --- |
+| Play the result, or one take | Space for the result | Plays from the playhead on |
+| Compare this part | C | Plays the part under the playhead from each take, one after the other |
+| Change the take | 1 to 9 | While a take plays, another one carries on **from the same word** |
+| Split here, Join here | S | Cuts between the two words nearest to the playhead, or takes that cut away |
+| Use here | | Says the part under the playhead with another take |
+
+With two camera takes or more, *Watch the takes side by side* plays the pictures together. A take that crackles, has no voice, or
+lost its file says so.
 
 **Choose.** *Use all of it* takes one take. To mix, press a part of a take: it plays, and it is used for those words. The
-caption is already split at commas, full stops and pauses; press between any two words of it to split or join there.
+caption is already split at commas, full stops and pauses; *Split here* adds a cut or removes one.
 Every join can be heard on its own, and either side of the cut moved by 40 ms a press. Takes that
 are not equally loud are brought to one level (by 8 dB at most), and each join has a 10 ms fade.
 
@@ -311,7 +321,8 @@ each word is comes from the voice engine's Whisper when the engine is running on
 the words are shared over the phrases that were heard, and commas and full stops are put on pauses. An estimate can
 be a little off inside a long phrase with no pause; hear the join and move the cut. Cuts are placed in the
 middle of a pause, or at the quietest moment near the word. A take that leaves words out, or says other words, cannot be
-matched well there. Takes longer than 80 seconds are lined up by their pauses alone.
+matched well there. The waveforms are drawn stretched to the words (`wordScale` in `lib/recording/montage.ts`), so their width is not
+time: the length of each part is in its tooltip. Takes longer than 80 seconds are lined up by their pauses alone.
 
 A take remembers its caption (`take.caption`: the clip's id and text). When captions are made again from the script, takes follow
 the caption with the same words. On the timeline each clip has `captionTake`: the caption, the take, the words it
