@@ -22,7 +22,7 @@ export const EMOTIONS: Options<SkitEmotion> = [
 export const GESTURES: Options<SkitGesture> = [
   { id: "auto", label: "Automatic" }, { id: "still", label: "Hands down" }, { id: "open", label: "Open hands" }, { id: "point", label: "Points at the other" }, { id: "finger", label: "Raised finger" },
   { id: "shrug", label: "Shrug" }, { id: "think", label: "Hand on chin" }, { id: "hips", label: "Hands on hips" }, { id: "facepalm", label: "Facepalm" }, { id: "wave", label: "Wave" },
-  { id: "count", label: "Counts" }, { id: "stop", label: "Stop" }, { id: "crossed", label: "Folded arms" }, { id: "heart", label: "Hand on heart" },
+  { id: "count", label: "Counts" }, { id: "stop", label: "Stop" }, { id: "crossed", label: "Folded arms" }, { id: "heart", label: "Hand on heart" }, { id: "wide", label: "Arms wide" },
 ];
 export const PLACES: Options<SkitPlace> = [
   { id: "studio", label: "The studio's background" }, { id: "home", label: "Home" }, { id: "office", label: "Office" }, { id: "cafe", label: "Café" }, { id: "classroom", label: "Classroom" },
@@ -52,10 +52,18 @@ export const TELL_PACE = { min: 0.75, max: 1, usual: 0.8 };
 /** The lines that teach. They are told like a story, slower and with longer stops than what is acted. */
 export const isTold = (beat: SkitBeat) => beat === "explain" || beat === "point";
 
-/** The pace and the stops inside a line, for who listens and for what the line does. */
-export function deliveryOf(skit: Pick<Skit, "audience" | "tellPace">, line: Pick<SkitLine, "beat">): { pace: number; pauses: number } {
+/** The lines that close the scene and, in an exciting ending, win the viewer over to the idea. */
+export const isPitched = (skit: Pick<Skit, "ending">, beat: SkitBeat) => skit.ending === "exciting" && (beat === "point" || beat === "recap");
+
+/** How far the voice rises and falls in an exciting ending, against the narrator's own calm melody. */
+const PITCHED_RANGE = 1.45;
+
+/** The pace, the stops inside a line and the width of its melody, for who listens and for what the line does. */
+export function deliveryOf(skit: Pick<Skit, "audience" | "tellPace" | "ending">, line: Pick<SkitLine, "beat">): { pace: number; pauses: number; range: number } {
   const { pace, pause } = AUDIENCES[skit.audience];
-  return isTold(line.beat) ? { pace: pace * skit.tellPace, pauses: Math.max(1.75, pause * 1.5) } : { pace, pauses: pause };
+  // The information still takes its time, with a stop before the words that matter. The last line runs with it.
+  if (isPitched(skit, line.beat)) return line.beat === "point" ? { pace: (pace * (1 + skit.tellPace)) / 2, pauses: 2.25, range: PITCHED_RANGE } : { pace: pace * 1.05, pauses: Math.max(1.25, pause), range: PITCHED_RANGE };
+  return isTold(line.beat) ? { pace: pace * skit.tellPace, pauses: Math.max(1.75, pause * 1.5), range: 1 } : { pace, pauses: pause, range: 1 };
 }
 
 const has = <T extends string>(options: Options<T>, v: unknown): v is T => options.some((o) => o.id === v);
@@ -119,6 +127,7 @@ export function cleanSkit(raw: unknown): Skit | undefined {
     names: o.names !== false,
     card: o.card !== false,
     tellPace: within(o.tellPace, TELL_PACE, TELL_PACE.usual),
+    ending: o.ending === "calm" ? "calm" : "exciting",
     point: words(o.point, 240),
     cast,
     lines: (Array.isArray(o.lines) ? o.lines : []).map((l) => cleanLine(l, cast)).filter((l): l is SkitLine => once(l)).slice(0, MAX_LINES),
@@ -134,7 +143,7 @@ const EMOTION_WORDS: [RegExp, SkitEmotion][] = [
 const BEAT_WORDS: [RegExp, SkitBeat][] = [[/إ?ا?فيه|نكتة|joke|punch/i, "joke"], [/شرح|خطوة|explain/i, "explain"], [/معلومة|الخلاصة|the point|information/i, "point"], [/رد فعل|reaction/i, "reaction"], [/تلخيص|recap/i, "recap"], [/مشكلة|problem/i, "problem"], [/تحول|turn/i, "turn"]];
 const GESTURE_WORDS: [RegExp, SkitGesture][] = [
   [/بيشاور|يشاور عليه|points at/i, "point"], [/صباع|finger/i, "finger"], [/كتاف|shrug/i, "shrug"], [/على دقن|chin/i, "think"], [/وسط|hips/i, "hips"], [/على وش|على راس|facepalm/i, "facepalm"],
-  [/بيسلم|wave/i, "wave"], [/بيعد|counts/i, "count"], [/بيوقفه|بيمنع|stop/i, "stop"], [/مربع إيد|folded/i, "crossed"], [/على قلب|heart/i, "heart"],
+  [/بيسلم|wave/i, "wave"], [/بيعد|counts/i, "count"], [/بيوقفه|بيمنع|stop/i, "stop"], [/مربع إيد|folded/i, "crossed"], [/على قلب|heart/i, "heart"], [/فاتح إيد|arms wide/i, "wide"],
 ];
 const TO_VIEWER = /للكاميرا|للمشاهد|to (the )?(camera|viewer)/i;
 const find = <T,>(list: [RegExp, T][], text: string) => list.find(([r]) => r.test(text))?.[1];
@@ -180,7 +189,7 @@ export function parseScript(text: string): ParsedScript {
 export function scriptText(skit: Skit): string {
   const label: Partial<Record<SkitBeat, string>> = { joke: "إفيه", explain: "شرح", point: "معلومة", reaction: "رد فعل", recap: "تلخيص", problem: "مشكلة", turn: "تحول" };
   const mood: Partial<Record<SkitEmotion, string>> = { laughing: "بيضحك", happy: "مبسوط", surprised: "مستغرب", confused: "محتار", thinking: "بيفكر", annoyed: "متضايق", worried: "قلقان", sad: "زعلان", proud: "واثق" };
-  const hands: Partial<Record<SkitGesture, string>> = { point: "بيشاور", finger: "رافع صباعه", shrug: "بيهز كتافه", think: "إيده على دقنه", hips: "إيده في وسطه", facepalm: "إيده على وشه", wave: "بيسلم", count: "بيعد", stop: "بيوقفه", crossed: "مربع إيديه", heart: "إيده على قلبه" };
+  const hands: Partial<Record<SkitGesture, string>> = { point: "بيشاور", finger: "رافع صباعه", shrug: "بيهز كتافه", think: "إيده على دقنه", hips: "إيده في وسطه", facepalm: "إيده على وشه", wave: "بيسلم", count: "بيعد", stop: "بيوقفه", crossed: "مربع إيديه", heart: "إيده على قلبه", wide: "فاتح إيديه" };
   return skit.lines
     .map((l) => `${skit.cast.find((m) => m.id === l.who)!.name}: ${[label[l.beat] && `[${label[l.beat]}]`, l.to === "viewer" && "(للكاميرا)", mood[l.emotion] && `(${mood[l.emotion]})`, hands[l.gesture] && `(${hands[l.gesture]})`, l.text].filter(Boolean).join(" ")}`)
     .join("\n");
@@ -264,6 +273,7 @@ export function writingBrief(skit: Skit, shape: { title: string; how: string }, 
     "- موقف، بعده سوء فهم أو مشكلة، بعده إفيه، وبعد الإفيه حد يسأل السؤال اللي في دماغ المشاهد.",
     "- بعد السؤال شرح من سطرين لأربعة: كل سطر خطوة واحدة، وفيهم مثال بأرقام أو حاجة من الحياة. وبعدها سطر المعلومة لوحده، وفي الآخر الشخص التاني يقولها بكلامه.",
     "- سطور الشرح والمعلومة جمل قصيرة وهادية زي الحكي، من غير هزار جواها.",
+    ...(skit.ending === "exciting" ? ["- آخر سطرين (المعلومة، واللي بيقولها بكلامه) مكتوبين بتشويق، كأنهم بيروّجوا للفكرة: يكسبوا المتفرج ويقولوله هيستفيد إيه، من غير مبالغة في الحقيقة."] : []),
     "- الإفيه لازم يكون من الموضوع نفسه ويخدم المعلومة. الضحك على الموقف، مش على جنسية حد ولا لهجته ولا دينه ولا شكله.",
     "- المعلومة صح ودقيقة، والمصطلحات التقنية تفضل بالإنجليزي.",
     "- كل جملة في سطر بالشكل ده: الاسم: الكلام",

@@ -15,6 +15,7 @@ import { addClip, clipEnd, createTrack, newId, rippleInsertTime } from "@/lib/ti
 import { defaultTrackSettings } from "@/lib/audio/mix";
 import { trackAudioSettings, withTrackAudio } from "@/lib/audio/timelineAudio";
 import { decodeWav, encodeWav, pitchShift } from "@/lib/audio/voicePreview";
+import { wavWithRange } from "@/lib/audio/intonation";
 import { layoutSkit, lineSpans } from "@/lib/skits/scene";
 import { deliveryOf } from "@/lib/skits/skit";
 import type { Skit, SkitVoice } from "@/types/skit";
@@ -45,6 +46,8 @@ export interface NarrationInfo {
   speaking?: Speaking;
   /** Semitones it was moved by, for a person in an acted scene. */
   pitch?: number;
+  /** How wide its melody was made, for the exciting ending of an acted scene. */
+  range?: number;
   /** The owner's trained voice it was said again with (trainer.ts): voice and version. */
   trained?: string;
   /** SHA-256 of the sung recording it was made from, in place of the narrator (lineVoice.ts). */
@@ -74,7 +77,7 @@ export interface NarrationLine {
   /** The presenter's expression in the script, a hint for the way of speaking. */
   expression?: ScriptSegment["expression"];
   /** The voice of the person who says it, in an acted scene. */
-  role?: SkitVoice & { pauses: number; /** The presenter's own part. */ presenter?: true };
+  role?: SkitVoice & { pauses: number; /** How wide the melody is made. */ range: number; /** The presenter's own part. */ presenter?: true };
 }
 
 export interface NarrationTake {
@@ -84,6 +87,7 @@ export interface NarrationTake {
   style?: string;
   speaking?: Speaking;
   pitch?: number;
+  range?: number;
   trained?: string;
   sung?: string;
   words?: NarrationWord[];
@@ -121,8 +125,8 @@ function skitNarration(skit: Skit): NarrationLine[] {
     .map((l, i) => {
       const words = speakableWords(l.text);
       const { voice, look } = skit.cast.find((m) => m.id === l.who)!;
-      const { pace, pauses } = deliveryOf(skit, l);
-      return { segmentId: l.id, shotCode: `L${String(i + 1).padStart(2, "0")}`, written: l.text.trim(), words, spoken: speakableText(words), role: { ...voice, pace: voice.pace * pace, pauses, ...(look ? {} : { presenter: true as const }) } };
+      const { pace, pauses, range } = deliveryOf(skit, l);
+      return { segmentId: l.id, shotCode: `L${String(i + 1).padStart(2, "0")}`, written: l.text.trim(), words, spoken: speakableText(words), role: { ...voice, pace: voice.pace * pace, pauses, range, ...(look ? {} : { presenter: true as const }) } };
     })
     .filter((l) => l.spoken);
 }
@@ -138,6 +142,8 @@ export interface Manner {
   speaking?: Speaking | ((line: NarrationLine) => Speaking);
   /** Semitones for a line. */
   pitchOf?: (line: NarrationLine) => number;
+  /** How wide a line's melody is, against the voice's own. */
+  rangeOf?: (line: NarrationLine) => number;
   /** The style's id for a line, when the voice has styles. */
   styleOf?: (line: NarrationLine) => string | undefined;
   /** The trained voice and version that finishes every line. */
@@ -157,11 +163,11 @@ export function withLineStyle(scene: Scene, segmentId: string, style: string | n
 }
 
 /** The lines with no speech yet, or whose text, voice or way of speaking changed since it was made. */
-export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking, pitchOf, styleOf, trained, sungOf }: Manner): NarrationLine[] {
+export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking, pitchOf, rangeOf, styleOf, trained, sungOf }: Manner): NarrationLine[] {
   const clips = narrationClips(scene);
   return lines.filter((l) => {
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
-    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== forLine(voice, l) || c.narration.style !== styleOf?.(l) || c.narration.trained !== forLine(trained, l) || c.narration.sung !== sungOf?.(l)?.sha256 || (c.narration.pitch ?? 0) !== (pitchOf?.(l) ?? 0) || !sameSpeaking(c.narration.speaking ?? NATURAL, speakingOf(speaking, l)));
+    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== forLine(voice, l) || c.narration.style !== styleOf?.(l) || c.narration.trained !== forLine(trained, l) || c.narration.sung !== sungOf?.(l)?.sha256 || (c.narration.pitch ?? 0) !== (pitchOf?.(l) ?? 0) || (c.narration.range ?? 1) !== (rangeOf?.(l) ?? 1) || !sameSpeaking(c.narration.speaking ?? NATURAL, speakingOf(speaking, l)));
   });
 }
 
@@ -275,6 +281,8 @@ export async function sayLine(line: NarrationLine, opts: Omit<MakeNarrationOptio
     const reference = style && opts.referenceFor ? await opts.referenceFor(style) : null;
     wav = await speak(line.spoken, { voice: forLine(opts.voice, line), speaking: combineSpeaking(speakingOf(opts.speaking, line), (style && opts.speakingFor?.(style)) || NATURAL), reference }, opts.transport, opts.signal);
   }
+  // Before the trained voice, which then says the wider melody as its own.
+  wav = wavWithRange(wav, opts.rangeOf?.(line) ?? 1);
   if (opts.finish) wav = await opts.finish(wav, opts.signal, line);
   return withPitch(wav, opts.pitchOf?.(line) ?? 0);
 }
@@ -295,9 +303,10 @@ export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationO
       const sung = opts.sungOf?.(line)?.sha256;
       const speaking = opts.speaking && speakingOf(opts.speaking, line);
       const pitch = opts.pitchOf?.(line);
+      const range = opts.rangeOf?.(line) ?? 1;
       const wav = await sayLine(line, opts);
       const media = await opts.save(wav, `${line.shotCode || line.segmentId}.wav`);
-      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: forLine(opts.voice, line), ...(style ? { style } : {}), ...(speaking ? { speaking } : {}), ...(pitch ? { pitch } : {}), ...(trained ? { trained } : {}), ...(sung ? { sung } : {}) } });
+      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: forLine(opts.voice, line), ...(style ? { style } : {}), ...(speaking ? { speaking } : {}), ...(pitch ? { pitch } : {}), ...(range !== 1 ? { range } : {}), ...(trained ? { trained } : {}), ...(sung ? { sung } : {}) } });
     } catch (err) {
       if (!opts.signal?.aborted) error = err instanceof Error ? err : new Error(String(err));
       break;
@@ -405,7 +414,7 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
       speed: 1,
       label: line.shotCode ? `${line.shotCode} (AI voice)` : "AI voice",
       payload: { media: take.media, volume: 1, fadeInMs: 0, fadeOutMs: 0 },
-      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.voice && take.voice !== DEFAULT_VOICE && !isOwnVoice(take.voice) ? { voicePicked: true } : {}), ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.pitch ? { pitch: take.pitch } : {}), ...(take.trained ? { trained: take.trained } : {}), ...(take.sung ? { sung: take.sung } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
+      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.voice && take.voice !== DEFAULT_VOICE && !isOwnVoice(take.voice) ? { voicePicked: true } : {}), ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.pitch ? { pitch: take.pitch } : {}), ...(take.range ? { range: take.range } : {}), ...(take.trained ? { trained: take.trained } : {}), ...(take.sung ? { sung: take.sung } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
     } as Clip<"audio">;
     scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
   });

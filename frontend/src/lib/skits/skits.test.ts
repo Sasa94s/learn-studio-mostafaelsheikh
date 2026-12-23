@@ -17,7 +17,7 @@ import { addLine, addMember, castAs, ownSkit, removeMember, setLine, setMember }
 import { HAND_R, bodyShape } from "./figure";
 import { HAIR_COLORS, LOOK_COLORS, PEOPLE } from "./looks";
 import { cartoonActs, editSkit, lineSpans, presenterActs, sceneFromSkit } from "./scene";
-import { BEAT_PAUSE, MAX_CAST, adviceFor, cleanSkit, isTold, parseScript, scriptText, withScript, writingBrief } from "./skit";
+import { BEAT_PAUSE, MAX_CAST, adviceFor, cleanSkit, isPitched, isTold, parseScript, scriptText, withScript, writingBrief } from "./skit";
 import { stagePlaces } from "./stagePlan";
 import { SKIT_TEMPLATES, skitFromTemplate, skitTemplate } from "./templates";
 
@@ -205,6 +205,36 @@ describe("a voice for each person", () => {
     const scene = sceneOf(skit);
     const slower = editSkit(scene, (s) => ({ ...s, tellPace: 0.75 }));
     expect(slower.durationMs).toBeGreaterThan(scene.durationMs);
+  });
+
+  it("an exciting ending has a wider melody, open arms and a closer camera, and can be turned off", () => {
+    const n = narrator;
+    for (const t of SKIT_TEMPLATES) {
+      const skit = skitFromTemplate(t);
+      const scene = sceneOf(skit);
+      const lines = narrationLines(scene, []);
+      const range = (id: string) => n.lineVoice(scene, lines.find((l) => l.segmentId === id)!).range;
+      for (const l of skit.lines) expect(range(l.id) > 1).toBe(l.beat === "point" || l.beat === "recap");
+      expect(isPitched(skit, skit.lines[skit.lines.length - 1].beat)).toBe(true);
+      const calm = { ...skit, ending: "calm" as const };
+      expect(narrationLines(sceneOf(calm), []).every((l) => l.role!.range === 1)).toBe(true);
+    }
+    // The information is quicker than the explanation, and still slower than the acting.
+    const skit = made("two-countries");
+    const pace = (beat: string) => narrationLines(sceneOf(skit), []).find((l) => l.segmentId === skit.lines.find((x) => x.beat === beat)!.id)!.role!.pace;
+    expect(pace("explain")).toBeLessThan(pace("point"));
+    expect(pace("point")).toBeLessThan(pace("problem"));
+
+    const at = (s: Skit, ms: number) => {
+      const m = { ...s, lines: s.lines.map((l, i) => ({ ...l, startMs: i * 4000, endMs: i * 4000 + 3000, visemes: [] })), endMs: s.lines.length * 4000 };
+      return skitStateAt(m, (s.lines.length - 1) * 4000 + ms, 16 / 9);
+    };
+    const reach = (s: Skit) => { const p = at(s, 1500).members[1].pose; return Math.abs(p.left.x) + Math.abs(p.right.x); };
+    expect(reach(skit)).toBeGreaterThan(50);
+    expect(at(skit, 2900).camera.zoom).toBeGreaterThan(at(skit, 100).camera.zoom + 0.2);
+    expect(at({ ...skit, ending: "calm" }, 2900).camera.zoom).toBeLessThan(1.1);
+    expect(cleanSkit({ ...skit, ending: undefined })!.ending).toBe("exciting");
+    expect(cleanSkit({ ...skit, ending: "calm" })!.ending).toBe("calm");
   });
 
   it("the presenter's part has the owner's own voice, and the others keep the studio's", () => {
