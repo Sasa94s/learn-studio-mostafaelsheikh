@@ -114,7 +114,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **A fitting way of speaking for each line:** picked from what the line says, and changeable ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
 - [x] **Ways of speaking from any recording:** the wizard finds, names and writes down the manners in one recording ([Voice Creation](Voice-Creation.md#quick-copy)).
 - [x] **A way of speaking from the settings:** a slider from calm to lively picks the nearest of the owner's recordings, with its own pace and pauses ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
-- [ ] **Voice file:** one file that carries a voice and all its ways of speaking between devices.
+- [x] **Voice file:** one file with a voice and all its ways of speaking, for backup and for moving it between the preview and the Mac app ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 - [ ] **AI script drafting** with the local LLM, returning a performance track, always saved as `ai-generated`.
 - [ ] **Own voice:** the engine's speech converted to Mostafa's own voice with Applio, per avatar voice version and pitch; Piper on CPU as a draft-only fallback.
 - [ ] **Decoupled Audio Studio:** Path A upload of Mostafa's WAV (Logic Pro / Shure SV200) or Path B through the local voice, with `synthesizedAudioDisclosed`; no voice except Mostafa's own.

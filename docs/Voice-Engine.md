@@ -119,10 +119,16 @@ sets a pace and pauses to go with it. Both can be changed, **Try it** says a lin
 name follows the slider until you write one. The tone always comes from a real recording, so a voice
 with one recording changes only in pace and pauses.
 
+**Save voice file** writes the chosen voice, all its ways of speaking and their recordings to one
+`.lsvoice` file, and **Open voice file** brings it in after you confirm again that it is your own
+voice. Use it as a backup and to move the voice between the preview and the Mac app. If the voice is
+already there, only the missing ways of speaking are added. The file holds your recordings, so keep
+it private.
+
 - Each recording is saved as 24 kHz mono in this device's media store, and its names, words, SHA-256
   and consent time in this browser or Mac app. Nothing is uploaded, and the recording goes to the
   engine on this computer with each line. The preview at `localhost:3100` and the Mac app keep
-  separate lists.
+  separate lists; a voice file moves a voice from one to the other.
 - Removing a way of speaking, or the whole voice, deletes its recordings too, unless a way of speaking
   made from the settings still uses the recording. Speech already made
   stays on the timeline.
@@ -140,6 +146,7 @@ with one recording changes only in pace and pauses.
 | Pace and pauses, and what they send | `frontend/src/lib/voice/speaking.ts` |
 | The way of speaking picked for a line | `frontend/src/lib/voice/autoStyle.ts` |
 | A way of speaking from the settings: energy, nearest recording | `frontend/src/lib/voice/tunedStyle.ts` |
+| The voice file | `frontend/src/lib/voice/voiceFile.ts` |
 | The owner's own voices, their ways of speaking and consent | `frontend/src/lib/voice/ownVoices.ts` |
 | Lines, placing clips, word times, preview times | `frontend/src/lib/voice/narration.ts` |
 | Background job and panel section | `frontend/src/components/voice/` |
