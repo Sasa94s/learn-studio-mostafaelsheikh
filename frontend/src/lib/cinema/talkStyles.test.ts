@@ -67,6 +67,14 @@ describe("ways of speaking", () => {
     expect(new Set(looks).size).toBe(TALK_STYLES.length);
     expect(new Set(TALK_STYLES.map((s) => TALK_PRESETS[s].label)).size).toBe(TALK_STYLES.length);
   });
+  it("builds a slow burn up to a burst that is quicker than its other moves", () => {
+    const by = [0, 2000, 4000, 6000].map((timeMs) => ({ timeMs, rest: false }));
+    const out = (t: number) => cartoonActing(by, 7, t, 0.6, () => 1, 0.06, "slow-burn")["arm.R.foreOut"];
+    const done = (from: number) => (out(from + 150) - out(from - 500)) / (out(from + 1200) - out(from - 500));
+    expect(out(3200) - out(1500)).toBeGreaterThan(0.7);
+    expect(done(2000)).toBeGreaterThan(0.9);
+    expect(done(4000)).toBeLessThan(0.85);
+  });
   it("swaps the mouth of a cut-out cartoon with no blend, by the words and by the voice", () => {
     const visemes = [{ timeMs: 0, shape: "A" as const, weight: 1 }, { timeMs: 400, shape: "MBP" as const, weight: 1 }, { timeMs: 800, shape: "O" as const, weight: 0.6 }];
     for (let t = 0; t < 1200; t += 7) expect(avatarStateAt("c", data({ talkStyle: "cutout", visemes }), t, () => 0.5).mouth).toMatchObject([{ weight: 1 }]);

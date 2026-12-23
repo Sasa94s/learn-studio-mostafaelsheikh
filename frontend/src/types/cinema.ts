@@ -132,7 +132,7 @@ export interface MoodSpan {
 export type PresenterFrame = "none" | "circle" | "rounded";
 
 /** How a character acts while it speaks. natural: small, smooth moves. The others strike a pose for each phrase (TALK_PRESETS). */
-export type TalkStyle = "natural" | "enthusiastic" | "emotional" | "hands" | "storyteller" | "news" | "cartoon" | "cartoon-big" | "cartoon-calm" | "cartoon-fast" | "cutout" | "retro" | "puppet" | "robot";
+export type TalkStyle = "natural" | "enthusiastic" | "emotional" | "hands" | "storyteller" | "news" | "explainer" | "chatty" | "shy" | "sad" | "deadpan" | "cartoon" | "cartoon-big" | "cartoon-calm" | "cartoon-fast" | "wacky" | "slow-burn" | "film" | "cutout" | "retro" | "puppet" | "robot";
 
 /** A moment an acting style strikes a new pose, or lets the hands down. */
 export interface TalkPose {

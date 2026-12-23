@@ -121,8 +121,16 @@ presenter and open **Acting style**: the pick turns the acting on and shows the 
 | | **Talks with the hands** | Both hands draw every phrase |
 | | **Storyteller** | Slow, flowing hands and a gentle sway |
 | | **News presenter** | Hands together, small firm gestures |
+| | **Explainer** | One hand held out for the whole sentence while the head beats out the words |
+| | **Warm and chatty** | A big smile, one busy hand near the chest, a body that never stops |
+| | **Shy and curious** | Hands close to the face and chest, a tilted head, wide eyes |
+| | **Heavy-hearted** | Head down, heavy eyes, slow hands that give up |
+| | **Deadpan** | Almost still, half-shut eyes, one small move at a time |
 | Cartoons | **Cartoon** (new scenes) | A snappy pose for each phrase |
 | | **Cartoon, big / calm / fast** | The same, larger, quieter or quicker |
+| | **Wacky TV cartoon** | Jumps from pose to pose in a blink, a finger up, a huge grin |
+| | **Slow burn** | Holds it in with tight hands, bursts wide open, then gathers itself again |
+| | **Feature film** | The head leads, the hands follow, each move flows into the next |
 | | **Cut-out cartoon** | Still body, tilting head, wide eyes, a mouth that jumps from one drawing to the next |
 | For fun | **Retro cartoon** | Rocks to a beat all the time, with a big smile |
 | | **Puppet** | Only the jaw flaps, the head hops, and it moves in steps |
@@ -153,6 +161,18 @@ The **Cut-out cartoon** follows *حموكشة*, a flat 2D cartoon, from two epis
 the body and arms hardly move, the head tilts to one side in about 0.4 s and stays there, the eyes
 are wide and shut at once in a blink, and a few drawn mouths replace each other every 2 frames or
 more with nothing in between.
+
+Six more titles gave the eight newest styles. Short scenes were watched the same way, in Egyptian
+Arabic except for Recess, whose first episode in English was used for the motion:
+
+| Title | Seen | Style |
+| --- | --- | --- |
+| Timmy Turner | The pose changes within 1 or 2 frames after a small dip, then holds; a wide grin between words; big head tilts; one finger up | **Wacky TV cartoon** |
+| Hercules (Hades) | Hands drawn in and almost still for 0.7 s, arms thrown wide in 0.15 to 0.3 s, held for about 1 s, gathered back over 0.8 s | **Slow burn** |
+| Aladdin (the Genie) | A new pose about every 0.6 to 1 s, and the move takes most of that; the head arrives before the hands. In the sad scene the head hangs and the eyes shut | **Feature film**, **Heavy-hearted** |
+| Tarzan (Tarzan and Jane) | Hands by the chin and chest, tilted heads, wide eyes, long looks before a word | **Shy and curious** |
+| Monsters, Inc. | The Yeti never stops: one hand by the chest, a smile, a swaying body. Mike stands still with a half-shut eye and moves one hand a little | **Warm and chatty**, **Deadpan** |
+| Recess | One open palm held for over 2 s while the head bobs with the words; the change takes about 0.25 s | **Explainer** |
 
 With no word times a pose starts about every 1.4 s, and only
 while the voice is heard. It needs an avatar with a 3D model; a kit Cartoon picture gets the mouth,

@@ -10,7 +10,7 @@ import type { MouthShape, SubtitleWord, TalkPose, TalkStyle } from "@/types/cine
 import { clamp, smoothstep } from "./interpolate";
 import { drift, randomAt } from "./random";
 
-type GestureId = "open" | "point" | "side" | "head" | "chest" | "wait" | "count" | "together" | "fist" | "tilt" | "peer";
+type GestureId = "open" | "point" | "side" | "head" | "chest" | "wait" | "count" | "together" | "fist" | "tilt" | "peer" | "finger" | "gather" | "burst" | "chin" | "droop" | "tell" | "still" | "lift";
 const CARTOON_GESTURES: readonly GestureId[] = ["open", "point", "side", "head", "chest", "wait", "count"];
 
 export type TalkGroup = "People" | "Cartoons" | "For fun";
@@ -21,6 +21,8 @@ export interface TalkPreset {
   /** What it looks like, in a few words. */
   hint: string;
   gestures: readonly GestureId[];
+  /** The gestures come in the order they are listed, so one can build up to the next. */
+  inOrder?: boolean;
   /** A phrase gets a new pose no sooner than this, or sooner after a breath. */
   holdMs: number;
   afterPauseMs: number;
@@ -28,6 +30,8 @@ export interface TalkPreset {
   slotMs: number;
   /** How long the whole move to a pose takes. */
   moveMs: number;
+  /** The arms and hands start this much later than the head, so one move flows into the next. */
+  trailMs?: number;
   /** How far a move goes back before it starts and past the pose before it settles. */
   spring: number;
   /** Size of the arms' poses, of the head and body moves, of the brows, and of the mouth. 1 is the cartoon's own. */
@@ -65,10 +69,18 @@ export const TALK_PRESETS: Record<TalkStyle, TalkPreset> = {
   hands: { ...CARTOON, group: "People", label: "Talks with the hands", hint: "Both hands draw every phrase", gestures: ["open", "count", "wait", "side", "head", "point"], holdMs: 700, afterPauseMs: 460, slotMs: 950, moveMs: 330, spring: 1.1, arms: 1.08, brows: 0.8, lids: 0.1, drift: 2, bothHands: true },
   storyteller: { ...CARTOON, group: "People", label: "Storyteller", hint: "Slow, flowing hands and a gentle sway", gestures: ["open", "side", "chest", "head", "count"], holdMs: 1700, afterPauseMs: 950, slotMs: 2000, moveMs: 800, spring: 0.4, head: 1.25, lids: 0.22, drift: 1.8, nod: 0.6, rock: { size: 0.035, ms: 3400 }, smile: 0.2 },
   news: { ...CARTOON, group: "People", label: "News presenter", hint: "Hands together, eyes on the viewer, small firm gestures", gestures: ["together", "count", "together", "wait"], holdMs: 2200, afterPauseMs: 1000, slotMs: 2600, moveMs: 520, spring: 0, arms: 0.85, head: 0.4, brows: 0.45, mouth: 0.8, lids: 0.05, drift: 0.5, nod: 1.2 },
+  explainer: { ...CARTOON, group: "People", label: "Explainer", hint: "One hand held out for the whole sentence while the head beats out the words", gestures: ["side", "finger", "count", "together"], holdMs: 2400, afterPauseMs: 1100, slotMs: 2600, moveMs: 330, spring: 0.6, head: 1.1, lids: 0.12, drift: 0.7, nod: 3 },
+  chatty: { ...CARTOON, group: "People", label: "Warm and chatty", hint: "A big smile, one busy hand near the chest and a body that never stops", gestures: ["tell", "chest", "count", "tell", "side"], holdMs: 760, afterPauseMs: 520, slotMs: 950, moveMs: 420, spring: 0.9, head: 1.1, brows: 0.8, mouth: 1.15, lids: 0.05, drift: 2.2, nod: 1.6, rock: { size: 0.05, ms: 2100 }, smile: 0.5 },
+  shy: { ...CARTOON, group: "People", label: "Shy and curious", hint: "Hands close to the face and chest, a tilted head and wide eyes", gestures: ["chin", "gather", "tilt", "chest", "peer"], holdMs: 1500, afterPauseMs: 800, slotMs: 1800, moveMs: 480, spring: 0.4, arms: 0.95, head: 1.35, mouth: 0.75, lids: 0, drift: 1.5, nod: 0.6, wideEyes: 0.35 },
+  sad: { ...CARTOON, group: "People", label: "Heavy-hearted", hint: "Head down, heavy eyes and slow hands that give up", gestures: ["droop", "together", "droop", "chest"], holdMs: 2200, afterPauseMs: 1250, slotMs: 2600, moveMs: 950, spring: 0, arms: 0.85, head: 1, brows: 0.9, mouth: 0.75, lids: 0.6, drift: 0.8, nod: 0.5 },
+  deadpan: { ...CARTOON, group: "People", label: "Deadpan", hint: "Almost still, with half-shut eyes and one small move at a time", gestures: ["still", "lift"], holdMs: 2000, afterPauseMs: 1100, slotMs: 2300, moveMs: 420, spring: 0, head: 0.8, brows: 0.7, mouth: 0.7, lids: 0.5, drift: 0.25, nod: 0.3 },
   cartoon: CARTOON,
   "cartoon-big": { ...CARTOON, label: "Cartoon, big", hint: "Wide arms, strong head turns, a wide mouth", holdMs: 1100, afterPauseMs: 650, slotMs: 1500, moveMs: 400, spring: 1.8, arms: 1.14, head: 1.55, mouth: 1.25, lids: 0.2 },
   "cartoon-calm": { ...CARTOON, label: "Cartoon, calm", hint: "Fewer, smaller and slower poses", holdMs: 2000, afterPauseMs: 1100, slotMs: 2400, moveMs: 600, spring: 0.3, arms: 0.7, head: 0.65, brows: 0.7, mouth: 0.8, lids: 0.35 },
   "cartoon-fast": { ...CARTOON, label: "Cartoon, fast", hint: "Quick poses, one after the other", holdMs: 620, afterPauseMs: 420, slotMs: 850, moveMs: 260, spring: 1.1, lids: 0.22 },
+  wacky: { ...CARTOON, label: "Wacky TV cartoon", hint: "Jumps from pose to pose in a blink, with a finger up and a huge grin", gestures: ["finger", "head", "side", "burst", "point"], holdMs: 900, afterPauseMs: 460, slotMs: 1100, moveMs: 210, spring: 1.6, arms: 0.98, head: 1.9, mouth: 1.3, lids: 0, drift: 0.2, nod: 1.6, smile: 0.6, mouthStepMs: 80, wideEyes: 0.5 },
+  "slow-burn": { ...CARTOON, label: "Slow burn", hint: "Holds it in with tight hands, then bursts wide open, then gathers itself again", gestures: ["gather", "burst", "together"], inOrder: true, holdMs: 1250, afterPauseMs: 900, slotMs: 1500, moveMs: 780, spring: 0.7, arms: 0.98, head: 1.15, brows: 1.3, mouth: 1.15, lids: 0.35, drift: 0.7, nod: 1.2 },
+  film: { ...CARTOON, label: "Feature film", hint: "The head leads, the hands follow, and each move flows into the next", gestures: ["tell", "burst", "chest", "open", "side", "gather", "count"], holdMs: 880, afterPauseMs: 850, slotMs: 1400, moveMs: 620, trailMs: 120, spring: 0.9, arms: 0.98, head: 1.45, mouth: 1.1, lids: 0.15, drift: 2, nod: 0.9 },
   cutout: { ...CARTOON, label: "Cut-out cartoon", hint: "Still body, tilting head, wide eyes, and a mouth that jumps from one drawing to the next", gestures: ["tilt", "peer", "tilt", "wait", "peer"], holdMs: 1300, afterPauseMs: 700, slotMs: 1600, moveMs: 380, spring: 0.6, arms: 0.9, head: 1.1, brows: 0.7, mouth: 1.15, lids: 0, drift: 0.35, nod: 1.6, smile: 0.35, mouthStepMs: 80, wideEyes: 0.5 },
   retro: { ...CARTOON, group: "For fun", label: "Retro cartoon", hint: "Rocks to a beat all the time, with a big smile", gestures: ["open", "side", "head", "count"], holdMs: 960, afterPauseMs: 520, slotMs: 960, moveMs: 340, spring: 2, head: 1.2, mouth: 1.25, lids: 0, drift: 0.3, rock: { size: 0.11, ms: 960 }, smile: 0.45 },
   puppet: { ...CARTOON, group: "For fun", label: "Puppet", hint: "Only the jaw flaps, the head hops, and it moves in steps", gestures: ["side", "count", "together", "wait"], holdMs: 900, afterPauseMs: 500, slotMs: 1200, moveMs: 250, spring: 0.8, arms: 0.8, head: 1.5, brows: 0, mouth: 1.1, lids: 0, drift: 0.6, nod: 3, jawOnly: true, stepMs: 83 },
@@ -80,7 +92,7 @@ const PAUSE_MS = 220;
 const REST_AFTER_MS = 650;
 
 /** Two poses are never closer than this, so a move is over before the next begins. */
-export const settledMs = (style: TalkStyle) => TALK_PRESETS[style].moveMs + 90;
+export const settledMs = (style: TalkStyle) => TALK_PRESETS[style].moveMs + (TALK_PRESETS[style].trailMs ?? 0) + 90;
 
 /** A pose for each phrase of timed words, and a rest after the last word before a long pause. */
 export function posesFromWords(words: SubtitleWord[], style: TalkStyle = "cartoon"): TalkPose[] {
@@ -129,6 +141,8 @@ interface Gesture {
   lean: number;
   /** Brows: up, and down. One brow up is a doubt. */
   brows: { up?: number; down?: number; doubt?: number };
+  /** The part of the preset's time the move takes. Left out: all of it. */
+  time?: number;
 }
 
 const GESTURES: Record<GestureId, Gesture> = {
@@ -154,6 +168,22 @@ const GESTURES: Record<GestureId, Gesture> = {
   peer: { hand: HANG, other: HANG, head: [0.1, -0.22, -0.16], lean: 0.07, brows: { doubt: 0.8 } },
   // A fist by the shoulder: "you can do it".
   fist: { hand: [0.6, 0.3, 0.42, -0.62, 0.62, 0.02, 0.1, 0], other: BELLY, fingers: [1, 1], head: [0.08, 0.08, -0.1], lean: 0.08, brows: { down: 0.35, up: 0.25 } },
+  // One finger up: "one thing".
+  finger: { hand: [0.72, 0.3, 0.46, -0.85, 0.42, 0.1, 0.3, 0], other: BELLY, fingers: [0, 0.95], head: [-0.06, 0.14, 0.16], lean: 0.02, brows: { up: 0.8 } },
+  // Both hands drawn in to the chest, head low: holding it in.
+  gather: { hand: [0.45, 0.32, 0.36, -0.42, 0.6, -0.6, 0.2, 0], other: [0.45, 0.32, 0.36, -0.42, 0.6, -0.6, 0.2, 0], fingers: [0.5, 0.6], head: [0.16, 0.06, 0.06], lean: 0.04, brows: { down: 0.6 } },
+  // Both arms thrown wide, faster than any other move.
+  burst: { hand: [0.58, 0.24, 0.38, -0.34, 0.5, 0.36, 1.1, 0], other: [0.58, 0.24, 0.38, -0.34, 0.5, 0.36, 1.1, 0], fingers: [0, 0], head: [-0.16, 0.05, 0.08], lean: -0.04, brows: { up: 1 }, time: 0.45 },
+  // A hand by the chin.
+  chin: { hand: [0.5, 0.46, 0.3, -0.72, 0.55, -0.42, 0.1, 0], other: BELLY, fingers: [0.35, 0.6], head: [0.05, 0.18, 0.2], lean: 0.02, brows: { up: 0.6 } },
+  // Head and arms hang.
+  droop: { hand: HANG, other: HANG, head: [0.42, 0.18, 0.16], lean: 0.1, brows: { up: 0.35 } },
+  // One hand tells it, close to the chest.
+  tell: { hand: [0.55, 0.36, 0.38, -0.3, 0.78, -0.08, 0.7, 0], other: BELLY, head: [0.04, 0.16, -0.14], lean: 0.05, brows: { up: 0.45 } },
+  // Nothing but the eyes.
+  still: { hand: HANG, other: HANG, head: [0.03, 0.06, 0.02], lean: 0, brows: {} },
+  // One hand opens a little, low down.
+  lift: { hand: [0.34, 0.14, 0.3, 0.3, 0.68, 0.2, 1, 0], other: HANG, head: [0.02, 0.22, -0.05], lean: 0, brows: { doubt: 0.6 } },
 };
 const REST: Gesture = { hand: HANG, other: HANG, head: [0.02, 0, 0], lean: 0, brows: {} };
 
@@ -167,8 +197,14 @@ export function gestureIndex(seed: number, n: number, count = CARTOON_GESTURES.l
 
 type Channels = Record<string, number>;
 
+function gestureAt(how: TalkPreset, seed: number, n: number, rest: boolean): Gesture {
+  if (rest || n < 0) return REST;
+  const count = how.gestures.length;
+  return GESTURES[how.gestures[how.inOrder ? n % count : gestureIndex(seed, n, count)]];
+}
+
 function poseChannels(how: TalkPreset, seed: number, n: number, rest: boolean): Channels {
-  const g = rest || n < 0 ? REST : GESTURES[how.gestures[gestureIndex(seed, n, how.gestures.length)]];
+  const g = gestureAt(how, seed, n, rest);
   const other = how.bothHands && !g.fingers && g !== REST ? g.hand : g.other;
   const right = randomAt(seed ^ 0x6d, n) < 0.6;
   const toward = right ? -1 : 1;
@@ -232,6 +268,8 @@ export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: 
   const rests = (i: number) => i < 0 || poses[i].rest || loudAt(poses[i].timeMs + 250) < quiet;
   const from = poseChannels(how, seed, n - 1, rests(n - 1));
   const to = poseChannels(how, seed, n, rests(n));
+  const moveMs = how.moveMs * (gestureAt(how, seed, n, rests(n)).time ?? 1);
+  const trail = (name: string) => (name.startsWith("arm.") || name.startsWith("hand.") ? (how.trailMs ?? 0) : 0);
   const share = clamp(live / 0.6, 0, 1);
   const more = (live / 0.6) * how.head;
   const still = poseChannels(how, seed, -1, true);
@@ -240,7 +278,7 @@ export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: 
   for (const name of new Set([...Object.keys(from), ...Object.keys(to)])) {
     const a = from[name] ?? 0;
     const b = to[name] ?? 0;
-    const v = n < 0 ? a : a + (b - a) * snap((since - DELAY_MS(name)) / how.moveMs, how.spring);
+    const v = n < 0 ? a : a + (b - a) * snap((since - DELAY_MS(name) - trail(name)) / moveMs, how.spring);
     if (name.startsWith("brow.")) brow[name] = clamp(v, 0, 1) * share * how.brows;
     else if (name.startsWith("hand.") && name.endsWith("curl")) out[name] = clamp(v, 0, 1);
     else if (name.startsWith("arm.") || name.startsWith("hand.")) {

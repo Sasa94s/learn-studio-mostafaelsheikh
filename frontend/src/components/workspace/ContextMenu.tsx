@@ -134,7 +134,7 @@ function MenuList({
       role="menu"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="fixed z-[200] min-w-[220px] max-w-[320px] rounded-lg border border-edge bg-surface p-1 text-xs text-ink shadow-brand"
+      className="fixed z-[200] max-h-[calc(100vh-8px)] min-w-[220px] max-w-[320px] overflow-y-auto rounded-lg border border-edge bg-surface p-1 text-xs text-ink shadow-brand"
       style={pos}
     >
       {entries.map((entry, idx) => {
