@@ -165,6 +165,27 @@ manner instead; every other line follows **Speaking**. The list shows what **Aut
 **Try it**, and the play button on each line, say the line at once without adding it to the timeline.
 After a change, **Update the voice** makes only the lines it touches.
 
+### Advanced settings for one caption
+
+Owner only. Under **Narration**, open **Advanced settings for one caption** and pick the caption. It then
+has settings of its own, and the rest of the lesson stays as it is:
+
+1. **Style** comes first: any of your ways of speaking or singing, also when the lesson itself uses the
+   default voice.
+2. **Trained voice** lists only the voices of that style's [kind](Voice-Creation.md#speaking-and-singing):
+   speaking voices for a speaking style, singing voices for a singing one.
+3. **Try this caption** plays it, and **Use it for this caption** puts it on the timeline. **Back to the
+   lesson's settings** removes them.
+
+**A sung caption** (a vocal exercise, for example) needs you to sing it. The narrator speaks and has no
+melody, and a trained voice keeps the melody and timing of what it is given. Pick **I sing it myself**,
+press **Sing the line** or **Use a file**, and pick a trained singing voice. While one of the two is
+missing, the panel says so and the caption is spoken like the rest. A singing style without a recording
+is spoken in the manner of its clip and then changed by the singing voice; do not expect a melody.
+
+The settings and the sung recording are saved with the lesson and are in its project file. Tested with
+stand-ins for the engine and the trainer; real singing has not been tried yet.
+
 ### Add your own voice
 
 Owner only (`voice:manage`). **Create a voice** opens the [voice wizard](Voice-Creation.md). Its quick
@@ -210,15 +231,16 @@ it private.
 | The owner's own voices, their ways of speaking and consent | `frontend/src/lib/voice/ownVoices.ts` |
 | Lines, placing clips, word times, preview times | `frontend/src/lib/voice/narration.ts` |
 | Voice made by itself: which lines, the kept speech | `frontend/src/lib/voice/autoVoice.ts` |
+| One caption's own style, trained voice and sung recording | `frontend/src/lib/voice/lineVoice.ts`, `frontend/src/components/voice/LineVoices.tsx` |
 | The last chosen voice and way of speaking | `frontend/src/lib/voice/narrator.ts` |
 | Background job and panel section | `frontend/src/components/voice/` |
 | The Mac app's bridge (its pages cannot call the engine directly), and starting the engine | `desktop/src/voice.js` |
 
 A narration clip is an ordinary audio clip with a `narration` field: the segment, the text that was
 spoken, the voice, `voicePicked` (an engine voice picked instead of the default one), `style` (the id of the way of speaking, for your own voice), `speaking` (pace and pauses;
-missing means Natural), `trained` (the trained voice and version, when one was used), `contentSource: "ai-generated"` and `words` (`text`, `startMs`, `endMs` from the
+missing means Natural), `trained` (the trained voice and version, when one was used), `sung` (the SHA-256 of the sung recording it was made from), `contentSource: "ai-generated"` and `words` (`text`, `startMs`, `endMs` from the
 start of the clip's audio). Lip-sync reads `words`. The manner picked for single lines is on the scene,
-in `lineStyles`: segment id to the name of the way of speaking.
+in `lineStyles`: segment id to the name of the way of speaking. Advanced settings are in `lineVoices` and win over it.
 
 The engine is asked with an OpenAI-style API, so another engine can take its place by serving the
 model names `narrator` and `aligner` on the same address.

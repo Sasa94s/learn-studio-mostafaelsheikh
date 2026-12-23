@@ -7,13 +7,16 @@ import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { AUTO_STYLE } from "@/lib/voice/autoStyle";
 import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
 import { DEFAULT_VOICE } from "@/lib/voice/engine";
+import { withLineVoice } from "@/lib/voice/lineVoice";
+import { narratorOf } from "@/lib/voice/narrator";
 import { downloadBlob } from "@/lib/export/encode";
 import { saveVoiceFile, voiceFileName } from "@/lib/voice/voiceFile";
 import { removeOwnVoice, removeVoiceStyle, styleKind, type OwnVoice } from "@/lib/voice/ownVoices";
 import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
-import { VOICES_SORTED, modelsFor, trainedKey, trainerStatus, type TrainedChoice, type TrainerStatus } from "@/lib/voice/trainer";
+import { VOICES_SORTED, modelsFor, trainedKey, trainerStatus, type TrainerStatus } from "@/lib/voice/trainer";
 import { stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
 import { useAutoVoiceWork } from "./AutoVoice";
+import { LineVoices, versionsFor } from "./LineVoices";
 import { StyleTuner } from "./StyleTuner";
 import { VoiceFileForm } from "./VoiceFileForm";
 import { errorText, useNarrationChoice } from "./useNarrationChoice";
@@ -27,7 +30,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const { scene, canEdit, video, setVideo } = useStudioScene();
   const job = useNarrationJob();
   const choice = useNarrationChoice(canManageVoices);
-  const { status, check, problem, setProblem, canSpeak, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, kind, pickTrained, speak, lines, stale, styleFor, byItself, setByItself } = choice;
+  const { status, check, problem, setProblem, canSpeak, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, kind, pickTrained, speak, lines, stale, narrator, byItself, setByItself } = choice;
   const self = useAutoVoiceWork();
   const [tuning, setTuning] = useState(false);
   const [adding, setAdding] = useState<"voice" | "style" | "settings" | "file" | null>(null);
@@ -50,9 +53,9 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   // A singing style is only finished by a singing voice, and a speaking one by a speaking voice.
   const models = useMemo(() => modelsFor(trainer, kind), [trainer, kind]);
   const versions = useMemo(() => {
-    const all = models.flatMap((m) => m.epochs.map((epoch): TrainedChoice => ({ id: m.id, epoch, label: m.label, medianHz: m.medianHz, kind })).reverse());
+    const all = versionsFor(trainer, kind);
     return trained && !all.some((v) => trainedKey(v) === trainedKey(trained)) ? [trained, ...all] : all;
-  }, [models, trained, kind]);
+  }, [trainer, trained, kind]);
 
   const preset = tuning ? null : styleOf(speaking);
   const made = narrationClips(scene).length > 0;
@@ -95,7 +98,9 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
     const mineNow = attempt.current;
     setTrying({ segmentId: line.segmentId, playing: false });
     try {
-      const wav = await tryLine({ text: line.spoken, voice: as ?? own ?? voice, styleName: as ? null : (styleFor(line)?.name ?? null), speaking, trained });
+      const wav = as
+        ? await tryLine(line, narratorOf({ picked: as.id, pickedStyle: as.styles[0].name, speaking, voices, mine: [as], trained, owner: true }), null)
+        : await tryLine(line, narrator, scene);
       if (attempt.current !== mineNow) return;
       const audio = new Audio(URL.createObjectURL(new Blob([wav], { type: "audio/wav" })));
       player.current = audio;
@@ -338,11 +343,11 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                     <select
                       className={select}
                       aria-label={`Speaking for: ${l.written}`}
-                      value={own.styles.find((s) => s.name.toLowerCase() === scene?.lineStyles?.[l.segmentId]?.toLowerCase())?.name ?? ""}
-                      disabled={busy || !canEdit}
+                      value={(!scene?.lineVoices?.[l.segmentId] && own.styles.find((s) => s.name.toLowerCase() === scene?.lineStyles?.[l.segmentId]?.toLowerCase())?.name) || ""}
+                      disabled={busy || !canEdit || !!scene?.lineVoices?.[l.segmentId]}
                       onChange={(e) => setLineStyle(l.segmentId, e.target.value || null)}
                     >
-                      <option value="">{auto ? `Automatic: ${usualStyle(l)?.name}` : "Same as above"}</option>
+                      <option value="">{scene?.lineVoices?.[l.segmentId] ? "Advanced settings" : auto ? `Automatic: ${usualStyle(l)?.name}` : "Same as above"}</option>
                       {own.styles.filter((s) => styleKind(s) === kind).map((s) => (
                         <option key={s.id} value={s.name}>
                           {s.name}
@@ -354,6 +359,24 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                 ))}
               </ul>
             </details>
+          )}
+          {canManageVoices && scene && (
+            <LineVoices
+              scene={scene}
+              lines={lines}
+              mine={mine}
+              trainer={trainer}
+              lessonKind={kind}
+              disabled={busy || !canEdit}
+              onChange={(segmentId, set) => setVideo({ ...video, scenes: video.scenes.map((s) => (s.id === scene.id ? withLineVoice(s, segmentId, set) : s)) })}
+              onProblem={setProblem}
+              tryButton={tryButton}
+              canMake={canSpeak && canEdit && !busy}
+              onMake={(l) => {
+                stopTrying();
+                choice.make([l]);
+              }}
+            />
           )}
           <div className="flex flex-wrap items-center gap-1.5">
             {!job.running && tryButton(lines[0])}
