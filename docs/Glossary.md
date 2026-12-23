@@ -64,6 +64,7 @@
 | Persona | How an avatar speaks, teaches and performs: rules, real examples of Mostafa's explanations, a voice version and a gesture style. Not a trained model. |
 | Package (`.lspkg`) | A zip of library items and their files, checked by SHA-256 on import. |
 | Primary presenter | The human stylized 3D likeness of Mostafa, for human-supervised lessons. |
+| Playhead | The vertical line on the timeline that marks the current moment. The stage shows that moment, and `Space` plays from it. |
 | Portrait reference file | The photo of Mostafa the 3D likeness is modeled on. Uploaded per avatar; named in the prompts. |
 | Project | What the canvas has open: its own copy of a stage and a timeline, with a name, saved on this device. Several can be open, each in its own tab. See [Projects](Projects.md). |
 | Project file | One `.lstudio` file (a zip) with a project, its template, its imported files and its recordings. |

@@ -48,7 +48,7 @@ Export) arranges them for the job. Covered in depth on
   fonts, preset `.json` or `.lstudio` files anywhere on the app, paste an image with `⌘V`, or use
   **Import…** (`⌘⇧I`). See
   [Templates, Import and Project Files](Templates-and-Projects.md).
-- **Lesson preview:** **Preview** (or `K`) plays the selected lesson's video on the canvas with its
+- **Lesson preview:** **Preview** (or `K`; then `Space` pauses and plays) plays the selected lesson's video on the canvas with its
   segments, subtitles and animations, with a timeline to jump between segments.
 - **Moving the view:** hold **Space** and drag (or the **Hand** tool, **H**) to pan; **⌘** or
   **Ctrl** + scroll, or a trackpad pinch, zooms toward the pointer; `⌘ 0` fits and `⌘ 1` shows
@@ -162,10 +162,15 @@ that lesson's video; any other project has a timeline of its own ([Projects](Pro
   markers and the playhead, and holding `⌘` or `Ctrl` while dragging skips snapping. Each track
   header can hide, lock and (audio and video) mute its track. Drag an item from the media bin onto
   a track to add it at that time.
-- **Keys while the timeline has focus** (click in it first): `Space` plays and pauses, `K` pauses,
+- **Space plays and pauses** from wherever the playhead (the vertical line) stands, whatever has
+  the focus: the stage, a panel, the timeline or full screen. The key acts when you let go of it, so
+  holding **Space** and dragging still pans the stage. While the lesson preview is open, `Space`
+  plays and pauses the preview. It types a space in text fields, and keeps its normal use in open
+  dialogs and menus. Buttons and dock tabs are pressed with `Enter`.
+- **Keys while the timeline has focus** (click in it first): `K` pauses,
   `L` plays, the left and right arrows step one frame (with `Shift`, one second), `Home` and
   `End` go to the start and end, `⌘=` and `⌘−` (or `Ctrl` or `⌥` with the scroll wheel) zoom the
-  timeline. Outside the timeline the same keys keep their canvas meaning (`Space` pans the stage).
+  timeline. Outside the timeline the same keys keep their canvas meaning (`K` plays the lesson preview).
   Undo and redo (`⌘Z`, `⇧⌘Z`) work anywhere on the canvas.
 - **Stage:** while a scene is open the stage shows the moment at the playhead: a layer with no
   clip there is hidden, and a clip's animation style applies. Playing moves the playhead.

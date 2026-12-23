@@ -217,7 +217,7 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
                     title={`${def.hint}. Drag to move it to another group or onto the canvas; double-click to fold the group.`}
                     onPointerDown={(e) => startTabDrag(e, id)}
                     onClick={() => workspace.setTab(g.id, id)}
-                    onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), workspace.setTab(g.id, id))}
+                    onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), workspace.setTab(g.id, id))}
                     className={`group flex shrink-0 cursor-default select-none items-center gap-1 rounded-t-md border border-b-0 px-2 py-1 font-medium ${
                       on ? "border-edge bg-surface text-ink" : "border-transparent text-ink-muted hover:text-ink"
                     }`}

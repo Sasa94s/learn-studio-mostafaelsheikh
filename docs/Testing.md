@@ -69,7 +69,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/stage/projectFile.test.ts` | The `.lstudio` file round trip (project, the template it uses, imported files, timeline recordings once each); no sign-off in the file; version 1 files; refusing other files and newer versions; ignoring paths outside `assets/`. |
 | `src/lib/stage/snap.test.ts` | Snapping to the stage centre and to another layer's edges, Shift's axis lock, distances in video pixels, the X/Y range inside a zone, and the snap distance at any zoom. |
 | `src/lib/stage/playback.test.ts` | Reading a lesson's segments, the segment at a time, one-shot styles playing once, and the drone presenting its box on a concept cue. |
-| `src/lib/workspace/viewport.test.ts` | Canvas navigation: fit for every aspect ratio, zoom against the video's real width, zoom steps and limits, zooming toward the pointer, wheel and pinch factors, keeping the stage on the canvas, the zoom shortcuts, and ignoring keys while typing. |
+| `src/lib/workspace/viewport.test.ts` | Canvas navigation: fit for every aspect ratio, zoom against the video's real width, zoom steps and limits, zooming toward the pointer, wheel and pinch factors, keeping the stage on the canvas, the zoom shortcuts, ignoring keys while typing, and which focused elements keep Space from playing the timeline. |
 | `src/lib/workspace/panels.test.ts` | Canvas panels: default open set, toggle, hide-all keeping the open list, show or close all, front-to-back order, clamping to the canvas, anchoring to the nearer edge, stored layout repair, fitting the stage between panels for every aspect ratio, zoom steps, Mac menu commands, the Mac app menu matching the panel list, and the File menu sending only known file commands. |
 | `src/lib/workspace/workspaces.test.ts` | Side docks: docking as a tab or a new group, floating out, empty groups dropped, the timeline never in a side dock, a docked panel behind a tab coming to the front, closing a group, icons-only width, storage and old layouts opening in Edit. Workspaces: built-ins use real panels once each, switching keeps changes until reset, save as new and delete, a malformed store, and the Mac app's Workspaces menu matching. |
 | `src/lib/cloud/cloud.test.ts` | Save in cloud: SHA-256 and PKCE; SigV4 against AWS's published example; least-access OAuth URLs, callback parsing, code exchange without a secret, refresh in the browser and through the Mac app, reconnect when no refresh token; device connection validation (no plain http to remote servers, no secrets shown); the SHA-256 location index; each connector's upload (OneDrive simple and chunked, Google Drive multipart with appProperties and reuse, Dropbox, signed S3 PUT, WebDAV folders) with a fake fetch; hash mismatch refused on save and on open; refreshed tokens stored back. |
@@ -132,6 +132,12 @@ most of it listening. It checks that:
 - after a restart without an engine the voice is still there and heard.
 
 The real engine's speech itself is not tested here.
+
+### Space to play and pause, end to end
+
+`e2e/space.e2e.js` presses Space with the focus on the stage, a button, a list, a slider and a dock
+tab, and checks that it plays and pauses from the playhead, that Space and drag pans instead, and
+that text fields and dialogs keep the key.
 
 ### Social publishing, end to end
 
