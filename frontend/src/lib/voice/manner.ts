@@ -122,9 +122,10 @@ export const KIND_NAMES: Record<MannerKind, string> = {
 };
 
 /** The kind's name, with a number when the voice already has it. */
-export function freeName(kind: MannerKind, taken: string[]): string {
+export function freeName(kind: MannerKind | "singing", taken: string[]): string {
   const used = new Set(taken.map((n) => n.toLowerCase()));
-  let name = KIND_NAMES[kind];
-  for (let n = 2; used.has(name.toLowerCase()); n++) name = `${KIND_NAMES[kind]} ${n}`;
+  const base = kind === "singing" ? "Singing" : KIND_NAMES[kind];
+  let name = base;
+  for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} ${n}`;
   return name;
 }

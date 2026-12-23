@@ -113,6 +113,9 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **Ways of speaking from recordings:** a voice holds several manners, each from its own clip, picked for the lesson or for one line and tried before the voice is made ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
 - [x] **Voice wizard:** a quick copy, heard before it is saved, or a checked training recording with files ready for Applio ([Voice Creation](Voice-Creation.md)).
 - [x] **Training from the wizard:** a trainer on the Mac started from the wizard, versions to pick by ear, and the trained voice speaking in the narrator ([Voice Creation](Voice-Creation.md#training)).
+- [x] **Speaking and singing voices kept apart:** a kind on every style and trained voice, and only matching ones are offered together ([Voice Creation](Voice-Creation.md#speaking-and-singing)).
+- [x] **Singing for one caption:** a caption's advanced settings pick a style, then a trained voice of its kind, and take a sung recording ([Voice Engine](Voice-Engine.md#advanced-settings-for-one-caption)).
+- [ ] **Real singing tried on the Mac:** a caption Mostafa sang, through a trained singing voice, judged by ear.
 - [ ] **First real voice from the wizard:** a training on the Mac with Mostafa's own recordings, judged by ear, and the settings it proves.
 - [x] **Silent scenes say so:** playing a scene without a voice shows why and makes it from there ([Voice Engine](Voice-Engine.md#make-a-lessons-voice)).
 - [x] **A fitting way of speaking for each line:** picked from what the line says, and changeable ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
@@ -120,6 +123,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **A way of speaking from the settings:** a slider from calm to lively picks the nearest of the owner's recordings, with its own pace and pauses ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 - [x] **Voice ready in every open project:** made in the background, with the engine started by the Mac app ([Voice Engine](Voice-Engine.md#voice-made-by-itself)).
 - [x] **Voice tested end to end:** from the project tab to the sound that is heard, after every build on the Mac ([Testing](Testing.md#voice-end-to-end)).
+- [x] **The default voice is Mostafa's choice:** VoiceTut's speaker "Mostafa", with nothing standing in for it, and lines in a voice nobody chose made again ([Voice Engine](Voice-Engine.md#the-default-voice)).
 - [x] **Voice file:** one file with a voice and all its ways of speaking, for backup and for moving it between the preview and the Mac app ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 - [ ] **AI script drafting** with the local LLM, returning a performance track, always saved as `ai-generated`.
 - [ ] **Own voice:** the engine's speech converted to Mostafa's own voice with Applio, per avatar voice version and pitch; Piper on CPU as a draft-only fallback.

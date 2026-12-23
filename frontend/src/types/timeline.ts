@@ -19,6 +19,7 @@
  * }
  * ```
  */
+import type { LineVoice } from "@/lib/voice/lineVoice";
 import type { StageAnimationStyle, StageLayerId } from "./blueprint";
 
 /** A file kept on the user's own device (Mac app disk or browser OPFS), never in Firestore. */
@@ -162,6 +163,8 @@ export interface Scene {
   transitionIn?: Transition;
   /** Script lines said in another speaking style than the rest: segment id to the style's name. */
   lineStyles?: Record<string, string>;
+  /** Script lines with voice settings of their own (lib/voice/lineVoice.ts), by segment id. */
+  lineVoices?: Record<string, LineVoice>;
   /** Script lines (segment ids) that were given speech, so speech that was deleted is not made again by itself. */
   voicedLines?: string[];
 }

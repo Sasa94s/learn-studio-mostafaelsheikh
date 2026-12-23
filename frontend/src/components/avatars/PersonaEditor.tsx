@@ -249,14 +249,21 @@ export function PersonaEditor({ kind, persona, voiceModels, canSeeVoices, onChan
             >
               <option value="">None picked yet</option>
               {!canSeeVoices && p.delivery.voiceModelId && <option value={p.delivery.voiceModelId}>{p.delivery.voiceModelId}</option>}
-              {voiceModels.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name} · {v.versionLabel}
-                </option>
-              ))}
+              {voiceModels
+                .filter((v) => v.kind === "speaking" || v.id === p.delivery.voiceModelId)
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} · {v.versionLabel}
+                  </option>
+                ))}
             </select>
             {canSeeVoices && p.delivery.voiceModelId && !pickedVoice && (
               <span className="mt-1 block text-danger">This voice version was deleted. Pick another.</span>
+            )}
+            {pickedVoice && pickedVoice.kind !== "speaking" && (
+              <span className="mt-1 block text-danger">
+                {pickedVoice.kind === "singing" ? "This is a singing voice. Pick a speaking one." : "Set what this voice is for in the voice library, or pick a speaking one."}
+              </span>
             )}
           </label>
           <Range

@@ -168,6 +168,8 @@ describe("avatar persona and voice library", () => {
     await assertFails(setDoc(doc(as(OWNER), "voice_models", "v4"), voice("v4", { modelFileName: "someone.wav" })));
     await assertFails(setDoc(doc(as(OWNER), "voice_models", "v5"), voice("v5", { modelSha256: "nope" })));
     await assertFails(setDoc(doc(as(OWNER), "voice_models", "v6"), voice("v6", { engine: "other" })));
+    await assertSucceeds(setDoc(doc(as(OWNER), "voice_models", "v10"), voice("v10", { kind: "singing" })));
+    await assertFails(setDoc(doc(as(OWNER), "voice_models", "v11"), voice("v11", { kind: "other" })));
   });
 });
 

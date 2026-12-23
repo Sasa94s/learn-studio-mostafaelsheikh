@@ -138,6 +138,32 @@ test("does not lose good versions when the saved state cannot be read", async (t
   assert.deepStrictEqual(trainer.status().voices[0].epochs, [2]);
 });
 
+test("uses a voice only for its own kind, and sorts Applio's other voices without touching them", async (t) => {
+  const { trainer, paths, make, ended } = await setUp(t);
+  const id = make();
+  trainer.train(id, { epochs: 2, saveEvery: 2 });
+  await ended();
+  const how = { epoch: 2, pitch: 0, index: 0.4, protect: 0.33 };
+  assert.strictEqual(trainer.status().voices[0].kind, "speaking");
+  assert.throws(() => trainer.speak(id, { ...how, kind: "singing" }, WAV), /not a singing voice/);
+  trainer.setKind(id, { kind: "singing", ownVoice: true });
+  assert.strictEqual(trainer.status().voices[0].kind, "singing");
+  assert.throws(() => trainer.speak(id, how, WAV), /not a speaking voice/);
+  assert.match((await trainer.speak(id, { ...how, kind: "singing" }, WAV)).toString(), /2e/);
+
+  const his = { ...how, epoch: 200 };
+  assert.deepStrictEqual(trainer.status().others, [{ id: "MostafaV1", kind: null, epochs: [200] }]);
+  for (const kind of ["speaking", "singing"]) assert.throws(() => trainer.speak("MostafaV1", { ...his, kind }, WAV), /not a/);
+  assert.throws(() => trainer.setKind("MostafaV1", { kind: "singing" }), /own voice/);
+  assert.throws(() => trainer.setKind("MostafaV1", { kind: "other", ownVoice: true }), /speaking or for singing/);
+  assert.throws(() => trainer.setKind("nobody", { kind: "singing", ownVoice: true }), /not on this computer/);
+  trainer.setKind("MostafaV1", { kind: "singing", ownVoice: true });
+  assert.strictEqual(trainer.status().others[0].kind, "singing");
+  assert.throws(() => trainer.speak("MostafaV1", his, WAV), /not a speaking voice/);
+  assert.match((await trainer.speak("MostafaV1", { ...his, kind: "singing" }, WAV)).toString(), /MostafaV1_200e/);
+  assert.deepStrictEqual(fs.readdirSync(path.join(paths.logs, "MostafaV1")), ["MostafaV1_200e_9s.pth"]);
+});
+
 test("needs free space, the owner's word, and leaves Applio's other voices alone", async (t) => {
   const { trainer, paths, make } = await setUp(t, { freeMb: () => 3000 });
   assert.throws(() => trainer.train(make(), { epochs: 10 }), /3000 MB free, 4500 MB needed/);
@@ -171,6 +197,8 @@ test("the Mac app reaches only the trainer's own calls", async () => {
   assert.strictEqual(buildTrainerRequest({ method: "GET", path: "/v1/status" }).url, `${TRAINER_URL}/v1/status`);
   assert.strictEqual(buildTrainerRequest({ method: "PUT", path: "/v1/voices/Me-1/clips/0001.wav", wav: new ArrayBuffer(8) }).init.body.byteLength, 8);
   assert.ok(buildTrainerRequest({ method: "POST", path: "/v1/voices/Me-1/speak?epoch=200&pitch=-12", wav: new ArrayBuffer(8) }));
+  assert.ok(buildTrainerRequest({ method: "POST", path: "/v1/voices/Me-1/speak?epoch=200&pitch=0&kind=singing", wav: new ArrayBuffer(8) }));
+  assert.ok(buildTrainerRequest({ method: "POST", path: "/v1/voices/Me-1/kind", json: { kind: "singing" } }));
   for (const bad of [null, { method: "GET", path: "/v1/stop" }, { method: "DELETE", path: "/v1/voices/../x" }, { method: "PUT", path: "/v1/voices/Me/clips/0001.wav" }, { method: "GET", path: "@example.com/v1/status" }])
     assert.throws(() => buildTrainerRequest(bad), /Refused/);
   assert.strictEqual(await trainerRequest({ method: "GET", path: "/v1/status" }, () => Promise.reject(new Error("off"))), null);

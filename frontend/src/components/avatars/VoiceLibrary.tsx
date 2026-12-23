@@ -14,6 +14,7 @@ import {
 } from "@/lib/avatars/persona";
 import { ACCEPTED_PREVIEW_TYPES, readVoiceSampleFile } from "@/lib/audio/voicePreview";
 import { VoicePreviewButton } from "./VoicePreviewButton";
+import { KindBadge, VoicesOnThisMac } from "./VoicesOnThisMac";
 
 interface Props {
   voices: VoiceModelVersion[];
@@ -137,6 +138,8 @@ export function VoiceLibrary({ voices, avatars, onSave, onDelete }: Props) {
         your machine for now. Other people&apos;s voices are never accepted.
       </p>
 
+      <VoicesOnThisMac />
+
       {voices.length === 0 && !draft && <p className="text-ink-muted">No voice versions yet.</p>}
       <ul className="space-y-2">
         {voices.map((v) => {
@@ -146,7 +149,8 @@ export function VoiceLibrary({ voices, avatars, onSave, onDelete }: Props) {
               <div>
                 <strong className="text-ink">
                   {v.name} · {v.versionLabel}
-                </strong>
+                </strong>{" "}
+                <KindBadge kind={v.kind ?? null} />
                 <div className="font-mono text-[10px] text-ink-muted" title={v.modelSha256}>
                   {v.modelFileName} · {v.modelSha256.slice(0, 12)}…{v.indexFileName ? ` · ${v.indexFileName}` : ""}
                 </div>
@@ -201,6 +205,15 @@ export function VoiceLibrary({ voices, avatars, onSave, onDelete }: Props) {
               className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 text-ink"
             />
           </label>
+          <fieldset className="flex flex-wrap gap-4 sm:col-span-2">
+            <legend className="mb-1 text-ink-muted">What was it trained on?</legend>
+            {(["speaking", "singing"] as const).map((kind) => (
+              <label key={kind} className="flex items-center gap-2 text-ink-body">
+                <input type="radio" name="voice-kind" checked={draft.kind === kind} onChange={() => patch({ kind })} className="h-4 w-4 accent-[var(--accent)]" />
+                {kind === "speaking" ? "Speech, for lessons" : "Songs, for singing styles only"}
+              </label>
+            ))}
+          </fieldset>
           <div>
             <FilePick
               label={draft.modelFileName ? `Model: ${draft.modelFileName}` : "Pick .pth model…"}

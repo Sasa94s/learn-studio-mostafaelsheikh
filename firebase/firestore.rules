@@ -123,6 +123,7 @@ service cloud.firestore {
         && isBoundedString(v.name, 120) && v.name.size() > 0
         && isBoundedString(v.versionLabel, 40) && v.versionLabel.size() > 0
         && v.engine == "rvc-applio"
+        && (!("kind" in v) || v.kind in ["speaking", "singing"])
         && isBoundedString(v.modelFileName, 126) && v.modelFileName.lower().matches("^[^/]+[.]pth$")
         && v.modelSha256.matches("^[0-9a-f]{64}$")
         && (!("indexSha256" in v) || v.indexSha256.matches("^[0-9a-f]{64}$"))

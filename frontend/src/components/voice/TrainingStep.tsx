@@ -7,8 +7,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, GraduationCap, HardDrive, Square, Trash2 } from "lucide-react";
+import type { VoiceModelKind } from "@/types/persona";
 import { releaseEngine } from "@/lib/voice/engine";
 import { speakableText, speakableWords } from "@/lib/voice/egyptianText";
+import { narratorOf } from "@/lib/voice/narrator";
 import { loadOwnVoices } from "@/lib/voice/ownVoices";
 import { TEST_LINE } from "@/lib/voice/readingLines";
 import { NATURAL } from "@/lib/voice/speaking";
@@ -69,6 +71,7 @@ export function TrainingStep({ set, busy, sound }: { set: TrainingSet; busy: boo
   /** undefined: not asked yet; null: not running. */
   const [status, setStatus] = useState<TrainerStatus | null | undefined>(undefined);
   const [rounds, setRounds] = useState<number>(200);
+  const [kind, setKind] = useState<VoiceModelKind>("speaking");
   const [doing, setDoing] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [chosen, setChosen] = useState<TrainedChoice | null>(loadTrainedChoice);
@@ -123,13 +126,17 @@ export function TrainingStep({ set, busy, sound }: { set: TrainingSet; busy: boo
   const off = busy || doing !== null;
   const lowSpace = !!status && status.freeMb !== null && status.freeMb < status.needMb;
 
-  const choice = (v: TrainedModel, epoch: number): TrainedChoice => ({ id: v.id, epoch, label: v.label, medianHz: v.medianHz });
+  const choice = (v: TrainedModel, epoch: number): TrainedChoice => ({ id: v.id, epoch, label: v.label, medianHz: v.medianHz, kind: v.kind });
   const hear = async (c: TrainedChoice) => {
     setProblem(null);
     setDoing("Speaking…");
     try {
       const own = loadOwnVoices()[0] ?? null;
-      said.current ??= tryLine({ text: speakableText(speakableWords(TEST_LINE)), voice: own, styleName: null, speaking: NATURAL });
+      said.current ??= tryLine(
+        { segmentId: "test", shotCode: "", written: TEST_LINE, words: speakableWords(TEST_LINE), spoken: speakableText(speakableWords(TEST_LINE)) },
+        narratorOf({ picked: own?.id ?? null, pickedStyle: own?.styles[0].name ?? null, speaking: NATURAL, voices: [], mine: own ? [own] : [], trained: null }),
+        null
+      );
       const wav = await said.current.catch((err) => {
         said.current = null;
         throw err;
@@ -176,6 +183,16 @@ export function TrainingStep({ set, busy, sound }: { set: TrainingSet; busy: boo
             <p className="text-ink-muted">These recordings are trained. Add more to train a new voice from all of them.</p>
           ) : (
             <>
+              {!current && (
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="What the recordings are">
+                  {(["speaking", "singing"] as const).map((k) => (
+                    <button key={k} type="button" aria-pressed={kind === k} disabled={off} className={kind === k ? wizardPicked : btn} onClick={() => setKind(k)}>
+                      {k === "speaking" ? "A speaking voice" : "A singing voice"}
+                    </button>
+                  ))}
+                  <span className="text-ink-muted">{kind === "speaking" ? "Learns from speech, for lessons." : "Learns from songs. It is offered for singing styles only."}</span>
+                </div>
+              )}
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="How long to train">
                 {TRAINING_LENGTHS.map((l) => (
                   <button key={l.rounds} type="button" aria-pressed={rounds === l.rounds} disabled={off || (current?.epochs.at(-1) ?? 0) >= l.rounds} className={rounds === l.rounds ? wizardPicked : btn} onClick={() => setRounds(l.rounds)}>
@@ -191,7 +208,7 @@ export function TrainingStep({ set, busy, sound }: { set: TrainingSet; busy: boo
                 type="button"
                 className={wizardPrimary}
                 disabled={off || (lowSpace && !current?.canContinue) || (current?.epochs.at(-1) ?? 0) >= rounds}
-                onClick={() => void run("Sending the recordings…", () => startTraining(set, rounds, voices, (done, total) => setDoing(`Sending recording ${done + 1} of ${total}…`)))}
+                onClick={() => void run("Sending the recordings…", () => startTraining(set, rounds, voices, (done, total) => setDoing(`Sending recording ${done + 1} of ${total}…`), undefined, kind))}
               >
                 <GraduationCap className="h-3 w-3" /> {current?.epochs.length ? "Continue the training" : "Train my voice"}
               </button>
@@ -213,6 +230,7 @@ export function TrainingStep({ set, busy, sound }: { set: TrainingSet; busy: boo
               return (
                 <div key={v.id} className="flex flex-wrap items-end gap-1.5 border-t border-edge pt-2">
                   <label className="text-ink-muted">
+                    {v.kind === "singing" && "Singing. "}
                     {v.fingerprint === fingerprint ? "Version" : `Version from ${v.minutes} minutes`}
                     <select className={field} value={epoch} disabled={off} onChange={(e) => setPicked({ ...picked, [v.id]: Number(e.target.value) })}>
                       {v.epochs.map((e) => (

@@ -111,6 +111,7 @@ class VoiceModelVersionModel(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     versionLabel: str = Field(min_length=1, max_length=40)
     engine: Literal["rvc-applio"]
+    kind: Literal["speaking", "singing"] | None = None
     modelFileName: str = Field(pattern=r"(?i)^[^/\\]{1,120}\.pth$")
     modelSha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     indexFileName: str | None = Field(None, pattern=r"(?i)^[^/\\]{1,120}\.index$")

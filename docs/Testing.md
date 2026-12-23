@@ -53,6 +53,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/voice/training.test.ts` | The voice wizard's recordings: trimming, level, what is refused and why, cutting long recordings between phrases, the lines to read; a training set only with a recorded agreement, saved clip by clip, and the files it gives. |
 | `src/lib/voice/manner.test.ts` | Pitch movement, pace and pauses measured from a clip, the name suggested from them, and ways of speaking made from one recording with a stand-in for the speech model. |
 | `src/lib/voice/autoStyle.test.ts` | The manner read from a line's words, ways of speaking known by Arabic and English names, and only manners the voice has. |
+| `src/lib/voice/lineVoice.test.ts` | One caption's own settings: its style and trained voice on that line alone, never a voice of the other kind, singing only with a recording and a singing voice, nobody but the owner, and what is saved. |
 | `src/lib/audio/playbackGate.test.ts` | The playheads' time stands still while the sound is prepared and loses nothing when frames come late. |
 | `src/lib/audio/timelineAudio.test.ts` | Reading timeline audio clips (volume, fades, trim, speed, track roles) into the mixer, writing edits back through the timeline's own cleaning, gain above +6 dB, mute on the track, volume points through split and front trim. |
 | `src/lib/typography/fonts.test.ts` | Brand fonts locked and first; stored copies of built-in fonts ignored; https font files and allowed stylesheet hosts only; CSS-safe family names; uploads checked by their bytes and data URL; every catalog font shipped in the app and no network font in the app layout. |
@@ -120,15 +121,20 @@ tests and then those. They are in no workflow, so they use no GitHub Actions min
 
 `e2e/voice.e2e.js` follows a lesson's voice from an open tab to the speakers. Only the engine is a
 stand-in (`e2e/voiceEngine.js`): it says every line as a tone of its own, and the test measures the
-sound the app plays, so it knows which line is heard and when. It takes about two and a half minutes,
+sound the app plays, so it knows which line is heard and when. It takes about four minutes,
 most of it listening. It checks that:
 
 - an open project gets its voice with nothing pressed, starting an engine that was off, and **Play**
-  is heard line by line, each in its place on the timeline;
+  is heard line by line, each in its place on the timeline, in the
+  [default voice](Voice-Engine.md#the-default-voice) and no other;
 - a tab that is not shown gets its voice too, and a copy of a project does not need the engine again;
 - no tab is marked as changed and there is nothing to undo;
 - a changed line is spoken again, alone;
 - nothing is spoken while a voice is being trained;
+- with a way of speaking picked and a trained voice on top (a stand-in too), **Try it** and **Play** are
+  heard in the same result;
+- a caption set to singing offers singing voices only, is not said by the narrator, and is heard with the
+  recording's own tone in the trained voice, while the next caption stays spoken;
 - after a restart without an engine the voice is still there and heard.
 
 The real engine's speech itself is not tested here.

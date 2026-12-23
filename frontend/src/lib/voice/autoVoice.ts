@@ -6,8 +6,10 @@
  */
 import type { Concept, Lesson } from "@/types/course";
 import type { LessonVideo, LocalMediaRef, Scene } from "@/types/timeline";
+import { DEFAULT_VOICE } from "./engine";
 import type { Narrator } from "./narrator";
-import { hasRecordedVoice, narrationClips, narrationLines, placeNarration, type NarrationLine, type NarrationTake, type NarrationWord } from "./narration";
+import { hasRecordedVoice, narrationClips, narrationLines, placeNarration, type NarrationInfo, type NarrationLine, type NarrationTake, type NarrationWord } from "./narration";
+import { isOwnVoice } from "./ownVoices";
 import { NATURAL } from "./speaking";
 import { trainedKey } from "./trainer";
 
@@ -22,8 +24,8 @@ export const KEPT_SPEECH_CHANGED = "learn-studio:kept-speech";
 const MAX_KEPT = 600;
 
 const keyOf = (narrator: Narrator, scene: Scene, line: NarrationLine) => {
-  const style = narrator.styleFor(scene, line)?.id ?? "";
-  return JSON.stringify([line.spoken, narrator.voice, style, narrator.speaking.pace, narrator.speaking.pauses, narrator.trained ? trainedKey(narrator.trained) : ""]);
+  const { voice, style, trained, sung } = narrator.lineVoice(scene, line);
+  return JSON.stringify([line.spoken, voice, style?.id ?? "", narrator.speaking.pace, narrator.speaking.pauses, trained ? trainedKey(trained) : "", ...(sung ? [sung.sha256] : [])]);
 };
 
 type Kept = [key: string, speech: KeptSpeech][];
@@ -65,9 +67,12 @@ export function keepSpeech(narrator: Narrator, scene: Scene, lines: NarrationLin
 /** Whether a media file is on this device. */
 export type MediaHere = (mediaId: string) => boolean;
 
+/** Speech from before the owner's choice of default voice, when the studio took a stock voice nobody had picked. */
+const nobodyChose = ({ voice, voicePicked }: NarrationInfo) => !voicePicked && voice !== DEFAULT_VOICE && !(voice && isOwnVoice(voice));
+
 /**
- * The lines the studio gives a voice by itself: never spoken, spoken before their text changed, or
- * spoken in a file that is not on this device. Not those whose speech was deleted from the timeline,
+ * The lines the studio gives a voice by itself: never spoken, spoken before their text changed, in a
+ * voice nobody chose, or in a file that is not on this device. Not those whose speech was deleted from the timeline,
  * nor a scene with a recorded voice, which already says the script.
  */
 export function linesToVoice(scene: Scene, lines: NarrationLine[], here: MediaHere): NarrationLine[] {
@@ -77,28 +82,33 @@ export function linesToVoice(scene: Scene, lines: NarrationLine[], here: MediaHe
   return lines.filter((l) => {
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
     if (!own.length) return !scene.voicedLines?.includes(l.segmentId);
-    return !own.some((c) => locked.has(c.id)) && own.some((c) => c.narration.spoken !== l.spoken || !here(c.payload.media.mediaId));
+    return !own.some((c) => locked.has(c.id)) && own.some((c) => c.narration.spoken !== l.spoken || nobodyChose(c.narration) || !here(c.payload.media.mediaId));
   });
 }
 
 function speechFor(narrator: Narrator, scene: Scene, line: NarrationLine, here: MediaHere): NarrationTake | null {
   const speech = keptSpeech().get(keyOf(narrator, scene, line));
   if (!speech || !here(speech.media.mediaId)) return null;
-  const style = narrator.styleFor(scene, line)?.id;
-  const { speaking, trained, voice } = narrator;
+  const { voice, style, trained, sung } = narrator.lineVoice(scene, line);
+  const { speaking } = narrator;
   return {
     segmentId: line.segmentId,
     voice,
     ...speech,
-    ...(style ? { style } : {}),
+    ...(style ? { style: style.id } : {}),
     ...(speaking.pace !== NATURAL.pace || speaking.pauses !== NATURAL.pauses ? { speaking } : {}),
     ...(trained ? { trained: trainedKey(trained) } : {}),
+    ...(sung ? { sung: sung.sha256 } : {}),
   };
 }
 
 /** The lines that still have to be spoken for this scene. */
 export const linesToSpeak = (narrator: Narrator, scene: Scene, concepts: Concept[], here: MediaHere): NarrationLine[] =>
-  linesToVoice(scene, narrationLines(scene, concepts), here).filter((l) => !speechFor(narrator, scene, l, here));
+  linesToVoice(scene, narrationLines(scene, concepts), here).filter((l) => {
+    const { sung } = narrator.lineVoice(scene, l);
+    // A song that is on another device cannot be made here.
+    return !speechFor(narrator, scene, l, here) && (!sung || here(sung.mediaId));
+  });
 
 /**
  * The video with the kept speech on its timeline. While a scene still waits for some of its lines it

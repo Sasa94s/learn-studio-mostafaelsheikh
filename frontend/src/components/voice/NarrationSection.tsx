@@ -6,13 +6,17 @@ import { Download, FolderOpen, Play, Plus, RefreshCw, SlidersHorizontal, Speech,
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { AUTO_STYLE } from "@/lib/voice/autoStyle";
 import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
+import { DEFAULT_VOICE } from "@/lib/voice/engine";
+import { withLineVoice } from "@/lib/voice/lineVoice";
+import { narratorOf } from "@/lib/voice/narrator";
 import { downloadBlob } from "@/lib/export/encode";
 import { saveVoiceFile, voiceFileName } from "@/lib/voice/voiceFile";
-import { removeOwnVoice, removeVoiceStyle, type OwnVoice } from "@/lib/voice/ownVoices";
+import { removeOwnVoice, removeVoiceStyle, styleKind, type OwnVoice } from "@/lib/voice/ownVoices";
 import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
-import { trainedKey, trainerStatus, type TrainedChoice, type TrainedModel } from "@/lib/voice/trainer";
+import { VOICES_SORTED, modelsFor, trainedKey, trainerStatus, type TrainerStatus } from "@/lib/voice/trainer";
 import { stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
 import { useAutoVoiceWork } from "./AutoVoice";
+import { LineVoices, versionsFor } from "./LineVoices";
 import { StyleTuner } from "./StyleTuner";
 import { VoiceFileForm } from "./VoiceFileForm";
 import { errorText, useNarrationChoice } from "./useNarrationChoice";
@@ -26,7 +30,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const { scene, canEdit, video, setVideo } = useStudioScene();
   const job = useNarrationJob();
   const choice = useNarrationChoice(canManageVoices);
-  const { status, check, problem, setProblem, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, pickTrained, speak, lines, stale, styleFor, byItself, setByItself } = choice;
+  const { status, check, problem, setProblem, canSpeak, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, kind, pickTrained, speak, lines, stale, narrator, byItself, setByItself } = choice;
   const self = useAutoVoiceWork();
   const [tuning, setTuning] = useState(false);
   const [adding, setAdding] = useState<"voice" | "style" | "settings" | "file" | null>(null);
@@ -36,18 +40,28 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const player = useRef<HTMLAudioElement | null>(null);
   const attempt = useRef(0);
 
-  const [models, setModels] = useState<TrainedModel[]>([]);
+  const [trainer, setTrainer] = useState<TrainerStatus | null>(null);
   useEffect(() => {
     // The trainer is optional: without it there is nothing to choose here.
-    if (canManageVoices && !adding) void trainerStatus().then((s) => setModels(s?.voices ?? []), () => setModels([]));
+    if (!canManageVoices || adding) return;
+    const read = () => void trainerStatus().then(setTrainer, () => setTrainer(null));
+    read();
+    // Sorting a voice in the Voices panel moves it into or out of this list.
+    window.addEventListener(VOICES_SORTED, read);
+    return () => window.removeEventListener(VOICES_SORTED, read);
   }, [canManageVoices, adding]);
+  // A singing style is only finished by a singing voice, and a speaking one by a speaking voice.
+  const models = useMemo(() => modelsFor(trainer, kind), [trainer, kind]);
   const versions = useMemo(() => {
-    const all = models.flatMap((m) => m.epochs.map((epoch): TrainedChoice => ({ id: m.id, epoch, label: m.label, medianHz: m.medianHz })).reverse());
+    const all = versionsFor(trainer, kind);
     return trained && !all.some((v) => trainedKey(v) === trainedKey(trained)) ? [trained, ...all] : all;
-  }, [models, trained]);
+  }, [trainer, trained, kind]);
 
   const preset = tuning ? null : styleOf(speaking);
   const made = narrationClips(scene).length > 0;
+
+  /** The default voice comes first, and shows even when it still has to be installed. */
+  const inEngine = [DEFAULT_VOICE, ...voices.filter((v) => v !== DEFAULT_VOICE)];
 
   const pickVoice = (id: string) => {
     setRemoving(null);
@@ -84,7 +98,9 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
     const mineNow = attempt.current;
     setTrying({ segmentId: line.segmentId, playing: false });
     try {
-      const wav = await tryLine({ text: line.spoken, voice: as ?? own ?? voice, styleName: as ? null : (styleFor(line)?.name ?? null), speaking, trained });
+      const wav = as
+        ? await tryLine(line, narratorOf({ picked: as.id, pickedStyle: as.styles[0].name, speaking, voices, mine: [as], trained, owner: true }), null)
+        : await tryLine(line, narrator, scene);
       if (attempt.current !== mineNow) return;
       const audio = new Audio(URL.createObjectURL(new Blob([wav], { type: "audio/wav" })));
       player.current = audio;
@@ -112,7 +128,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
         type="button"
         className={btn}
         aria-label={now?.playing ? "Stop trying" : label}
-        disabled={busy || status?.state !== "ready"}
+        disabled={busy || !canSpeak}
         onClick={() => (now ? stopTrying() : void tryIt(line))}
       >
         {now?.playing ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
@@ -133,47 +149,52 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
         <p className="text-ink-muted">This scene has no script to read.</p>
       ) : (
         <>
-          {(voices.length > 0 || mine.length > 0) && (
-            <div className={row}>
-              <label htmlFor="narration-voice">Voice</label>
-              <select id="narration-voice" className={select} value={voice ?? ""} disabled={busy} onChange={(e) => pickVoice(e.target.value)}>
-                {mine.length > 0 && (
-                  <optgroup label="My voice">
-                    {mine.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {voices.length > 0 && (
-                  <optgroup label="In the engine">
-                    {voices.map((v) => (
-                      <option key={v} value={v}>
-                        {v}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
-            </div>
-          )}
+          <div className={row}>
+            <label htmlFor="narration-voice">Voice</label>
+            <select id="narration-voice" className={select} value={voice} disabled={busy} onChange={(e) => pickVoice(e.target.value)}>
+              {mine.length > 0 && (
+                <optgroup label="My voice">
+                  {mine.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label="In the engine">
+                {inEngine.map((v) => (
+                  <option key={v} value={v}>
+                    {v === DEFAULT_VOICE ? `${v} (default)` : v}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
           {own && manner && (
             <div className={row}>
               <label htmlFor="narration-style">Speaking</label>
               <select id="narration-style" className={select} value={auto ? AUTO_STYLE : manner.name} disabled={busy} onChange={(e) => pickStyle(e.target.value)}>
                 {own.styles.length > 1 && <option value={AUTO_STYLE}>Automatic, fits each line</option>}
-                {own.styles.map((s) => (
-                  <option key={s.id} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
+                {(["speaking", "singing"] as const).map((k) => {
+                  const styles = own.styles.filter((s) => styleKind(s) === k);
+                  return (
+                    styles.length > 0 && (
+                      <optgroup key={k} label={k === "speaking" ? "Speaking" : "Singing"}>
+                        {styles.map((s) => (
+                          <option key={s.id} value={s.name}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  );
+                })}
               </select>
             </div>
           )}
           {canManageVoices && (trained || models.length > 0) && (
             <div className={row}>
-              <label htmlFor="narration-trained">Trained voice</label>
+              <label htmlFor="narration-trained">{kind === "singing" ? "Trained singing voice" : "Trained voice"}</label>
               <select id="narration-trained" className={select} value={trained ? trainedKey(trained) : ""} disabled={busy} onChange={(e) => pickTrained(versions.find((v) => trainedKey(v) === e.target.value) ?? null)}>
                 <option value="">Off</option>
                 {versions.map((v) => (
@@ -183,6 +204,9 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                 ))}
               </select>
             </div>
+          )}
+          {canManageVoices && kind === "singing" && trainer && !trained && !models.length && (
+            <p className="text-[11px] text-ink-muted">No trained singing voice yet. Train one, or mark one as singing in the Voices panel.</p>
           )}
           {canManageVoices && (
             <div className="flex flex-wrap justify-end gap-1.5">
@@ -227,7 +251,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
           {adding === "settings" && own && (
             <StyleTuner
               voice={own}
-              canTry={status?.state === "ready" && !busy}
+              canTry={canSpeak && !busy}
               trying={trying ? (trying.playing ? "playing" : "speaking") : null}
               onTry={(v) => void tryIt(lines[0], v)}
               onStop={stopTrying}
@@ -319,12 +343,12 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                     <select
                       className={select}
                       aria-label={`Speaking for: ${l.written}`}
-                      value={own.styles.find((s) => s.name.toLowerCase() === scene?.lineStyles?.[l.segmentId]?.toLowerCase())?.name ?? ""}
-                      disabled={busy || !canEdit}
+                      value={(!scene?.lineVoices?.[l.segmentId] && own.styles.find((s) => s.name.toLowerCase() === scene?.lineStyles?.[l.segmentId]?.toLowerCase())?.name) || ""}
+                      disabled={busy || !canEdit || !!scene?.lineVoices?.[l.segmentId]}
                       onChange={(e) => setLineStyle(l.segmentId, e.target.value || null)}
                     >
-                      <option value="">{auto ? `Automatic: ${usualStyle(l)?.name}` : "Same as above"}</option>
-                      {own.styles.map((s) => (
+                      <option value="">{scene?.lineVoices?.[l.segmentId] ? "Advanced settings" : auto ? `Automatic: ${usualStyle(l)?.name}` : "Same as above"}</option>
+                      {own.styles.filter((s) => styleKind(s) === kind).map((s) => (
                         <option key={s.id} value={s.name}>
                           {s.name}
                         </option>
@@ -336,6 +360,24 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               </ul>
             </details>
           )}
+          {canManageVoices && scene && (
+            <LineVoices
+              scene={scene}
+              lines={lines}
+              mine={mine}
+              trainer={trainer}
+              lessonKind={kind}
+              disabled={busy || !canEdit}
+              onChange={(segmentId, set) => setVideo({ ...video, scenes: video.scenes.map((s) => (s.id === scene.id ? withLineVoice(s, segmentId, set) : s)) })}
+              onProblem={setProblem}
+              tryButton={tryButton}
+              canMake={canSpeak && canEdit && !busy}
+              onMake={(l) => {
+                stopTrying();
+                choice.make([l]);
+              }}
+            />
+          )}
           <div className="flex flex-wrap items-center gap-1.5">
             {!job.running && tryButton(lines[0])}
             {job.running ? (
@@ -344,17 +386,17 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               </button>
             ) : (
               <>
-                <button type="button" className={btn} disabled={busy || !canEdit || status?.state !== "ready" || !stale.length} onClick={() => make(false)}>
+                <button type="button" className={btn} disabled={busy || !canEdit || !canSpeak || !stale.length} onClick={() => make(false)}>
                   <Speech className="h-3 w-3" /> {made ? `Update the voice (${stale.length})` : "Make the voice"}
                 </button>
                 {made && (
-                  <button type="button" className={btn} disabled={busy || !canEdit || status?.state !== "ready"} onClick={() => make(true)}>
+                  <button type="button" className={btn} disabled={busy || !canEdit || !canSpeak} onClick={() => make(true)}>
                     <RefreshCw className="h-3 w-3" /> Make all again
                   </button>
                 )}
               </>
             )}
-            {status?.state !== "ready" && !job.running && (
+            {!canSpeak && !job.running && (
               <button type="button" className={btn} onClick={() => void check(true)}>
                 Check again
               </button>
