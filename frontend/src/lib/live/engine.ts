@@ -160,12 +160,12 @@ export class LiveEngine {
         if (display.getAudioTracks().length) this.audio.createMediaStreamSource(new MediaStream(display.getAudioTracks())).connect(this.mixed);
       }
       if (sources.camera) {
-        const cam = await this.take("Camera", () => navigator.mediaDevices.getUserMedia({ video: cameraConstraints(sources.cameraId) as MediaTrackConstraints, audio: false }));
+        const cam = await this.take("Camera", () => navigator.mediaDevices.getUserMedia({ video: cameraConstraints(sources.cameraId, 720) as MediaTrackConstraints, audio: false }));
         this.camera = await videoFor(cam);
         this.watch(cam.getVideoTracks()[0], "The camera was disconnected.", () => (this.camera = null));
       }
       if (sources.mic) {
-        const mic = await this.take("Microphone", () => navigator.mediaDevices.getUserMedia({ audio: micConstraints(sources.micId) as MediaTrackConstraints, video: false }));
+        const mic = await this.take("Microphone", () => navigator.mediaDevices.getUserMedia({ audio: micConstraints(sources.micId, true) as MediaTrackConstraints, video: false }));
         this.micGain = this.audio.createGain();
         this.meter = this.audio.createAnalyser();
         this.meter.fftSize = 1024;

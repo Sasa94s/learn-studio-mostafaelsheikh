@@ -1,47 +1,74 @@
 "use client";
 
-import React from "react";
-import { Pause, Play, Square } from "lucide-react";
-import { formatDuration, useRecording } from "./useRecording";
+import React, { useEffect, useState } from "react";
+import { useBusyWork } from "@/components/project/busyWork";
+import { GoingBackNotice, RecordingControls } from "./RecordingControls";
+import { TakeReview } from "./TakeReview";
+import { useRecordingSettings } from "./recordingSettings";
+import { useRecording } from "./useRecording";
 
 /**
  * Always on screen while a recording runs, even with the Recording panel closed or the
  * interface hidden: keys are only recorded while this bar shows. It is marked data-no-record
- * so pressing its buttons never shows up in the cursor track's keys.
+ * so pressing its buttons never shows up in the cursor track's keys. When the take ends its review
+ * opens from here, and a take that was cut off by a crash is offered back.
  */
-export function RecordingBar() {
+export function RecordingBar({ maxCharsPerLine }: { /** The preset's `maxCharsPerCaptionLine`, for captions made from the script. */ maxCharsPerLine: number }) {
   const rec = useRecording();
-  if (rec.phase === "idle") return null;
+  const { skipReview } = useRecordingSettings();
+  const [later, setLater] = useState(false);
+  const { lastTake, reading, phase, controller, addTake, canPlace } = rec;
+  // The script reader shows its own takes.
+  const review = phase === "idle" && !reading && !(skipReview && canPlace) ? lastTake : null;
+  useBusyWork(review ? "The review of a take" : null);
+
+  useEffect(() => {
+    if (!lastTake || reading || !skipReview || !canPlace) return;
+    controller.clearLastTake();
+    void addTake(lastTake, maxCharsPerLine);
+  }, [lastTake, reading, skipReview, canPlace, controller, addTake, maxCharsPerLine]);
+
+  if (review)
+    return (
+      <TakeReview
+        take={review}
+        maxCharsPerLine={maxCharsPerLine}
+        onClose={() => controller.clearLastTake()}
+        onAgain={controller.canStartAgain() ? () => void controller.startAgain() : undefined}
+      />
+    );
+
+  // The script reader has the same controls.
+  if (reading) return null;
+  const cutOff = phase === "idle" && !later ? rec.unfinished[0] : undefined;
+  if (phase === "idle" && !cutOff) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-14 z-[90] flex justify-center" data-no-record>
-      <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-danger bg-surface px-3 py-1 text-xs text-ink shadow-brand" role="status" aria-live="polite">
-        {rec.phase === "countdown" ? (
+    <div className="pointer-events-none fixed inset-x-0 bottom-14 z-[90] flex flex-col items-center gap-2" data-no-record>
+      {rec.goingBack && <GoingBackNotice goingBack={rec.goingBack} />}
+      <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-full border border-danger bg-surface px-3 py-1 text-xs text-ink shadow-brand" role="status" aria-live={rec.live ? "off" : "polite"}>
+        {cutOff ? (
+          <>
+            <span>A recording from {new Date(cutOff.startedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} was cut off. It is still on this device.</span>
+            <button type="button" onClick={() => void controller.recover(cutOff.key)} className="rounded bg-accent px-2 py-0.5 font-semibold text-white">
+              Recover it
+            </button>
+            <button type="button" onClick={() => setLater(true)} title="It stays in the Recording panel" className="rounded px-1.5 text-ink-muted hover:text-ink">
+              Later
+            </button>
+          </>
+        ) : phase === "countdown" ? (
           <>
             <span className="font-semibold">Recording starts in {rec.countdown}</span>
-            <button type="button" onClick={() => rec.controller.cancel()} className="rounded px-1.5 text-ink-muted hover:text-ink">
+            <button type="button" onClick={() => controller.cancel()} className="rounded px-1.5 text-ink-muted hover:text-ink">
               Cancel
             </button>
           </>
-        ) : rec.phase === "saving" ? (
+        ) : phase === "saving" ? (
           <span>Saving the take on this device…</span>
         ) : (
           <>
-            <span className={`h-2 w-2 rounded-full bg-danger ${rec.phase === "recording" ? "animate-pulse" : ""}`} aria-hidden />
-            <span className="font-semibold">{rec.phase === "paused" ? "Paused" : "Recording"}</span>
-            <span className="font-mono">{formatDuration(rec.elapsed)}</span>
+            <RecordingControls rec={rec} />
             {rec.cursorOn && <span className="text-ink-muted">Cursor and keys are recorded</span>}
-            {rec.phase === "recording" ? (
-              <button type="button" aria-label="Pause recording" onClick={() => rec.controller.pause()} className="rounded p-0.5 hover:bg-raised">
-                <Pause className="h-3.5 w-3.5" />
-              </button>
-            ) : (
-              <button type="button" aria-label="Resume recording" onClick={() => rec.controller.resume()} className="rounded p-0.5 hover:bg-raised">
-                <Play className="h-3.5 w-3.5" />
-              </button>
-            )}
-            <button type="button" aria-label="Stop recording" onClick={() => void rec.controller.stop()} className="rounded p-0.5 text-danger hover:bg-raised">
-              <Square className="h-3.5 w-3.5 fill-current" />
-            </button>
           </>
         )}
       </div>

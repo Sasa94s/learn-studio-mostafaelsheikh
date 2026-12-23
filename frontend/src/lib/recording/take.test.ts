@@ -56,6 +56,21 @@ describe("recorded takes", () => {
     expect(takeEnd(scene, take.id)).toBe(6000);
   });
 
+  it("places a take without what was said again, as joined clips of the same files, with its marks", async () => {
+    const edit = { redos: [{ id: "redo-1", tries: [{ startMs: 1000, endMs: 1500 }, { startMs: 2000, endMs: null }], use: 1, dead: [{ startMs: 1500, endMs: 2000 }] }], marks: [{ atMs: 3000 }, { atMs: 1200 }], trimEnds: false, maxPauseMs: null };
+    const take = await saveTake(createMediaStore(memoryBackend()), { ...result(), edit }, "Take A");
+    expect(parseTakes(JSON.stringify([take]))[0].edit).toEqual(edit);
+    const scene = placeTake(createScene({ durationMs: 1000 }), take, { atMs: 500 });
+    expect(scene.durationMs).toBe(3500);
+    const audio = scene.tracks.find((t) => t.kind === "audio")!;
+    expect(audio.clips.map((c) => [c.startMs, c.durationMs, c.sourceInMs])).toEqual([[500, 1000, 0], [1500, 2000, 2000]]);
+    expect(audio.clips.map((c) => (c.payload as { fadeInMs: number; fadeOutMs: number }).fadeInMs)).toEqual([0, 10]);
+    expect(scene.markers.map((m) => m.timeMs)).toEqual([2500]);
+    expect(takeEnd(scene, take.id)).toBe(3500);
+    const wide = applyLayout(scene, "camera-only", { groupId: take.id });
+    expect(wide.tracks.flatMap((t) => t.clips).filter((c) => c.recordingLayout?.preset === "camera-only")).toHaveLength(4);
+  });
+
   it("finds the recorded clips playing at a time", async () => {
     const take = await saveTake(createMediaStore(memoryBackend()), result());
     const scene = placeTake(createScene({ durationMs: 1000 }), take, { atMs: 1000 });

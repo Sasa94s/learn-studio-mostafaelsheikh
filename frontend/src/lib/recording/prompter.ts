@@ -9,6 +9,8 @@ import type { CaptionCue, CaptionWord } from "@/types/captions";
 import type { LocalMediaRef, Scene } from "@/types/timeline";
 import type { MediaStore } from "@/lib/media/localStore";
 import { cuesFromWords, type CueRules } from "@/lib/captions/words";
+import { keptPart, lengthOf, toKept } from "./redo";
+import type { TakeRange } from "./sound";
 
 /** The schema name of the script track file. */
 export const SCRIPT_SCHEMA = "script-v1";
@@ -145,6 +147,21 @@ export class ScriptLog {
     this.visits.push({ index, at: Math.max(0, Math.round(elapsedMs)) });
   }
 
+  /** The line at `position` starts again now, even when it is the one already being read. */
+  restart(position: number, elapsedMs: number) {
+    this.visits.push({ index: lineAt(this.script, position).index, at: Math.max(0, Math.round(elapsedMs)) });
+  }
+
+  /** When the line was last started, or null when it was not read. */
+  startOf(index: number): number | null {
+    for (let i = this.visits.length - 1; i >= 0; i--) {
+      if (this.visits[i].index !== index) continue;
+      const leftAt = this.visits[i + 1]?.at ?? Infinity;
+      if (leftAt - this.visits[i].at >= SKIPPED_MS) return this.visits[i].at;
+    }
+    return null;
+  }
+
   finish(durationMs: number): ScriptTrack | null {
     const lines: ScriptTrack["lines"] = [];
     this.visits.forEach((v, i) => {
@@ -180,6 +197,19 @@ export function parseScriptTrack(raw: unknown): ScriptTrack | null {
     ...(typeof r.conceptId === "string" ? { conceptId: r.conceptId } : {}),
     wordsPerMinute: clampWpm(Number(r.wordsPerMinute)),
     lines: [...lines].sort((a, b) => a.startMs - b.startMs),
+  };
+}
+
+/** The script track with a take's cuts closed: lines said again are listed once, at the try that is used. */
+export function cutScript(track: ScriptTrack, kept: TakeRange[]): ScriptTrack {
+  return {
+    ...track,
+    lines: track.lines.flatMap((l) => {
+      const length = lengthOf(keptPart(l, kept));
+      if (length < SKIPPED_MS) return [];
+      const startMs = Math.round(toKept(l.startMs, kept));
+      return [{ ...l, startMs, endMs: Math.round(startMs + length) }];
+    }),
   };
 }
 
@@ -258,12 +288,11 @@ export interface PrompterSettings {
   showNotes: boolean;
   /** A guide drawn over the self view, never in the recording. */
   framing: Framing;
-  captions: boolean;
   /** The user's own text, by lesson id. */
   ownText: Record<string, string>;
 }
 
-export const DEFAULT_PROMPTER: PrompterSettings = { wpm: DEFAULT_WPM, fontPx: 44, follow: "steady", mirrorText: false, showNotes: false, framing: "none", captions: false, ownText: {} };
+export const DEFAULT_PROMPTER: PrompterSettings = { wpm: DEFAULT_WPM, fontPx: 44, follow: "steady", mirrorText: false, showNotes: false, framing: "none", ownText: {} };
 
 export const MIN_FONT_PX = 24;
 export const MAX_FONT_PX = 96;
@@ -286,7 +315,6 @@ export function parsePrompterSettings(raw: string | null): PrompterSettings {
     mirrorText: r.mirrorText === true,
     showNotes: r.showNotes === true,
     framing: r.framing === "waist" || r.framing === "full" ? r.framing : "none",
-    captions: r.captions === true,
     ownText: Object.fromEntries(own),
   };
 }

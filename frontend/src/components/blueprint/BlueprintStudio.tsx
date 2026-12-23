@@ -1051,7 +1051,7 @@ export function BlueprintStudio({
 
   return (
     <StudioSceneProvider lesson={selectedLesson ?? null} preset={preset} canEdit={canWrite} memory={memory} onChangeLessonVideo={onChangeLessonVideo}>
-    <RecordingBar />
+    <RecordingBar maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />
     <LiveBar
       preset={preset}
       avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar}
