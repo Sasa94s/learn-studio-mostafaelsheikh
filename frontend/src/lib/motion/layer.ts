@@ -5,7 +5,8 @@
  */
 import type { ClipMotion, Keyframe, LayerBehavior, LayerFrame, MotionPath, MotionProperty } from "@/types/motion";
 import { applyBehavior, BEHAVIOR_DURING, BEHAVIOR_IN, BEHAVIOR_OUT } from "./behaviors";
-import { isEasing } from "./easing";
+import { cleanBezier, isEasing } from "./easing";
+import { cleanSpring } from "./spring";
 import { removeKeyAt, sampleTrack, sortKeys, splitTrack, upsertKey } from "./keyframes";
 import { samplePath } from "./motionPath";
 
@@ -48,6 +49,10 @@ function cleanKeys(keys: unknown, prop: MotionProperty): Keyframe[] {
     const v = k as Keyframe;
     const key: Keyframe = { tMs: ms(v.tMs), value: round(num(v.value, p.min, p.max, p.rest)) };
     if (isEasing(v.easing)) key.easing = v.easing;
+    const bezier = key.easing === "bezier" ? cleanBezier(v.bezier) : undefined;
+    if (bezier) key.bezier = bezier;
+    const spring = key.easing === "spring" ? cleanSpring(v.spring) : undefined;
+    if (spring) key.spring = spring;
     out.push(key);
   }
   return sortKeys(out).filter((k, i, all) => i === 0 || k.tMs !== all[i - 1].tMs);

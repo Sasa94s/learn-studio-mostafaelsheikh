@@ -10,7 +10,7 @@ export const MIN_CLIP_MS = 40; // one frame at 25 fps
 export const MAX_SCENE_MS = 4 * 3600_000;
 export const SPEED_LIMITS = { min: 0.1, max: 10 } as const;
 export const DEFAULT_SCENE_MS = 10_000;
-export const TRANSITION_TYPES: TransitionType[] = ["cut", "fade", "slide-left", "slide-right", "slide-up", "wipe", "zoom"];
+export const TRANSITION_TYPES: TransitionType[] = ["cut", "fade", "slide-left", "slide-right", "slide-up", "wipe", "zoom", "whip-pan", "glitch"];
 
 let counter = 0;
 /** A new id; `prefix` says what it names. Ids are random so two devices never clash. */

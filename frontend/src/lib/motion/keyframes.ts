@@ -1,6 +1,6 @@
 /** Keyframe tracks: sorted keys per property, sampled at any time with the key's easing. */
 import type { Keyframe } from "@/types/motion";
-import { ease } from "./easing";
+import { easeKey } from "./easing";
 
 /** Keys closer than this (one frame at 60 fps) are the same key. */
 export const KEY_EPSILON_MS = 16;
@@ -20,7 +20,7 @@ export function sampleTrack(keys: Keyframe[] | undefined, tMs: number, fallback:
     const b = keys[i + 1];
     if (tMs >= a.tMs && tMs < b.tMs) {
       const span = b.tMs - a.tMs;
-      const p = span <= 0 ? 1 : ease(a.easing, (tMs - a.tMs) / span);
+      const p = span <= 0 ? 1 : easeKey(a, tMs - a.tMs, span);
       return a.value + (b.value - a.value) * p;
     }
   }
@@ -46,9 +46,10 @@ export function splitTrack(keys: Keyframe[] | undefined, tMs: number, fallback: 
   if (!keys || keys.length === 0) return [[], []];
   const at = sampleTrack(keys, tMs, fallback);
   const prev = [...keys].reverse().find((k) => k.tMs <= tMs);
-  const easing = prev?.easing;
+  const { easing, bezier, spring } = prev ?? {};
+  const how = { ...(easing ? { easing } : {}), ...(bezier ? { bezier } : {}), ...(spring ? { spring } : {}) };
   const left = keys.filter((k) => k.tMs < tMs - KEY_EPSILON_MS / 2);
   const right = keys.filter((k) => k.tMs > tMs + KEY_EPSILON_MS / 2).map((k) => ({ ...k, tMs: k.tMs - tMs }));
-  const cut = (t: number): Keyframe => (easing ? { tMs: t, value: at, easing } : { tMs: t, value: at });
+  const cut = (t: number): Keyframe => ({ tMs: t, value: at, ...how });
   return [[...left, cut(tMs)], [cut(0), ...right]];
 }

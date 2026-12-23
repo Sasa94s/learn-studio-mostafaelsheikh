@@ -11,3 +11,4 @@ import "@/lib/media/timelineClips";
 import "@/lib/audio/timelineAudio";
 import "@/lib/captions/timeline";
 import "@/lib/avatars/performance";
+import "@/lib/cinema/timeline";
