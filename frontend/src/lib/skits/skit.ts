@@ -2,6 +2,7 @@
 import type { Skit, SkitAudience, SkitBeat, SkitCamera, SkitEmotion, SkitGesture, SkitLine, SkitMember, SkitPlace } from "@/types/skit";
 import type { TalkStyle } from "@/types/cinema";
 import { TALK_STYLES } from "@/lib/cinema/talkPresets";
+import { reactionById } from "@/lib/reactions/library";
 import { cleanLook } from "./looks";
 
 type Options<T extends string> = readonly { id: T; label: string }[];
@@ -91,6 +92,7 @@ function cleanLine(raw: unknown, cast: SkitMember[]): SkitLine | null {
     gesture: has(GESTURES, o.gesture) ? o.gesture : "auto",
     to: o.to === "viewer" ? "viewer" : "partner",
     pauseMs: Math.round(within(o.pauseMs, { min: 0, max: 5000 }, BEAT_PAUSE[beat])),
+    ...(o.sound === "none" || reactionById(words(o.sound, 60)) ? { sound: o.sound as string } : {}),
   };
 }
 
@@ -117,6 +119,7 @@ export function cleanSkit(raw: unknown): Skit | undefined {
     place2: has(PLACES, o.place2) ? o.place2 : "office",
     camera: has(CAMERAS, o.camera) ? o.camera : "cuts",
     names: o.names !== false,
+    ...(o.sounds === false ? { sounds: false as const } : {}),
     card: o.card !== false,
     tellPace: within(o.tellPace, TELL_PACE, TELL_PACE.usual),
     point: words(o.point, 240),
@@ -211,7 +214,7 @@ export function withScript(skit: Skit, text: string, newLineId: () => string): {
     const who = known.get(l.name)!;
     const at = old.findIndex((o) => o.who === who && o.text === l.text);
     const same = at < 0 ? undefined : old.splice(at, 1)[0];
-    return { id: same?.id ?? newLineId(), who, text: l.text, beat, emotion: l.emotion ?? (beat === "joke" ? "laughing" : "calm"), gesture: l.gesture ?? "auto", to: l.viewer ? "viewer" : "partner", pauseMs: same?.beat === beat ? same.pauseMs : BEAT_PAUSE[beat] };
+    return { id: same?.id ?? newLineId(), who, text: l.text, beat, emotion: l.emotion ?? (beat === "joke" ? "laughing" : "calm"), gesture: l.gesture ?? "auto", to: l.viewer ? "viewer" : "partner", pauseMs: same?.beat === beat ? same.pauseMs : BEAT_PAUSE[beat], ...(same?.sound ? { sound: same.sound } : {}) };
   });
   const point = lines.filter((l) => l.beat === "point").map((l) => l.text).join(" ");
   return { skit: { ...skit, cast, lines, point: point ? point.slice(0, 240) : skit.point } };

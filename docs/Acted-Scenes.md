@@ -41,10 +41,10 @@ somebody who never speaks, a scene that runs long. They never stop anything.
 
 | Part | What can be changed |
 | --- | --- |
-| **Scene** | Who it is **for** (children get slower speech, longer pauses and bouncing subtitles), the **camera** (film cuts with a close-up on the joke, sliding to who speaks, or the whole scene), the **place** (home, office, café, classroom, street, server room, court, clinic, or the preset's own background), a **split screen** for a phone call, names over the subtitles, the card that shows **the information** while it is said, and the **pace of the explanation** against the acting. |
+| **Scene** | Who it is **for** (children get slower speech, longer pauses and bouncing subtitles), the **camera** (film cuts with a close-up on the joke, sliding to who speaks, or the whole scene), the **place** (home, office, café, classroom, street, server room, court, clinic, or the preset's own background), a **split screen** for a phone call, names over the subtitles, the card that shows **the information** while it is said, whether people **laugh, gasp and sigh out loud**, and the **pace of the explanation** against the acting. |
 | **Cast** | Up to four people, from left to right. Twenty ready people, or your own mix of age, build, hair, head cover, beard, clothes, what they hold, glasses and colors. How lively they are. **The presenter** can play one part, with any [acting style](Cinematic-Animation.md#acting-styles), as their Cartoon version or as the picture on the stage (see [The presenter's part](#the-presenters-part)). |
 | **Voice** of each person | The lesson's narrator, higher or lower and faster or slower, or another voice installed in the [Voice Engine](Voice-Engine.md). The presenter's part has the owner's own voice (see [Voices](#voices)). A child sounds higher and an elder lower from the start. |
-| **Lines** | Who says it, what it does (setup, problem, joke, reaction, turn, explanation, the information, recap), the mood, the hands, to the others or to the viewer, and the quiet after it. |
+| **Lines** | Who says it, what it does (setup, problem, joke, reaction, turn, explanation, the information, recap), the mood, the hands, to the others or to the viewer, the quiet after it, and the [sound](Reaction-Sounds.md#in-an-acted-scene) in that quiet. |
 | **Whole script as text** | Shows the script and takes a new one. |
 
 ### The script as text
@@ -64,7 +64,7 @@ these people, the topic, the audience's limits, and this format. The studio send
 
 ### Mix it with the rest
 
-It is a normal scene on the [Timeline](Timeline.md). Add music, a laugh, titles or
+It is a normal scene on the [Timeline](Timeline.md). Add music, a [reaction sound](Reaction-Sounds.md), titles or
 [effects](Cinematic-Animation.md); what you add moves with the line it was put on when the lines get
 longer or shorter. A zoom of your own from the [Motion](Motion.md) panel replaces the scene's camera
 while it lasts. The export is the usual one, vertical 9:16 included.
@@ -104,6 +104,7 @@ worked out from the lines at the time that is drawn, so they follow every change
 | `lib/skits/skit.ts` | Checks stored scenes; reads and writes scripts; tips; the writing brief. |
 | `lib/skits/edit.ts` | Changes to the cast and the lines. |
 | `lib/skits/scene.ts` | Places the lines on the timeline and moves what the author added with them. |
+| `lib/reactions/skitSounds.ts` | The laughs, gasps and sighs between the lines. |
 | `lib/skits/acting.ts`, `stagePlan.ts` | Faces, hands, gaze, camera and card at a time, with no memory. |
 | `lib/skits/looks.ts`, `figure.ts`, `places.ts`, `draw.ts` | The people, how they are drawn, the places, and the whole picture (Canvas 2D). |
 | `components/skits/` | The panel. |
@@ -133,8 +134,9 @@ information with no explanation. `deliveryOf` in `lib/skits/skit.ts` holds the n
 - **Everyone else** keeps the default narrator at their own pitch, also when the lesson is in the owner's
   voice. A caption's own [voice settings](Voice-Engine.md) still win.
 
-The narrator copies the calm recording it was made from. Punctuation moves its tone a little; a real laugh,
-shout or whisper needs a recording that has one.
+The narrator copies the calm recording it was made from. Punctuation moves its tone a little; a shout or a
+whisper needs a recording that has one. Laughs, gasps and sighs are [recordings of real
+people](Reaction-Sounds.md#in-an-acted-scene), placed in the quiet between the lines.
 
 ## The presenter's part
 
@@ -162,12 +164,15 @@ The voice is for drafts, so these are not for publishing.
 | `acted-expert-and-know-it-all.mp4` | The presenter's Cartoon version playing the expert beside a drawn character |
 | `acted-parent-and-child-vertical.mp4` | Parent and child, 9:16, with children's subtitles |
 
+These have no laughs. `learn-studio/reactions/` has the first and the last again with a laugh of the library mixed
+into the quiet after the joke.
+
 ## Limits
 
 - The narrator does not act strong feelings by itself (see [Voices](#voices)).
 - One narrator with a changed pitch plays everyone until more voices are installed.
 - The people stand in place. They do not walk, sit or hand things over.
-- No sound effects or music come with a template.
+- No music comes with a template.
 
 Tests: `lib/skits/skits.test.ts`, and the real app in
 [Acted scenes, end to end](Testing.md#acted-scenes-end-to-end).

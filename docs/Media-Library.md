@@ -71,7 +71,7 @@ stage templates (layer placement, zones) are a different feature, in `lib/stage/
 
 ## Music and sound effects
 
-No audio ships with the app. *Music & sound* adds a file you downloaded, and the licence must
+Laughs, gasps, applause and other [reaction sounds](Reaction-Sounds.md) come with the studio. No music does. *Music & sound* adds a file you downloaded, and the licence must
 allow reuse in published lessons:
 
 | Licence | Accepted | Needs |

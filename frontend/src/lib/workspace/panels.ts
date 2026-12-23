@@ -32,7 +32,8 @@ export type PanelId =
   | "mocap"
   | "captions"
   | "cinema"
-  | "skit";
+  | "skit"
+  | "reactions";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -262,6 +263,13 @@ export const PANELS: PanelDef[] = [
     hint: "Teach through a scene that people act: templates, cast, voices, script, places and camera",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
+  },
+  {
+    id: "reactions",
+    title: "Reaction sounds",
+    hint: "Laughs, gasps, sighs, cheers and applause by real people, to put on the timeline",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 360, h: null },
   },
 ];
 

@@ -37,6 +37,7 @@ const panel = () => page.locator("[data-skit-panel]");
 const lines = () => panel().locator("[data-skit-line]");
 const timeline = () => page.getByRole("region", { name: "Timeline", exact: true });
 const speech = () => timeline().getByRole("button", { name: /\(AI voice\), / });
+const laugh = () => timeline().getByRole("button", { name: /^[^,]*(laugh|ha ha)[^,]*, \d/i });
 const picture = () => page.locator("[data-final-picture] canvas");
 const savedFile = () => path.join(data, "export.mp4");
 const voiced = (n) => until(`${n} lines are said`, async () => (await speech().count()) === n);
@@ -92,6 +93,33 @@ test("a template adds an acted scene, and every line gets a voice", async () => 
   await shot("skit-scene");
 });
 
+test("the listener laughs out loud after the joke, and the library adds any other sound", async () => {
+  // Line 6 is the joke and line 7 answers it: one laugh, between the two.
+  await until("the laugh is on the timeline", async () => (await laugh().count()) === 1);
+  const louder = panel().getByLabel("People laugh, gasp and sigh out loud");
+  await louder.uncheck();
+  await until("the laugh is gone", async () => (await laugh().count()) === 0);
+  await louder.check();
+  await until("the laugh is back", async () => (await laugh().count()) === 1);
+
+  await panel().getByRole("button", { name: "Go to line 7", exact: true }).click();
+  await page.getByRole("button", { name: "Window", exact: true }).click();
+  await page.getByText("Reaction sounds", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  const sounds = page.locator("[data-reactions-panel]");
+  await sounds.getByRole("button", { name: /^Hear / }).first().click();
+  await sounds.getByRole("button", { name: /^Stop / }).waitFor();
+  await shot("reaction-sounds");
+  await sounds.getByRole("button", { name: "Cheers and applause", exact: true }).click();
+  const applause = timeline().getByRole("button", { name: /^[^,]*applause[^,]*, \d/i });
+  await sounds.getByRole("button", { name: /^Add [^,]*applause/i }).first().click();
+  await until("the applause is on the timeline", async () => (await applause.count()) === 1);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await until("Undo takes it away", async () => (await applause.count()) === 0);
+  assert.equal(await sounds.getByRole("alert").count(), 0);
+  await page.getByRole("button", { name: /^(Hide|Close) Reaction sounds$/ }).first().click();
+});
+
 test("the script, the cast and one line change, and only what changed is said again", async () => {
   const n = await lines().count();
   const script = panel().getByLabel("Whole script");
@@ -129,8 +157,11 @@ test("the script, the cast and one line change, and only what changed is said ag
   await until("the Cartoon version is back", async () => (await pictureAtLine(1)) === cartoon);
 });
 
-test("the acted scene is exported with its picture and voices", async () => {
-  await pictureAtLine(1);
+test("the acted scene is exported with its picture, voices and laugh", async () => {
+  // From one second before the answer to the joke: the laugh is alone there, then the voice comes.
+  await pictureAtLine(7);
+  await timeline().getByRole("button", { name: "Select tool" }).focus();
+  await page.keyboard.press("Shift+ArrowLeft");
   await page.getByRole("button", { name: /^Export video/ }).click();
   await page.getByRole("combobox", { name: /^Preset/ }).selectOption("mp4-720p30");
   await page.getByLabel("Only a short clip from the playhead").check();
@@ -140,9 +171,11 @@ test("the acted scene is exported with its picture and voices", async () => {
   const film = await page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const sound = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(bytes.buffer);
-    return { sec: sound.duration, loudest: sound.getChannelData(0).reduce((m, v) => Math.max(m, Math.abs(v)), 0) };
+    const loudest = (from, to) => sound.getChannelData(0).slice(from * 48000, to * 48000).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    return { sec: sound.duration, laugh: loudest(0, 0.8), voice: loudest(1.2, 2) };
   }, fs.readFileSync(savedFile()).toString("base64"));
   assert.ok(Math.abs(film.sec - 2) < 0.15, `the sound lasts ${film.sec} s`);
-  assert.ok(film.loudest > 0.01, "the voices are in the file");
+  assert.ok(film.laugh > 0.05, `the laugh is in the file (${film.laugh})`);
+  assert.ok(film.voice > 0.01, "the voices are in the file");
   assert.deepEqual(problems, []);
 });

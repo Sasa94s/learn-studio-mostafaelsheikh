@@ -74,6 +74,7 @@
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
 | Final picture | The export's own drawing, shown on the stage while the Cinema panel is in front or a cinematic scene plays. See [Cinematic Animation](Cinematic-Animation.md). |
 | Acted scene | A scene that teaches through people who act a short situation. Its lines say who speaks, in what mood, and which one is the joke and which the information. See [Acted Scenes](Acted-Scenes.md). |
+| Reaction sound | A short recording of a real person laughing, gasping, sighing or clapping, that comes with the studio. See [Reaction Sounds](Reaction-Sounds.md). |
 | Project manifest | The lesson's timeline compiled into one checked, versioned JSON that the stage and the export both draw from. Never stored beside the lesson. |
 | Save in cloud | Linking your own OneDrive, Google Drive, Dropbox, S3-compatible store or WebDAV server and keeping cloud copies of media there. Media stays on the device by default. |
 | Script reader | The full-screen teleprompter in the Recording panel: shows the lesson's script while the camera and microphone, or the microphone alone, record. See [Recording](Recording.md#reading-the-script). |

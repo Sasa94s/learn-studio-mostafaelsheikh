@@ -11,6 +11,7 @@ import type { Clip, LessonVideo, Scene, Track } from "@/types/timeline";
 import { newCaptionTrack } from "@/lib/captions/track";
 import { writeCaptionTrack } from "@/lib/captions/timeline";
 import { clipEnd, createScene, newId } from "@/lib/timeline";
+import { soundRoomMs, withSkitSounds } from "@/lib/reactions/skitSounds";
 import { narrationClips } from "@/lib/voice/narration";
 import { deliveryOf, estimateMs } from "./skit";
 
@@ -62,7 +63,7 @@ export function layoutSkit(scene: Scene, skit: Skit): Scene {
     const voice = skit.cast.find((m) => m.id === l.who)!.voice;
     const durationMs = said?.durationMs ?? estimateMs(l, deliveryOf(skit, l).pace * voice.pace);
     spans.set(l.id, { id: l.id, startMs: at, endMs: at + durationMs });
-    at += durationMs + l.pauseMs;
+    at += durationMs + Math.max(l.pauseMs, soundRoomMs(skit, l));
   }
   const durationMs = at + TAIL_MS;
 
@@ -82,6 +83,8 @@ export function layoutSkit(scene: Scene, skit: Skit): Scene {
           const span = spans.get(c.narration.segmentId);
           return span ? [{ ...c, startMs: span.startMs } as Clip] : [];
         }
+        // Made again below, from the lines.
+        if (c.skitSound) return [c];
         // What covered the whole scene still does.
         if (c.startMs === 0 && clipEnd(c) >= scene.durationMs && (c.kind === "stage-layer" || c.kind === "vfx" || c.kind === "acting")) return [{ ...c, durationMs } as Clip];
         const startMs = Math.max(end, moved(c.startMs));
@@ -106,7 +109,7 @@ export function layoutSkit(scene: Scene, skit: Skit): Scene {
   const lineOf = new Map(skit.lines.map((l) => [`${id}-${l.id}`, l.id]));
   const next = writeCaptionTrack(base, { ...newCaptionTrack({ id, language: "ar-EG", label: "العربية (acted scene)", origin: "manual", cues }), ...old?.captions });
   const places = new Map(old?.clips.map((c) => [c.id, c.captionPlace]) ?? []);
-  return {
+  const laid: Scene = {
     ...next,
     durationMs: Math.max(durationMs, ...next.tracks.flatMap((t) => t.clips.map(clipEnd))),
     tracks: next.tracks.map((t) =>
@@ -127,6 +130,7 @@ export function layoutSkit(scene: Scene, skit: Skit): Scene {
           }
     ),
   };
+  return withSkitSounds(laid, skit, spans, durationMs);
 }
 
 /** A new scene that plays this skit. The presenter, the drone and the board leave the stage to the cast. */
