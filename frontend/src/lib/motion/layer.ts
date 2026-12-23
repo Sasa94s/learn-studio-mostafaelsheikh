@@ -181,13 +181,15 @@ export function removeKeyframesAt(m: ClipMotion | undefined, tMs: number): ClipM
   return pack({ ...b, tracks });
 }
 
-/** Sets the easing of every key at tMs. */
-export function setKeyEasing(m: ClipMotion | undefined, tMs: number, easing: Keyframe["easing"]): ClipMotion | undefined {
+/** Sets the easing of every key at tMs, with the numbers of a custom curve or a spring. */
+export function setKeyEasing(m: ClipMotion | undefined, tMs: number, easing: Keyframe["easing"], shape: Pick<Keyframe, "bezier" | "spring"> = {}): ClipMotion | undefined {
+  const bezier = easing === "bezier" ? cleanBezier(shape.bezier) : undefined;
+  const spring = easing === "spring" ? cleanSpring(shape.spring) : undefined;
   const b = base(m);
   const tracks: ClipMotion["tracks"] = {};
   for (const p of MOTION_PROPERTIES) {
     const keys = b.tracks[p.id];
-    if (keys) tracks[p.id] = keys.map((k) => (Math.abs(k.tMs - tMs) < 16 ? { ...k, easing } : k));
+    if (keys) tracks[p.id] = keys.map((k) => (Math.abs(k.tMs - tMs) < 16 ? { tMs: k.tMs, value: k.value, easing, ...(bezier && { bezier }), ...(spring && { spring }) } : k));
   }
   return pack({ ...b, tracks });
 }

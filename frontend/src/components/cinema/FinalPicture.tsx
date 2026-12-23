@@ -14,7 +14,7 @@ import { loadPerformer } from "@/lib/avatars/loadPerformer";
 import { graphFor } from "@/lib/cinema/compositor";
 import { cinemaKey, prepareCinema, type CinemaAssets } from "@/lib/cinema/prepare";
 import { nextPreviewScale, previewMode, subscribePreviewMode } from "@/lib/cinema/previewMode";
-import { actingClip, sceneIsCinematic } from "@/lib/cinema/timeline";
+import { actingClip, captionLookOf, sceneIsCinematic } from "@/lib/cinema/timeline";
 import { loadStageAssets } from "@/lib/export/assets";
 import { loadFonts } from "@/lib/export/encode";
 import { drawStageFrame, type PresenterPerformer, type StageAssets } from "@/lib/export/frame";
@@ -92,12 +92,14 @@ function Picture({ preset, avatar, stageTheme, theme, presenter, reducedMotion }
   const actKey = JSON.stringify([avatar.id, source?.performances?.map((p) => p.media.mediaId), video.scenes.some((s) => actingClip(s)), stage ? stageKey : ""]);
   const performer = useLoaded<PresenterPerformer & { dispose?(): void }>(actKey, async () => (source && stage ? loadPerformer(source, avatar, async () => stage.presenter) : null));
   const [fonts, setFonts] = useState(0);
-  const fontKey = JSON.stringify([preset.dialogueTheme.arabicFont, preset.dialogueTheme.latinFont, preset.dialogueTheme.monoFont, preset.typography]);
+  const fontKey = JSON.stringify([preset.dialogueTheme.arabicFont, preset.dialogueTheme.latinFont, preset.dialogueTheme.monoFont, preset.typography, video.scenes.flatMap((s) => s.tracks.map((t) => (t.kind === "caption" ? captionLookOf(t)?.fontFamily : undefined))).filter(Boolean)]);
   const presetRef = useRef(preset);
   presetRef.current = preset;
+  const videoRef = useRef(video);
+  videoRef.current = video;
   useEffect(() => {
     let live = true;
-    void loadFonts(presetRef.current).then(() => live && setFonts((n) => n + 1));
+    void loadFonts(presetRef.current, videoRef.current).then(() => live && setFonts((n) => n + 1));
     return () => {
       live = false;
     };

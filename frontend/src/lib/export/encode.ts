@@ -5,10 +5,12 @@
  * Nothing is uploaded. Works the same in Chrome, Safari 17+, Edge and the Mac app (Electron).
  */
 import type { BlueprintPreset } from "@/types/blueprint";
-import type { LocalMediaRef } from "@/types/timeline";
+import type { LessonVideo, LocalMediaRef } from "@/types/timeline";
 import { sceneMix } from "@/lib/cinema/audio";
 import { graphFor } from "@/lib/cinema/compositor";
+import { forgetFontWidths } from "@/lib/cinema/drawSubtitles";
 import { prepareCinema } from "@/lib/cinema/prepare";
+import { captionLookOf } from "@/lib/cinema/timeline";
 import { drawStageFrame, type StageAssets, type StageFrameOptions } from "./frame";
 import { GIF_MAX_SECONDS, frameCount, frameSize, mimeType, videoBitrate, type VideoExportPreset } from "./presets";
 import { reflowForAspect } from "./reflow";
@@ -57,14 +59,17 @@ function makeCanvas(width: number, height: number): { canvas: HTMLCanvasElement 
 }
 
 /** Waits for the preset's fonts so the first frames do not draw with a fallback font. */
-export async function loadFonts(preset: BlueprintPreset): Promise<void> {
+export async function loadFonts(preset: BlueprintPreset, video?: LessonVideo): Promise<void> {
   if (typeof document === "undefined" || !document.fonts) return;
   const d = preset.dialogueTheme;
-  const families = [d.arabicFont, d.latinFont, d.monoFont, ...Object.values(preset.typography ?? {}).map((s) => s?.fontFamily)].filter(
+  const subtitles = (video?.scenes ?? []).flatMap((s) => s.tracks.filter((t) => t.kind === "caption").map((t) => captionLookOf(t)?.fontFamily));
+  const families = [d.arabicFont, d.latinFont, d.monoFont, ...Object.values(preset.typography ?? {}).map((s) => s?.fontFamily), ...subtitles].filter(
     (f): f is string => Boolean(f)
   );
-  await Promise.all(families.flatMap((f) => [400, 600, 700, 800].map((w) => document.fonts.load(`${w} 32px "${f}"`, "مرحبا Learn").catch(() => []))));
+  // Every weight the drawing uses: a missing one would show the wrong letters until it arrives.
+  await Promise.all([...new Set(families)].flatMap((f) => [400, 500, 600, 700, 800, 900].map((w) => document.fonts.load(`${w} 32px "${f}"`, "مرحبا Learn").catch(() => []))));
   await document.fonts.ready;
+  forgetFontWidths();
 }
 
 /**
@@ -75,7 +80,7 @@ async function prepare(req: RenderRequest) {
   const { aspect, shortSide } = req.exportPreset;
   const preset = aspect ? reflowForAspect(req.preset, aspect, req.assets.presenterIsCutout) : req.preset;
   const size = frameSize(preset.primaryChar.aspectRatio, shortSide);
-  await loadFonts(preset);
+  await loadFonts(preset, req.source.cinema?.video);
   const cinema = req.source.cinema ? await prepareCinema(req.source, preset, { resolveMedia: req.resolveMedia }) : null;
   const assets = cinema ? { ...req.assets, cinema } : req.assets;
   return {

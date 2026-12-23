@@ -216,6 +216,7 @@ const STUDIO_PANELS = [
   ["audio", "Audio"],
   ["mocap", "Motion capture"],
   ["captions", "Captions"],
+  ["cinema", "Cinema"],
 ];
 
 // The canvas's workspaces, as in frontend/src/lib/workspace/workspaces.ts, in menu order

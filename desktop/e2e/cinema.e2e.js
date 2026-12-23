@@ -1,0 +1,150 @@
+"use strict";
+
+/**
+ * Cinematic animation, end to end: the real Mac app (Electron, unpackaged) opens its first lesson,
+ * which gets its voice from the stand-in engine (e2e/voiceEngine.js). The test gives the scene word
+ * by word subtitles, an acting presenter and effects, moves the playhead back and forth, exports a
+ * short MP4 and looks at the file: its size, length, picture and sound.
+ * `npm run test:e2e` (docs/Testing.md).
+ */
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { after, before, test } = require("node:test");
+const { _electron } = require("playwright-core");
+
+const ROOT = path.join(__dirname, "..");
+const SHOTS = process.env.LEARN_STUDIO_E2E_SHOTS;
+const CLIP_SEC = 2;
+
+let data;
+let app;
+let page;
+const problems = [];
+
+async function until(what, check, ms = 60_000) {
+  for (const end = Date.now() + ms; ; ) {
+    if (await check()) return;
+    if (Date.now() > end) {
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "cinema-failed.png") });
+      throw new Error(`Waited too long until ${what}.`);
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+const cinema = () => page.locator("[data-cinema-panel]");
+const timeline = () => page.getByRole("region", { name: "Timeline", exact: true });
+const picture = () => page.locator("[data-final-picture] canvas");
+const savedFile = () => path.join(data, "export.mp4");
+
+/** Puts the playhead at a second of the scene and returns the final picture there. */
+async function pictureAt(sec) {
+  const ruler = page.getByLabel("Timeline ruler");
+  await page.getByRole("button", { name: "Fit the timeline to the scene" }).click();
+  const { width } = await ruler.boundingBox();
+  const [m, s, f] = (await page.getByLabel("Transport").innerText()).split("/")[1].trim().split(":").map(Number);
+  await ruler.click({ position: { x: Math.round((width * sec) / (m * 60 + s + f / 25)), y: 4 } });
+  // The page draws in the frame after the playhead moved.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  return { at: await page.getByLabel("Playhead", { exact: true }).innerText(), image: await picture().evaluate((c) => c.toDataURL()) };
+}
+
+before(async () => {
+  data = fs.mkdtempSync(path.join(os.tmpdir(), "learn-studio-cinema-e2e-"));
+  if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  const env = { ...process.env, LEARN_STUDIO_E2E: path.join(__dirname, "standins.js"), LEARN_STUDIO_E2E_DATA: data, LEARN_STUDIO_MODE: "bundled" };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const flags = ["--autoplay-policy=no-user-gesture-required"];
+  // A container has no user namespaces for Chromium's sandbox.
+  if (process.platform === "linux") flags.push("--no-sandbox");
+  app = await _electron.launch({ args: [...flags, ROOT], env });
+  page = await app.firstWindow();
+  page.setDefaultTimeout(20_000);
+  page.on("pageerror", (e) => problems.push(e.message));
+  // A download goes to the test's folder instead of asking where to save it.
+  await app.evaluate(({ BrowserWindow }, file) => {
+    BrowserWindow.getAllWindows()[0].webContents.session.on("will-download", (_e, item) => {
+      item.setSavePath(file);
+      item.once("done", (_d, state) => (globalThis.e2e.saved = state));
+    });
+  }, savedFile());
+  await timeline().waitFor({ timeout: 60_000 });
+});
+
+after(async () => {
+  await app?.close();
+  fs.rmSync(data, { recursive: true, force: true });
+});
+
+test("the Cinema panel puts subtitles, acting and effects on the scene, and Undo takes them back", async () => {
+  await until("the lesson has its voice", async () => (await timeline().getByRole("button", { name: /\(AI voice\), / }).count()) > 0);
+  await page.getByRole("button", { name: "Window", exact: true }).click();
+  await page.getByText("Cinema", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  await cinema().waitFor();
+  await until("the final picture is drawn", async () => (await page.locator("[data-final-picture]").getAttribute("data-final-picture")) === "ready");
+  await pictureAt(4);
+  await cinema().getByRole("button", { name: "Karaoke", exact: true }).click();
+  await cinema().getByLabel(/Speak, blink/).check();
+  for (const name of ["Lower third", "Punch-in", "Vignette", "Dust in the light"]) await cinema().getByRole("button", { name, exact: true }).first().click();
+  const clip = (name) => timeline().getByRole("button", { name: new RegExp(`^${name}`) });
+  assert.equal(await clip("Dust in the light").count(), 1);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  assert.equal(await clip("Dust in the light").count(), 0);
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  assert.equal(await clip("Dust in the light").count(), 1);
+});
+
+test("a moment looks the same however the playhead got there", async () => {
+  // The first drawing can come before the last picture or font has loaded.
+  await pictureAt(5);
+  await new Promise((r) => setTimeout(r, 1500));
+  const first = await pictureAt(5);
+  const earlier = await pictureAt(1.2);
+  await pictureAt(9);
+  const again = await pictureAt(5);
+  assert.equal(again.at, first.at);
+  assert.notEqual(earlier.image, first.image);
+  assert.equal(again.image === first.image, true, "the picture at 5 s changed after moving away and back");
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "cinema.png") });
+});
+
+test("a short export has the picture and the voice", async () => {
+  await pictureAt(5);
+  await page.getByRole("button", { name: /^Export video/ }).click();
+  await page.getByRole("combobox", { name: /^Preset/ }).selectOption("mp4-720p30");
+  await page.getByLabel("Only a short clip from the playhead").check();
+  await page.getByLabel("Clip length in seconds").fill(String(CLIP_SEC));
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await until("the video is saved", async () => (await app.evaluate(() => globalThis.e2e.saved)) === "completed", 200_000);
+
+  const film = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const video = document.createElement("video");
+    video.muted = true;
+    video.src = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+    await new Promise((ok, no) => ((video.onloadeddata = ok), (video.onerror = () => no(new Error("The file does not play.")))));
+    video.currentTime = 1;
+    await new Promise((ok) => (video.onseeked = ok));
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 36;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, 64, 36);
+    const colors = new Set();
+    const { data } = ctx.getImageData(0, 0, 64, 36);
+    for (let i = 0; i < data.length; i += 4) colors.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`);
+    const sound = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(bytes.buffer);
+    const loudest = sound.getChannelData(0).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    return { width: video.videoWidth, height: video.videoHeight, sec: video.duration, soundSec: sound.duration, colors: colors.size, loudest };
+  }, fs.readFileSync(savedFile()).toString("base64"));
+  assert.deepEqual([film.width, film.height], [1280, 720]);
+  assert.ok(Math.abs(film.sec - CLIP_SEC) < 0.15, `the video lasts ${film.sec} s`);
+  assert.ok(Math.abs(film.soundSec - CLIP_SEC) < 0.15, `the sound lasts ${film.soundSec} s`);
+  assert.ok(film.colors > 20, `the frame has ${film.colors} colors`);
+  assert.ok(film.loudest > 0.01, "the voice is in the file");
+  assert.deepEqual(problems, []);
+});
