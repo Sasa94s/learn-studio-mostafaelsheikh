@@ -51,7 +51,7 @@ export function useNarrationChoice(canManageVoices: boolean) {
   const [mine, setMine] = useState<OwnVoice[]>([]);
   const [trainedPick, setTrainedPick] = useState<TrainedChoice | null>(loadTrainedChoice);
   // It is the owner's voice, so nobody else speaks with it.
-  const trained = canManageVoices ? trainedPick : null;
+  const trainedVoice = canManageVoices ? trainedPick : null;
 
   /** `start`: also start the engine, where this app can. */
   const check = useCallback(async (start = false) => {
@@ -85,8 +85,8 @@ export function useNarrationChoice(canManageVoices: boolean) {
   }, [readMine]);
 
   const voices = status?.state === "ready" ? status.voices : NO_VOICES;
-  const narrator = useMemo(() => narratorOf({ picked, pickedStyle, speaking, voices, mine, trained }), [picked, pickedStyle, speaking, voices, mine, trained]);
-  const { own, voice, auto, manner, usualStyle } = narrator;
+  const narrator = useMemo(() => narratorOf({ picked, pickedStyle, speaking, voices, mine, trained: trainedVoice }), [picked, pickedStyle, speaking, voices, mine, trainedVoice]);
+  const { own, voice, auto, manner, usualStyle, kind, trained } = narrator;
   const lines = useMemo(() => narrationLines(scene, lesson?.concepts ?? []), [scene, lesson]);
   const styleFor = useCallback((line: NarrationLine) => narrator.styleFor(scene, line), [narrator, scene]);
   const stale = useMemo(
@@ -108,6 +108,7 @@ export function useNarrationChoice(canManageVoices: boolean) {
     manner,
     usualStyle,
     speaking,
+    kind,
     trained,
     lines,
     stale,

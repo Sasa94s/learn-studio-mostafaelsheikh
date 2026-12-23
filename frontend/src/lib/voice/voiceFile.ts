@@ -19,7 +19,7 @@ export const voiceFileName = (voice: OwnVoice): string => `${voice.name.replace(
 export async function saveVoiceFile(voice: OwnVoice): Promise<Blob> {
   const clips: Record<string, string> = {};
   for (const s of voice.styles) clips[s.sha256] ??= (await voiceReference(voice, s.id)).wavBase64;
-  const styles = voice.styles.map(({ id, name, text, sha256, speaking }) => ({ id, name, text, clip: sha256, speaking }));
+  const styles = voice.styles.map(({ id, name, text, sha256, speaking, kind }) => ({ id, name, text, clip: sha256, speaking, kind }));
   return new Blob([JSON.stringify({ format: FORMAT, version: VERSION, id: voice.id, name: voice.name, styles, clips })], { type: "application/json" });
 }
 

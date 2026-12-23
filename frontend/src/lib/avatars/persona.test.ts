@@ -23,6 +23,7 @@ const voice = (over: Partial<VoiceModelVersion> = {}): VoiceModelVersion => ({
   name: "Mostafa",
   versionLabel: "v2",
   engine: "rvc-applio",
+  kind: "speaking",
   modelFileName: "mostafa_v2.pth",
   modelSha256: "b".repeat(64),
   consent: { ownVoice: true, confirmedAt: "2026-12-21T12:00:00Z" },
@@ -64,12 +65,16 @@ describe("persona defaults", () => {
     const p = { ...cartoon, delivery: { ...cartoon.delivery, voiceModelId: "voice_gone" } };
     expect(validatePersona(p, [voice()])).toContain("The picked voice version is no longer in the voice library.");
     expect(validatePersona({ ...p, delivery: { ...p.delivery, voiceModelId: "voice_1" } }, [voice()])).toEqual([]);
+    for (const kind of ["singing", undefined] as const)
+      expect(validatePersona({ ...p, delivery: { ...p.delivery, voiceModelId: "voice_1" } }, [voice({ kind })]).join(" ")).toMatch(/not a speaking voice/);
   });
 });
 
 describe("voice library", () => {
   it("needs own-voice consent and a hashed .pth", () => {
     expect(validateVoiceModel(voice())).toEqual([]);
+    expect(validateVoiceModel(voice({ kind: "singing" }))).toEqual([]);
+    expect(validateVoiceModel(voice({ kind: undefined })).join(" ")).toMatch(/speaking or for singing/);
     expect(validateVoiceModel(voice({ consent: { ownVoice: false as true, confirmedAt: "" } })).join(" ")).toMatch(/own voice/);
     expect(validateVoiceModel(voice({ modelFileName: "clip.wav" })).join(" ")).toMatch(/\.pth/);
     expect(validateVoiceModel(voice({ indexFileName: "a.index" })).join(" ")).toMatch(/\.index/);

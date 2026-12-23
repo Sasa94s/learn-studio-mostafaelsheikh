@@ -127,7 +127,8 @@ recording: speak in it the way the lines should sound. The pace is set in the en
 the finished audio.
 
 **Trained voice** shows once a voice was [trained](Voice-Creation.md#training). It says every finished line
-again in your trained voice; everything above still decides how the line is spoken.
+again in your trained voice; everything above still decides how the line is spoken. It lists voices of the
+chosen style's kind only: [speaking or singing](Voice-Creation.md#speaking-and-singing).
 
 With two or more ways of speaking, **Speaking** starts on **Automatic, fits each line**: the studio reads
 each line and picks the manner that suits it, by the names of your ways of speaking (Arabic or English).

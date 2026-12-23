@@ -5,7 +5,7 @@
 import { base64ToBytes, decodeWav } from "@/lib/audio/voicePreview";
 import type { MannerKind } from "./autoStyle";
 import { measureManner, type MannerMeasure } from "./manner";
-import { voiceReference, type OwnVoice, type VoiceStyle } from "./ownVoices";
+import { styleKind, voiceReference, type OwnVoice, type VoiceStyle } from "./ownVoices";
 import { parseSpeaking, type Speaking } from "./speaking";
 
 /** How lively a clip is: fast speech and a moving voice raise it, pauses lower it. */
@@ -26,7 +26,7 @@ export function rankStyles(measured: { style: VoiceStyle; measure: MannerMeasure
 
 /** The voice's own recordings by energy. Styles made from the settings share a clip, so they are left out. */
 export async function stylesByEnergy(voice: OwnVoice): Promise<RankedStyle[]> {
-  const clips = voice.styles.filter((s, i, all) => all.findIndex((o) => o.mediaId === s.mediaId) === i);
+  const clips = voice.styles.filter((s) => styleKind(s) === "speaking").filter((s, i, all) => all.findIndex((o) => o.mediaId === s.mediaId) === i);
   return rankStyles(
     await Promise.all(
       clips.map(async (style) => {

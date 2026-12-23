@@ -5,7 +5,8 @@
 import type { Scene } from "@/types/timeline";
 import { AUTO_STYLE, autoStyle } from "./autoStyle";
 import type { MakeNarrationOptions, NarrationLine } from "./narration";
-import { loadOwnVoices, styleNamed, voiceReference, type OwnVoice, type VoiceStyle } from "./ownVoices";
+import type { VoiceModelKind } from "@/types/persona";
+import { loadOwnVoices, styleKind, styleNamed, voiceReference, type OwnVoice, type VoiceStyle } from "./ownVoices";
 import { NATURAL, parseSpeaking, type Speaking } from "./speaking";
 import type { VoiceReference } from "./engine";
 import { loadTrainedChoice, trainedFinish, trainedKey, type TrainedChoice } from "./trainer";
@@ -76,7 +77,9 @@ export interface Narrator {
   auto: boolean;
   manner: VoiceStyle | null;
   speaking: Speaking;
-  /** The trained voice that finishes every line. */
+  /** What the lesson's style is: it decides which trained voices fit. Automatic is always speaking. */
+  kind: VoiceModelKind;
+  /** The trained voice that finishes every line, when it is of the same kind. */
   trained: TrainedChoice | null;
   /** The style for a line that has none of its own. */
   usualStyle: (line: NarrationLine) => VoiceStyle | null;
@@ -88,6 +91,7 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
   const own = mine.find((v) => v.id === picked) ?? null;
   const auto = !!own && own.styles.length > 1 && (pickedStyle ?? AUTO_STYLE) === AUTO_STYLE;
   const manner = own ? styleNamed(own, pickedStyle) : null;
+  const kind = auto ? "speaking" : styleKind(manner);
   const usualStyle = (line: NarrationLine) => (own && auto ? autoStyle(own, line) : manner);
   return {
     own,
@@ -95,7 +99,8 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
     auto,
     manner,
     speaking,
-    trained,
+    kind,
+    trained: trained && (trained.kind ?? "speaking") === kind ? trained : null,
     usualStyle,
     styleFor: (scene, line) => {
       const asked = scene?.lineStyles?.[line.segmentId]?.toLowerCase();

@@ -8,9 +8,9 @@ import { AUTO_STYLE } from "@/lib/voice/autoStyle";
 import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
 import { downloadBlob } from "@/lib/export/encode";
 import { saveVoiceFile, voiceFileName } from "@/lib/voice/voiceFile";
-import { removeOwnVoice, removeVoiceStyle, type OwnVoice } from "@/lib/voice/ownVoices";
+import { removeOwnVoice, removeVoiceStyle, styleKind, type OwnVoice } from "@/lib/voice/ownVoices";
 import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
-import { trainedKey, trainerStatus, type TrainedChoice, type TrainedModel } from "@/lib/voice/trainer";
+import { VOICES_SORTED, modelsFor, trainedKey, trainerStatus, type TrainedChoice, type TrainerStatus } from "@/lib/voice/trainer";
 import { stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
 import { useAutoVoiceWork } from "./AutoVoice";
 import { StyleTuner } from "./StyleTuner";
@@ -26,7 +26,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const { scene, canEdit, video, setVideo } = useStudioScene();
   const job = useNarrationJob();
   const choice = useNarrationChoice(canManageVoices);
-  const { status, check, problem, setProblem, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, pickTrained, speak, lines, stale, styleFor, byItself, setByItself } = choice;
+  const { status, check, problem, setProblem, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, kind, pickTrained, speak, lines, stale, styleFor, byItself, setByItself } = choice;
   const self = useAutoVoiceWork();
   const [tuning, setTuning] = useState(false);
   const [adding, setAdding] = useState<"voice" | "style" | "settings" | "file" | null>(null);
@@ -36,15 +36,22 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const player = useRef<HTMLAudioElement | null>(null);
   const attempt = useRef(0);
 
-  const [models, setModels] = useState<TrainedModel[]>([]);
+  const [trainer, setTrainer] = useState<TrainerStatus | null>(null);
   useEffect(() => {
     // The trainer is optional: without it there is nothing to choose here.
-    if (canManageVoices && !adding) void trainerStatus().then((s) => setModels(s?.voices ?? []), () => setModels([]));
+    if (!canManageVoices || adding) return;
+    const read = () => void trainerStatus().then(setTrainer, () => setTrainer(null));
+    read();
+    // Sorting a voice in the Voices panel moves it into or out of this list.
+    window.addEventListener(VOICES_SORTED, read);
+    return () => window.removeEventListener(VOICES_SORTED, read);
   }, [canManageVoices, adding]);
+  // A singing style is only finished by a singing voice, and a speaking one by a speaking voice.
+  const models = useMemo(() => modelsFor(trainer, kind), [trainer, kind]);
   const versions = useMemo(() => {
-    const all = models.flatMap((m) => m.epochs.map((epoch): TrainedChoice => ({ id: m.id, epoch, label: m.label, medianHz: m.medianHz })).reverse());
+    const all = models.flatMap((m) => m.epochs.map((epoch): TrainedChoice => ({ id: m.id, epoch, label: m.label, medianHz: m.medianHz, kind })).reverse());
     return trained && !all.some((v) => trainedKey(v) === trainedKey(trained)) ? [trained, ...all] : all;
-  }, [models, trained]);
+  }, [models, trained, kind]);
 
   const preset = tuning ? null : styleOf(speaking);
   const made = narrationClips(scene).length > 0;
@@ -163,17 +170,26 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               <label htmlFor="narration-style">Speaking</label>
               <select id="narration-style" className={select} value={auto ? AUTO_STYLE : manner.name} disabled={busy} onChange={(e) => pickStyle(e.target.value)}>
                 {own.styles.length > 1 && <option value={AUTO_STYLE}>Automatic, fits each line</option>}
-                {own.styles.map((s) => (
-                  <option key={s.id} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
+                {(["speaking", "singing"] as const).map((k) => {
+                  const styles = own.styles.filter((s) => styleKind(s) === k);
+                  return (
+                    styles.length > 0 && (
+                      <optgroup key={k} label={k === "speaking" ? "Speaking" : "Singing"}>
+                        {styles.map((s) => (
+                          <option key={s.id} value={s.name}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  );
+                })}
               </select>
             </div>
           )}
           {canManageVoices && (trained || models.length > 0) && (
             <div className={row}>
-              <label htmlFor="narration-trained">Trained voice</label>
+              <label htmlFor="narration-trained">{kind === "singing" ? "Trained singing voice" : "Trained voice"}</label>
               <select id="narration-trained" className={select} value={trained ? trainedKey(trained) : ""} disabled={busy} onChange={(e) => pickTrained(versions.find((v) => trainedKey(v) === e.target.value) ?? null)}>
                 <option value="">Off</option>
                 {versions.map((v) => (
@@ -183,6 +199,9 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                 ))}
               </select>
             </div>
+          )}
+          {canManageVoices && kind === "singing" && trainer && !trained && !models.length && (
+            <p className="text-[11px] text-ink-muted">No trained singing voice yet. Train one, or mark one as singing in the Voices panel.</p>
           )}
           {canManageVoices && (
             <div className="flex flex-wrap justify-end gap-1.5">
@@ -324,7 +343,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                       onChange={(e) => setLineStyle(l.segmentId, e.target.value || null)}
                     >
                       <option value="">{auto ? `Automatic: ${usualStyle(l)?.name}` : "Same as above"}</option>
-                      {own.styles.map((s) => (
+                      {own.styles.filter((s) => styleKind(s) === kind).map((s) => (
                         <option key={s.id} value={s.name}>
                           {s.name}
                         </option>

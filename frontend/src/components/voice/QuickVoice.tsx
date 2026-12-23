@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Mic, RefreshCw, Speech, Square, Trash2, Upload, Wand2 } from "lucide-react";
+import type { VoiceModelKind } from "@/types/persona";
 import { ACCEPTED_AUDIO } from "@/lib/audio/localAudio";
 import { bytesToBase64, encodeWav } from "@/lib/audio/voicePreview";
 import { stylesFromRecording } from "@/lib/voice/autoStyles";
@@ -33,6 +34,7 @@ interface Take {
   check: TakeCheck;
   /** The words the studio heard may not be what is said. */
   doubtful?: boolean;
+  kind?: VoiceModelKind;
   /** The test line said with this take. */
   said?: ArrayBuffer;
 }
@@ -56,6 +58,8 @@ export function QuickVoice({ voice, onAdded, onUnsaved }: { voice?: OwnVoice; on
   const input = useRef<HTMLInputElement>(null);
   const long = useRef<HTMLInputElement>(null);
   const [how, setHow] = useState<"auto" | "lines">("auto");
+  /** What the one recording is: talking or singing. */
+  const [recorded, setRecorded] = useState<VoiceModelKind>("speaking");
   const [open, setOpen] = useState(DELIVERIES[0].id);
   const [lineAt, setLineAt] = useState<Record<string, number>>({});
   const [ownStyle, setOwnStyle] = useState("");
@@ -119,11 +123,11 @@ export function QuickVoice({ voice, onAdded, onUnsaved }: { voice?: OwnVoice; on
     abort.current = mine;
     // The engine may write the words, which loads a model too.
     spoke.current = true;
-    return stylesFromRecording(recording, { taken: voice?.styles.map((s) => s.name), signal: mine.signal, onProgress: (message) => !mine.signal.aborted && setBusy(message) }).then(async (drafts) => {
+    return stylesFromRecording(recording, { taken: voice?.styles.map((s) => s.name), recorded, signal: mine.signal, onProgress: (message) => !mine.signal.aborted && setBusy(message) }).then(async (drafts) => {
       const found = await Promise.all(
         drafts.map(async (d, i): Promise<[string, Take]> => {
           const check = checkTake(await decodeRecording(d.file, REFERENCE_SAMPLE_RATE), RANGE);
-          return [`${AUTO}${i}`, { style: d.name, text: d.text, wav: new Uint8Array(await d.file.arrayBuffer()), check, doubtful: d.doubtful }];
+          return [`${AUTO}${i}`, { style: d.name, text: d.text, wav: new Uint8Array(await d.file.arrayBuffer()), check, doubtful: d.doubtful, kind: recorded }];
         })
       );
       // A new recording replaces what the last one gave; lines read one by one stay.
@@ -152,7 +156,7 @@ export function QuickVoice({ voice, onAdded, onUnsaved }: { voice?: OwnVoice; on
     run("Saving…", async () => {
       let saved = voice ?? started.current;
       for (const [id, t] of made.filter(([, x]) => usable(x))) {
-        const clip = { style: saved ? freeStyleName(saved, t.style) : t.style, text: t.text, ownVoice: own, file: new File([blob(t.wav)], `${t.style}.wav`, { type: "audio/wav" }) };
+        const clip = { style: saved ? freeStyleName(saved, t.style) : t.style, text: t.text, ownVoice: own, kind: t.kind, file: new File([blob(t.wav)], `${t.style}.wav`, { type: "audio/wav" }) };
         saved = saved ? await addVoiceStyle(saved.id, clip) : await addOwnVoice({ name, ...clip });
         // Kept one by one, so trying again after an error does not add it twice or start a second voice.
         started.current = saved;
@@ -248,8 +252,17 @@ export function QuickVoice({ voice, onAdded, onUnsaved }: { voice?: OwnVoice; on
 
       {how === "auto" ? (
         <>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="What the recording is">
+            {(["speaking", "singing"] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={recorded === k} disabled={working} onClick={() => setRecorded(k)} className={recorded === k ? wizardPicked : btn}>
+                {k === "speaking" ? "I am speaking" : "I am singing"}
+              </button>
+            ))}
+          </div>
           <p className="text-ink-muted">
-            Talk for a minute or two the way you do in a lesson, or use a recording of you alone. The studio finds the different ways you speak in it, names each one and writes its words. The narrator copies the manner too.
+            {recorded === "speaking"
+              ? "Talk for a minute or two the way you do in a lesson, or use a recording of you alone. The studio finds the different ways you speak in it, names each one and writes its words. The narrator copies the manner too."
+              : "Sing without music, or use a recording of your singing alone. The studio keeps its clearest parts as singing styles, which work with singing voices only and are never picked automatically."}
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
             {mic.recording ? (
