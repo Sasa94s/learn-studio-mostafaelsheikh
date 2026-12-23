@@ -36,6 +36,8 @@ export interface NarrationInfo {
   style?: string;
   /** Pace and pauses. Missing means Natural. */
   speaking?: Speaking;
+  /** The owner's trained voice it was said again with (trainer.ts): voice and version. */
+  trained?: string;
   contentSource: "ai-generated";
   /** Missing when the engine could not time the words. */
   words?: NarrationWord[];
@@ -68,6 +70,7 @@ export interface NarrationTake {
   voice: string | null;
   style?: string;
   speaking?: Speaking;
+  trained?: string;
   words?: NarrationWord[];
 }
 
@@ -102,6 +105,8 @@ export interface Manner {
   speaking?: Speaking;
   /** The style's id for a line, when the voice has styles. */
   styleOf?: (line: NarrationLine) => string | undefined;
+  /** The trained voice and version that finishes every line. */
+  trained?: string;
 }
 
 /** Remembers another style for one line of the scene, or with null the one picked for all lines. */
@@ -115,11 +120,11 @@ export function withLineStyle(scene: Scene, segmentId: string, style: string | n
 }
 
 /** The lines with no speech yet, or whose text, voice or way of speaking changed since it was made. */
-export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking = NATURAL, styleOf }: Manner): NarrationLine[] {
+export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking = NATURAL, styleOf, trained }: Manner): NarrationLine[] {
   const clips = narrationClips(scene);
   return lines.filter((l) => {
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
-    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== voice || c.narration.style !== styleOf?.(l) || !sameSpeaking(c.narration.speaking ?? NATURAL, speaking));
+    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== voice || c.narration.style !== styleOf?.(l) || c.narration.trained !== trained || !sameSpeaking(c.narration.speaking ?? NATURAL, speaking));
   });
 }
 
@@ -178,6 +183,8 @@ export interface MakeNarrationOptions extends Manner {
   referenceFor?: (styleId: string) => Promise<VoiceReference>;
   /** A style's own pace and pauses, which go under the ones for all lines. */
   speakingFor?: (styleId: string) => Speaking | undefined;
+  /** Says a line's speech again in the trained voice. */
+  finish?: (wav: ArrayBuffer, signal?: AbortSignal) => Promise<ArrayBuffer>;
   canAlign: boolean;
   transport?: EngineTransport;
   /** Saves a WAV on this device and returns its reference. */
@@ -207,9 +214,10 @@ export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationO
     try {
       const style = opts.styleOf?.(line);
       const reference = style && opts.referenceFor ? await opts.referenceFor(style) : null;
-      const wav = await speak(line.spoken, { voice: opts.voice, speaking: combineSpeaking(opts.speaking ?? NATURAL, (style && opts.speakingFor?.(style)) || NATURAL), reference }, opts.transport, opts.signal);
+      const said = await speak(line.spoken, { voice: opts.voice, speaking: combineSpeaking(opts.speaking ?? NATURAL, (style && opts.speakingFor?.(style)) || NATURAL), reference }, opts.transport, opts.signal);
+      const wav = opts.finish ? await opts.finish(said, opts.signal) : said;
       const media = await opts.save(wav, `${line.shotCode || line.segmentId}.wav`);
-      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: opts.voice, ...(style ? { style } : {}), ...(opts.speaking ? { speaking: opts.speaking } : {}) } });
+      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: opts.voice, ...(style ? { style } : {}), ...(opts.speaking ? { speaking: opts.speaking } : {}), ...(opts.trained ? { trained: opts.trained } : {}) } });
     } catch (err) {
       if (!opts.signal?.aborted) error = err instanceof Error ? err : new Error(String(err));
       break;
@@ -316,7 +324,7 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
       speed: 1,
       label: line.shotCode ? `${line.shotCode} (AI voice)` : "AI voice",
       payload: { media: take.media, volume: 1, fadeInMs: 0, fadeOutMs: 0 },
-      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
+      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.trained ? { trained: take.trained } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
     } as Clip<"audio">;
     scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
   });

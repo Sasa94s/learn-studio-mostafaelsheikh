@@ -14,7 +14,7 @@ const { measureUpload } = require("./live/uploadSpeed");
 const { checkForUpdate, stageUpdate } = require("./updater");
 const { readBuildInfo, isNewBuild } = require("./buildInfo");
 const { createMediaFolder } = require("./media");
-const { voiceRequest } = require("./voice");
+const { trainerRequest, voiceRequest } = require("./voice");
 const { EMPTY: EMPTY_PROJECT_MENU, parseProjectMenu, fileMenu } = require("./projectMenu");
 const { CAPTURE_TYPES, describeSources, pickSource, displayFor, createCursorPoller } = require("./recording");
 
@@ -393,6 +393,10 @@ ipcMain.handle("desktop:media-list", (event) => {
 ipcMain.handle("desktop:voice-request", (event, request) => {
   assertAppSender(event);
   return voiceRequest(request, fetch);
+});
+ipcMain.handle("desktop:voice-trainer", (event, request) => {
+  assertAppSender(event);
+  return trainerRequest(request, fetch);
 });
 
 // Social publishing (docs/Social-Publishing.md): accounts, the queue and the posting live here, so

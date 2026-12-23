@@ -119,6 +119,10 @@ timeline. Press **Make the voice** in the notice above the timeline, or in the A
 **"The voice engine is not running on this computer."** Run `voice-engine/start.sh`, then press
 **Check again**. The studio must be open at `http://localhost:3100` or in the Mac app.
 
+**"The voice trainer is not running on this computer."** Run `voice-engine/start.sh`; it starts the trainer
+when Applio is in Applications. Its log is `~/Library/Logs/learn-studio-voice-trainer.log`
+([Voice Creation](Voice-Creation.md#the-trainer)).
+
 **"The words could not be written."** The wizard found neither the voice engine's Whisper nor the page's
 own. Start the engine; if it has no Whisper, [add one](Voice-Engine.md#set-it-up).
 

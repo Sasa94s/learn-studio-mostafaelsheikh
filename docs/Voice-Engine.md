@@ -95,6 +95,9 @@ tone alone (its sampling settings were tried and made no steady difference). So 
 recording: speak in it the way the lines should sound. The pace is set in the engine and the pauses in
 the finished audio.
 
+**Trained voice** shows once a voice was [trained](Voice-Creation.md#training). It says every finished line
+again in your trained voice; everything above still decides how the line is spoken.
+
 With two or more ways of speaking, **Speaking** starts on **Automatic, fits each line**: the studio reads
 each line and picks the manner that suits it, by the names of your ways of speaking (Arabic or English).
 A line that mostly asks gets the question, one that sets a scene the story, a summary the calm one, and
@@ -154,7 +157,7 @@ it private.
 
 A narration clip is an ordinary audio clip with a `narration` field: the segment, the text that was
 spoken, the voice, `style` (the id of the way of speaking, for your own voice), `speaking` (pace and pauses;
-missing means Natural), `contentSource: "ai-generated"` and `words` (`text`, `startMs`, `endMs` from the
+missing means Natural), `trained` (the trained voice and version, when one was used), `contentSource: "ai-generated"` and `words` (`text`, `startMs`, `endMs` from the
 start of the clip's audio). Lip-sync reads `words`. The manner picked for single lines is on the scene,
 in `lineStyles`: segment id to the name of the way of speaking.
 
@@ -175,10 +178,5 @@ The alternative for lessons that are sold is NAMAA (Chatterbox, MIT).
 
 ## Not yet
 
-- Ways of speaking made from the settings alone.
-- Saving a voice with all its ways of speaking to one file, as a backup and to move it between the
-  preview and the Mac app.
-- A voice trained on many recordings: the wizard [collects them](Voice-Creation.md#trained-voice), and
-  audio.cpp can run an Applio (RVC) model after the speech; training and that step are not connected.
 - Starting the engine from the Mac app, or at login.
 - A voice per avatar from its [persona](Avatar-Persona.md), and the avatar's lips following `words`.

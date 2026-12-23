@@ -13,6 +13,7 @@ import { ACCEPTED_AUDIO } from "@/lib/audio/localAudio";
 import { getMediaStore } from "@/lib/media/localStore";
 import { CONSENT_LINE, trainingLines } from "@/lib/voice/readingLines";
 import { PROBLEM_TEXT, decodeRecording, type TakeProblem } from "@/lib/voice/takes";
+import { removeTrained, trainerStatus } from "@/lib/voice/trainer";
 import {
   GOOD_TRAINING_MS,
   MIN_TRAINING_MS,
@@ -29,6 +30,7 @@ import {
   type ClipSource,
   type TrainingSet,
 } from "@/lib/voice/trainingSet";
+import { TrainingStep } from "./TrainingStep";
 import { useMicTake } from "./useMicTake";
 import { LevelBar, PlayButton, messageOf, useSound, wizardButton as btn, wizardField as field, wizardPicked, wizardPrimary } from "./wizardParts";
 
@@ -278,12 +280,13 @@ export function TrainedVoice({ onQuick }: { onQuick: () => void }) {
       </div>
 
       <p className="text-ink-muted">
-        Only your voice, please: a clip with someone else or music in it teaches the model that too, and the studio cannot tell them apart yet. Training from this window is not ready. Until it is, save the files and train them in Applio.
+        Only your voice, please: a clip with someone else or music in it teaches the model that too, and the studio cannot tell them apart yet.
       </p>
+      <TrainingStep set={set} busy={working} sound={sound} />
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
-          className={wizardPrimary}
+          className={btn}
           disabled={working || total < MIN_TRAINING_MS}
           onClick={() =>
             void run("Packing the recordings…", async () => {
@@ -311,6 +314,10 @@ export function TrainedVoice({ onQuick }: { onQuick: () => void }) {
             setRemoving(false);
             sound.stop();
             void run("Removing…", async () => {
+              // Applio keeps its own pieces of the recordings with a trained voice.
+              const trained = (await trainerStatus())?.voices.filter((v) => v.setId === set.id) ?? [];
+              if (trained.some((v) => v.epochs.length)) throw new Error("A voice was trained on these recordings. Delete it above first.");
+              for (const v of trained) await removeTrained(v.id);
               await removeTrainingSet(set.id);
               const rest = loadTrainingSets();
               setSets(rest);

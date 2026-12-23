@@ -35,9 +35,37 @@ function buildRequest(request) {
   return { url: ENGINE_URL + path, init };
 }
 
-/** The engine's answer, or null when it is not running. */
-async function voiceRequest(request, send) {
-  const { url, init } = buildRequest(request);
+// The voice trainer (voice-engine/trainer.mjs, docs/Voice-Creation.md#training) is a second local
+// server, with its own address and calls.
+const TRAINER_URL = "http://127.0.0.1:8179";
+const VOICE = "/v1/voices/[A-Za-z0-9][A-Za-z0-9_-]{0,63}";
+const TRAINER_CALLS = [
+  { method: "GET", path: /^\/v1\/status$/ },
+  { method: "POST", path: /^\/v1\/(stop|voices)$/, body: "json" },
+  { method: "POST", path: new RegExp(`^${VOICE}/(train|keep)$`), body: "json" },
+  { method: "POST", path: new RegExp(`^${VOICE}/speak\\?epoch=\\d{1,5}&pitch=-?\\d{1,2}$`), body: "wav" },
+  { method: "PUT", path: new RegExp(`^${VOICE}/clips/\\d{4}\\.wav$`), body: "wav" },
+  { method: "DELETE", path: new RegExp(`^${VOICE}$`) },
+];
+
+function buildTrainerRequest(request) {
+  const { method, path, json, wav } = request && typeof request === "object" ? request : {};
+  const call = typeof path === "string" && TRAINER_CALLS.find((c) => c.method === method && c.path.test(path));
+  if (!call) throw new Error("Refused: not a voice trainer call.");
+  const init = { method, redirect: "error" };
+  if (call.body === "json") {
+    init.headers = { "Content-Type": "application/json" };
+    init.body = JSON.stringify(json ?? {});
+  } else if (call.body === "wav") {
+    if (!(wav instanceof ArrayBuffer) || wav.byteLength > MAX_AUDIO_BYTES) throw new Error("Refused: not a voice recording.");
+    init.headers = { "Content-Type": "audio/wav" };
+    init.body = wav;
+  }
+  return { url: TRAINER_URL + path, init };
+}
+
+/** The server's answer, or null when it is not running. */
+async function answer({ url, init }, send) {
   let res;
   try {
     res = await send(url, init);
@@ -47,4 +75,7 @@ async function voiceRequest(request, send) {
   return { status: res.status, body: await res.arrayBuffer() };
 }
 
-module.exports = { ENGINE_URL, buildRequest, voiceRequest };
+const voiceRequest = async (request, send) => answer(buildRequest(request), send);
+const trainerRequest = async (request, send) => answer(buildTrainerRequest(request), send);
+
+module.exports = { ENGINE_URL, TRAINER_URL, buildRequest, buildTrainerRequest, trainerRequest, voiceRequest };

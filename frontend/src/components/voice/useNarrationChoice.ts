@@ -12,6 +12,7 @@ import { engineStatus, type EngineStatus } from "@/lib/voice/engine";
 import { narrationLines, staleLines, type NarrationLine } from "@/lib/voice/narration";
 import { loadOwnVoices, styleNamed, type OwnVoice } from "@/lib/voice/ownVoices";
 import { NATURAL, parseSpeaking, type Speaking } from "@/lib/voice/speaking";
+import { loadTrainedChoice, saveTrainedChoice, trainedKey, type TrainedChoice } from "@/lib/voice/trainer";
 import { startNarration } from "./NarrationHost";
 
 const VOICE_KEY = "learn-studio.narration-voice.v1";
@@ -47,6 +48,16 @@ function savedSpeaking(): Speaking {
 
 export const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** The trained voice that finishes the narrator's lines from now on, or none. */
+export function pickTrained(choice: TrainedChoice | null) {
+  try {
+    saveTrainedChoice(choice);
+  } catch {
+    /* no room to remember it */
+  }
+  window.dispatchEvent(new Event(CHANGED));
+}
+
 export function useNarrationChoice(canManageVoices: boolean) {
   const { lesson, scene } = useStudioScene();
   const [status, setStatus] = useState<EngineStatus | null>(null);
@@ -55,6 +66,9 @@ export function useNarrationChoice(canManageVoices: boolean) {
   const [pickedStyle, setPickedStyle] = useState<string | null>(() => saved(STYLE_KEY));
   const [speaking, setSpeaking] = useState<Speaking>(savedSpeaking);
   const [mine, setMine] = useState<OwnVoice[]>([]);
+  const [trainedPick, setTrainedPick] = useState<TrainedChoice | null>(loadTrainedChoice);
+  // It is the owner's voice, so nobody else speaks with it.
+  const trained = canManageVoices ? trainedPick : null;
 
   const check = useCallback(async () => {
     setProblem(null);
@@ -75,6 +89,7 @@ export function useNarrationChoice(canManageVoices: boolean) {
       setPicked((now) => saved(VOICE_KEY) ?? now);
       setPickedStyle((now) => saved(STYLE_KEY) ?? now);
       setSpeaking((now) => (saved(SPEAKING_KEY) ? savedSpeaking() : now));
+      setTrainedPick(loadTrainedChoice());
       readMine();
     };
     window.addEventListener(CHANGED, read);
@@ -99,8 +114,8 @@ export function useNarrationChoice(canManageVoices: boolean) {
     [scene, own, usualStyle]
   );
   const stale = useMemo(
-    () => (scene ? staleLines(scene, lines, { voice, speaking, styleOf: (l) => styleFor(l)?.id }) : []),
-    [scene, lines, voice, speaking, styleFor]
+    () => (scene ? staleLines(scene, lines, { voice, speaking, styleOf: (l) => styleFor(l)?.id, trained: trained ? trainedKey(trained) : undefined }) : []),
+    [scene, lines, voice, speaking, styleFor, trained]
   );
 
   return {
@@ -117,6 +132,7 @@ export function useNarrationChoice(canManageVoices: boolean) {
     manner,
     usualStyle,
     speaking,
+    trained,
     lines,
     stale,
     styleFor,
@@ -128,6 +144,7 @@ export function useNarrationChoice(canManageVoices: boolean) {
       setPickedStyle(name);
       keep(STYLE_KEY, name);
     },
+    pickTrained,
     speak: (next: Speaking) => {
       setSpeaking(next);
       keep(SPEAKING_KEY, JSON.stringify(next));
@@ -135,7 +152,7 @@ export function useNarrationChoice(canManageVoices: boolean) {
     /** Makes these lines in the background with the current choice. */
     make: (which: NarrationLine[]) => {
       if (status?.state === "ready")
-        startNarration({ lines: which, voice: own ?? voice, styleName: (l) => styleFor(l)?.name ?? null, speaking, canAlign: status.canAlign });
+        startNarration({ lines: which, voice: own ?? voice, styleName: (l) => styleFor(l)?.name ?? null, speaking, trained, canAlign: status.canAlign });
     },
   };
 }
