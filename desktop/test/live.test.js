@@ -1,6 +1,7 @@
 "use strict";
 
 const test = require("node:test");
+const { afterEach } = test;
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const { execFileSync, spawn, spawnSync } = require("node:child_process");
@@ -28,6 +29,13 @@ const memorySecrets = () => {
   const data = {};
   return { data, get: (k) => data[k] ?? null, set: (k, v) => void (data[k] = v) };
 };
+
+/** What a test leaves open when it fails would keep the whole run waiting. */
+const leftOpen = new Set();
+afterEach(async () => {
+  for (const close of leftOpen) await close();
+  leftOpen.clear();
+});
 
 /** A small RTMP server on this machine: takes one publisher per connection and keeps its messages. */
 async function rtmpServer({ refuse = false, silent = false, stuck = false } = {}) {
@@ -74,14 +82,17 @@ async function rtmpServer({ refuse = false, silent = false, stuck = false } = {}
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const { port } = server.address();
+  const close = () => {
+    leftOpen.delete(close);
+    for (const c of connections) c.socket.destroy();
+    return new Promise((r) => server.close(r));
+  };
+  leftOpen.add(close);
   return {
     port,
     url: `rtmp://127.0.0.1:${port}/live`,
     connections,
-    close: () => {
-      for (const c of connections) c.socket.destroy();
-      return new Promise((r) => server.close(r));
-    },
+    close,
   };
 }
 
@@ -176,13 +187,15 @@ test("a destination starts at a key frame, with times from 0", async () => {
 
 test("a lost connection comes back by itself; a wrong key does not loop", async () => {
   const server = await rtmpServer();
-  const d = createDestination({ id: "a", target: parseIngest(server.url, "k"), videoBitrate: () => 6e6, setTimer: (fn) => setTimeout(fn, 5) });
+  const states = [];
+  const d = createDestination({ id: "a", target: parseIngest(server.url, "k"), videoBitrate: () => 6e6, setTimer: (fn) => setTimeout(fn, 5), onChange: () => states.push(d.state) });
   d.push(config());
   d.start();
   await until(() => d.state === "live");
   server.connections[0].socket.destroy();
-  await until(() => d.state === "reconnecting");
-  await until(() => d.state === "live");
+  // It can be back sooner than a poll would see it gone.
+  await until(() => states.length === 3);
+  assert.deepEqual(states, ["live", "reconnecting", "live"]);
   d.push(frame(9000, true));
   await until(() => server.connections[1].media.length >= 3);
   assert.equal(server.connections[1].media[3 - 1].timestamp, 0);
@@ -364,13 +377,16 @@ test("ffmpeg, as an RTMP server, receives a stream it can decode", { skip: !hasF
   }
   const port = 20_000 + Math.floor(Math.random() * 20_000);
   const server = spawn("ffmpeg", ["-v", "error", "-listen", "1", "-i", `rtmp://127.0.0.1:${port}/live/key`, "-c", "copy", out]);
+  leftOpen.add(() => server.kill("SIGKILL"));
+  // All 3 seconds go out at once here, which must not look like a slow network (macOS buffers less).
   const service = createLiveService({ secrets: memorySecrets(), social: {} });
   service.saveKey("custom", { url: `rtmp://127.0.0.1:${port}/live`, key: "key" });
   await new Promise((r) => setTimeout(r, 700));
-  await service.start({ outputs: [{ id: "custom", platform: "custom", shape: "landscape" }] });
+  await service.start({ outputs: [{ id: "custom", platform: "custom", shape: "landscape" }], bitrates: { landscape: flv.length * 8 } });
   service.packet({ ...config(), avcC, asc });
   await until(() => service.status().outputs[0].state === "live");
   for (const p of packets) service.packet(p);
+  assert.equal(service.status().outputs[0].dropped, 0);
   await service.stop();
   await new Promise((r) => server.on("close", r));
   const probe = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-count_frames", "-show_streams", "-of", "json", out]).toString());
