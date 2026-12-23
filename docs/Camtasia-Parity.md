@@ -40,6 +40,7 @@ the reason).
 | Camera recording | **Have (PR F):** its own track, with a device menu. | |
 | Microphone (audio) recording | **Have (PR F):** straight into an audio track, with a level check in words. The natural voice by default, cleaned up while recording if wanted. | |
 | Fixing a mistake while recording | **Have, beyond Camtasia:** *Say it again* goes back to the start of the line or sentence without stopping and keeps every try ([Recording](Recording.md#say-it-again)). | |
+| Several takes of one line, compared and joined | **Have, beyond Camtasia:** any caption can be recorded several times by voice or on camera; the takes line up word for word, and one take or parts of several are used ([Recording](Recording.md#several-takes-of-one-caption)). | |
 | Recovering a recording after a crash | **Have:** takes are on the disk from the first second and are offered back ([Recording](Recording.md#a-take-cannot-be-lost)). | |
 | Recording hotkeys and a menu bar item | **Have:** pause, say it again, mark and stop from any app in the Mac app. | |
 | Reading a script while recording (teleprompter) | **Have:** the script reader shows the lesson's script while the camera and microphone, or the microphone alone, record ([Recording](Recording.md#reading-the-script)). | |

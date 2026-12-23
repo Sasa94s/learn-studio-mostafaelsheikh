@@ -21,6 +21,7 @@ import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
 import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, RefreshCw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Film, PenTool, Wand2, MousePointerClick, ScanFace, Radio } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import { RecordingPanel } from "@/components/recording/RecordingPanel";
+import { CaptionTakesHost } from "@/components/recording/CaptionTakes";
 import { RecordingBar } from "@/components/recording/RecordingBar";
 import { LiveBar } from "@/components/live/LiveBar";
 import { LivePanel } from "@/components/live/LivePanel";
@@ -1079,6 +1080,7 @@ export function BlueprintStudio({
     <StudioSceneProvider lesson={selectedLesson ?? null} preset={preset} canEdit={canWrite} memory={memory} onChangeLessonVideo={onChangeLessonVideo}>
     <SpacePlayback preview={player} />
     <RecordingBar maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />
+    <CaptionTakesHost />
     <LiveBar
       preset={preset}
       avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar}

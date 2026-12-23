@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Camera, Circle, FileText, Monitor, MousePointer2, Mic, Trash2, Volume2, Plus, Eye, ScanFace } from "lucide-react";
+import { Camera, Circle, FileText, Monitor, MousePointer2, Mic, Trash2, Volume2, Plus, Eye, ScanFace, Layers } from "lucide-react";
 import { requestMotionCapture } from "@/lib/avatars/captureRequest";
+import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { getDesktopBridge, type DesktopCaptureSource } from "@/lib/desktop";
 import { getMediaStore } from "@/lib/media/localStore";
 import { LAYOUT_PRESETS } from "@/lib/recording/layouts";
+import { captionsOf, findCaption } from "@/lib/recording/captionTakes";
 import { getPartStore } from "@/lib/recording/parts";
 import { lengthOf } from "@/lib/recording/redo";
 import { SOURCE_LABELS, canRecord, canRecordSelf, videoBitrate, type RecordingMode, type RecordingOptions, type SourceKind } from "@/lib/recording/session";
@@ -13,6 +15,8 @@ import { takeKept, type RecordedTake } from "@/lib/recording/take";
 import { ScriptReader, type ReaderMode } from "./ScriptReader";
 import { SourceCheck } from "./SourceCheck";
 import { TakeReview } from "./TakeReview";
+import { captionNear } from "./CaptionTakes";
+import { openCaptionTakes } from "./captionTakesStore";
 import { hearsBefore, setHearsBefore } from "./recordingController";
 import { changeRecordingSettings, optionsFor, useRecordingSettings } from "./recordingSettings";
 import { formatDuration, useRecording } from "./useRecording";
@@ -42,6 +46,7 @@ function roomFor(bytes: number, options: RecordingOptions): string {
 export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxCharsPerCaptionLine`, for captions made from the script. */ maxCharsPerLine: number }) {
   const rec = useRecording();
   const settings = useRecordingSettings();
+  const { scene, timeMs } = useStudioScene();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [desktopSources, setDesktopSources] = useState<DesktopCaptureSource[] | null>(null);
   const [sourcesRefused, setSourcesRefused] = useState(false);
@@ -265,6 +270,18 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
         Made a mistake? Press <b className="text-ink">Say it again</b> and carry on. The recording goes back to the start of the sentence by itself, and it is saved to this device as you talk.
       </p>
 
+      {mode !== "screen" && (
+        <button
+          type="button"
+          disabled={busy || captionsOf(scene).length === 0}
+          title={captionsOf(scene).length ? "Record one caption several times, compare the takes, and use one or the best part of each" : "This scene has no captions yet. Make them in the Captions panel."}
+          onClick={() => openCaptionTakes(captionNear(captionsOf(scene), timeMs))}
+          className="flex w-full items-center justify-center gap-1.5 rounded border border-edge px-2 py-1.5 font-semibold text-ink hover:border-accent disabled:opacity-40"
+        >
+          <Layers className="h-3.5 w-3.5 text-accent" /> One caption at a time, several takes
+        </button>
+      )}
+
       <details className="rounded-lg border border-line px-2 py-1.5">
         <summary className="cursor-pointer text-ink">More options</summary>
         <div className="mt-2 space-y-2">
@@ -304,6 +321,18 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
               <li key={t.id} className="flex items-center gap-2 px-2 py-1.5">
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium text-ink">{t.name}</div>
+                  {t.caption && (
+                    <button
+                      type="button"
+                      dir="auto"
+                      disabled={busy || !findCaption(scene, t.caption.id)}
+                      title="A take of this caption. Open its takes"
+                      onClick={() => openCaptionTakes(t.caption!.id)}
+                      className="block max-w-full truncate text-[10px] text-ink-muted enabled:hover:text-accent"
+                    >
+                      {t.caption.text}
+                    </button>
+                  )}
                   <div className="flex items-center gap-1 text-[10px] text-ink-muted">
                     {formatDuration(lengthOf(takeKept(t)))}
                     {t.media.map((m) => (

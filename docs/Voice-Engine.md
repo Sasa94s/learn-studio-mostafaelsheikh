@@ -86,7 +86,8 @@ sound ready. Nothing has to be pressed. It uses the voice and the way of speakin
 **Narration**.
 
 - Only lines without a voice, whose script changed, or in a [voice nobody chose](#the-default-voice) are spoken. A line that you deleted from the
-  timeline stays deleted, a scene with your own recording is left alone, and so are locked tracks.
+  timeline stays deleted, a scene with your own recording is left alone, and so are locked tracks. A recording
+  of [one caption](Recording.md#several-takes-of-one-caption) counts for its own line only: the AI voice still says the others.
 - Changing the **Voice** or **Speaking** setting applies to lines spoken from then on. **Update the
   voice** renews the ones already there.
 - **It is not an edit.** The speech appears on the timeline without marking the project as changed,
