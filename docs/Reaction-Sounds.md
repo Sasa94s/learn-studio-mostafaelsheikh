@@ -87,8 +87,8 @@ line the author changed and `sounds: false` when they are off; the clips are mad
 
 ## Limits
 
-- The sounds were chosen by the raters' labels and checked by a sound classifier and by measurement. **Mostafa
-  still has to hear them** and say which to drop.
+- The sounds were chosen by the raters' labels and checked by a sound classifier and by measurement. Mostafa
+  got all 47 in one numbered video, liked the result and named none to drop (2026-12-24).
 - There is no child's sigh, so a sad child stays silent.
 - The mouth follows the mood of the line, not the shape of the laugh.
 - A project opened in a version older than this feature does not find these sounds.
