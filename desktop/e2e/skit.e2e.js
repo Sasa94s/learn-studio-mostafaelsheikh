@@ -112,7 +112,7 @@ test("the script, the cast and one line change, and only what changed is said ag
 
   // The real presenter plays a part, drawn from their own picture.
   const grandmother = await pictureAtLine(1);
-  await panel().getByRole("button", { name: "The presenter on the stage", exact: true }).click();
+  await panel().getByRole("button", { name: "The presenter", exact: true }).click();
   await panel().getByLabel("Acting style").waitFor();
   await until("the presenter plays the part", async () => (await pictureAtLine(1)) !== grandmother);
   await new Promise((r) => setTimeout(r, 2500));
@@ -120,6 +120,13 @@ test("the script, the cast and one line change, and only what changed is said ag
   await shot("skit-presenter");
   assert.equal(await pictureAtLine(1), (await pictureAtLine(3), await pictureAtLine(1)), "the picture changed after moving away and back");
   await voiced(n);
+
+  // Their Cartoon version acts from the start; the picture on the stage is a choice.
+  const cartoon = await pictureAtLine(1);
+  await panel().getByLabel("Shown as").selectOption("stage");
+  await until("the picture on the stage plays the part", async () => (await pictureAtLine(1)) !== cartoon);
+  await panel().getByLabel("Shown as").selectOption("cartoon");
+  await until("the Cartoon version is back", async () => (await pictureAtLine(1)) === cartoon);
 });
 
 test("the acted scene is exported with its picture and voices", async () => {

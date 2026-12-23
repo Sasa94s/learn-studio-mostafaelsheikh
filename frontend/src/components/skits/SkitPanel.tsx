@@ -192,7 +192,7 @@ function Member({ skit, member: m, edit, disabled }: PartProps & { member: SkitM
   return (
     <div className="mt-2 space-y-2">
       <div role="group" aria-label={`Who plays ${m.name}`} className="flex flex-wrap gap-1">
-        {person("presenter", "The presenter on the stage", undefined, taken)}
+        {person("presenter", "The presenter", undefined, taken)}
         {PEOPLE.map((p) => person(p.id, p.label, p.look))}
       </div>
       {m.look ? (
@@ -223,7 +223,19 @@ function Member({ skit, member: m, edit, disabled }: PartProps & { member: SkitM
           </div>
         </>
       ) : (
-        <Pick label="Acting style" value={m.style} options={TALK_STYLES.map((id) => ({ id, label: TALK_PRESETS[id].label }))} disabled={disabled} onChange={(style) => set({ style })} />
+        <>
+          <Pick
+            label="Shown as"
+            value={m.asOnStage ? "stage" : "cartoon"}
+            options={[
+              { id: "cartoon", label: "Their Cartoon version, which talks and moves" },
+              { id: "stage", label: "The picture on the stage; a photo only sways" },
+            ]}
+            disabled={disabled}
+            onChange={(v) => set({ asOnStage: v === "stage" ? true : undefined })}
+          />
+          <Pick label="Acting style" value={m.style} options={TALK_STYLES.map((id) => ({ id, label: TALK_PRESETS[id].label }))} disabled={disabled} onChange={(style) => set({ style })} />
+        </>
       )}
       <Range label="How lively" value={m.energy} min={0} max={1} step={0.1} disabled={disabled} onCommit={(energy) => set({ energy })} />
       {voices.length > 1 || m.voice.engine ? (

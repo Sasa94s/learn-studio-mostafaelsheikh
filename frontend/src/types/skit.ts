@@ -61,6 +61,11 @@ export interface SkitMember {
   name: string;
   /** Missing: the presenter on the stage plays this part. */
   look?: CharacterLook;
+  /**
+   * The presenter's part is played by the avatar on the stage as it is. Missing: by their Cartoon
+   * version, which moves its lips, face and hands. A real person's photo is never made to talk.
+   */
+  asOnStage?: true;
   /** How much they move: 0 quiet, 1 lively. */
   energy: number;
   /** The presenter's acting style. Drawn characters act by the mood and the gesture of each line. */

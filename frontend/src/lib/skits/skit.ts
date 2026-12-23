@@ -59,7 +59,7 @@ function cleanMember(raw: unknown): SkitMember | null {
   return {
     id: o.id,
     name: words(o.name, 40).trim() || "?",
-    ...(o.look ? { look: cleanLook(o.look) } : {}),
+    ...(o.look ? { look: cleanLook(o.look) } : o.asOnStage === true ? { asOnStage: true as const } : {}),
     energy: within(o.energy, { min: 0, max: 1 }, 0.6),
     style: TALK_STYLES.includes(o.style as TalkStyle) ? (o.style as TalkStyle) : "news",
     voice: { ...(engine ? { engine } : {}), pitch: within(v.pitch, PITCH, 0), pace: within(v.pace, PACE, 1) },
@@ -93,7 +93,7 @@ export function cleanSkit(raw: unknown): Skit | undefined {
     .map(cleanMember)
     .filter((m): m is SkitMember => once(m))
     // The presenter is one person: a second part for them gets a look of its own.
-    .map((m) => (m.look || !presenter ? ((presenter ||= !m.look), m) : { ...m, look: cleanLook(null) }))
+    .map((m) => (m.look || !presenter ? ((presenter ||= !m.look), m) : { ...m, asOnStage: undefined, look: cleanLook(null) }))
     .slice(0, MAX_CAST);
   if (!cast.length) return undefined;
   return {

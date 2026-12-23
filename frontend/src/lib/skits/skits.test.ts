@@ -15,7 +15,7 @@ import { HANDS, bodyOf, memberPose, skitStateAt } from "./acting";
 import { addLine, addMember, castAs, ownSkit, removeMember, setLine, setMember } from "./edit";
 import { HAND_R, bodyShape } from "./figure";
 import { HAIR_COLORS, LOOK_COLORS, PEOPLE } from "./looks";
-import { editSkit, lineSpans, sceneFromSkit } from "./scene";
+import { cartoonActs, editSkit, lineSpans, presenterActs, sceneFromSkit } from "./scene";
 import { BEAT_PAUSE, MAX_CAST, adviceFor, cleanSkit, parseScript, scriptText, withScript, writingBrief } from "./skit";
 import { stagePlaces } from "./stagePlan";
 import { SKIT_TEMPLATES, skitFromTemplate, skitTemplate } from "./templates";
@@ -97,6 +97,19 @@ describe("the cast and the lines", () => {
     expect(next.cast[0]).toMatchObject({ name: skit.cast[0].name, voice: { pitch: 3, pace: 0.85 } });
     expect(castAs(skit, skit.cast[0].id, "presenter").cast[0].look).toBeUndefined();
     expect(next.lines).toBe(skit.lines);
+  });
+
+  it("the presenter's part is their Cartoon version unless the stage's own picture is picked", () => {
+    const skit = skitFromTemplate(skitTemplate("know-it-all")!);
+    const lead = skit.cast.find((m) => !m.look)!;
+    const video = (s: typeof skit) => ({ version: 1, scenes: [sceneFromSkit(s, { title: "" })] }) as never;
+    expect(cartoonActs(video(skit))).toBe(true);
+    const own = cleanSkit(JSON.parse(JSON.stringify(setMember(skit, lead.id, { asOnStage: true }))))!;
+    expect(own.cast.find((m) => m.id === lead.id)!.asOnStage).toBe(true);
+    expect([cartoonActs(video(own)), presenterActs(video(own))]).toEqual([false, true]);
+    // A drawn person has no such choice.
+    expect(castAs(own, lead.id, "teen").cast.find((m) => m.id === lead.id)).not.toHaveProperty("asOnStage");
+    expect(cleanSkit({ ...own, cast: own.cast.map((m) => (m.look ? { ...m, asOnStage: true } : m)) })!.cast.filter((m) => m.asOnStage)).toHaveLength(1);
   });
 
   it("the presenter plays one part only", () => {

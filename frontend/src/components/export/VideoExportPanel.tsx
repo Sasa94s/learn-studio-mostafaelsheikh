@@ -15,7 +15,8 @@ import { exportSourceFor, trimSource } from "@/lib/export/source";
 import { loadStageAssets } from "@/lib/export/assets";
 import type { PresenterPerformer } from "@/lib/export/frame";
 import type { ExportSource } from "@/lib/export/source";
-import { loadPerformer } from "@/lib/avatars/loadPerformer";
+import { loadActor, loadPerformer } from "@/lib/avatars/loadPerformer";
+import { cartoonActs, presenterActs } from "@/lib/skits/scene";
 import { rigSourceFor } from "@/lib/avatars/rigStore";
 import { lightingFor, lightingKey } from "@/lib/avatars/rigLighting";
 import { getMediaStore } from "@/lib/media/localStore";
@@ -106,9 +107,18 @@ export function VideoExportPanel({
   const performerFor = (t: Treatment, src: ExportSource): Promise<PresenterPerformer | null> => {
     const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
     const rig = rigSourceFor(avatar, getMediaStore);
-    const key = `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lightingFor(avatar.id))}|${[...new Set((src.performances ?? []).map((p) => p.media.mediaId))].sort().join(",")}|${src.cinema?.video.scenes.some(actingClip) ?? false}`;
+    const key = `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lightingFor(avatar.id))}|${[...new Set((src.performances ?? []).map((p) => p.media.mediaId))].sort().join(",")}|${!!src.cinema && (src.cinema.video.scenes.some(actingClip) || presenterActs(src.cinema.video))}`;
     if (!performerCache.current.has(key)) performerCache.current.set(key, loadPerformer(src, avatar, async () => (await assetsFor(t)).presenter, resolveMedia));
     return performerCache.current.get(key)!;
+  };
+
+  /** The presenter's Cartoon version, when an acted scene gives it a part. */
+  const actorCache = useRef(new Map<string, ReturnType<typeof loadActor>>());
+  const actorFor = (t: Treatment, src: ExportSource): ReturnType<typeof loadActor> => {
+    const onStage = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
+    const key = `${secondaryAvatar.id}|${secondaryAvatar.updatedAt}|${onStage.id}|${rigSourceFor(secondaryAvatar, getMediaStore)?.key ?? ""}|${lightingKey(lightingFor(secondaryAvatar.id))}|${(src.performances ?? []).map((p) => p.media.mediaId).join(",")}|${!!src.cinema && cartoonActs(src.cinema.video)}`;
+    if (!actorCache.current.has(key)) actorCache.current.set(key, loadActor(src, secondaryAvatar, onStage, resolveMedia));
+    return actorCache.current.get(key)!;
   };
 
   const start = async () => {
@@ -136,7 +146,7 @@ export function VideoExportPanel({
               source: job.source,
               exportPreset: job.exportPreset,
               frame: { theme: job.treatment.theme, presenter: job.treatment.presenter, reducedMotion },
-              assets: { ...(await assetsFor(job.treatment)), performer: await performerFor(job.treatment, job.source) },
+              assets: { ...(await assetsFor(job.treatment)), performer: await performerFor(job.treatment, job.source), actor: await actorFor(job.treatment, job.source) },
               atSec: job.exportPreset.format === "png" || job.exportPreset.format === "gif" ? Math.min(playheadSec, job.source.durationSec) : 0,
               resolveMedia,
             },

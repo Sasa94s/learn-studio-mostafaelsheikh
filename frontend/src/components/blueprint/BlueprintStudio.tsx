@@ -1063,6 +1063,7 @@ export function BlueprintStudio({
     <LiveBar
       preset={preset}
       avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar}
+      cartoon={secondaryAvatar}
       stageTheme={theme}
       theme={previewTheme}
       presenter={previewSource === "human-supervised" ? "primary" : "secondary"}
@@ -1149,6 +1150,7 @@ export function BlueprintStudio({
                   <FinalPicture
                     preset={preset}
                     avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar}
+                    cartoon={secondaryAvatar}
                     stageTheme={theme}
                     theme={previewTheme}
                     presenter={previewSource === "human-supervised" ? "primary" : "secondary"}

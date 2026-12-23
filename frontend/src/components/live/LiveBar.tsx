@@ -7,7 +7,7 @@ import type { BlueprintPreset } from "@/types/blueprint";
 import type { StageTheme } from "@/types/theme";
 import { formatDuration } from "@/components/recording/useRecording";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
-import { loadPerformer, mediaOnDevice } from "@/lib/avatars/loadPerformer";
+import { loadActor, loadPerformer, mediaOnDevice } from "@/lib/avatars/loadPerformer";
 import { loadStageAssets } from "@/lib/export/assets";
 import { loadFonts, mixAudio } from "@/lib/export/encode";
 import { prepareCinema } from "@/lib/cinema/prepare";
@@ -20,6 +20,8 @@ import { liveController } from "./liveController";
 interface StageProps {
   preset: BlueprintPreset;
   avatar: AvatarProfile;
+  /** The presenter's Cartoon version, who plays their part in an acted scene. */
+  cartoon: AvatarProfile;
   stageTheme: StageTheme;
   theme: "light" | "dark";
   presenter: "primary" | "secondary";
@@ -31,7 +33,7 @@ export function useLive() {
 }
 
 /** Hands the open project's stage to the live picture, and again after each change. Drawn like the video export, badge included. */
-function useLiveStage(on: boolean, { preset, avatar, stageTheme, theme, presenter, reducedMotion }: StageProps) {
+function useLiveStage(on: boolean, { preset, avatar, cartoon, stageTheme, theme, presenter, reducedMotion }: StageProps) {
   const studio = useStudioScene();
   const lesson = useMemo(() => (studio.lesson ? { ...studio.lesson, video: studio.video } : null), [studio.lesson, studio.video]);
   const source = useMemo(() => {
@@ -60,6 +62,7 @@ function useLiveStage(on: boolean, { preset, avatar, stageTheme, theme, presente
       await loadFonts(preset);
       const assets = await loadStageAssets(preset, avatar, theme, stageTheme);
       const performer = await loadPerformer(source, avatar, async () => assets.presenter).catch(() => null);
+      const actor = await loadActor(source, cartoon, avatar).catch(() => null);
       const cinema = source.cinema ? await prepareCinema(source, preset, { live: true }) : null;
       if (gone) return cinema?.dispose();
       close = () => cinema?.dispose();
@@ -71,7 +74,7 @@ function useLiveStage(on: boolean, { preset, avatar, stageTheme, theme, presente
         get restSec() {
           return Math.min(rest.current, source.durationSec);
         },
-        draw: (ctx, t) => drawStageFrame(ctx, preset, source, { ...assets, performer, cinema }, t, { theme, presenter, reducedMotion }),
+        draw: (ctx, t) => drawStageFrame(ctx, preset, source, { ...assets, performer, actor, cinema }, t, { theme, presenter, reducedMotion }),
         audio: () => mixAudio({ source, resolveMedia: mediaOnDevice }),
       });
     })();
@@ -79,7 +82,7 @@ function useLiveStage(on: boolean, { preset, avatar, stageTheme, theme, presente
       gone = true;
       close();
     };
-  }, [on, preset, avatar, stageTheme, theme, presenter, reducedMotion, source]);
+  }, [on, preset, avatar, cartoon, stageTheme, theme, presenter, reducedMotion, source]);
 }
 
 /** On screen for as long as a live runs, even with the panel closed or the interface hidden. */

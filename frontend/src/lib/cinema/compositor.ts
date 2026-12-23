@@ -105,6 +105,9 @@ export function drawCinemaFrame(ctx: Ctx, preset: BlueprintPreset, source: Expor
   paintChrome(paint, source);
 }
 
+/** How much larger a presenter's 3D model is drawn in an acted scene. */
+const MODEL_SCALE = 1.14;
+
 function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneState; tr: NonNullable<RenderGraph["transition"]> }): void {
   const { preset, assets, opts, tok } = f;
   const W = ctx.canvas.width;
@@ -124,27 +127,31 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
   paintWall(paint);
   const skit = s.skit;
   const presenterPart: DrawPresenter = (c, box) => {
-    // The presenter as the stage draws them, in the place of their part.
+    // Their Cartoon version, or the presenter as the stage draws them, in the place of their part.
+    const actor = (!skit?.of.cast.some((m) => !m.look && m.asOnStage) && assets.actor) || assets;
     // A cut-out from the waist up is wider than a standing person: it is as tall as the others, so heads are level.
-    const cut = assets.presenterIsCutout ? assets.presenter : null;
+    const cut = actor.presenterIsCutout ? actor.presenter : null;
     // It reaches the bottom of a wide frame. In a tall one the people stand higher, so its end fades out.
     const gap = H - (box.y + box.h);
     const h = cut && gap > 0 && gap < H * 0.08 ? box.h + gap : box.h;
     const w = cut ? Math.max(box.w, Math.min(box.w * 1.4, (h * cut.width) / cut.height)) : box.w;
-    const place: Box = { x: box.x + (box.w - w) / 2, y: box.y, w, h };
+    const act = actor.performer?.at(f.source, f.t, { w: w * MODEL_SCALE, h: h * MODEL_SCALE }, s) ?? null;
+    // A model stands with air over its head, so it is drawn larger to be level with the others.
+    const k = act && "image" in act ? MODEL_SCALE : 1;
+    const place: Box = { x: box.x + (box.w - w * k) / 2, y: box.y - h * (k - 1), w: w * k, h: h * k };
     const paintOn = (to: Ctx) =>
-      layerPainters({ ...paint, ctx: to, g: { ...g, presenter: place } }, { caption: null, motion: () => STILL, act: () => assets.performer?.at(f.source, f.t, box, s) ?? null }).presenter();
+      layerPainters({ ...paint, assets: { ...assets, ...actor }, ctx: to, g: { ...g, presenter: place } }, { caption: null, motion: () => STILL, act: () => act }).presenter();
     if (!cut || gap < H * 0.08) return paintOn(c);
     const own = scratch("skit-presenter", W, H);
     own.save();
     own.setTransform(c.getTransform());
     paintOn(own);
-    const fade = own.createLinearGradient(0, place.y + h * 0.8, 0, place.y + h);
+    const fade = own.createLinearGradient(0, place.y + place.h * 0.8, 0, place.y + place.h);
     fade.addColorStop(0, "rgba(0,0,0,0)");
     fade.addColorStop(1, "rgba(0,0,0,1)");
     own.globalCompositeOperation = "destination-out";
     own.fillStyle = fade;
-    own.fillRect(place.x - w, place.y + h * 0.8, w * 3, h * 0.4);
+    own.fillRect(place.x - w, place.y + place.h * 0.8, w * 3, place.h * 0.4);
     own.restore();
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);

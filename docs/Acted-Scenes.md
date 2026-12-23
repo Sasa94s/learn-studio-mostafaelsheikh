@@ -25,7 +25,7 @@ somebody who never speaks, a scene that runs long. They never stop anything.
 | --- | --- | --- |
 | **Parent and child** (أب بينصح ابنه) | Children | Advice for children and the family |
 | **Two people from two countries** (اتنين من بلدين) | Adults | A misunderstanding between two places that is really a technical one |
-| **The expert and the know-it-all** (الخبير وأبو العرّيف) | Adults | Correcting a wrong idea many people have. The presenter on your stage plays the expert. |
+| **The expert and the know-it-all** (الخبير وأبو العرّيف) | Adults | Correcting a wrong idea many people have. The presenter plays the expert, as their Cartoon version. |
 | **Customer and waiter** (الزبون والجرسون) | Adults | Explaining a technical part with something from daily life |
 | **Job interview** (مقابلة شغل) | Adults | Good habits at work, and questions that come up in interviews |
 | **Detective and the bug** (المحقق والمشكلة) | Adults | Finding the cause of a problem step by step |
@@ -42,7 +42,7 @@ somebody who never speaks, a scene that runs long. They never stop anything.
 | Part | What can be changed |
 | --- | --- |
 | **Scene** | Who it is **for** (children get slower speech, longer pauses and bouncing subtitles), the **camera** (film cuts with a close-up on the joke, sliding to who speaks, or the whole scene), the **place** (home, office, café, classroom, street, server room, court, clinic, or the preset's own background), a **split screen** for a phone call, names over the subtitles, and the card that shows **the information** while it is said. |
-| **Cast** | Up to four people, from left to right. Twenty ready people, or your own mix of age, build, hair, head cover, beard, clothes, what they hold, glasses and colors. How lively they are. **The presenter on the stage** can play one part, with any [acting style](Cinematic-Animation.md#acting-styles). |
+| **Cast** | Up to four people, from left to right. Twenty ready people, or your own mix of age, build, hair, head cover, beard, clothes, what they hold, glasses and colors. How lively they are. **The presenter** can play one part, with any [acting style](Cinematic-Animation.md#acting-styles), as their Cartoon version or as the picture on the stage (see [The presenter's part](#the-presenters-part)). |
 | **Voice** of each person | The lesson's narrator, higher or lower and faster or slower, or another voice installed in the [Voice Engine](Voice-Engine.md). A child sounds higher and an elder lower from the start. |
 | **Lines** | Who says it, what it does (setup, problem, joke, reaction, turn, the information, recap), the mood, the hands, to the others or to the viewer, and the quiet after it. |
 | **Whole script as text** | Shows the script and takes a new one. |
@@ -74,7 +74,8 @@ while it lasts. The export is the usual one, vertical 9:16 included.
   somebody's nationality, accent, religion or looks. The templates follow this and the brief asks for it.
 - The characters are the studio's own drawings. No existing cartoon character, voice or picture is copied.
 - Hands stay out of the head, the body, each other and the next person, unless the move means to touch.
-- A real person's face is never changed. The presenter's picture sways and breathes as a whole.
+- A real person's face is never changed. Their Cartoon version talks and acts instead, and a photo only
+  sways and breathes as a whole.
 - Colors come from a fixed list of warm tones, so no neon gets in.
 - No voice is picked for anyone but the narrator Mostafa chose. Another one is used only when the author picks it.
 - The badge and the lockup are drawn last, as everywhere.
@@ -112,21 +113,35 @@ stage and the export alike. `lib/voice/narration.ts` says each line in its perso
 To add a template, add an entry to `SKIT_TEMPLATES`: the tests check that its script is read back the
 same and that no tip is left.
 
+## The presenter's part
+
+**Shown as**, under *Look and voice of*, says who the audience sees:
+
+- **Their Cartoon version** (from the start): the preset's Cartoon avatar, whatever the stage shows. The
+  Cartoon presenter that comes with the studio is a 3D model, so the lips follow the words, the eyes blink
+  and the head, body and hands act in the chosen style. A Cartoon avatar with only a picture moves less.
+- **The picture on the stage**: with the Real presenter this is a photo. It sways and breathes as a
+  whole, and its lips stay still, because a real person's face is never changed. For a Real presenter
+  who talks, record a video of the lines.
+
+The choice is `asOnStage` on the cast member. `loadActor` in `lib/avatars/loadPerformer.ts` makes the
+Cartoon version ready for the final picture, the export, a live and a post.
+
 ## Sample videos
 
-In the Claude project's files, in `learn-studio/acted-scenes/`. Made with the studio's own export, **without
-sound**, because the voice engine runs only on the Mac.
+In the Claude project's files, in `learn-studio/acted-scenes/`. Made with the studio's own export, with
+the real [Voice Engine](Voice-Engine.md): the default narrator plays everyone, each at a pitch of their own.
+The voice is for drafts, so these are not for publishing.
 
 | File | What it shows |
 | --- | --- |
 | `acted-two-countries.mp4` | Two people from two countries, time zones |
-| `acted-expert-and-know-it-all.mp4` | The real presenter playing the expert beside a drawn character |
+| `acted-expert-and-know-it-all.mp4` | The presenter's Cartoon version playing the expert beside a drawn character |
 | `acted-parent-and-child-vertical.mp4` | Parent and child, 9:16, with children's subtitles |
 
 ## Limits
 
-- One narrator with a changed pitch plays everyone until more voices are installed. How it sounds has not
-  been heard yet with the real engine.
+- One narrator with a changed pitch plays everyone until more voices are installed.
 - The people stand in place. They do not walk, sit or hand things over.
 - No sound effects or music come with a template.
 

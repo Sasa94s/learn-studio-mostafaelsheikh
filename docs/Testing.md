@@ -152,7 +152,7 @@ minute and a half.
 
 `e2e/skit.e2e.js` adds an acted scene from a template in the real app and waits until every line has its
 speech from the stand-in engine. It pastes a shorter script and undoes it, gives a part to another person
-and then to the presenter, checks that a moment is drawn the same after going elsewhere and back, and
+and then to the presenter, as their Cartoon version and as the picture on the stage, checks that a moment is drawn the same after going elsewhere and back, and
 exports two seconds with their sound. It takes about a minute and a half.
 
 ### Social publishing, end to end

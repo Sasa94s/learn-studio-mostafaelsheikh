@@ -23,8 +23,8 @@ export function castAs(skit: Skit, id: string, personId: string): Skit {
     ...skit,
     cast: skit.cast.map((m) => {
       if (m.id !== id) return m;
-      const { look: _old, ...rest } = m;
-      void _old;
+      const { look: _old, asOnStage: _as, ...rest } = m;
+      void [_old, _as];
       // Another installed voice stays chosen; the pitch and the pace are the new person's.
       const voice = { ...m.voice, pitch: who?.voice.pitch ?? 0, pace: who?.voice.pace ?? 1 };
       return who ? { ...rest, look: who.look, voice } : { ...rest, voice };

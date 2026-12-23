@@ -51,6 +51,8 @@ export interface StageAssets {
   background?: FrameAsset | null;
   /** Plays the timeline's animation scripts on the presenter (lib/avatars/performer.ts). */
   performer?: PresenterPerformer | null;
+  /** The presenter's Cartoon version, for their part in an acted scene (lib/avatars/loadPerformer.ts). Missing: the presenter on the stage plays it. */
+  actor?: Pick<StageAssets, "presenter" | "presenterIsCutout" | "performer"> | null;
   /** The timeline's own files (video, pictures, looks, loudness), made ready by lib/cinema/prepare.ts. */
   cinema?: CinemaAssets | null;
 }
