@@ -32,7 +32,7 @@ import { EASING_POINTS } from "@/lib/motion/easing";
 import { clipEnd, lessonDuration, sceneStarts } from "@/lib/timeline";
 import { narrationClips } from "@/lib/voice/narration";
 import { visemesFromWords } from "./avatar";
-import { posesBySeed, posesFromWords } from "./cartoonTalk";
+import { posesBySeed, posesFromWords } from "./talkStyles";
 import { vfxDef } from "./effects";
 import { hashSeed } from "./random";
 import { distributeWords, lineRules, paginate, resolveOverlaps, resolveSubtitleStyle, wordsFromSpeech } from "./subtitles";
@@ -135,7 +135,7 @@ function actingData(scene: Scene, clip: Clip<"acting">, off: number, spoken: Sub
     audioClipIds: voices,
     lipSyncMode: byWords ? "viseme" : "amplitude",
     visemes: byWords ? visemesFromWords(words) : [],
-    ...(clip.payload.style === "cartoon" ? { talkStyle: "cartoon" as const, poses: words.length ? posesFromWords(words) : posesBySeed(hashSeed(clip.id), from, to) } : {}),
+    ...(clip.payload.style !== "natural" ? { talkStyle: clip.payload.style, poses: words.length ? posesFromWords(words, clip.payload.style) : posesBySeed(hashSeed(clip.id), from, to, clip.payload.style) } : {}),
     expressions: moodSpans(scene, off),
     blinkSeed: hashSeed(clip.id),
     idleMotionIntensity: clip.payload.idle,

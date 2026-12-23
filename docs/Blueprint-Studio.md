@@ -271,7 +271,7 @@ opens a submenu, and Esc closes it.
 
 | Right-click on | Options |
 | --- | --- |
-| **Presenter** | **Change avatar…** (a picker with the Real and Cartoon avatars; a pick in the same section goes on stage at once, a pick in the other section first shows the confirmation that lists what changes), **Preview the Real/Cartoon avatar**, **Open avatar library** |
+| **Presenter** | **Change avatar…** (a picker with the Real and Cartoon avatars; a pick in the same section goes on stage at once, a pick in the other section first shows the confirmation that lists what changes), **Acting style** (how the character moves while it speaks, see [Acting styles](Cinematic-Animation.md#acting-styles)), **Preview the Real/Cartoon avatar**, **Open avatar library** |
 | **Companion drone** | **Drone style**, **Presents** (the box it belongs to) and **Role lens** submenus |
 | **Captions** | **Subtitle edge** (bottom, top, left, right) |
 | **Diagram card**, **Captions** | **Text style…** (opens Typography for that layer) |

@@ -9,7 +9,7 @@ import type { AvatarState, AvatarTrackData, Mood, MoodSpan, MouthShape, Subtitle
 import type { Viseme } from "@/types/avatarMotion";
 import { visemesForWords } from "@/lib/avatars/arabicVisemes";
 import { AUTO_EMOTIONS, withEmotions } from "@/lib/avatars/emotions";
-import { CARTOON_SHAPES, cartoonActing } from "./cartoonTalk";
+import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing } from "./talkStyles";
 import { clamp, smoothstep } from "./interpolate";
 import { drift, randomAt } from "./random";
 
@@ -159,17 +159,20 @@ function armsAt(seed: number, t: number, energy: number, live: number): Record<s
 const QUIET = 0.06;
 
 /**
- * What the presenter does at `t`. `level` is how loud the voice is, 0 to 1, around a time in the
- * lesson. Speaking the cartoon way, `flat` keeps the natural moves for a picture that cannot pose.
+ * What the presenter does at a time. `level` is how loud the voice is, 0 to 1, around a time in the
+ * lesson. In any style but natural, `flat` keeps the natural moves for a picture that cannot pose.
  */
-export function avatarStateAt(clipId: string, data: AvatarTrackData, t: number, level: (t: number, windowMs: number) => number): AvatarState {
+export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number, level: (t: number, windowMs: number) => number): AvatarState {
+  const style = data.talkStyle ?? "natural";
+  if (style === "natural") return naturalStateAt(clipId, data, at, level);
+  const how = TALK_PRESETS[style];
+  const t = how.stepMs ? Math.floor(at / how.stepMs) * how.stepMs : at;
   const natural = naturalStateAt(clipId, data, t, level);
-  if (data.talkStyle !== "cartoon") return natural;
   // Timed words say when there is speech, so only a voice without them is listened to.
-  const heard = data.lipSyncMode === "viseme" ? () => 1 : (at: number) => level(at, 500);
-  const channels = cartoonActing(data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET);
+  const heard = data.lipSyncMode === "viseme" ? () => 1 : (ms: number) => level(ms, 500);
+  const channels = cartoonActing(data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style);
   const loud = level(t, 60);
-  channels["head.pitch"] += Math.max(0, loud - level(t, 500)) * 0.2 * data.idleMotionIntensity;
+  channels["head.pitch"] += Math.max(0, loud - level(t, 500)) * 0.2 * how.nod * data.idleMotionIntensity;
   let mouth = natural.mouth;
   if (data.lipSyncMode === "amplitude" && mouth.length) {
     // The jaw flaps: wide open on a syllable and shut between two.
@@ -177,12 +180,19 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, t: number, 
     const all = mouth.reduce((s, m) => s + m.weight, 0);
     mouth = mouth.map((m) => ({ ...m, weight: (m.weight / all) * open })).filter((m) => m.weight > 1e-4);
   }
-  for (const m of mouth) for (const [name, v] of Object.entries(CARTOON_SHAPES[m.shape])) add(channels, name, v * m.weight);
+  if (how.mouthStepMs) {
+    // One drawing at a time: the strongest shape of the step, whole or not at all.
+    const from = Math.floor(t / how.mouthStepMs) * how.mouthStepMs;
+    const open = data.lipSyncMode === "viseme" ? mouthAt(data.visemes, from) : level(from, 60) > 0.3 ? [{ shape: from % (3 * how.mouthStepMs) ? ("A" as const) : ("E" as const), weight: 1 }] : [];
+    const top = open.reduce<(typeof open)[number] | null>((a, b) => (a && a.weight >= b.weight ? a : b), null);
+    mouth = top ? [{ ...top, weight: 1 }] : [];
+  }
+  for (const m of mouth) for (const [name, v] of Object.entries((how.jawOnly ? JAW_SHAPES : CARTOON_SHAPES)[m.shape])) add(channels, name, v * m.weight * how.mouth);
   for (const [name, v] of Object.entries(natural.channels)) {
     if (name.startsWith("face.eyeLook")) channels[name] = v;
     else if (name.startsWith("face.eyeBlink")) channels[name] = Math.max(v, channels[name] ?? 0);
   }
-  return { ...natural, channels, mouth, flat: natural.channels };
+  return { ...natural, channels, mouth, flat: how.stepMs ? naturalStateAt(clipId, data, at, level).channels : natural.channels };
 }
 
 function naturalStateAt(clipId: string, data: AvatarTrackData, t: number, level: (t: number, windowMs: number) => number): AvatarState {

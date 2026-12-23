@@ -16,7 +16,7 @@ stage shows the **Final picture**: the export's own drawing, over the parts you 
 | Part | What it does |
 | --- | --- |
 | **Effects** | Adds an effect at the playhead. It becomes a clip on an effects track: move it, trim it, delete it. Its settings open in the panel. |
-| **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. Lips follow the words, or the loudness when there are no word times. **Way of speaking** is **Cartoon** (a pose for each phrase, for new scenes) or **Natural** (small, smooth moves). Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
+| **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. Lips follow the words, or the loudness when there are no word times. **Acting style** is how the character moves while it speaks: one of 14 [presets](#acting-styles), also on the presenter's right-click menu. Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
 | **Subtitles** | A style for a caption track: **Studio** (the preset's own), **Clean lower third**, **Karaoke**, **Pop and bounce**, **Typewriter**, **Highlight box**. Size, weight, font, colors, outline, shadow, background, and the curve and length of the move can be changed. One caption can have its own place. |
 | **Scene change** | How this scene comes in: fade, slide, wipe, zoom, whip pan or glitch, and its length. |
 | **Video or picture at the playhead** | A round or rounded frame, a shadow, and removing a green screen, for a recorded or imported clip. |
@@ -71,7 +71,7 @@ lesson.video ── compileManifest ──► ProjectManifest ── evaluatePro
 | `lib/cinema/evaluate.ts`, `interpolate.ts`, `random.ts` | `evaluateProjectAtTime`, keyframes between points, seeded numbers and noise. |
 | `lib/motion/spring.ts`, `easing.ts` | A damped spring solved directly at any time, and CSS cubic curves. |
 | `lib/cinema/subtitles.ts` | Word times, styles, lines, safe places, word lists from transcribers. |
-| `lib/cinema/cartoonTalk.ts` | The cartoon way of speaking: when to pose, the gestures, the snap, brows and lids, the big mouth shapes. |
+| `lib/cinema/talkStyles.ts` | The acting styles: their presets, when to pose, the gestures, the snap, brows and lids, the mouth shapes. |
 | `lib/cinema/avatar.ts`, `audioAnalysis.ts` | Mouth shapes, blinks, breathing, gaze, moods; loudness and bands of a sound file. |
 | `lib/cinema/effects.ts`, `particles.ts`, `lut.ts` | The effects and their ranges, particles with no memory, `.cube` looks. |
 | `lib/cinema/timeline.ts` | The clip kinds `vfx` and `acting`, the `mood` marker, `captionLook` on caption tracks, and their edits. |
@@ -105,7 +105,34 @@ Validation is written by hand, as in the rest of the studio.
 - Moods ease in and out: calm, happy, focused, surprised, emphatic. They are markers on the timeline.
 - A Performance clip ([Motion Capture](Motion-Capture.md)) wins over live acting while it plays.
 
-#### The cartoon way of speaking
+#### Acting styles
+
+An acting style is how a character moves while it speaks. It is a different thing from the voice's
+way of speaking in the Audio panel, and from an avatar's [motion style](Avatar-Motion.md#motion-styles),
+which shapes generated animation scripts. Pick one in **Window > Cinema**, or right-click the
+presenter and open **Acting style**: the pick turns the acting on and shows the final picture.
+**Use in every scene** gives it to the whole lesson. It is kept on the scene, so a lesson can change style.
+
+| Group | Style | What it looks like |
+| --- | --- | --- |
+| People | **Natural** | Small, smooth moves |
+| | **Enthusiastic** | Fists, pointing and strong nods |
+| | **Emotional** | Hand on the heart, a tilted head, a face that shows it all |
+| | **Talks with the hands** | Both hands draw every phrase |
+| | **Storyteller** | Slow, flowing hands and a gentle sway |
+| | **News presenter** | Hands together, small firm gestures |
+| Cartoons | **Cartoon** (new scenes) | A snappy pose for each phrase |
+| | **Cartoon, big / calm / fast** | The same, larger, quieter or quicker |
+| | **Cut-out cartoon** | Still body, tilting head, wide eyes, a mouth that jumps from one drawing to the next |
+| For fun | **Retro cartoon** | Rocks to a beat all the time, with a big smile |
+| | **Puppet** | Only the jaw flaps, the head hops, and it moves in steps |
+| | **Robot** | Straight, exact moves with dead stops |
+
+**How much it moves** scales any of them. A new style is one more line in `TALK_PRESETS`: which
+gestures, how long a pose is held, how fast and springy the move is, and the size of arms, head,
+brows and mouth.
+
+#### Where the cartoon timing comes from
 
 Mostafa asked for characters that talk like the Egyptian 3D cartoon *المفتش كرومبو*. Two of its
 episodes were watched frame by frame (25 frames a second). Only the manner of moving is followed:
@@ -122,7 +149,12 @@ no character, picture, voice or gesture was copied into the studio.
 | Heavy eyelids, strong brows, one brow up for doubt, a slow blink as the head turns | The same, with a 0.28 s blink on about half of the poses |
 | A listener hardly moves | Hands come down after 0.65 s without a word |
 
-**How much it moves** scales the poses. With no word times a pose starts about every 1.4 s, and only
+The **Cut-out cartoon** follows *حموكشة*, a flat 2D cartoon, from two episodes watched the same way:
+the body and arms hardly move, the head tilts to one side in about 0.4 s and stays there, the eyes
+are wide and shut at once in a blink, and a few drawn mouths replace each other every 2 frames or
+more with nothing in between.
+
+With no word times a pose starts about every 1.4 s, and only
 while the voice is heard. It needs an avatar with a 3D model; a kit Cartoon picture gets the mouth,
 lids and head. Any other picture, such as a real person's, keeps the natural moves whatever is picked.
 Scenes saved without the choice stay natural.
@@ -144,7 +176,7 @@ Scenes saved without the choice stay natural.
 1. Open a lesson, wait for its voice, open **Window > Cinema** and pick **Karaoke**. Press Play: the
    lit word follows the voice.
 2. Put a Cartoon avatar on stage and turn on **Speak, blink, breathe…**. The lips follow the words.
-   Pick **Surprised** at a word and play over it. Switch **Way of speaking** and compare.
+   Pick **Surprised** at a word and play over it. Right-click the presenter, pick another **Acting style** and compare.
 3. Add **Punch-in**, **Lower third** and **Confetti**. Drag their clips. `⌘Z` takes each back.
 4. Move the playhead back and forth over one moment. It looks the same each time.
 5. Export **MP4 vertical 9:16**, **Only a short clip from the playhead**, 5 s. Compare it with the stage.

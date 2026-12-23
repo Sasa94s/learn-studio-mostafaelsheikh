@@ -162,7 +162,7 @@ function MenuList({
               disabled={entry.disabled}
               title={entry.disabled ? entry.hint : undefined}
               onClick={() => {
-                if (hasSub) setOpenSub(open ? null : idx);
+                if (hasSub) setOpenSub(idx); // the pointer opened it already, so a click must not close it
                 else {
                   onClose();
                   entry.onSelect?.();

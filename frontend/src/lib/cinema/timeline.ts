@@ -7,6 +7,7 @@
  * - a caption track's look, one caption's own place, and how a media clip is framed.
  */
 import type { Clip, LocalMediaRef, Marker, Scene, Track } from "@/types/timeline";
+import { TALK_STYLES } from "./talkStyles";
 import type { AudioBand, EffectParams, MediaLook, Mood, PresenterFrame, SubtitleStyle, TalkStyle } from "@/types/cinema";
 import type { ScriptSegment } from "@/types/course";
 import { addClip, createTrack, newId, registerClipKind, sanitizeMediaRef, updateClip } from "@/lib/timeline";
@@ -102,7 +103,7 @@ registerClipKind("acting", {
     if (!o) return null;
     return {
       lipSync: o.lipSync === "viseme" || o.lipSync === "amplitude" ? o.lipSync : "auto",
-      style: o.style === "cartoon" ? "cartoon" : "natural",
+      style: TALK_STYLES.includes(o.style as TalkStyle) ? (o.style as TalkStyle) : "natural",
       idle: unit(o.idle, DEFAULT_ACTING.idle),
       frame: FRAMES.includes(o.frame as PresenterFrame) ? (o.frame as PresenterFrame) : "none",
       groundShadow: o.groundShadow === true,
@@ -161,6 +162,9 @@ export function setActing(scene: Scene, on: ActingClipPayload | null): Scene {
   const clip = { id: newId("clip"), kind: "acting", label: "Speaks with the voice", startMs: 0, durationMs: scene.durationMs, sourceInMs: 0, speed: 1, payload: on } as Clip<"acting">;
   return place(scene, clip, "acting", "Presenter acting");
 }
+
+/** Gives the presenter an acting style, and turns the acting on when it was off. The other choices stay. */
+export const setTalkStyle = (scene: Scene, style: TalkStyle): Scene => setActing(scene, { ...(actingClip(scene)?.payload ?? DEFAULT_ACTING), style });
 
 export type MoodMarker = Marker<"mood">;
 

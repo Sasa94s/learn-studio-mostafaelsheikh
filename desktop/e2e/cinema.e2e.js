@@ -112,6 +112,30 @@ test("a moment looks the same however the playhead got there", async () => {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "cinema.png") });
 });
 
+test("the presenter's right-click menu changes how it acts", async () => {
+  await pictureAt(5);
+  const style = cinema().getByLabel("Acting style");
+  assert.equal(await style.inputValue(), "cartoon");
+  const presenter = page.locator('[data-layer="presenter"]').first();
+  // A real person's picture never strikes a pose, and the menu says so.
+  await presenter.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Acting style" }).click();
+  await page.getByRole("menuitem", { name: "This picture only moves naturally" }).waitFor();
+  await page.keyboard.press("Escape");
+  await presenter.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Preview the Cartoon avatar" }).click();
+  await until("the final picture is drawn", async () => (await page.locator("[data-final-picture]").getAttribute("data-final-picture")) === "ready");
+  await new Promise((r) => setTimeout(r, 3000));
+  const before = await pictureAt(5);
+  await presenter.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Acting style" }).click();
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "acting-menu.png") });
+  await page.getByRole("menuitemcheckbox", { name: "Enthusiastic", exact: true }).click();
+  await until("the panel shows the style", async () => (await style.inputValue()) === "enthusiastic");
+  await until("the character acts another way", async () => (await pictureAt(5)).image !== before.image);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "acting-style.png") });
+});
+
 test("a short export has the picture and the voice", async () => {
   await pictureAt(5);
   await page.getByRole("button", { name: /^Export video/ }).click();

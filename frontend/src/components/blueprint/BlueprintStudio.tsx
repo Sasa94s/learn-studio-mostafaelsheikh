@@ -60,6 +60,7 @@ import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
 import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, clampDockHeight, dockInset, groupFront, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
+import { TalkMenu } from "@/components/cinema/TalkMenu";
 import { CinemaPanel } from "@/components/cinema/CinemaPanel";
 import { FinalPicture } from "@/components/cinema/FinalPicture";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
@@ -822,7 +823,7 @@ export function BlueprintStudio({
     { label: "Reset workspace", onSelect: workspace.reset },
   ];
 
-  const layerItems = (layer: StageLayerId): MenuEntry[] => {
+  const layerItems = (layer: StageLayerId, talk: MenuEntry): MenuEntry[] => {
     const items: MenuEntry[] = [{ kind: "heading", label: layerLabel(layout, layer) }];
     const asset = findAsset(layout, layer);
     if (asset) {
@@ -861,6 +862,7 @@ export function BlueprintStudio({
           hint: readOnlyHint,
           onSelect: () => setChangeAvatarOpen(true),
         },
+        talk,
         {
           label: `Preview the ${other} avatar`,
           onSelect: () => setPreviewSource(previewSource === "human-supervised" ? "ai-generated" : "human-supervised"),
@@ -978,11 +980,11 @@ export function BlueprintStudio({
     { label: "Select none", shortcut: "Esc", onSelect: () => setSelection([]) },
   ];
 
-  const menuEntries = (): MenuEntry[] => {
+  const menuEntries = (talk: MenuEntry): MenuEntry[] => {
     if (!menu) return [];
     if (!menu.layer) return canvasItems();
     if (selection.length > 1 && selection.includes(menu.layer)) return groupItems(selection);
-    return layerItems(menu.layer);
+    return layerItems(menu.layer, talk);
   };
 
   const handleSave = async () => {
@@ -1902,13 +1904,17 @@ export function BlueprintStudio({
       )}
 
       {menu && (
-        <ContextMenu
-          entries={menuEntries()}
-          x={menu.x}
-          y={menu.y}
-          label={menu.layer ? `${layerLabel(layout, menu.layer)} options` : "Canvas options"}
-          onClose={closeMenu}
-        />
+        <TalkMenu avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar} onPick={() => openPanel("cinema", "presenter")}>
+          {(talk) => (
+            <ContextMenu
+              entries={menuEntries(talk)}
+              x={menu.x}
+              y={menu.y}
+              label={menu.layer ? `${layerLabel(layout, menu.layer)} options` : "Canvas options"}
+              onClose={closeMenu}
+            />
+          )}
+        </TalkMenu>
       )}
       {pickerTab && (
         <TemplatePicker

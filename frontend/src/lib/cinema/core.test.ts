@@ -11,7 +11,7 @@ import { sampleKeyframes } from "./interpolate";
 import { manifestProblems, migrateManifest, parseManifest, serializeManifest } from "./manifest";
 import { hashSeed, noise1, randomAt } from "./random";
 import { sampleAnalysis, sampleVideo } from "./sample";
-import { addVfx, moodsFromScript, setActing, setMoodAt, vfxClips } from "./timeline";
+import { DEFAULT_ACTING, actingClip, addVfx, moodsFromScript, setActing, setMoodAt, setTalkStyle, vfxClips } from "./timeline";
 
 const compile = (video = sampleVideo()) => compileManifest(video, { id: "lesson-1", width: 1920, height: 1080, analysis: new Map([["sample-voice", sampleAnalysis()]]) });
 
@@ -165,6 +165,12 @@ describe("evaluateProjectAtTime", () => {
 });
 
 describe("cinematic edits on the timeline", () => {
+  it("sets an acting style, turning the acting on, and keeps the other choices", () => {
+    const off = setActing(sampleVideo().scenes[0], null);
+    expect(actingClip(setTalkStyle(off, "news"))?.payload).toMatchObject({ style: "news", lipSync: "auto" });
+    const framed = setActing(off, { ...DEFAULT_ACTING, frame: "circle" });
+    expect(actingClip(setTalkStyle(framed, "robot"))?.payload).toEqual({ ...DEFAULT_ACTING, frame: "circle", style: "robot" });
+  });
   it("undoes and redoes to the very same scene", () => {
     const start = sampleVideo().scenes[0];
     let h = createHistory(start);

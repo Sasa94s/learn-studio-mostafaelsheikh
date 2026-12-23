@@ -15,6 +15,7 @@ import { AUDIO_BANDS, VFX, VFX_GROUPS, vfxDef } from "@/lib/cinema/effects";
 import { parseCube } from "@/lib/cinema/lut";
 import { PREVIEW_MODES, setPreviewMode } from "@/lib/cinema/previewMode";
 import { SUBTITLE_PRESETS, resolveSubtitleStyle } from "@/lib/cinema/subtitles";
+import { TALK_PRESETS, TALK_STYLES } from "@/lib/cinema/talkStyles";
 import { DEFAULT_ACTING, MOODS, actingClip, addVfx, captionLookOf, moodMarkers, moodsFromScript, removeMarker, setActing, setMoodAt, setVfx, vfxClips, type ActingClipPayload, type CaptionLook } from "@/lib/cinema/timeline";
 import { getMediaStore } from "@/lib/media/localStore";
 import { TRANSITION_TYPES, clipEnd, clipsAt, formatTimecode, removeClip, updateClip, updateScene } from "@/lib/timeline";
@@ -244,15 +245,13 @@ function Presenter() {
             onChange={(lipSync) => set({ lipSync })}
           />
           <Pick
-            label="Way of speaking"
+            label="Acting style"
             value={acting.style}
-            options={[
-              { id: "cartoon", label: "Cartoon (a pose for each phrase)" },
-              { id: "natural", label: "Natural (small, smooth moves)" },
-            ]}
+            options={TALK_STYLES.map((id) => ({ id, label: TALK_PRESETS[id].label }))}
             disabled={!canEdit}
             onChange={(style) => set({ style })}
           />
+          <p className="text-ink-muted">{TALK_PRESETS[acting.style].hint}. Also on the presenter&apos;s right-click menu.</p>
           <Range label="How much it moves" value={acting.idle} min={0} max={1} step={0.05} disabled={!canEdit} onCommit={(idle) => set({ idle })} />
           <Pick label="Picture-in-picture frame" value={acting.frame} options={FRAMES} disabled={!canEdit} onChange={(frame) => set({ frame })} />
           <Check label="Shadow behind the presenter" checked={acting.groundShadow} disabled={!canEdit} onChange={(groundShadow) => set({ groundShadow })} />

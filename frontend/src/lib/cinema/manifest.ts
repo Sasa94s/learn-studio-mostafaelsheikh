@@ -3,6 +3,7 @@ import { MANIFEST_VERSION, type ProjectManifest } from "@/types/cinema";
 import { sanitizeAnnotationPayload } from "@/lib/annotations/annotations";
 import { sanitizeMediaRef } from "@/lib/timeline";
 import { vfxDef } from "./effects";
+import { TALK_STYLES } from "./talkStyles";
 
 /** Checks a value and adds what is wrong to `out`, each with where it is. */
 type Check = (v: unknown, path: string, out: string[]) => void;
@@ -70,7 +71,7 @@ const avatar = shape({
   audioClipIds: list(id),
   lipSyncMode: oneOf("viseme", "amplitude"),
   visemes: list(shape({ timeMs: num(), shape: oneOf("rest", "A", "E", "I", "O", "U", "MBP", "FV", "L", "TH", "WQ", "CH"), weight: num(0, 1) })),
-  talkStyle: opt(oneOf("natural", "cartoon")),
+  talkStyle: opt(oneOf(...TALK_STYLES)),
   poses: opt(list(shape({ timeMs: num(), rest: flag }))),
   expressions: list(timed({ mood: oneOf("neutral", "happy", "focused", "surprised", "emphatic"), intensity: num(0, 1) })),
   blinkSeed: whole,

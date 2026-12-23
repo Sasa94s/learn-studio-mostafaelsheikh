@@ -131,10 +131,10 @@ export interface MoodSpan {
 
 export type PresenterFrame = "none" | "circle" | "rounded";
 
-/** natural: small, smooth moves. cartoon: a clear pose for each phrase, as in Egyptian 3D cartoons. */
-export type TalkStyle = "natural" | "cartoon";
+/** How a character acts while it speaks. natural: small, smooth moves. The others strike a pose for each phrase (TALK_PRESETS). */
+export type TalkStyle = "natural" | "enthusiastic" | "emotional" | "hands" | "storyteller" | "news" | "cartoon" | "cartoon-big" | "cartoon-calm" | "cartoon-fast" | "cutout" | "retro" | "puppet" | "robot";
 
-/** A moment the cartoon way of speaking strikes a new pose, or lets the hands down. */
+/** A moment an acting style strikes a new pose, or lets the hands down. */
 export interface TalkPose {
   timeMs: number;
   rest: boolean;
