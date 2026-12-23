@@ -119,6 +119,9 @@ timeline. Press **Make the voice** in the notice above the timeline, or in the A
 **"The voice engine is not running on this computer."** Run `voice-engine/start.sh`, then press
 **Check again**. The studio must be open at `http://localhost:3100` or in the Mac app.
 
+**"The words could not be written."** The wizard found neither the voice engine's Whisper nor the page's
+own. Start the engine; if it has no Whisper, [add one](Voice-Engine.md#set-it-up).
+
 **"The recording of … is not on this device."** The voice was added in another browser or in the Mac
 app, or the browser cleared its storage. Remove the voice and add it again.
 

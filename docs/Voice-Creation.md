@@ -41,7 +41,7 @@ Open it from **Audio > Narration > Create a voice**. Owner only (`voice:manage`)
 
 1. Press **Record** and talk for a minute or two as in a lesson, or **Use a recording** of you alone.
 2. The studio cuts it between phrases, keeps the clean clips that differ most in delivery, writes
-   their words with the on-device Whisper and names each: Explaining, Storytelling, Asking, Lively
+   their words with Whisper on this computer and names each: Explaining, Storytelling, Asking, Lively
    or Calm. Two of the same kind get a number. Clips whose words do not fit their length come last,
    marked **Check the words**.
 3. Correct the name and the words. The words have to match the clip, because the narrator reads
@@ -50,9 +50,11 @@ Open it from **Audio > Narration > Create a voice**. Owner only (`voice:manage`)
    ways of speaking can be compared. **Discard** drops one.
 5. Name the voice, confirm it is yours and save. Nothing is saved before that.
 
-It needs the Whisper files that the [Captions](Captions-and-Transcripts.md) panel uses (`npm run models:fetch` in `frontend/`).
+The words come from the [voice engine's Whisper](Voice-Engine.md#set-it-up) when it is running with one.
+Without it they come from the Whisper files that the [Captions](Captions-and-Transcripts.md) panel uses
+(`npm run models:fetch` in `frontend/`), in the page itself, which is slower.
 
-**Line by line** needs no Whisper:
+**Line by line** needs neither:
 
 1. Pick **Explaining**, **Storytelling**, **Excited** or **Calm**. Each has lines written to be said
    that way. **Your own words** takes any name and text, read aloud or in a file.

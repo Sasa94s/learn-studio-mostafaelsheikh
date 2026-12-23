@@ -6,6 +6,7 @@
  */
 import { encodeWav } from "@/lib/audio/voicePreview";
 import type { MannerKind } from "./autoStyle";
+import { engineStatus, writeWords } from "./engine";
 import { freeName, kindOfClip, measureManner, type MannerMeasure } from "./manner";
 import { REFERENCE_SAMPLE_RATE } from "./ownVoices";
 import { checkTake, cutClips, decodeRecording, levelled, noiseFloor, type Pcm } from "./takes";
@@ -37,10 +38,20 @@ export interface AutoStylesOptions {
 const CLIP = { minSec: 3, maxSec: 11 };
 const BEST_SEC = 7;
 
-async function hear(wav: Blob): Promise<string> {
+/** The voice engine's Whisper when it has one (it knows Egyptian and is faster), else the studio's own. */
+async function listener(signal?: AbortSignal): Promise<(wav: Blob) => Promise<string>> {
+  const status = await engineStatus(undefined, signal).catch(() => null);
+  signal?.throwIfAborted();
+  if (status?.state === "ready" && status.canListen) return async (wav) => writeWords(await wav.arrayBuffer(), undefined, signal);
   // Loaded when needed: it brings the speech model's worker with it.
   const { transcribeLocally } = await import("@/lib/captions/localAi");
-  return (await transcribeLocally(wav, { language: "ar-EG" })).map((w) => w.text.trim()).join(" ");
+  return async (wav) => {
+    try {
+      return (await transcribeLocally(wav, { language: "ar-EG" })).map((w) => w.text.trim()).join(" ");
+    } catch (err) {
+      throw new Error(`The words could not be written. Start the voice engine with its Whisper, or go line by line. ${err instanceof Error ? err.message : ""}`.trim());
+    }
+  };
 }
 
 interface Clip {
@@ -64,7 +75,7 @@ function mostDifferent(clips: Clip[]): Clip[] {
 }
 
 export async function stylesFromRecording(recording: Blob, options: AutoStylesOptions = {}): Promise<StyleDraft[]> {
-  const { taken = [], onProgress, signal, decode = decodeRecording, transcribe = hear } = options;
+  const { taken = [], onProgress, signal, decode = decodeRecording } = options;
   onProgress?.("Looking for the clearest parts…");
   const pcm = await decode(recording, REFERENCE_SAMPLE_RATE);
   const floor = noiseFloor(pcm);
@@ -77,6 +88,7 @@ export async function stylesFromRecording(recording: Blob, options: AutoStylesOp
   if (!clips.length) throw new Error("No clear part of 3 seconds or more was found. Use a recording of one person, without music or noise.");
 
   const picked = mostDifferent(clips);
+  const transcribe = options.transcribe ?? (await listener(signal));
   const drafts: StyleDraft[] = [];
   for (const [i, { pcm: clip }] of picked.entries()) {
     signal?.throwIfAborted();

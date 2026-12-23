@@ -24,6 +24,8 @@ test("sends speech as JSON and a recording as a form", async () => {
   const align = buildRequest({ method: "POST", path: "/v1/audio/alignments", form: { fields: { text: "أهلاً" }, file: new ArrayBuffer(8) } });
   assert.strictEqual(align.init.body.get("text"), "أهلاً");
   assert.strictEqual(align.init.body.get("file").size, 8);
+  const words = buildRequest({ method: "POST", path: "/v1/audio/transcriptions", form: { fields: { model: "listener" }, file: new ArrayBuffer(8) } });
+  assert.strictEqual(words.init.body.get("model"), "listener");
   assert.throws(() => buildRequest({ method: "POST", path: "/v1/audio/alignments", form: { fields: {}, file: "x" } }), /Refused/);
 });
 

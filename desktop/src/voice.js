@@ -13,6 +13,7 @@ const CALLS = [
   { method: "GET", path: /^\/v1\/audio\/voices\?model=[a-z0-9-]{1,64}$/ },
   { method: "POST", path: /^\/v1\/audio\/speech$/, body: "json" },
   { method: "POST", path: /^\/v1\/audio\/alignments$/, body: "form" },
+  { method: "POST", path: /^\/v1\/audio\/transcriptions$/, body: "form" },
   { method: "POST", path: /^\/v1\/tasks\/unload_all_models$/, body: "json" },
 ];
 
