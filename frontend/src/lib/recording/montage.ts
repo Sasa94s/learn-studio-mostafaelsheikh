@@ -3,7 +3,7 @@
  * the moved cuts. It turns into the parts that are played and placed. Pure code, tested without a browser.
  */
 import type { ChosenPart, PlacedWord, TakePart } from "./captionTakes";
-import { speechDb, type HeardTake, type LinedUp } from "./lineUp";
+import { momentAt, speechDb, type HeardTake, type LinedUp } from "./lineUp";
 
 export interface Montage {
   /** The take of each word; missing words take the newest take. */
@@ -120,6 +120,32 @@ export function montageWords(parts: TakePart[], takes: MontageTake[], words: str
     at += length;
     return out;
   });
+}
+
+/** The result from a place in the caption on, for playing from the playhead. */
+export function montageFrom(parts: TakePart[], takes: MontageTake[], place: number): TakePart[] {
+  return parts.flatMap((p) => {
+    if (p.words[1] <= place) return [];
+    if (p.words[0] >= place) return [p];
+    const lined = takes.find((t) => t.id === p.takeId)!.lined;
+    const startMs = Math.max(p.range.startMs, momentAt(place, lined));
+    return startMs < p.range.endMs ? [{ ...p, range: { ...p.range, startMs } }] : [];
+  });
+}
+
+/**
+ * Where each word starts across the screen, 0 to 1, the same for the text and every take, so one playhead
+ * crosses them all at the same word. Words take the time they take in the first take, but never less than their letters need.
+ */
+export function wordScale(words: string[], cuts: number[]): number[] {
+  const total = Math.max(1, cuts[words.length] - cuts[0]);
+  const letters = words.reduce((n, w) => n + [...w].length + 2, 0);
+  const wide = words.map((w, i) => Math.max((cuts[i + 1] - cuts[i]) / total, (([...w].length + 2) / letters) * 0.95));
+  const sum = wide.reduce((a, b) => a + b, 0);
+  const out = [0];
+  for (const w of wide) out.push(out[out.length - 1] + w / sum);
+  out[words.length] = 1;
+  return out;
 }
 
 export const montageLength = (parts: TakePart[]) => parts.reduce((n, p) => n + p.range.endMs - p.range.startMs, 0);
