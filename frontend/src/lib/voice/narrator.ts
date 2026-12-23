@@ -6,12 +6,14 @@ import type { Scene } from "@/types/timeline";
 import { AUTO_STYLE, autoStyle } from "./autoStyle";
 import type { MakeNarrationOptions, NarrationLine } from "./narration";
 import type { VoiceModelKind } from "@/types/persona";
-import { loadOwnVoices, styleKind, styleNamed, voiceReference, type OwnVoice, type VoiceStyle } from "./ownVoices";
+import { isOwnVoice, loadOwnVoices, styleKind, styleNamed, voiceReference, type OwnVoice, type VoiceStyle } from "./ownVoices";
 import { NATURAL, parseSpeaking, type Speaking } from "./speaking";
-import type { VoiceReference } from "./engine";
+import { DEFAULT_VOICE, type VoiceReference } from "./engine";
 import { loadTrainedChoice, trainedFinish, trainedKey, type TrainedChoice } from "./trainer";
 
-export const VOICE_KEY = "learn-studio.narration-voice.v1";
+export const VOICE_KEY = "learn-studio.narration-voice.v2";
+/** Picked before the default voice was among the engine's voices. Only a pick of an own voice still counts. */
+const OLD_VOICE_KEY = "learn-studio.narration-voice.v1";
 export const STYLE_KEY = "learn-studio.narration-style.v1";
 export const SPEAKING_KEY = "learn-studio.narration-speaking.v1";
 /** "off" stops the studio from making the voice of open projects by itself. */
@@ -36,6 +38,11 @@ export function keepChoice(key: string, value: string) {
     /* the choice stays for this session */
   }
   window.dispatchEvent(new Event(CHOICE_CHANGED));
+}
+
+export function savedVoice(): string | null {
+  const old = savedChoice(OLD_VOICE_KEY);
+  return savedChoice(VOICE_KEY) ?? (old && isOwnVoice(old) ? old : null);
 }
 
 const json = (key: string): unknown => {
@@ -71,8 +78,8 @@ export interface NarratorPicks {
 
 export interface Narrator {
   own: OwnVoice | null;
-  /** The voice's name in the engine, or the own voice's id; null for the engine's default. */
-  voice: string | null;
+  /** The voice's name in the engine, or the own voice's id. */
+  voice: string;
   /** The studio picks the style for each line. It does until the owner picks one for all of them. */
   auto: boolean;
   manner: VoiceStyle | null;
@@ -95,7 +102,7 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
   const usualStyle = (line: NarrationLine) => (own && auto ? autoStyle(own, line) : manner);
   return {
     own,
-    voice: own ? own.id : picked && voices.includes(picked) ? picked : (voices[0] ?? null),
+    voice: own ? own.id : picked && voices.includes(picked) ? picked : DEFAULT_VOICE,
     auto,
     manner,
     speaking,
@@ -109,10 +116,14 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
   };
 }
 
+/** Why this narrator cannot speak with an engine that has these voices, or null. */
+export const voiceMissing = (narrator: Pick<Narrator, "own" | "voice">, voices: string[]): string | null =>
+  narrator.own || voices.includes(narrator.voice) ? null : `The voice ${narrator.voice} is not installed in the voice engine. Run voice-engine/setup.sh again.`;
+
 /** The narrator as saved on this device. Only the owner may speak with their own voice. */
 export const savedNarrator = (canManageVoices: boolean): Narrator =>
   narratorOf({
-    picked: savedChoice(VOICE_KEY),
+    picked: savedVoice(),
     pickedStyle: savedChoice(STYLE_KEY),
     speaking: savedSpeaking(),
     voices: engineVoices(),
