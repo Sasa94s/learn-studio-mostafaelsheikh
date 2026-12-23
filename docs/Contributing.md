@@ -30,6 +30,7 @@ without the other is not finished.
 | Guardrails, brand assets, tokens, Role Lens timing | [Brand and Guardrails](Brand-and-Guardrails.md) |
 | `frontend/src/types/timeline.ts` or `frontend/src/lib/timeline/` | [Timeline](Timeline.md) |
 | `frontend/src/lib/annotations/`, `frontend/src/components/annotations/` or `frontend/src/types/annotation.ts` | [Annotations](Annotations.md) |
+| `frontend/src/lib/cinema/`, `frontend/src/components/cinema/` or `frontend/src/types/cinema.ts` | [Cinematic Animation](Cinematic-Animation.md). Run the [end-to-end test](Testing.md#cinematic-animation-end-to-end) |
 | `frontend/src/lib/export/` or the Video export panel | [Video Export](Video-Export.md) |
 | `frontend/src/lib/effects/` or the Effects panel | [Visual Effects](Visual-Effects.md) |
 | `frontend/src/lib/media/` (bin, titles, packages), `components/media/`, `/api/media`, `media_items` rules | [Media Bin and Asset Library](Media-Library.md) |

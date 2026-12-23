@@ -33,6 +33,7 @@
 - [Timeline](Timeline.md)
 - [Annotations](Annotations.md)
 - [Video Export](Video-Export.md)
+- [Cinematic Animation](Cinematic-Animation.md)
 - [Motion](Motion.md)
 - [Visual Effects](Visual-Effects.md)
 - [Cursor Effects](Cursor-Effects.md)

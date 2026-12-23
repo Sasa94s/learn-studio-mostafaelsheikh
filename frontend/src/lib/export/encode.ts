@@ -67,7 +67,7 @@ export async function loadFonts(preset: BlueprintPreset, video?: LessonVideo): P
     (f): f is string => Boolean(f)
   );
   // Every weight the drawing uses: a missing one would show the wrong letters until it arrives.
-  await Promise.all([...new Set(families)].flatMap((f) => [400, 500, 600, 700, 800, 900].map((w) => document.fonts.load(`${w} 32px "${f}"`, "مرحبا Learn").catch(() => []))));
+  await Promise.all([...new Set(families)].flatMap((f) => [300, 400, 500, 600, 700, 800, 900].map((w) => document.fonts.load(`${w} 32px "${f}"`, "مرحبا Learn").catch(() => []))));
   await document.fonts.ready;
   forgetFontWidths();
 }

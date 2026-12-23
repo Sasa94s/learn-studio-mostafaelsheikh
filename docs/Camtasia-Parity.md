@@ -68,14 +68,14 @@ the reason).
 
 | Camtasia feature | Studio today | Plan |
 | --- | --- | --- |
-| Transitions between clips and scenes | Planned as PR D | **Planned, PR D** (fade, slide, wipe, zoom; for a whole scene or for selected layers that carry over). |
+| Transitions between clips and scenes | Fade, slide, wipe, zoom, whip pan and glitch between scenes, on the stage and in exports ([Cinematic Animation](Cinematic-Animation.md)) | **Have** |
 | Animations (scale, position, rotation, opacity over time) | Per-layer animation styles plus keyframes for move, scale, rotate and opacity on each clip | **Have (PR H).** See [Motion](Motion.md). |
 | Behaviors (ready-made in, during and out animations for text and media) | Behaviors with in, during and out phases | **Have (PR H).** |
 | Motion path animations | Motion paths with templates (including the drone delivery) | **Have (PR H);** dragging points on the stage comes later. |
 | Zoom and pan (zoom-n-pan) | Camera clips on a camera track | **Have (PR H).** |
 | AI auto zoom and pan / SmartFocus | SmartFocus from a cursor track, editable afterwards | **Have (PR H);** runs on recordings once PR F lands, a sample track until then. No AI service needed. |
 | Customizable animations, Lottie files with color changes | None | **New, PR C follow-up:** Lottie layers (lottie-web, MIT) with colors mapped to the theme palette. |
-| Filters and color adjustment (brightness, contrast, saturation, LUT) | Color adjust, temperature, nine filter looks, blur, colorize ([Visual Effects](Visual-Effects.md)) | **Have** except LUT files, which are a follow-up. |
+| Filters and color adjustment (brightness, contrast, saturation, LUT) | Color adjust, temperature, nine filter looks, blur, colorize ([Visual Effects](Visual-Effects.md)) | **Have**; `.cube` looks are a timed effect in the [Cinema panel](Cinematic-Animation.md). |
 | Background removal for camera video (green screen and AI) | Chroma key and MediaPipe selfie segmentation in the browser, on the presenter's image | **Have** for images; recorded camera video uses the same functions with PR F. |
 | Video effects: drop shadow, border, rounded corners, device frame, reflection, colorize, blur | All of them, per layer and per timeline clip; device frames drawn in CSS | **Have.** |
 | Dynamic backgrounds and motion backgrounds | Five animated backgrounds (drift, aurora, waves, bokeh, grid) in the theme's colors | **Have.** |
@@ -182,7 +182,7 @@ first because almost every other feature lives on a timeline.
 | **F** | Recording: screen, camera, mic, system audio, cursor track, layout presets. | E |
 | **G** | Cursor effects and keystroke callouts. | F |
 | **H** | Keyframes, behaviors, motion paths, zoom and pan, SmartFocus auto zoom. | E, F for auto zoom |
-| **I** | Visual effects: filters, color, background removal, shadows, borders, device frames, animated backgrounds. **Built** ([Visual Effects](Visual-Effects.md)); LUTs follow. | E |
+| **I** | Visual effects: filters, color, background removal, shadows, borders, device frames, animated backgrounds. **Built** ([Visual Effects](Visual-Effects.md)). | E |
 | **J** | Audio editing: tracks, volume, fades, leveling, noise removal, ducking, effects, visualizers, auto sync. | E |
 | **K** | Captions and transcript: caption editor, dynamic captions, VTT and SRT, text-based editing, filler words, translation, AI titles and chapters. Built: [Captions and Transcripts](Captions-and-Transcripts.md). | E, Whisper from Phase 2 |
 | **L** | Interactive player: quizzes in the video, hotspots, chapters, transcript search, SCORM 1.2. | E, K for search |

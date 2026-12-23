@@ -76,7 +76,7 @@ Export) arranges them for the job. Covered in depth on
   **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer),
   **Timeline** (the lesson video's scenes and clips, docked under the stage; see below), **Video export** (**One file** or
   **Batch**: pick a preset such as MP4 1080p, WebM, GIF or Thumbnail, the treatments and one file per
-  scene or concept, then **Export**, with progress and **Cancel**; see [Video Export](Video-Export.md)), **Annotations** (callouts,
+  scene or concept, or **Only a short clip from the playhead**, then **Export**, with progress and **Cancel**; see [Video Export](Video-Export.md)), **Annotations** (callouts,
   arrows, shapes, highlights, spotlights, blur and pixelate on the current scene; drag them on
   the stage. See [Annotations](Annotations.md)), **Media bin** (import video,
   audio and images, **New title**, **Music & sound**, **Step capture**, **Export package** and
@@ -85,13 +85,15 @@ Export) arranges them for the job. Covered in depth on
   loudness target, and per clip **Level**, **Remove noise**, **Voice clarity**, **Auto sync**,
   fades, volume points and effects; see [Audio Editing](Audio-Editing.md)),
   the stage. See [Annotations](Annotations.md)), **Captions** (**From script**,
-  **Import VTT / SRT**, **Transcribe audio**, the **Captions** and **Transcript** tabs with **Cut**
+  **Import VTT / SRT / JSON**, **Transcribe audio**, the **Captions** and **Transcript** tabs with **Cut**
   and **Remove fillers**, **Translate**, **Title & chapters**, **VTT**/**SRT** download and
   **Approve captions**; see [Captions and Transcripts](Captions-and-Transcripts.md)),
   **Cloud storage** (link OneDrive, Google Drive, Dropbox, an S3-compatible store or a WebDAV
   server; **Settings** to choose the connectors and paste OAuth client ids; **Choose a file** to save a copy; **Download** and **Delete** per copy; see
   [Cloud Storage](Cloud-Storage.md)), **Motion** (keyframes,
-  behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)), **Cursor effects**
+  behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)), **Cinema** (the
+  final picture on the stage, effects, the acting presenter, subtitle styles and scene changes; see
+  [Cinematic Animation](Cinematic-Animation.md)), **Cursor effects**
   (cursor look, smoothing, highlight, click effects and keystroke callouts of the scene's screen
   recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), **Review**
   (comments pinned to a time, review files, review links and the verdict; owner, reviewer,
@@ -143,8 +145,9 @@ that lesson's video; any other project has a timeline of its own ([Projects](Pro
 - **Header:** a tab per scene and **+ Scene**; the transport (go to start, previous frame,
   play/pause, next frame, go to end); and the playhead and scene length as timecode
   (minutes:seconds:frames at 25 fps).
-- **Tools:** **Select** (`A` or `V`) and **Blade** (`B`, click a clip to cut it where you click);
-  **Snap** (`N`); **Undo** and **Redo**; **Split** the selected clip at the playhead (`⌘B` or
+- **Tools:** **Select** (`A` or `V`), **Blade** (`B`, click a clip to cut it where you click) and
+  **Slip** (`Y`, drag inside a clip to show another part of its file);
+  **Snap** (`N`) and **Grid**; **Duplicate** (`⌘D`); **Undo** and **Redo**; **Split** the selected clip at the playhead (`⌘B` or
   `S`); **Delete** leaves a gap (`Delete`), **Ripple delete** closes it (`⇧Delete`); **Freeze**
   holds the frame at the playhead for 1 second (`⌥F`); **Marker** at the playhead (`M`); the
   clip's **Speed**; the stage-layer clip's **Animation** (or **Preset style** to follow the
@@ -158,7 +161,7 @@ that lesson's video; any other project has a timeline of its own ([Projects](Pro
   frame step the timeline also brings the playhead back into view (except with **Off**). The
   choice is kept per browser.
 - **Ruler and tracks:** click or drag on the ruler to move the playhead; click a marker to jump to
-  it. Drag a clip to move it and its edges to trim it; moves and trims snap to clip edges,
+  it. Drag a clip to move it, also onto another track of its kind, and its edges to trim it; moves and trims snap to clip edges,
   markers and the playhead, and holding `⌘` or `Ctrl` while dragging skips snapping. Each track
   header can hide, lock and (audio and video) mute its track. Drag an item from the media bin onto
   a track to add it at that time.

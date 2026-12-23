@@ -6,7 +6,7 @@ app and in the Mac app alike. Export works fully offline: both libraries are bun
 app (loaded from the app's own files when an export starts, never from a CDN), and the frames
 use the presenter and drone images that ship with the app or are stored on the device. This is group M of [Camtasia Feature Parity](Camtasia-Parity.md).
 
-_Last reviewed: 2026-12-21._
+_Last reviewed: 2026-12-23._
 
 The **Publish** tab renders with the same engine and uploads to YouTube, Facebook, Instagram, LinkedIn and others ([Social Publishing](Social-Publishing.md)).
 
@@ -21,6 +21,9 @@ The **Publish** tab renders with the same engine and uploads to YouTube, Faceboo
    ([Motion Capture](Motion-Capture.md#on-the-timeline-and-in-the-export)). A lesson
    with no timeline yet uses the script segments of its video concepts, back to back. With no
    lesson selected, the stage sample (six seconds, the preview's caption) is exported.
+   A timeline is compiled into one manifest and drawn by the cinematic compositor, the same one the
+   stage's final picture uses, with its transitions, effects, moving subtitles, annotations, titles and
+   recorded clips ([Cinematic Animation](Cinematic-Animation.md)). Its sound is the Audio panel's own mix.
 2. **Frames.** Every frame is drawn on a canvas by `frontend/src/lib/export/frame.ts`, which
    follows the stage preview's geometry in percent of the frame: wall and key light, shelving
    and plant, diagram card, presenter, drone, subtitles on their edge (bottom, top, left or
@@ -43,13 +46,17 @@ The **Publish** tab renders with the same engine and uploads to YouTube, Faceboo
 | MP4 720p · 30 fps | H.264 + AAC | 1280 x 720 | 30 | Smaller and faster |
 | MP4 1080p · 60 fps | H.264 + AAC | 1920 x 1080 | 60 | Smooth motion |
 | MP4 4K · 30 fps | H.264 + AAC | 3840 x 2160 | 30 | Master; slow on older Macs |
+| MP4 vertical 9:16 · 30 fps | H.264 + AAC | 1080 x 1920 in every case | 30 | Shorts, Reels and TikTok; the text box moves to the top, the presenter to the middle, and the subtitles above the apps' buttons. The preset does not change |
 | WebM 1080p · 30 fps | VP9 + Opus | 1920 x 1080 | 30 | Open format for the web player |
 | GIF 480p · 10 fps | GIF | 854 x 480 | 10 | Up to 10 s from the playhead, loops, no sound |
 | Thumbnail (PNG) | PNG | 1920 x 1080 | | The frame at the playhead |
 
+**Only a short clip from the playhead** exports 1 to 120 seconds from the playhead (MP4 and WebM),
+for a quick check or a short post.
+
 Sizes follow the preset's aspect ratio (9:16 and 1:1 keep the short side) and are rounded up to
 even numbers, which encoders need. Bitrates are about 0.1 bit per pixel per frame at "high"
-(1080p30 is about 6.2 Mbit/s). If H.264 is missing the export falls back to HEVC; WebM falls back
+(1080p30 is about 6.2 Mbit/s). If H.264 is missing the export falls back to HEVC, and if AAC is missing to Opus sound; WebM falls back
 to VP8 or AV1.
 
 ## Batch export
@@ -73,7 +80,8 @@ signed lesson changes the presenter, not the badge. The badge and lockup cannot 
 | --- | --- |
 | `frontend/src/lib/export/presets.ts` | Export presets, frame sizes, bitrates, file names |
 | `frontend/src/lib/export/source.ts` | `ExportSource` from a timeline, script segments or the stage sample; captions and layer clips at a time; trimming |
-| `frontend/src/lib/export/frame.ts` | Stage geometry, layer motion and `drawStageFrame` |
+| `frontend/src/lib/export/frame.ts`, `painters.ts` | `drawStageFrame`; stage geometry, layer motion and the drawing of each layer |
+| `frontend/src/lib/export/reflow.ts` | Moves the stage's parts to fit a tall frame |
 | `frontend/src/lib/export/assets.ts` | Loads the presenter and drone images; themes the kit's drone SVG |
 | `frontend/src/lib/export/encode.ts` | MP4/WebM (Mediabunny), GIF (gifenc) and PNG rendering, audio mixing |
 | `frontend/src/lib/export/batch.ts` | Batch planning and the one-at-a-time runner |
@@ -91,18 +99,10 @@ a Mac's hardware encoder is faster.
 
 ## Not yet
 
-- **Audio.** The encoder mixes audio clips (volume, fades, trims) into AAC or Opus, but lessons
-  have no narration files yet, and audio clips on the timeline point at files in the local media
-  store, which the recording work adds. Until then exports are silent. Audio-only export comes
-  with it.
-- **Transitions** between scenes are cut, not faded or slid. They follow the timeline's
-  playback.
-- **Tech-term accent** in captions (Latin words in the accent color) is not drawn in exported
-  frames yet; mixed right-to-left and left-to-right runs need per-run layout.
-- **Recorded video and image clips** on the timeline, and **imported stage items** (images,
-  SVG and video placed on the stage), are not drawn yet.
-- **Annotations** (callouts, arrows, shapes, highlights, spotlights, blur) are not drawn in
-  exports yet.
+- **Audio-only export.**
+- **Tech-term accent** in captions (Latin words in the accent color).
+- **Video placed on the stage**, video backgrounds, animated backgrounds, device frames and AI
+  background removal.
 - **Drone presents:** the box fades in, but the drone does not fly to it, and a drone linked to
   a box (`droneLink`) stays at its anchor.
 - A native ffmpeg path in the Mac app (faster, more formats such as ProRes).

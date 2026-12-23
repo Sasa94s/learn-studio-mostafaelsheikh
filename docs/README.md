@@ -83,6 +83,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Timeline](Timeline.md): the lesson video timeline (scenes, tracks, clips, markers, transitions), its edits and how features extend it.
 - [Annotations](Annotations.md): callouts, arrows, shapes, highlights, spotlights and blur or pixelate boxes over the stage, on the timeline.
 - [Video Export](Video-Export.md): MP4, WebM, GIF and thumbnail export on the author's device, presets, batch export, and how the badge is kept.
+- [Cinematic Animation](Cinematic-Animation.md): subtitles that follow the voice, an acting presenter, effects, particles and transitions, drawn the same on the stage and in the export.
 - [Motion](Motion.md): keyframes, behaviors, motion paths, zoom and pan, and SmartFocus on the timeline.
 - [Visual Effects](Visual-Effects.md): color, filters, background removal, device frames, shadows and animated backgrounds, per layer and per clip.
 - [Cursor Effects](Cursor-Effects.md): cursor highlight, spotlight, magnify, click effects, smoothing, path edits and keystroke callouts for screen recordings.

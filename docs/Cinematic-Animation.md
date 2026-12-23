@@ -1,0 +1,129 @@
+# Cinematic Animation
+
+Subtitles that move with the voice, a presenter who speaks and reacts, cinematic effects and
+transitions, all on the lesson's [Timeline](Timeline.md). What plays on the stage and what the
+export writes are drawn by the same code from the same data. Everything runs on the device,
+offline.
+
+_Last reviewed: 2026-12-23._
+
+## In the studio
+
+Open **Window > Cinema**. While the panel is in front, or a scene with cinematic parts plays, the
+stage shows the **Final picture**: the export's own drawing, over the parts you edit. **Auto**,
+**Always** and **Off** set when.
+
+| Part | What it does |
+| --- | --- |
+| **Effects** | Adds an effect at the playhead. It becomes a clip on an effects track: move it, trim it, delete it. Its settings open in the panel. |
+| **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. Lips follow the words, or the loudness when there are no word times. Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
+| **Subtitles** | A style for a caption track: **Studio** (the preset's own), **Clean lower third**, **Karaoke**, **Pop and bounce**, **Typewriter**, **Highlight box**. Size, weight, font, colors, outline, shadow, background, and the curve and length of the move can be changed. One caption can have its own place. |
+| **Scene change** | How this scene comes in: fade, slide, wipe, zoom, whip pan or glitch, and its length. |
+| **Video or picture at the playhead** | A round or rounded frame, a shadow, and removing a green screen, for a recorded or imported clip. |
+
+Effects by group:
+
+| Group | Effects |
+| --- | --- |
+| Camera | Slow move (Ken Burns), Punch-in, Handheld |
+| Picture look | Color grade (brightness, contrast, saturation, warmth and a `.cube` look), Vignette, Film grain, Glow, Background blur |
+| Teaching graphics | Lower third, Step progress, Spotlight, Callout (box or arrow), Code or formula card |
+| Particles | Confetti, Dust in the light, Sparkles |
+
+Most effects can **move with the sound**: loudness, low sounds, the voice range or high sounds.
+
+The timeline gained **Slip** (`Y`: drag inside a clip to show another part of its file),
+**Duplicate** (`⌘D`), a **Grid** to snap to, dragging a clip to another track of its kind, and
+waveforms on audio clips. Playback follows the sound's own clock, so picture and voice stay
+together. A key in the **Motion** panel can have a **Custom curve** or a **Spring**.
+
+[Video Export](Video-Export.md) gained **MP4 vertical 9:16**, and **Only a short clip from the
+playhead**.
+
+## Rules
+
+- **One stored source.** `lesson.video` is the only thing saved, with the lesson, as before
+  (undo, autosave and review included). The project manifest is compiled from it and never stored
+  beside it.
+- **The picture is a function of the project and the time.** No clock, no `Math.random()`, nothing
+  kept from the frame before. Anything that looks random takes its numbers from a seed made from
+  the clip's id. Seeking 0, 5000, 1200, 5000 gives the same bytes for 5000 both times.
+- **Media is never changed.** Edits change times, offsets and settings only.
+- **The badge and the lockup are drawn last.** No effect covers, moves or recolors them, and
+  neither they nor the subtitles zoom with the camera.
+- **Colors are brand tokens**, so no effect brings blue or purple neon into the Studio theme.
+- **A real person's face is never changed.** Only the kit's Cartoon pictures and avatars with a 3D
+  model move their lips. A real presenter's picture sways and breathes as a whole.
+
+## How it fits together
+
+```text
+lesson.video ── compileManifest ──► ProjectManifest ── evaluateProjectAtTime(manifest, ms) ──► RenderGraph
+                                                                                                   │
+                                          stage (Final picture) ◄── drawCinemaFrame ──► video export
+```
+
+| File in `frontend/src/` | What it holds |
+| --- | --- |
+| `types/cinema.ts` | The manifest, its tracks and clips, and the render graph. |
+| `lib/cinema/manifest.ts` | Checks every value of a manifest, says where a wrong one is, and brings older versions up to date. |
+| `lib/cinema/compile.ts` | Turns the timeline into a manifest in lesson time. |
+| `lib/cinema/evaluate.ts`, `interpolate.ts`, `random.ts` | `evaluateProjectAtTime`, keyframes between points, seeded numbers and noise. |
+| `lib/motion/spring.ts`, `easing.ts` | A damped spring solved directly at any time, and CSS cubic curves. |
+| `lib/cinema/subtitles.ts` | Word times, styles, lines, safe places, word lists from transcribers. |
+| `lib/cinema/avatar.ts`, `audioAnalysis.ts` | Mouth shapes, blinks, breathing, gaze, moods; loudness and bands of a sound file. |
+| `lib/cinema/effects.ts`, `particles.ts`, `lut.ts` | The effects and their ranges, particles with no memory, `.cube` looks. |
+| `lib/cinema/timeline.ts` | The clip kinds `vfx` and `acting`, the `mood` marker, `captionLook` on caption tracks, and their edits. |
+| `lib/cinema/compositor.ts`, `draw*.ts` | The one drawing for stage and export (Canvas 2D). |
+| `lib/cinema/prepare.ts`, `audio.ts` | Opens the timeline's files, and mixes the sound of an export with the Audio panel's mixer. |
+| `components/cinema/` | The panel and the final picture. |
+
+The app's own parts were kept: the existing timeline, history and saving; WebCodecs with
+Mediabunny for files; the avatars' rigs and picture faces for the presenter. No library was added.
+Validation is written by hand, as in the rest of the studio.
+
+### Subtitles
+
+- Word times come from the voice engine or Whisper when the caption says the same words. Otherwise
+  the caption's time is shared out by the letters of each word (Arabic short vowels do not count),
+  with a pause after punctuation.
+- Two lines at most, about 42 letters each; 30 on a square stage and 22 on a tall one. A longer
+  caption turns pages with the voice.
+- They stay 8% inside the frame, and move up or down to the nearest place clear of the presenter's
+  face and a lower third.
+- When captions overlap, the earlier one is cut. Two that start together follow each other.
+- The Captions panel imports SRT, VTT and word-level JSON (Whisper's, or a list of words with
+  times). Another transcriber plugs in as a `TranscriptProvider`. SRT and VTT export is unchanged.
+
+### Presenter
+
+- Mouth shapes come from the words and turn into each other over 40 to 80 ms.
+- Blinks come every 2.5 to 5.5 s and last 120 ms. Breathing, small head moves on loud syllables
+  and eye moves are seeded.
+- Moods ease in and out: calm, happy, focused, surprised, emphatic. They are markers on the timeline.
+- A Performance clip ([Motion Capture](Motion-Capture.md)) wins over live acting while it plays.
+
+## Limits
+
+- Playback draws a smaller picture when a scene is too heavy for the machine, and the full one when
+  paused. Speed on the Mac mini has not been measured yet.
+- A transition of "only the text box" is close to, not exactly, a carry-over of layers.
+- PNG sequences go in as image clips, not as one clip.
+- Not in the final picture yet: device frames, AI background removal, animated backgrounds, video
+  backgrounds and video placed on the stage.
+- Safari has no canvas filters, so blur is approximated there and some looks are missing. Chrome, Edge and
+  the Mac app draw all of them.
+- Where the browser cannot write AAC, an MP4 gets Opus sound, which some players do not play.
+
+## Checking by hand
+
+1. Open a lesson, wait for its voice, open **Window > Cinema** and pick **Karaoke**. Press Play: the
+   lit word follows the voice.
+2. Put a Cartoon avatar on stage and turn on **Speak, blink, breathe…**. The lips follow the words.
+   Pick **Surprised** at a word and play over it.
+3. Add **Punch-in**, **Lower third** and **Confetti**. Drag their clips. `⌘Z` takes each back.
+4. Move the playhead back and forth over one moment. It looks the same each time.
+5. Export **MP4 vertical 9:16**, **Only a short clip from the playhead**, 5 s. Compare it with the stage.
+
+Tests: `lib/cinema/*.test.ts`, `lib/timeline/timeline.test.ts`, `lib/audio/playbackGate.test.ts`, and
+the real app in [Cinematic animation, end to end](Testing.md#cinematic-animation-end-to-end).

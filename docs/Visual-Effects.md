@@ -126,8 +126,10 @@ so splits and trims copy them unchanged.
 
 Tests: `frontend/src/lib/effects/effects.test.ts` and `backend/tests/test_effects.py`.
 
+Timed effects (camera moves, `.cube` looks, grain, glow, lower thirds, particles) are clips on the
+timeline: see [Cinematic Animation](Cinematic-Animation.md).
+
 ## Not yet
 
-- LUT files (`.cube`) for color grading.
 - Effects that change over time (keyframes) come with PR H.
 - Background removal on recorded video comes with recording (PR F).
