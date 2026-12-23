@@ -54,7 +54,11 @@ describe("small life", () => {
   });
   it("breathes and moves its eyes when asked to, and is still at 0", () => {
     const still = avatarStateAt("c", data({ idleMotionIntensity: 0 }), 1000, quiet).channels;
-    expect(Object.keys(still).filter((k) => !k.startsWith("face.eyeBlink"))).toEqual([]);
+    expect(Object.keys(still).filter((k) => !k.startsWith("face.eyeBlink") && !k.startsWith("arm."))).toEqual([]);
+    // The arms hang by the body, and do not move.
+    const arms = (t: number) => Object.entries(avatarStateAt("c", data({ idleMotionIntensity: 0 }), t, () => 1).channels).filter(([k]) => k.startsWith("arm."));
+    expect(arms(1000)).toHaveLength(12);
+    expect(arms(4000)).toEqual(arms(1000));
     expect(avatarStateAt("c", data(), 1000, quiet).channels["body.lean"]).not.toBe(0);
     for (let t = 0; t < 60_000; t += 10) expect(Math.abs(gazeAt(3, t).x)).toBeLessThanOrEqual(1);
   });

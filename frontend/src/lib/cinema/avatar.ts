@@ -133,6 +133,27 @@ export function moodsAt(spans: MoodSpan[], t: number): { mood: Mood; weight: num
   return out;
 }
 
+/**
+ * Arms at rest by the body with the forearms bent, as a teacher stands. A model has to be told:
+ * it is built with its arms spread. While the voice is strong, one hand or the other rises a little.
+ */
+function armsAt(seed: number, t: number, energy: number, live: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [side, salt] of [["L", 0x1f], ["R", 0x2e]] as const) {
+    const lift = clamp(0.5 + drift(seed ^ salt, t / 1300) * 0.8, 0, 1) * smoothstep(0.1, 0.7, energy) * live;
+    const sway = drift(seed ^ (salt << 4), t / 2400) * 0.06 * live;
+    Object.assign(out, {
+      [`arm.${side}.raise`]: 0.3 + lift * 0.12,
+      [`arm.${side}.forward`]: 0.08 + lift * 0.12,
+      [`arm.${side}.out`]: 0.27,
+      [`arm.${side}.foreDown`]: 0.72 - lift * 0.8,
+      [`arm.${side}.foreForward`]: 0.62 + lift * 0.1,
+      [`arm.${side}.foreOut`]: -0.22 + lift * 0.3 + sway,
+    });
+  }
+  return out;
+}
+
 /** What the presenter does at `t`. `level` is how loud the voice is, 0 to 1, around a time in the lesson. */
 export function avatarStateAt(clipId: string, data: AvatarTrackData, t: number, level: (t: number, windowMs: number) => number): AvatarState {
   const channels: Record<string, number> = {};
@@ -171,6 +192,7 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, t: number, 
     channels["body.side"] = drift(seed ^ 0xd4, t / 4200) * 0.03 * live;
     channels["body.twist"] = drift(seed ^ 0xe5, t / 5200) * 0.05 * live;
   }
+  Object.assign(channels, armsAt(data.blinkSeed, t, energy, live));
   return { clipId, channels, moods: moodsAt(data.expressions, t), mouth, frame: data.frame, groundShadow: data.groundShadow };
 }
 
