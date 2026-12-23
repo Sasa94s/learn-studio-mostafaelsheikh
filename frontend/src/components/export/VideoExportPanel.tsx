@@ -6,6 +6,8 @@ import type { BlueprintPreset } from "@/types/blueprint";
 import type { AvatarProfile } from "@/types/avatar";
 import type { LocalMediaRef } from "@/types/timeline";
 import type { StageTheme } from "@/types/theme";
+import { PrivateAvatarNotice } from "@/components/avatars/PrivateAvatarNotice";
+import { usesPrivateAvatar } from "@/lib/avatars/privateAvatars";
 import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { sceneStarts } from "@/lib/timeline";
@@ -34,6 +36,8 @@ interface Props {
   previewPresenter: "primary" | "secondary";
   reducedMotion: boolean;
   canExport: boolean;
+  /** Takes a private avatar off the stage from here; missing when the preset cannot be changed. */
+  onChangePreset?: (preset: BlueprintPreset) => void;
   /** Looks up a recorded file on this device for audio clips; missing until the media store lands. */
   resolveMedia?: (ref: LocalMediaRef) => Promise<Blob | null>;
 }
@@ -53,6 +57,7 @@ export function VideoExportPanel({
   previewPresenter,
   reducedMotion,
   canExport,
+  onChangePreset,
   resolveMedia,
 }: Props) {
   const studio = useStudioScene();
@@ -166,6 +171,7 @@ export function VideoExportPanel({
 
   return (
     <div className="space-y-3 text-xs">
+      <PrivateAvatarNotice preset={preset} onChangePreset={onChangePreset} />
       <p className="text-ink-muted">
         <strong className="text-ink">{source.title}</strong> · {source.durationSec.toFixed(1)} s ·{" "}
         {lesson?.video?.scenes.length ? `${lesson.video.scenes.length} scene timeline` : lesson ? "script segments" : "stage sample"}. Rendered on
@@ -241,7 +247,7 @@ export function VideoExportPanel({
       <div className="flex gap-2">
         <button
           type="button"
-          disabled={!canExport || busy || jobCount === 0}
+          disabled={!canExport || busy || jobCount === 0 || usesPrivateAvatar(preset)}
           onClick={() => void start()}
           className="flex flex-1 items-center justify-center gap-2 rounded-md bg-accent px-3 py-2 font-semibold text-accent-ink disabled:opacity-40"
         >

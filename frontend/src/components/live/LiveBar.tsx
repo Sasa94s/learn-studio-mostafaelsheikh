@@ -8,6 +8,9 @@ import type { StageTheme } from "@/types/theme";
 import { formatDuration } from "@/components/recording/useRecording";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { loadPerformer, mediaOnDevice } from "@/lib/avatars/loadPerformer";
+import { PRIVATE_AVATAR_BLOCK, usesPrivateAvatar } from "@/lib/avatars/privateAvatars";
+import { isPrivateAvatarId } from "@/lib/avatars/privateId";
+import { KIT_AVATARS } from "@/lib/avatars/library";
 import { loadStageAssets } from "@/lib/export/assets";
 import { loadFonts, mixAudio } from "@/lib/export/encode";
 import { drawStageFrame } from "@/lib/export/frame";
@@ -30,7 +33,9 @@ export function useLive() {
 }
 
 /** Hands the open project's stage to the live picture, and again after each change. Drawn like the video export, badge included. */
-function useLiveStage(on: boolean, { preset, avatar, stageTheme, theme, presenter, reducedMotion }: StageProps) {
+function useLiveStage(on: boolean, { preset, avatar: onStage, stageTheme, theme, presenter, reducedMotion }: StageProps) {
+  // Put on stage during a live, a private avatar still never reaches the picture that is sent.
+  const avatar = isPrivateAvatarId(onStage.id) ? KIT_AVATARS.find((a) => a.kind === onStage.kind)! : onStage;
   const studio = useStudioScene();
   const lesson = useMemo(() => (studio.lesson ? { ...studio.lesson, video: studio.video } : null), [studio.lesson, studio.video]);
   const source = useMemo(() => {
@@ -64,6 +69,7 @@ function useLiveStage(on: boolean, { preset, avatar, stageTheme, theme, presente
         width,
         height,
         durationSec: source.durationSec,
+        blocked: usesPrivateAvatar(preset) ? PRIVATE_AVATAR_BLOCK : undefined,
         get restSec() {
           return Math.min(rest.current, source.durationSec);
         },

@@ -123,6 +123,7 @@ replaced; do not delete it.
 | 2026-12-23 | **The narrator's default voice is the one Mostafa chose: VoiceTut's speaker "Mostafa"** (`VoiceTut-Mostafa` in the engine, the first VoiceTut sample of the listening test). No voice Mostafa has not approved is ever used in its place: when it is missing, the studio says so. The whole chain is closed and tested: default voice or a way of speaking, then the trained voice on top, and **Try it** gives what **Play** gives. | Mostafa: the studio spoke in a voice they had never been asked about; the choice has to be fixed in the plan, and they want to hear themselves in the manner they pick before using it. | Implemented; see [The default voice](Voice-Engine.md#the-default-voice). Their own trained voice joins when its training is done and they approve it |
 | 2026-12-23 | **A single caption can have its own style and trained voice, singing included.** The style is picked first and its kind decides which trained voices can be picked. A sung caption starts from a recording of the owner singing it, because the narrator only speaks and a trained voice keeps the melody it is given. Speaking stays the default for the lesson. | Mostafa may teach vocal exercises in the studio, and wants songs and speech never to be mixed up. | Implemented; see [Advanced settings for one caption](Voice-Engine.md#advanced-settings-for-one-caption). Not yet tried on real singing |
 | 2026-12-23 | **Space is the studio's play and pause key.** It plays and pauses from the playhead wherever the focus is, including number fields, lists and full screen; only text fields, dialogs and menus keep it. It acts on release, so Space and drag still pans the canvas. While the lesson preview is open it controls the preview. | Mostafa asked for the space bar to be a basic part of the studio, as in video editors. | Implemented |
+| 2026-12-23 | **Private avatars are for the owner's previews only.** Existing cartoons go into a separate owner-only library with an archive of removed ones and earlier versions. Anything that uses one is refused by export, social posts, live, review links, lesson packages and the shared preset vault, for the owner too. Video and picture export is included because an exported file can be posted anywhere. | Mostafa: these cartoons exist online and belong to others, so nobody else may see or use them; he wants them to experiment and try new features. | Implemented; see [Private Avatars](Private-Avatars.md) |
 
 ## Where things stand
 
@@ -130,6 +131,7 @@ replaced; do not delete it.
 | --- | --- |
 | Blueprint Studio (119 parameters, guardrails, preview, versions, diff) | Done |
 | Avatar library and portrait upload | Done; waiting for Mostafa's portrait and presenter images |
+| Private avatars, their archive and the publishing block | Done; see [Private Avatars](Private-Avatars.md) |
 | Stage editor (select, drag, resize, layers, animation styles, full screen) | Done |
 | Canvas-first studio: full-window stage, floating panels, Window menu (web and Mac app), zoom | Done |
 | Side docks with tabbed panel groups, icons-only docks and workspaces (Edit, Design, Record, Audio, Review, Export, own) | Done |

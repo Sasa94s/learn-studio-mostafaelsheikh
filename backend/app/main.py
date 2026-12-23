@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings, validate_settings
-from app.routers import auth, avatars, bundles, courses, evaluator, fonts, media, presets, voice_models
+from app.routers import auth, avatars, bundles, courses, evaluator, fonts, media, presets, private_avatars, voice_models
 
 validate_settings(settings)
 
@@ -22,6 +22,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(presets.router)
 app.include_router(avatars.router)
+app.include_router(private_avatars.router)
 app.include_router(voice_models.router)
 app.include_router(fonts.router)
 app.include_router(media.router)

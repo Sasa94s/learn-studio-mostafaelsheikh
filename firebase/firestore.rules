@@ -40,9 +40,16 @@ service cloud.firestore {
         && request.resource.data.role in ["reviewer", "author", "ai_pipeline", "learner"];
     }
 
+    function usesPrivateAvatar(preset) {
+      let a = preset.get("avatars", {});
+      return a.get("primaryId", "").matches("^private-.*") || a.get("secondaryId", "").matches("^private-.*");
+    }
+
     match /presets/{presetId} {
       allow read: if hasRole(["owner", "reviewer", "author", "ai_pipeline"]);
-      allow write: if hasRole(["owner", "author"]) && (request.resource == null || request.resource.data.id == presetId);
+      // A preset is shared with staff, so it can never name one of the owner's private avatars.
+      allow write: if hasRole(["owner", "author"]) && (request.resource == null
+        || (request.resource.data.id == presetId && !usesPrivateAvatar(request.resource.data)));
     }
 
     // Avatar library. Staff read it for the stage preview; only the owner creates, edits,
@@ -108,8 +115,25 @@ service cloud.firestore {
 
     match /avatars/{avatarId} {
       allow read: if hasRole(["owner", "reviewer", "author", "ai_pipeline"]);
-      allow create, update: if isOwner() && isValidAvatar(avatarId);
+      allow create, update: if isOwner() && isValidAvatar(avatarId) && !avatarId.matches("^private-.*");
       allow delete: if isOwner();
+    }
+
+    // The owner's private avatars and their archive (docs/Private-Avatars.md): cartoons whose
+    // rights belong to others. Owner only, reads included, in a collection of their own, so a
+    // staff query over avatars can never return one.
+    match /private_avatars/{avatarId} {
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && isValidAvatar(avatarId)
+        && avatarId.matches("^private-.*")
+        && request.resource.data.kind == "secondary-cartoon-3d"
+        && "portrait" in request.resource.data
+        && !("imageUrl" in request.resource.data)
+        && (!("archive" in request.resource.data) || (
+          request.resource.data.archive.keys().hasOnly(["at", "versionOf"])
+          && isBoundedString(request.resource.data.archive.at, 40)
+          && request.resource.data.archive.get("versionOf", "private-").matches("^private-[A-Za-z0-9_-]{0,72}$")
+        ));
     }
 
     // Voice library: versions of the owner's own voice (RVC models from Applio). Metadata and

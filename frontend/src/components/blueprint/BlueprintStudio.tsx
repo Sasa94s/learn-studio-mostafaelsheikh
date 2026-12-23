@@ -8,6 +8,8 @@ import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { TimelineDock } from "@/components/timeline/TimelineDock";
 import { AudioPanel } from "@/components/audio/AudioPanel";
+import { PrivateAvatarNotice } from "@/components/avatars/PrivateAvatarNotice";
+import { usesPrivateAvatar } from "@/lib/avatars/privateAvatars";
 import { MotionCapturePanel } from "@/components/avatars/MotionCapturePanel";
 import { MOTION_CAPTURE_EVENT } from "@/lib/avatars/captureRequest";
 import { AudioMixPlayer, useMixPlayback } from "@/components/audio/AudioMixPlayer";
@@ -151,6 +153,11 @@ interface Props {
   onSavePreset: (preset: BlueprintPreset) => Promise<void>;
   onClonePreset: (preset: BlueprintPreset) => Promise<void>;
   avatars?: AvatarProfile[];
+  /** The owner's private avatars with their archive; missing for anyone else. */
+  privateAvatars?: AvatarProfile[];
+  onRestorePrivateAvatar?: (id: string) => Promise<void>;
+  onDeletePrivateAvatar?: (id: string) => Promise<void>;
+  onKeepAvatarVersion?: (avatar: AvatarProfile) => Promise<void>;
   canManageAvatars?: boolean;
   onSaveAvatar?: (avatar: AvatarProfile) => Promise<void>;
   onDeleteAvatar?: (id: string) => Promise<void>;
@@ -204,6 +211,10 @@ export function BlueprintStudio({
   onSavePreset,
   onClonePreset,
   avatars = KIT_AVATARS,
+  privateAvatars,
+  onRestorePrivateAvatar,
+  onDeletePrivateAvatar,
+  onKeepAvatarVersion,
   canManageAvatars = false,
   onSaveAvatar = async () => {},
   onDeleteAvatar = async () => {},
@@ -982,6 +993,11 @@ export function BlueprintStudio({
   };
 
   const handleSave = async () => {
+    if (usesPrivateAvatar(preset)) {
+      setStatusMsg("This preset uses a private avatar, so it stays in your project and does not go into the shared preset vault.");
+      setTimeout(() => setStatusMsg(null), 6000);
+      return;
+    }
     await onSavePreset(preset);
     setStatusMsg(`Saved preset "${preset.name}" (v${preset.version})`);
     setTimeout(() => setStatusMsg(null), 3000);
@@ -1689,6 +1705,9 @@ export function BlueprintStudio({
               onShow={showSlot}
               onSave={onSaveAvatar}
               onDelete={onDeleteAvatar}
+              privateAvatars={privateAvatars}
+              onRestorePrivate={onRestorePrivateAvatar}
+              onDeletePrivateForever={onDeletePrivateAvatar}
               voiceModels={voiceModels}
               canSeeVoices={canManageVoices}
             />
@@ -1723,6 +1742,7 @@ export function BlueprintStudio({
               previewPresenter={previewSource === "human-supervised" ? "primary" : "secondary"}
               reducedMotion={reducedMotion}
               canExport={canExport}
+              onChangePreset={canWrite ? onChangePreset : undefined}
             />
           )}
           {panel(
@@ -1755,9 +1775,9 @@ export function BlueprintStudio({
           )}
           {reviewPanel && panel("review", <MessageSquare className="h-3.5 w-3.5 text-accent" />, reviewPanel)}
           {panel("recording", <Circle className="h-3.5 w-3.5 text-danger" />, <RecordingPanel maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />)}
-          {panel("live", <Radio className="h-3.5 w-3.5 text-danger" />, <LivePanel />)}
+          {panel("live", <Radio className="h-3.5 w-3.5 text-danger" />, <><PrivateAvatarNotice preset={preset} onChangePreset={canWrite ? onChangePreset : undefined} /><LivePanel /></>)}
           {panel("audio", <AudioLines className="h-3.5 w-3.5 text-accent" />, <AudioPanel canManageVoices={canManageVoices} />)}
-          {panel("mocap", <ScanFace className="h-3.5 w-3.5 text-accent" />, <MotionCapturePanel avatars={avatars} />)}
+          {panel("mocap", <ScanFace className="h-3.5 w-3.5 text-accent" />, <MotionCapturePanel avatars={avatars} onKeepVersion={onKeepAvatarVersion} />)}
           {(["left", "right"] as const).map((side) => (
             <SideDock
               key={side}

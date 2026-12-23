@@ -9,6 +9,7 @@ import { doc, setDoc } from "firebase/firestore";
 import { DEFAULT_COURSES } from "@/lib/defaults";
 import { applyLessonGovernance } from "@/lib/governance";
 import { KIT_AVATARS, cloneAvatar } from "@/lib/avatars/library";
+import { createPrivateAvatar, saveChange } from "@/lib/avatars/privateAvatars";
 import { BRAND_FONTS, fontFromUrl } from "@/lib/typography/fonts";
 import type { StudioUser } from "@/types/auth";
 import type { Course, ProjectSubmissionRecord } from "@/types/course";
@@ -59,6 +60,16 @@ describe.skipIf(!RUN)("Firestore repository with emulators", () => {
     const courseId = `course-${suffix}`;
     const base: Course = { ...JSON.parse(JSON.stringify(seeded[0])), id: courseId };
     await ownerRepo.saveCourse(base);
+
+    // The owner's private cartoon and its archived version land together, apart from the shared avatars.
+    const toon = createPrivateAvatar({
+      fileName: "toon.png", mimeType: "image/png", dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+      width: 1, height: 1, sha256: "c".repeat(64), uploadedAt: new Date().toISOString(),
+    });
+    await ownerRepo.savePrivateAvatars([toon]);
+    const kept = await ownerRepo.savePrivateAvatars(saveChange([toon], { ...toon, name: "Renamed" }).writes);
+    expect(kept.filter((x) => x.id === toon.id || x.archive?.versionOf === toon.id)).toHaveLength(2);
+    expect((await ownerRepo.listAvatars()).some((x) => x.id === toon.id)).toBe(false);
 
     // Owner clones the kit presenter and gives the clone a portrait; the kit original stays.
     const myAvatar = {
