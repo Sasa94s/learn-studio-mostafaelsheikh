@@ -7,12 +7,13 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Bot, Camera, Check, ChevronLeft, ChevronRight, Circle, Grid2x2, Layers, Mic, Minus, Pause, Play, Plus, Scissors, Square, Trash2, X } from "lucide-react";
+import { AlertTriangle, Bot, Camera, Check, ChevronLeft, ChevronRight, Circle, Grid2x2, Layers, Mic, Minus, Pause, Play, Plus, RotateCcw, Scissors, Square, Trash2, X } from "lucide-react";
 import { useBusyWork } from "@/components/project/busyWork";
-import { captionBlocked, captionWords, chosenParts, findCaption, placeCaptionTake, removeCaptionTake, takesOfCaption, type TakePart } from "@/lib/recording/captionTakes";
-import { momentAt, naturalParts, placeOf, samePlace, type HeardTake } from "@/lib/recording/lineUp";
-import { montageFrom, montageLength, montageParts, montageWords, moveCut, openMontage, partsOf, sayWith, toggleSplit, wordScale, type Montage, type MontageTake } from "@/lib/recording/montage";
-import type { RecordingMode } from "@/lib/recording/session";
+import { captionBlocked, captionWords, chosenParts, findCaption, inLayers, layerAbove, placeCaptionTake, removeCaptionTake, replacementsOf, takeNumbers, takesOfCaption, type TakePart } from "@/lib/recording/captionTakes";
+import { momentAt, naturalParts, placeOf, type HeardTake, type LinedUp } from "@/lib/recording/lineUp";
+import { montageFrom, montageLength, montageParts, montageWords, moveCut, openMontage, partsOf, saidAgain, sayWith, sourceOf, talkMs, toggleSplit, wholeTake, wordScale, type Montage, type MontageTake } from "@/lib/recording/montage";
+import type { RecordedTake } from "@/lib/recording/take";
+import type { RecordingMode, TakeCaption } from "@/lib/recording/session";
 import type { TakeRange } from "@/lib/recording/sound";
 import { clipEnd } from "@/lib/timeline";
 import { narrationLines } from "@/lib/voice/narration";
@@ -20,6 +21,7 @@ import { MicMeter } from "./MicMeter";
 import { SourceCheck } from "./SourceCheck";
 import { openCaptionTakes, useOpenCaption } from "./captionTakesStore";
 import { changeRecordingSettings, optionsFor, useRecordingSettings } from "./recordingSettings";
+import { useReadyDevices } from "./useReadyDevices";
 import { TakePlayer, type PlayPart, type PlayPlace } from "./takePlayer";
 import { useHeardTakes, type ReadyTake } from "./useHeardTakes";
 import { formatDuration, useRecording } from "./useRecording";
@@ -45,6 +47,12 @@ export function CaptionTakesHost() {
   return id && !gone ? <CaptionTakes key={id} captionId={id} /> : null;
 }
 
+/** Some words of one take, picked to be recorded again. */
+interface Selected {
+  takeId: string;
+  words: [number, number];
+}
+
 /** What the sound is playing: a take, or the result. */
 type Playing = { kind: "take"; takeId: string } | { kind: "result" } | { kind: "join"; index: number } | { kind: "each" };
 
@@ -63,10 +71,17 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   const index = captions.findIndex((c) => c.id === captionId);
   const { takes: allTakes } = rec;
   const takes = useMemo(() => takesOfCaption(allTakes, scene, caption), [allTakes, scene, caption]);
-  const { ready, lined, loading } = useHeardTakes(takes, words);
+  const again = useMemo(() => replacementsOf(allTakes, takes), [allTakes, takes]);
+  const recordings = useMemo(() => [...takes, ...again], [takes, again]);
+  const { ready, lined, loading } = useHeardTakes(recordings, words);
+  const numbers = useMemo(() => takeNumbers(takes), [takes]);
+  const layers = useMemo(() => inLayers(takes), [takes]);
+  /** The take a recording belongs to: itself, unless it only says a part of one again. */
+  const wholeOf = (id: string) => again.find((t) => t.id === id)?.caption?.replaces?.takeId ?? id;
 
   const chosen = useMemo(() => chosenParts(scene, captionId), [scene, captionId]);
-  const [montage, setMontage] = useState<Montage>(() => openMontage(chosen, words.length));
+  const [montage, setMontage] = useState<Montage>(() => openMontage(chosen, words.length, wholeOf));
+  const [picked, setPicked] = useState<Selected | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const [at, setAt] = useState<PlayPlace | null>(null);
   /** The playhead while nothing plays, in words from the start of the caption. */
@@ -76,17 +91,31 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   const [together, setTogether] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const mTakes = useMemo(() => ready.flatMap((r): MontageTake[] => (lined.has(r.take.id) ? [{ id: r.take.id, heard: r.heard, lined: lined.get(r.take.id)! }] : [])), [ready, lined]);
-  const natural = useMemo(() => naturalParts(words, mTakes.map((t) => t.heard as HeardTake), mTakes.map((t) => t.lined)), [words, mTakes]);
+  const mTakes = useMemo(() => {
+    const of = (t: { id: string }) => {
+      const r = ready.find((x) => x.take.id === t.id);
+      const l = lined.get(t.id);
+      return r && l ? [{ id: t.id, heard: r.heard, lined: l }] : [];
+    };
+    return takes.flatMap((t): MontageTake[] => of(t).map((m) => ({ ...m, again: again.filter((p) => p.caption!.replaces!.takeId === t.id).flatMap((p) => of(p).map((x) => ({ ...x, words: p.caption!.replaces!.words }))) })));
+  }, [takes, again, ready, lined]);
+  // Only the first take's pauses count, so the parts stay where they are when a take is added.
+  const first = mTakes[0];
+  const natural = useMemo(() => naturalParts(words, first ? [first.heard as HeardTake] : [], first ? [first.lined] : []), [words, first]);
   const parts = useMemo(() => partsOf(montage, natural, words.length), [montage, natural, words.length]);
   const result = useMemo(() => montageParts(montage, mTakes, words.length), [montage, mTakes, words.length]);
   const resultMs = montageLength(result);
-  const numberOf = (id: string) => takes.findIndex((t) => t.id === id) + 1;
+  const numberOf = (id: string) => numbers.get(wholeOf(id)) ?? 0;
   const readyOf = (id: string | null) => ready.find((r) => r.take.id === id);
-  const shown = readyOf(at && playing ? at.takeId : current) ?? ready[ready.length - 1];
+  const mTakeOf = (id: string) => mTakes.find((t) => t.id === id);
+  /** The take someone is standing on: the one that plays, or the last one that was pressed or recorded. */
+  const shown = readyOf(at && playing ? wholeOf(at.takeId) : current) ?? readyOf(takes[takes.length - 1]?.id ?? null);
+  /** The picked words, while the caption is still split that way. */
+  const selected = picked && takes.some((t) => t.id === picked.takeId) && parts.some(([a, b]) => a === picked.words[0] && b === picked.words[1]) ? picked : null;
   const placed = chosen.length > 0 && JSON.stringify(chosen) === JSON.stringify(result.map(({ takeId, words: w, range }) => ({ takeId, words: w, range })));
   const blocked = captionBlocked(scene, captionId);
-  const cameraTakes = ready.filter((r) => r.video);
+  const isCamera = (t?: RecordedTake) => !!t?.media.some((m) => m.kind === "camera");
+  const cameraTakes = takes.filter((t) => readyOf(t.id)?.video);
   const live = phase === "recording" || phase === "paused";
   const idle = phase === "idle";
 
@@ -105,16 +134,17 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   };
   /** Where playing starts: the playhead, or the start again when it is at the end. */
   const from = () => (head > words.length - 0.05 ? 0 : head);
-  const playTake = (takeId: string, range?: TakeRange) => {
-    const cuts = lined.get(takeId)?.cuts;
-    if (!cuts) return;
-    const r = range ?? { startMs: momentAt(from(), { cuts }), endMs: cuts[cuts.length - 1] };
+  const playParts = (list: TakePart[]) => player.play(list.map((p) => part(p.takeId, p.range, p.volume)));
+  /** Plays a take from the playhead, or only some of its words. */
+  const playTake = (takeId: string, [a, b]: [number, number] = [from(), words.length]) => {
+    const take = mTakeOf(takeId);
+    if (!take) return;
     setCurrent(takeId);
-    player.play([part(takeId, r)]);
+    playParts(montageFrom(wholeTake(take, words.length), [take], a, b));
     setPlaying({ kind: "take", takeId });
   };
   const playResult = () => {
-    player.play(montageFrom(result, mTakes, from()).map((p) => part(p.takeId, p.range, p.volume)));
+    playParts(montageFrom(result, mTakes, from()));
     setPlaying({ kind: "result" });
   };
   const playJoin = (i: number, all = result) => {
@@ -129,7 +159,7 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   /** The same words from every take, one after the other. */
   const playEach = ([a, b]: [number, number]) => {
     setHead(a);
-    player.play(mTakes.map((t) => part(t.id, { startMs: t.lined.cuts[a], endMs: t.lined.cuts[b] })));
+    playParts(mTakes.flatMap((t) => montageFrom(wholeTake(t, words.length), [t], a, b)));
     setPlaying({ kind: "each" });
   };
   /** Moves the playhead in the text and every take at once. */
@@ -140,17 +170,22 @@ function CaptionTakes({ captionId }: { captionId: string }) {
     }
     setHead(Math.min(words.length, Math.max(0, place)));
   };
+  /** Stands on a take, with no part of it picked. */
+  const standOn = (takeId: string) => {
+    setPicked(null);
+    switchTo(takeId);
+  };
   /** Shows a take; while one plays it carries on in the other from the same word. */
   const switchTo = (takeId: string) => {
     const now = player.now();
-    const [was, to] = [now && lined.get(now.takeId), lined.get(takeId)];
-    if (playing && now && was && to) return playTake(takeId, { startMs: samePlace(now.ms, was, to), endMs: to.cuts[to.cuts.length - 1] });
+    const was = now && lined.get(now.takeId);
+    if (playing && was) return playTake(takeId, [placeOf(now.ms, was), words.length]);
     setCurrent(takeId);
   };
 
   const videos = useRef(new Map<string, HTMLVideoElement>());
-  const loop = useRef({ playing, ready, lined, together, shown, head });
-  loop.current = { playing, ready, lined, together, shown, head };
+  const loop = useRef({ playing, ready, lined, together, head, mTakes, wholeOf });
+  loop.current = { playing, ready, lined, together, head, mTakes, wholeOf };
   useEffect(() => {
     let raf = 0;
     let was: PlayPlace | null = null;
@@ -160,23 +195,29 @@ function CaptionTakes({ captionId }: { captionId: string }) {
       const now = l.playing ? player.now() : null;
       if (now?.ms !== was?.ms || now?.takeId !== was?.takeId) setAt(now);
       was = now;
+      const heard = now && l.lined.get(now.takeId);
+      const place = now && heard ? placeOf(now.ms, heard) : l.head;
       for (const r of l.ready) {
         const el = videos.current.get(r.take.id);
         const own = l.lined.get(r.take.id);
-        if (!el || !own) continue;
-        const from = now && l.lined.get(now.takeId);
+        const whole = l.mTakes.find((t) => t.id === l.wholeOf(r.take.id));
+        if (!el || !own || !whole) continue;
+        // A part that was said again is over the take it belongs to, and is seen for its own words only.
+        const seen = now?.takeId === r.take.id || (now && l.wholeOf(now.takeId) === whole.id ? false : sourceOf(whole, Math.min(own.words.length - 1, Math.floor(place))).id === r.take.id);
+        el.style.visibility = seen ? "" : "hidden";
         const follows = !!now && now.takeId !== r.take.id;
         // Side by side, every picture is at the same word as the take that is heard.
-        const active = !!now && (!follows || l.together);
-        const ms = !now ? momentAt(l.head, own) : !follows ? now.ms : from ? samePlace(now.ms, from, own) : own.cuts[0];
+        const active = !!now && seen && (!follows || l.together);
+        const ms = !follows && now ? now.ms : momentAt(place, own);
         const want = r.fileMs(ms) / 1000;
         if (!active) {
           if (!el.paused) el.pause();
           if (!l.playing && !el.seeking && Math.abs(el.currentTime - want) > 0.05) el.currentTime = want;
           continue;
         }
-        if (follows && from) {
-          const pace = (own.cuts[own.cuts.length - 1] - own.cuts[0]) / Math.max(1, from.cuts[from.cuts.length - 1] - from.cuts[0]);
+        if (follows && heard) {
+          const wordMs = (t: LinedUp) => (t.cuts[t.cuts.length - 1] - t.cuts[0]) / (t.span ? t.span[1] - t.span[0] : t.words.length);
+          const pace = wordMs(own) / Math.max(1, wordMs(heard));
           el.playbackRate = Math.min(2, Math.max(0.5, pace));
         } else el.playbackRate = 1;
         if (!el.seeking && Math.abs(el.currentTime - want) > (follows ? 0.35 : 0.12)) el.currentTime = want;
@@ -196,22 +237,46 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   }, [controller]);
   useEffect(() => {
     if (!lastTake) return;
-    setCurrent(lastTake.id);
+    setCurrent(lastTake.caption?.replaces?.takeId ?? lastTake.id);
     controller.clearLastTake();
   }, [lastTake, controller]);
 
-  const record = async (countdown = 3) => {
+  /** What the running recording is: a new take, or some words of a take said again. */
+  const [job, setJob] = useState<{ number: number; replaces?: TakeCaption["replaces"]; talkMs: number } | null>(null);
+  const nextMode: RecordingMode = selected ? (isCamera(takes.find((t) => t.id === selected.takeId)) ? "camera" : "voice") : mode;
+  const nextOptions = optionsFor({ ...settings, mode: nextMode });
+  const devices = useReadyDevices(nextOptions, settings.keepReady && canEdit && !blocked, phase !== "idle");
+
+  /** Records the picked words again, or a new take in the layer above `standing`. */
+  const record = async (replaces: Selected | null = selected, standing = shown?.take.id ?? null) => {
     stopPlaying();
     setChecking(false);
     controller.clearError();
-    await controller.start(optionsFor({ ...settings, mode }), countdown, null, { id: captionId, text });
+    // The take that was just saved is there already, before the window is drawn again.
+    const now = takesOfCaption(controller.getSnapshot().takes, scene, caption);
+    const number = replaces ? numberOf(replaces.takeId) : Math.max(0, ...takeNumbers(now).values()) + 1;
+    const layer = layerAbove(now, standing);
+    const target = replaces && mTakeOf(replaces.takeId);
+    setJob({ number, ...(replaces ? { replaces } : {}), talkMs: target ? talkMs(montageFrom(wholeTake(target, words.length), [target], ...replaces.words), [target]) : 0 });
+    if (replaces) setHead(replaces.words[0]);
+    await controller.start(nextOptions, settings.countIn ? 3 : 0, null, { id: captionId, text, ...(replaces ? { replaces: { takeId: replaces.takeId, words: replaces.words } } : { number, ...(layer !== undefined ? { layer } : {}) }) });
   };
   /** Ends this take and starts the next one, without a trip to the mouse. */
   const another = async () => {
-    if (await controller.stop()) await record(2);
+    const replaces = job?.replaces ?? null;
+    const take = await controller.stop();
+    if (take) await record(replaces, take.id);
   };
+  // Some words said again end by themselves once they are said, so nothing after them is recorded.
+  useEffect(() => {
+    if (phase !== "recording" || !job?.replaces) return;
+    const timer = setInterval(() => {
+      if (saidAgain(controller.phrases(), controller.elapsed(), job.talkMs)) void controller.stop();
+    }, 100);
+    return () => clearInterval(timer);
+  }, [phase, job, controller]);
   const live2 = useRef<HTMLVideoElement>(null);
-  const camera = !idle && phase !== "saving" ? controller.stream("camera") : null;
+  const camera = !idle && phase !== "saving" ? controller.stream("camera") : idle && !shown?.video && nextMode === "camera" ? devices.camera : null;
   useEffect(() => {
     if (live2.current && live2.current.srcObject !== camera) live2.current.srcObject = camera;
   }, [camera]);
@@ -228,7 +293,7 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   const use = () => {
     if (!scene || !result.length) return;
     const line = narrationLines(scene, lesson?.concepts ?? []).find((l) => l.written.replace(/\s+/g, " ") === text.replace(/\s+/g, " ").trim());
-    const next = placeCaptionTake(scene, captionId, result, takes, {
+    const next = placeCaptionTake(scene, captionId, result, recordings, {
       layout: settings.ownLayout,
       hidePresenter: settings.hidePresenter,
       words: montageWords(result, mTakes, words),
@@ -239,10 +304,20 @@ function CaptionTakes({ captionId }: { captionId: string }) {
     editScene(() => next);
   };
   const remove = (id: string) => {
-    const used = chosen.some((p) => p.takeId === id);
+    const own = again.filter((t) => t.caption!.replaces!.takeId === id);
+    const used = chosen.some((p) => wholeOf(p.takeId) === id);
     if (!window.confirm(used ? `Delete take ${numberOf(id)} from this device? The lesson uses it here, so its place will have no sound or picture.` : `Delete take ${numberOf(id)} from this device?`)) return;
     stopPlaying();
-    void controller.deleteTake(id);
+    void (async () => {
+      for (const t of [...own, { id }]) await controller.deleteTake(t.id);
+    })();
+  };
+  /** The newest recording that says some of the picked words again. */
+  const replacement = selected ? again.filter((t) => t.caption!.replaces!.takeId === selected.takeId && t.caption!.replaces!.words[0] < selected.words[1] && t.caption!.replaces!.words[1] > selected.words[0]).at(-1) : undefined;
+  const undoReplacement = () => {
+    if (!replacement || !window.confirm(`Delete what was recorded again here, and go back to what take ${numberOf(replacement.id)} had?`)) return;
+    stopPlaying();
+    void controller.deleteTake(replacement.id);
   };
   const go = (step: 1 | -1) => {
     const next = captions[index + step];
@@ -260,7 +335,11 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   /** The playhead cuts between words, at the nearest one. */
   const cutAt = Math.min(words.length - 1, Math.max(1, Math.round(place)));
   const isSplit = parts.some(([a]) => a === cutAt);
-  const splitAtHead = () => words.length > 1 && setMontage((m) => toggleSplit(m, natural, cutAt, words.length));
+  const splitAtHead = () => {
+    if (words.length < 2) return;
+    setPicked(null);
+    setMontage((m) => toggleSplit(m, natural, cutAt, words.length));
+  };
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
@@ -274,13 +353,14 @@ function CaptionTakes({ captionId }: { captionId: string }) {
       ArrowLeft: () => idle && moveHead(dir === "rtl" ? nextWord : previousWord),
       ArrowRight: () => idle && moveHead(dir === "rtl" ? previousWord : nextWord),
       Home: () => idle && moveHead(0),
-      KeyS: () => idle && takes.length > 1 && splitAtHead(),
+      KeyS: () => idle && takes.length > 0 && splitAtHead(),
       KeyC: () => idle && under && (playing?.kind === "each" ? stopPlaying() : playEach(under)),
       KeyR: () => (idle && !blocked ? void record() : undefined),
       KeyN: () => (live ? void another() : undefined),
-      Escape: () => (phase === "countdown" ? controller.cancel() : idle ? close() : undefined),
+      Escape: () => (phase === "countdown" ? controller.cancel() : idle ? (selected ? setPicked(null) : close()) : undefined),
     };
-    const run = digit ? () => idle && takes[Number(digit) - 1] && switchTo(takes[Number(digit) - 1].id) : act[e.code];
+    const numbered = digit && takes.find((t) => numbers.get(t.id) === Number(digit));
+    const run = digit ? () => idle && numbered && standOn(numbered.id) : act[e.code];
     if (!run) return;
     e.preventDefault();
     if (!e.repeat || e.code.startsWith("Arrow")) run();
@@ -294,6 +374,7 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   // ---- Drawing
 
   const slotMs = chosen.length ? null : caption.durationMs;
+  // The words keep their width when takes are added, and the first take gives it.
   const lead = mTakes[0];
   const scale = useMemo(() => (lead ? wordScale(words, lead.lined.cuts) : null), [lead, words]);
   /** A place in the caption as a part of the width, from the side the text starts. */
@@ -328,7 +409,12 @@ function CaptionTakes({ captionId }: { captionId: string }) {
     },
     onPointerMove: (e: React.PointerEvent) => void (idle && e.currentTarget.hasPointerCapture(e.pointerId) && scrub(e)),
   };
-  const saidBy = (w: number) => result.find((p) => w >= p.words[0] && w < p.words[1])?.takeId;
+  const saidBy = (w: number) => {
+    const p = result.find((x) => w >= x.words[0] && w < x.words[1]);
+    return p && wholeOf(p.takeId);
+  };
+  /** The result as runs of one take, whichever recording of it says the words. */
+  const runs = result.reduce<{ takeId: string; from: number }[]>((all, p) => (all[all.length - 1]?.takeId === wholeOf(p.takeId) ? all : [...all, { takeId: wholeOf(p.takeId), from: p.words[0] }]), []);
   const usesCamera = result.some((p) => readyOf(p.takeId)?.video);
   const mixed = usesCamera && result.some((p) => !readyOf(p.takeId)?.video);
 
@@ -354,26 +440,37 @@ function CaptionTakes({ captionId }: { captionId: string }) {
         {/* Large for reading it out; with takes it is the top row of the comparison. */}
         {(!idle || !scale) && (
           <p dir={dir} className="my-3 text-center text-2xl font-semibold leading-relaxed" aria-label="The caption">
-            {text}
+            {job?.replaces && !idle
+              ? words.map((w, i) => (
+                  <span key={i} className={i >= job.replaces!.words[0] && i < job.replaces!.words[1] ? "text-accent" : "opacity-40"}>
+                    {w}{" "}
+                  </span>
+                ))
+              : text}
           </p>
         )}
 
         <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
           <section aria-label="Record" className="space-y-2">
-            <div className={`relative overflow-hidden rounded-lg bg-black ${mode === "camera" || cameraTakes.length ? "aspect-video" : "hidden"}`}>
+            <div className={`relative overflow-hidden rounded-lg bg-black ${nextMode === "camera" || cameraTakes.length ? "aspect-video" : "hidden"}`}>
               {camera && <video ref={live2} autoPlay muted playsInline aria-label="Your camera" className="absolute inset-0 h-full w-full -scale-x-100 object-cover" />}
               <div className={`absolute inset-0 ${camera ? "hidden" : ""} ${together ? "grid gap-0.5" : ""}`} style={together ? { gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(cameraTakes.length))}, 1fr)` } : undefined}>
-                {cameraTakes.map((r) => (
-                  <button key={r.take.id} type="button" onClick={() => switchTo(r.take.id)} aria-label={`Picture of take ${numberOf(r.take.id)}`} className={`${together ? "relative min-h-0" : shown === r ? "absolute inset-0" : "hidden"} overflow-hidden`}>
-                    <video
-                      ref={(el) => void (el ? videos.current.set(r.take.id, el) : videos.current.delete(r.take.id))}
-                      src={r.video!}
-                      muted
-                      playsInline
-                      preload="auto"
-                      className="h-full w-full object-cover"
-                    />
-                    <span className={`absolute start-1 top-1 rounded px-1.5 py-0.5 font-semibold ${shown === r ? "bg-accent text-accent-ink" : "bg-surface text-ink"}`}>{numberOf(r.take.id)}</span>
+                {cameraTakes.map((t) => (
+                  <button key={t.id} type="button" onClick={() => standOn(t.id)} aria-label={`Picture of take ${numberOf(t.id)}`} className={`${together ? "relative min-h-0" : shown?.take === t ? "absolute inset-0" : "hidden"} overflow-hidden`}>
+                    {ready
+                      .filter((r) => r.video && wholeOf(r.take.id) === t.id)
+                      .map((r) => (
+                        <video
+                          key={r.take.id}
+                          ref={(el) => void (el ? videos.current.set(r.take.id, el) : videos.current.delete(r.take.id))}
+                          src={r.video!}
+                          muted
+                          playsInline
+                          preload="auto"
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                      ))}
+                    <span className={`absolute start-1 top-1 rounded px-1.5 py-0.5 font-semibold ${shown?.take === t ? "bg-accent text-accent-ink" : "bg-surface text-ink"}`}>{numberOf(t.id)}</span>
                   </button>
                 ))}
               </div>
@@ -395,9 +492,11 @@ function CaptionTakes({ captionId }: { captionId: string }) {
                       key={m}
                       type="button"
                       role="radio"
-                      aria-checked={mode === m}
+                      aria-checked={nextMode === m}
+                      disabled={!!selected}
+                      title={selected ? "A part is recorded the way its take was" : undefined}
                       onClick={() => changeRecordingSettings({ mode: m })}
-                      className={`flex items-center justify-center gap-1.5 rounded border px-2 py-1.5 font-semibold ${mode === m ? "border-accent bg-raised" : "border-line bg-ground hover:border-accent"}`}
+                      className={`flex items-center justify-center gap-1.5 rounded border px-2 py-1.5 font-semibold disabled:opacity-60 ${nextMode === m ? "border-accent bg-raised" : "border-line bg-ground hover:border-accent"}`}
                     >
                       {m === "voice" ? <Mic className="h-3.5 w-3.5" /> : <Camera className="h-3.5 w-3.5" />} {m === "voice" ? "My voice" : "Me on camera"}
                     </button>
@@ -407,21 +506,58 @@ function CaptionTakes({ captionId }: { captionId: string }) {
                   type="button"
                   disabled={!canEdit || !!blocked}
                   onClick={() => void record()}
-                  title="R. Starts after a 3 second countdown"
+                  title={settings.countIn ? "R. Starts after a 3 second countdown" : "R. Starts at once"}
                   className="flex w-full items-center justify-center gap-1.5 rounded-full bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
                 >
-                  <Circle className="h-3.5 w-3.5 fill-current" /> Record take {takes.length + 1}
+                  <Circle className="h-3.5 w-3.5 fill-current" /> {selected ? `Replace this part of take ${numberOf(selected.takeId)}` : `Record take ${Math.max(0, ...numbers.values()) + 1}`}
                 </button>
-                {checking && <SourceCheck options={optionsFor({ ...settings, mode })} />}
+                {selected ? (
+                  <div className="space-y-1.5 rounded border border-danger px-2 py-1.5" role="group" aria-label="The picked part">
+                    <p>
+                      Only <bdi className="font-semibold">{words.slice(...selected.words).join(" ")}</bdi> is recorded again. It stops by itself when you have said it.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button type="button" className={button} onClick={() => setPicked(null)} title="Then recording adds a new take (Esc)">
+                        <X className="h-3.5 w-3.5" /> Unselect
+                      </button>
+                      {replacement && (
+                        <button type="button" className={button} onClick={undoReplacement}>
+                          <RotateCcw className="h-3.5 w-3.5" /> Back to what it was
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  shown && <p className="text-ink-muted">It goes in a new layer above take {numberOf(shown.take.id)}. To record only a part again, press it below.</p>
+                )}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <label className="flex items-center gap-1.5" title="They are open only while this window is, and nothing is recorded until you press Record. Off, they open when you record.">
+                    <input type="checkbox" checked={settings.keepReady} onChange={(e) => changeRecordingSettings({ keepReady: e.target.checked })} /> Keep {nextMode === "camera" ? "camera and mic" : "the mic"} ready
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={settings.countIn} onChange={(e) => changeRecordingSettings({ countIn: e.target.checked })} /> Count 3, 2, 1
+                  </label>
+                  {settings.keepReady && (
+                    <span className={`flex items-center gap-1 ${devices.state === "ready" ? "font-semibold text-ok" : "text-ink-muted"}`} role="status" aria-label="Devices">
+                      <span className={`h-1.5 w-1.5 rounded-full bg-current ${devices.state === "opening" ? "animate-pulse" : ""}`} aria-hidden />
+                      {devices.state === "ready" ? "Ready" : devices.state === "opening" ? "Opening…" : "Opens when you record"}
+                    </span>
+                  )}
+                </div>
+                {checking && <SourceCheck options={nextOptions} />}
                 <button type="button" aria-expanded={checking} onClick={() => setChecking((c) => !c)} className="text-accent underline-offset-2 hover:underline">
-                  {checking ? "Close the check" : mode === "camera" ? "Check my picture and sound" : "Check my sound"}
+                  {checking ? "Close the check" : nextMode === "camera" ? "Check my picture and sound" : "Check my sound"}
                 </button>
               </>
             ) : phase === "countdown" ? (
               <div className="flex items-center gap-3">
-                <span className="font-mono text-4xl font-bold text-accent" role="status">
-                  {rec.countdown}
-                </span>
+                {rec.countdown > 0 ? (
+                  <span className="font-mono text-4xl font-bold text-accent" role="status">
+                    {rec.countdown}
+                  </span>
+                ) : (
+                  <span role="status">Opening the {nextMode === "camera" ? "camera and microphone" : "microphone"}…</span>
+                )}
                 <button type="button" className={button} onClick={() => controller.cancel()}>
                   Cancel
                 </button>
@@ -432,7 +568,7 @@ function CaptionTakes({ captionId }: { captionId: string }) {
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-danger" aria-hidden />
-                  <span className="font-semibold">Take {takes.length + 1}</span>
+                  <span className="font-semibold">{job?.replaces ? `A part of take ${job.number}` : `Take ${job?.number ?? ""}`}</span>
                   <span className="font-mono" role="timer">
                     {formatDuration(rec.elapsed)}
                   </span>
@@ -442,8 +578,8 @@ function CaptionTakes({ captionId }: { captionId: string }) {
                   <button type="button" onClick={() => void controller.stop()} title="Space" aria-label="Stop recording" className="flex flex-1 items-center justify-center gap-1 rounded border border-danger px-2 py-1.5 font-semibold text-danger">
                     <Square className="h-3.5 w-3.5 fill-current" /> Stop
                   </button>
-                  <button type="button" onClick={() => void another()} title="Keeps this take and starts the next one (N)" className={`${main} flex-1 justify-center`}>
-                    <Plus className="h-3.5 w-3.5" /> Another take
+                  <button type="button" onClick={() => void another()} title={job?.replaces ? "Starts these words again (N)" : "Keeps this take and starts the next one (N)"} className={`${main} flex-1 justify-center`}>
+                    <Plus className="h-3.5 w-3.5" /> {job?.replaces ? "Say it again" : "Another take"}
                   </button>
                 </div>
                 {rec.warning && (
@@ -469,7 +605,7 @@ function CaptionTakes({ captionId }: { captionId: string }) {
                   <button type="button" disabled={!idle} aria-label={playing?.kind === "result" ? "Stop the result" : "Play the result"} title="Space" className={button} onClick={() => (playing?.kind === "result" ? stopPlaying() : playResult())}>
                     {playing?.kind === "result" ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                   </button>
-                  <span className="font-semibold">{result.length === 1 ? `Take ${numberOf(result[0].takeId)}, all of it` : `${result.length} parts: ${result.map((p) => `take ${numberOf(p.takeId)}`).join(" + ")}`}</span>
+                  <span className="font-semibold">{runs.length === 1 ? `Take ${numberOf(runs[0].takeId)}, all of it` : `${runs.length} parts: ${runs.map((p) => `take ${numberOf(p.takeId)}`).join(" + ")}`}</span>
                   <span className="text-ink-muted" role="status">
                     {seconds(resultMs)}
                     {slotMs !== null && resultMs > slotMs + 100 ? `, ${seconds(resultMs - slotMs)} more than its place. The rest of the scene moves back.` : ""}
@@ -526,13 +662,11 @@ function CaptionTakes({ captionId }: { captionId: string }) {
           {takes.length > 0 && (
             <section aria-label="Compare" className="min-w-0 md:col-span-2">
               <p className="mb-2 text-ink-muted">
-                {takes.length > 1
-                  ? "The line is at the same word in every take. Drag it, or press a word. Press a part of a take to hear it and use it there."
-                  : "Record another take to compare it with this one, or use this one."}
+                The line is at the same word in every take. Drag it, or press a word. Press a part of a take to hear it, use it there, and pick it to be recorded again. Press it again to unselect it.
               </p>
               {scale && (
                 <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="At the line">
-                  <button type="button" className={button} disabled={!idle || takes.length < 2 || words.length < 2} onClick={splitAtHead} title="Between the two words nearest to the line (S)">
+                  <button type="button" className={button} disabled={!idle || words.length < 2} onClick={splitAtHead} title="Between the two words nearest to the line (S)">
                     <Scissors className="h-3.5 w-3.5" /> {isSplit ? "Join here" : "Split here"}
                   </button>
                   <button
@@ -547,9 +681,9 @@ function CaptionTakes({ captionId }: { captionId: string }) {
                   {takes.length > 1 && under && (
                     <span className="flex items-center gap-1" role="radiogroup" aria-label="Take for the part at the line">
                       Use here
-                      {takes.map((t, i) => (
-                        <button key={t.id} type="button" role="radio" aria-checked={saidBy(under[0]) === t.id} aria-label={`Use take ${i + 1} here`} disabled={!idle || !lined.has(t.id)} onClick={() => pick(t.id, under)} className={saidBy(under[0]) === t.id ? "rounded border border-accent bg-accent px-2 py-1 font-semibold text-accent-ink" : button}>
-                          {i + 1}
+                      {takes.map((t) => (
+                        <button key={t.id} type="button" role="radio" aria-checked={saidBy(under[0]) === t.id} aria-label={`Use take ${numberOf(t.id)} here`} disabled={!idle || !lined.has(t.id)} onClick={() => pick(t.id, under)} className={saidBy(under[0]) === t.id ? "rounded border border-accent bg-accent px-2 py-1 font-semibold text-accent-ink" : button}>
+                          {numberOf(t.id)}
                         </button>
                       ))}
                     </span>
@@ -557,35 +691,39 @@ function CaptionTakes({ captionId }: { captionId: string }) {
                   <span className="ms-auto text-ink-muted">Keys 1 to 9 change the take at the line</span>
                 </div>
               )}
-              <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-2">
+              <div className="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-2">
                 {/* The names are one column and the lanes the other, so one line can cross every lane. */}
                 <ol className="space-y-1.5 pt-11" aria-label="Takes">
-                  {takes.map((t, i) => {
-                    const l = lined.get(t.id);
-                    const heardNow = playing && at?.takeId === t.id && playing.kind === "take";
+                  {layers.map((t) => {
+                    const n = numberOf(t.id);
+                    const l = mTakeOf(t.id);
+                    const heardNow = playing?.kind === "take" && playing.takeId === t.id;
                     const allHis = words.every((_, w) => saidBy(w) === t.id);
                     return (
-                      <li key={t.id} className={`flex h-20 flex-col justify-center gap-1 rounded-lg border px-1.5 ${shown?.take.id === t.id ? "border-edge bg-raised" : "border-line bg-ground"}`}>
+                      <li key={t.id} className={`flex h-16 flex-col justify-center gap-1 rounded-lg border px-1.5 ${shown?.take.id === t.id ? "border-edge bg-raised" : "border-line bg-ground"}`}>
                         <span className="flex items-center gap-1">
-                          <button type="button" className="rounded p-0.5 hover:text-accent disabled:opacity-40" disabled={!l || !idle} aria-label={heardNow ? `Stop take ${i + 1}` : `Play take ${i + 1}`} title="From the line" onClick={() => (heardNow ? stopPlaying() : playTake(t.id))}>
+                          <button type="button" className="rounded p-0.5 hover:text-accent disabled:opacity-40" disabled={!l || !idle} aria-label={heardNow ? `Stop take ${n}` : `Play take ${n}`} title="From the line" onClick={() => (heardNow ? stopPlaying() : playTake(t.id))}>
                             {heardNow ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                           </button>
-                          <button type="button" className="font-semibold hover:text-accent" onClick={() => switchTo(t.id)}>
-                            Take {i + 1}
+                          <button type="button" className="font-semibold hover:text-accent" title="Stand on this take: a new one goes above it" onClick={() => standOn(t.id)}>
+                            Take {n}
                           </button>
-                          <button type="button" disabled={!idle} aria-label={`Delete take ${i + 1}`} onClick={() => remove(t.id)} className="ms-auto rounded p-0.5 text-danger hover:bg-surface disabled:opacity-40">
+                          <button type="button" disabled={!idle} aria-label={`Delete take ${n}`} onClick={() => remove(t.id)} className="ms-auto rounded p-0.5 text-danger hover:bg-surface disabled:opacity-40">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </span>
                         <span className="flex items-center gap-1 text-ink-muted">
                           {t.media.some((m) => m.kind === "camera") ? <Camera className="h-3.5 w-3.5" aria-label="On camera" /> : <Mic className="h-3.5 w-3.5" aria-label="Voice only" />}
-                          {l && seconds(l.cuts[l.cuts.length - 1] - l.cuts[0])}
-                        </span>
+                          {l && seconds(montageLength(wholeTake(l, words.length)))}
                         {takes.length > 1 && (
-                          <button type="button" disabled={!l || !idle} aria-pressed={allHis} onClick={() => pick(t.id, [0, words.length])} className={`rounded border px-1 text-[11px] hover:border-accent disabled:opacity-40 ${allHis ? "border-accent text-accent" : "border-edge"}`}>
+                          <button type="button" disabled={!l || !idle} aria-pressed={allHis} onClick={() => {
+                              setPicked(null);
+                              pick(t.id, [0, words.length]);
+                            }} className={`ms-auto rounded border px-1 text-[11px] text-ink hover:border-accent disabled:opacity-40 ${allHis ? "border-accent text-accent" : "border-edge"}`}>
                             Use all of it
                           </button>
                         )}
+                        </span>
                       </li>
                     );
                   })}
@@ -600,35 +738,63 @@ function CaptionTakes({ captionId }: { captionId: string }) {
                             {w}{" "}
                           </span>
                         ))}
+                        {/* Which take says the words from here on. */}
+                        {takes.length > 1 &&
+                          runs.map((p) => (
+                            <span key={p.from} className="pointer-events-none absolute top-0 px-0.5 text-[9px] font-bold leading-3 text-accent" style={{ insetInlineStart: `${across(p.from)}%` }} aria-hidden>
+                              {numberOf(p.takeId)}
+                            </span>
+                          ))}
                       </div>
                     )}
-                    {takes.map((t, i) => {
+                    {layers.map((t) => {
+                      const n = numberOf(t.id);
                       const r = readyOf(t.id);
-                      const l = lined.get(t.id);
+                      const l = mTakeOf(t.id);
+                      const pieces = l ? wholeTake(l, words.length) : [];
                       return (
-                        <div key={t.id} className="relative h-20" role="group" aria-label={`Parts of take ${i + 1}`}>
+                        <div key={t.id} className="relative h-16" role="group" aria-label={`Parts of take ${n}`}>
                           {r && l && scale ? (
                             parts.map(([a, b]) => {
                               const on = saidBy(a) === t.id;
                               const said = words.slice(a, b).join(" ");
-                              const range = { startMs: l.cuts[a], endMs: l.cuts[b] };
+                              const isPicked = selected?.takeId === t.id && selected.words[0] === a;
+                              const inside = pieces.filter((p) => p.words[0] < b && p.words[1] > a);
+                              const redone = inside.some((p) => p.takeId !== t.id);
                               return (
                                 <button
                                   key={a}
                                   type="button"
                                   disabled={!idle}
                                   aria-pressed={on}
-                                  aria-label={`Take ${i + 1}: ${said}`}
-                                  title={`${said} (${seconds(range.endMs - range.startMs)})`}
+                                  aria-label={`Take ${n}: ${said}${isPicked ? ", picked" : ""}${redone ? ", recorded again" : ""}`}
+                                  title={`${said} (${seconds(montageLength(montageFrom(pieces, [l], a, b)))})`}
                                   onClick={() => {
+                                    if (isPicked) {
+                                      stopPlaying();
+                                      return setPicked(null);
+                                    }
+                                    setPicked({ takeId: t.id, words: [a, b] });
                                     pick(t.id, [a, b]);
                                     setHead(a);
-                                    playTake(t.id, range);
+                                    playTake(t.id, [a, b]);
                                   }}
                                   style={span(a, b)}
-                                  className={`absolute inset-y-0 overflow-hidden rounded border ${on ? "border-accent bg-raised text-accent" : "border-line bg-surface text-ink-muted hover:border-accent"}`}
+                                  className={`absolute inset-y-0 overflow-hidden rounded border ${on ? "border-accent bg-raised text-accent" : "border-line bg-surface text-ink-muted hover:border-accent"} ${isPicked ? "ring-2 ring-inset ring-danger" : ""}`}
                                 >
-                                  <Wave db={r.heard.db} cuts={l.cuts} words={[a, b]} scale={scale} mirror={dir === "rtl"} />
+                                  {inside.map((p) => {
+                                    const [from, to] = [Math.max(a, p.words[0]), Math.min(b, p.words[1])];
+                                    const width = across(b) - across(a);
+                                    return (
+                                      <span key={p.words[0]} className="absolute inset-y-0" style={{ insetInlineStart: `${((across(from) - across(a)) / width) * 100}%`, width: `${((across(to) - across(from)) / width) * 100}%` }}>
+                                        <Wave db={readyOf(p.takeId)!.heard.db} cuts={lined.get(p.takeId)!.cuts} words={[from, to]} scale={scale} mirror={dir === "rtl"} />
+                                      </span>
+                                    );
+                                  })}
+                                  <span className="absolute start-1 top-0.5 flex items-center gap-0.5 text-[10px] font-bold leading-3" aria-hidden>
+                                    {n}
+                                    {redone && <RotateCcw className="h-2.5 w-2.5" />}
+                                  </span>
                                   {on && <Check className="absolute end-1 top-1 h-3 w-3" aria-hidden />}
                                 </button>
                               );

@@ -280,7 +280,12 @@ export function takeEnd(scene: Scene, takeId: string): number | null {
 /** Takes kept on this device, newest first. Metadata only; the files are in the media store. */
 export const TAKES_STORAGE_KEY = "learn-studio.recording-takes.v1";
 
-export const isTakeCaption = (c: unknown): c is TakeCaption => !!c && typeof (c as TakeCaption).id === "string" && typeof (c as TakeCaption).text === "string";
+export function isTakeCaption(c: unknown): c is TakeCaption {
+  const t = c as TakeCaption | null | undefined;
+  if (!t || typeof t.id !== "string" || typeof t.text !== "string") return false;
+  const w = t.replaces?.words;
+  return t.replaces === undefined || (typeof t.replaces?.takeId === "string" && Array.isArray(w) && w.length === 2 && w.every(Number.isInteger) && w[0] >= 0 && w[0] < w[1]);
+}
 
 export function parseTakes(raw: string | null): RecordedTake[] {
   if (!raw) return [];

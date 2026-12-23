@@ -74,6 +74,8 @@ export interface DesktopRecordingBridge {
   /** The source the next getDisplayMedia call records. */
   choose(id: string, options: { systemAudio: boolean }): Promise<boolean>;
   permissions(kinds: ("camera" | "microphone" | "screen")[]): Promise<Record<string, string>>;
+  /** What macOS allows now, without asking. Missing in older versions of the app. */
+  permissionStatus?(): Promise<Record<"camera" | "microphone", string>>;
   /** Starts sampling the cursor over the chosen screen; false for a window source. */
   cursorStart(): Promise<boolean>;
   cursorPause(): Promise<void>;

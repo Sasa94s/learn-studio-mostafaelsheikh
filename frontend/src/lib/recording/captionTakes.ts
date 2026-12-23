@@ -65,12 +65,38 @@ export function findCaption(scene: Scene | null, id: string): { track: Track; cl
 }
 
 /**
- * The takes of a caption, the first one first. Captions made again from the script are new clips, so a take whose
+ * The takes of a caption, the first one first, without the parts that were said again (`replacementsOf`). Captions made again from the script are new clips, so a take whose
  * caption is gone from the scene belongs to the one with its words.
  */
 export function takesOfCaption(takes: RecordedTake[], scene: Scene | null, caption: Pick<CaptionClip, "id" | "payload">): RecordedTake[] {
   const text = plain(caption.payload.text);
-  return takes.filter((t) => t.caption && (t.caption.id === caption.id || (!!text && plain(t.caption.text) === text && !findCaption(scene, t.caption.id)))).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  return takes.filter((t) => t.caption && !t.caption.replaces && (t.caption.id === caption.id || (!!text && plain(t.caption.text) === text && !findCaption(scene, t.caption.id)))).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+}
+
+/** The parts of these takes that were said again, the first one first. The newest one that says a word is used. */
+export function replacementsOf(all: RecordedTake[], takes: RecordedTake[]): RecordedTake[] {
+  const ids = new Set(takes.map((t) => t.id));
+  return all.filter((t) => t.caption?.replaces && ids.has(t.caption.replaces.takeId)).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+}
+
+/** The number of each take, 1 for the first that was made. Takes from before they kept their number are counted. */
+export function takeNumbers(takes: RecordedTake[]): Map<string, number> {
+  const out = new Map<string, number>();
+  let last = 0;
+  for (const t of takes) out.set(t.id, (last = Math.max(last + 1, t.caption?.number ?? 0)));
+  return out;
+}
+
+const layerOf = (t: RecordedTake) => t.caption?.layer ?? Date.parse(t.startedAt);
+
+/** The takes as layers, the top one first. */
+export const inLayers = (takes: RecordedTake[]): RecordedTake[] => [...takes].sort((a, b) => layerOf(b) - layerOf(a));
+
+/** The layer right above a take, for a new one; undefined when that is the top. */
+export function layerAbove(takes: RecordedTake[], id: string | null): number | undefined {
+  const rows = inLayers(takes);
+  const i = rows.findIndex((t) => t.id === id);
+  return i > 0 ? (layerOf(rows[i]) + layerOf(rows[i - 1])) / 2 : undefined;
 }
 
 const partsOf = (scene: Scene, captionId: string) =>

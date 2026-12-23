@@ -3,9 +3,9 @@ import type { Clip, LocalMediaRef, Scene } from "@/types/timeline";
 import { addClip, clipEnd, createScene, createTrack } from "@/lib/timeline";
 import { hasRecordedVoice, narratedTimeline, staleLines, unvoicedLines, type NarrationLine } from "@/lib/voice/narration";
 import { linesToVoice } from "@/lib/voice/autoVoice";
-import { captionBlocked, chosenParts, findCaption, inFile, placeCaptionTake, recordedLines, removeCaptionTake, takesOfCaption, type TakePart } from "./captionTakes";
+import { captionBlocked, chosenParts, findCaption, inFile, inLayers, layerAbove, placeCaptionTake, recordedLines, removeCaptionTake, replacementsOf, takeNumbers, takesOfCaption, type TakePart } from "./captionTakes";
 import { EMPTY_EDIT } from "./redo";
-import type { RecordedTake } from "./take";
+import { parseTakes, type RecordedTake } from "./take";
 
 const ref = (id: string, durationMs: number): LocalMediaRef => ({ mediaId: id, sha256: "a".repeat(64), durationMs, mimeType: "audio/webm" });
 const take = (id: string, durationMs: number, camera = false): RecordedTake => ({
@@ -154,5 +154,38 @@ describe("a caption's takes on the timeline", () => {
     expect(captionBlocked(locked, "c1")).toMatch(/locked/);
     const a = take("a1", 1000);
     expect(placeCaptionTake(locked, "c1", [whole(a)], [a])).toBe(locked);
+  });
+});
+
+describe("layers of takes", () => {
+  const said = (id: string, more: Partial<NonNullable<RecordedTake["caption"]>> = {}): RecordedTake => ({ ...take(id, 1000), caption: { id: "c1", text: "one two three four", ...more } });
+
+  it("numbers takes by when they were made, and keeps the number", () => {
+    expect([...takeNumbers([said("t1"), said("t2")])]).toEqual([["t1", 1], ["t2", 2]]);
+    // The first two were deleted.
+    expect([...takeNumbers([said("t3", { number: 3 }), said("t4", { number: 4 })])]).toEqual([["t3", 3], ["t4", 4]]);
+  });
+
+  it("puts a new take right above the one that was stood on", () => {
+    const takes = [said("t1"), said("t2"), said("t3")];
+    expect(inLayers(takes).map((t) => t.id)).toEqual(["t3", "t2", "t1"]);
+    expect(layerAbove(takes, "t3")).toBeUndefined();
+    expect(layerAbove([], null)).toBeUndefined();
+    const more = [...takes, said("t4", { layer: layerAbove(takes, "t1") })];
+    expect(inLayers(more).map((t) => t.id)).toEqual(["t3", "t2", "t4", "t1"]);
+    const most = [...more, said("t5", { layer: layerAbove(more, "t1") })];
+    expect(inLayers(most).map((t) => t.id)).toEqual(["t3", "t2", "t4", "t5", "t1"]);
+  });
+
+  it("keeps a part that was said again with its take, not as a take", () => {
+    const again = said("t3", { replaces: { takeId: "t1", words: [1, 2] } });
+    const all = [again, said("t2"), said("t1")];
+    const s = lesson();
+    const takes = takesOfCaption(all, s, findCaption(s, "c1")!.clip);
+    expect(takes.map((t) => t.id)).toEqual(["t1", "t2"]);
+    expect(replacementsOf(all, takes)).toEqual([again]);
+    expect(replacementsOf(all, [takes[1]])).toEqual([]);
+    expect(parseTakes(JSON.stringify(all))).toEqual(all);
+    expect(parseTakes(JSON.stringify([said("t4", { replaces: { takeId: "t1", words: [2, 2] } })]))[0].caption).toBeUndefined();
   });
 });

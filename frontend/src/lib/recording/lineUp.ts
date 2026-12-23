@@ -206,6 +206,8 @@ export interface LinedUp {
   words: TakeRange[];
   /** Where the take can be cut: before each word, and after the last. One more than there are words. */
   cuts: number[];
+  /** The take says only these words, as [from, to); the cuts outside them are at its ends. */
+  span?: [number, number];
 }
 
 function cutsFor(words: TakeRange[], heard: HeardTake): number[] {
@@ -252,11 +254,43 @@ export function lineUp(words: string[], heard: HeardTake[], lead = 0, timed?: Ta
   });
 }
 
+/** A stretch of a take as a take of its own. */
+function stretch(h: HeardTake, { startMs, endMs }: TakeRange): HeardTake {
+  const [from, to] = [Math.floor(startMs / HOP_MS), Math.ceil(endMs / HOP_MS)];
+  const phrases = h.phrases.flatMap((p) => {
+    const cut = { startMs: Math.max(p.startMs, startMs) - startMs, endMs: Math.min(p.endMs, endMs) - startMs };
+    return cut.endMs - cut.startMs >= 40 ? [cut] : [];
+  });
+  return { durationMs: endMs - startMs, db: h.db.slice(from, to), frames: h.frames.slice(from, to), phrases };
+}
+
+const between = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+
+/**
+ * A recording of only some words of the caption, matched to the same words of the take it replaces. It
+ * starts and ends with about as much quiet as that part had, so the words around it keep their pace.
+ */
+export function lineUpPart(words: string[], [a, b]: [number, number], part: HeardTake, whole: HeardTake, lined: LinedUp): LinedUp {
+  const range = { startMs: lined.cuts[a], endMs: lined.cuts[b] };
+  const said = lined.words.slice(a, b).map((w) => ({ startMs: Math.max(0, w.startMs - range.startMs), endMs: Math.max(0, w.endMs - range.startMs) }));
+  const own = lineUp(words.slice(a, b), [stretch(whole, range), part], 0, said)[1];
+  const cuts = [...own.cuts];
+  const talk = { startMs: part.phrases[0]?.startMs ?? 0, endMs: part.phrases[part.phrases.length - 1]?.endMs ?? part.durationMs };
+  cuts[0] = Math.max(0, Math.round(talk.startMs - between(lined.words[a].startMs - range.startMs, 30, LEAD_MS)));
+  cuts[cuts.length - 1] = Math.round(Math.min(part.durationMs, talk.endMs + between(range.endMs - lined.words[b - 1].endMs, 50, TAIL_MS)));
+  const end = cuts[cuts.length - 1];
+  return {
+    span: [a, b],
+    cuts: [...new Array<number>(a).fill(cuts[0]), ...cuts.map((c) => between(c, cuts[0], end)), ...new Array<number>(words.length - b).fill(end)],
+    words: words.map((_, w) => (w < a ? { startMs: cuts[0], endMs: cuts[0] } : w >= b ? { startMs: end, endMs: end } : own.words[w - a])),
+  };
+}
+
 /** How far into the caption a moment of a take is, in words: 2.5 is the middle of the third word. */
-export function placeOf(ms: number, take: Pick<LinedUp, "cuts">): number {
+export function placeOf(ms: number, take: Pick<LinedUp, "cuts" | "span">): number {
   const { cuts } = take;
-  const last = cuts.length - 1;
-  if (ms <= cuts[0]) return 0;
+  const [first, last] = take.span ?? [0, cuts.length - 1];
+  if (ms <= cuts[first]) return first;
   if (ms >= cuts[last]) return last;
   const i = cuts.findIndex((c) => c > ms);
   return i - 1 + (ms - cuts[i - 1]) / (cuts[i] - cuts[i - 1]);
@@ -272,7 +306,7 @@ export function momentAt(place: number, take: Pick<LinedUp, "cuts">): number {
 }
 
 /** The same place in another take: how far along the word (or the pause) it is. */
-export const samePlace = (ms: number, from: Pick<LinedUp, "cuts">, to: Pick<LinedUp, "cuts">): number => momentAt(placeOf(ms, from), to);
+export const samePlace = (ms: number, from: Pick<LinedUp, "cuts" | "span">, to: Pick<LinedUp, "cuts">): number => momentAt(placeOf(ms, from), to);
 
 /** Where the caption is worth splitting: after a comma or full stop, and where the takes pause. Word numbers, the first is 0. */
 export function naturalParts(words: string[], heard: HeardTake[], lined: LinedUp[]): number[] {

@@ -45,7 +45,7 @@ Open **Window > Recording** on the Stage Canvas.
 3. **Check my picture and sound** opens the camera and the microphone. The level bar has the part
    to aim for marked, and one line says what to do: too quiet, too loud, a noisy room, no sound at
    all, or *Sounds good*. **Hear my last 5 seconds** plays you back. Nothing is saved, and the
-   camera and microphone never open by themselves.
+   camera and microphone never open by themselves in this panel.
 4. Press **Record**. A 3 second countdown runs after the screen is chosen, so the picker is not in
    the take. The red bar shows the time that will be used, **Say it again**, **Pause**, **Mark** and
    **Stop**; it stays with the panel closed or the interface hidden.
@@ -276,10 +276,24 @@ Open it from:
 - the microphone beside a caption in the **Captions** panel, which also shows how many takes it has;
 - **One caption at a time, several takes** in the Recording panel, for the caption at the playhead.
 
-**Record.** Pick *My voice* or *Me on camera* and press *Record take 1* (R). **Another take** (N) keeps
+**Record.** Pick *My voice* or *Me on camera* and press *Record take 1* (R). It starts at once: the microphone and the camera are
+[kept ready](#starting-at-once) while this window is open. Tick *Count 3, 2, 1* for a countdown. **Another take** (N) keeps
 this one and starts the next at once; Space stops. *Next caption* goes on to the next line. The kinds can be
 mixed: two takes by voice and one on camera, for example. Every take has the same safety as any other
 recording: it is written while you talk and comes back after a crash.
+
+**What is recorded depends on what is picked:**
+
+| | What *Record* does |
+| --- | --- |
+| A part of a take is picked (press it; it gets a red frame) | Records **only those words again, in their place in that take**. The words around it are not touched. The caption shows which words to say, and the recording stops by itself once they are said (Space stops it sooner). It is recorded the way its take was, by voice or on camera. It stays picked, so R tries it once more. |
+| Nothing is picked (press the part again, *Unselect*, or Esc) | Adds a **new take in its own layer, right above the take you stand on**. You stand on the take you pressed or recorded last. |
+
+A replaced part has a small round arrow. *Back to what it was* deletes the newest recording of that part; the take's own file is
+never changed. Split the caption first (S) to replace fewer words.
+
+Every take has a **number in the corner of each of its parts**, by when it was made: the first is 1. It keeps its number when it lies in
+another layer and when other takes are deleted. The small numbers over the text show which take says the words from there on.
 
 **Compare.** The text is on top and every take is under it, all on one scale: each word is as wide in every take as it is in the
 text, even when one take said it faster. **One playhead crosses the text and all the takes**, so it is always at the same word in
@@ -297,7 +311,7 @@ With two camera takes or more, *Watch the takes side by side* plays the pictures
 lost its file says so.
 
 **Choose.** *Use all of it* takes one take. To mix, press a part of a take: it plays, and it is used for those words. The
-caption is already split at commas, full stops and pauses; *Split here* adds a cut or removes one.
+caption is already split at commas, full stops and the pauses of the first take, so the parts stay the same when takes are added; *Split here* adds a cut or removes one.
 Every join can be heard on its own, and either side of the cut moved by 40 ms a press. Takes that
 are not equally loud are brought to one level (by 8 dB at most), and each join has a 10 ms fade.
 
@@ -313,6 +327,26 @@ are not equally loud are brought to one level (by 8 dB at most), and each join h
 The choice can be opened and changed at any time, exactly as it was left. All captions share one voice
 track and one camera track.
 
+### Starting at once
+
+Opening a microphone takes a moment and a camera about a second, so the window opens them before they are needed
+(`lib/recording/devices.ts`). Each recording gets a copy of the open track, and the device stays open for the next one. Measured in the
+app with stand-ins that open as slowly as real devices (0.3 s and 0.9 s):
+
+| | Before | Now |
+| --- | --- | --- |
+| Press Record, by voice | 3.3 s (with the countdown) | about 0.02 s |
+| Press Record, on camera | 4.2 s (with the countdown) | about 0.02 s |
+| *Another take*: from the end of one to the start of the next | 3.3 s | about 0.2 s |
+
+- **Only while this window is open**, and only when the camera and the microphone were already allowed; it never asks by itself.
+  Nothing is recorded until you press Record. macOS shows its orange or green light, because the device is open.
+- They close with the window, when the page is hidden, and after two minutes with no key or mouse; the next move opens them again.
+- A Bluetooth microphone is not kept open, because that makes everything heard in the same headset sound like a phone call.
+- Turn *Keep the mic ready* off and they open when you press Record.
+
+Everywhere else the camera and the microphone open together, not one after the other, and during the countdown, not before it.
+
 ### How the takes are lined up
 
 `lib/recording/lineUp.ts` matches the sound of each take to the first one (dynamic time warping over a mel
@@ -324,7 +358,9 @@ middle of a pause, or at the quietest moment near the word. A take that leaves w
 matched well there. The waveforms are drawn stretched to the words (`wordScale` in `lib/recording/montage.ts`), so their width is not
 time: the length of each part is in its tooltip. Takes longer than 80 seconds are lined up by their pauses alone.
 
-A take remembers its caption (`take.caption`: the clip's id and text). When captions are made again from the script, takes follow
+A take remembers its caption (`take.caption`: the clip's id and text, its `number`, and its `layer` when it is not on top of the older ones).
+A part that was said again is a recording of its own with `take.caption.replaces` (the take and its words); `sourceOf` in
+`lib/recording/montage.ts` finds the newest one that says a word, and `lineUpPart` matches it to the words it replaces. When captions are made again from the script, takes follow
 the caption with the same words. On the timeline each clip has `captionTake`: the caption, the take, the words it
 says, the stretch of the take, and on the first clip what the place was like before.
 
@@ -398,6 +434,7 @@ use the camera, microphone or screen.
 | `frontend/src/lib/recording/cursorTrack.ts` | The cursor track type, recorder and helpers. |
 | `frontend/src/lib/recording/layouts.ts` | The layout presets. |
 | `frontend/src/lib/recording/take.ts` | Saving a take, placing it on a scene, changing its layout. |
+| `frontend/src/lib/recording/devices.ts` | The camera and the microphone kept ready for the next take. |
 | `frontend/src/lib/recording/lineUp.ts` | Finds the same words in every take of a caption. |
 | `frontend/src/lib/recording/montage.ts` | Which take says which words, the splits, the moved cuts and the level. |
 | `frontend/src/lib/recording/captionTakes.ts` | A caption's takes, and putting the choice on the timeline and taking it off. |
