@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guessWords, hear, lineUp, naturalParts, samePlace, speechDb } from "./lineUp";
+import { guessWords, hear, lineUp, lineUpPart, naturalParts, placeOf, samePlace, speechDb } from "./lineUp";
 
 const RATE = 16_000;
 /** Five "words", each a sound of its own (two tones), with a pause after the third. */
@@ -31,6 +31,20 @@ function say(ms: number[], gaps: number[], level = 0.2) {
 describe("lining up takes", () => {
   const a = say([300, 400, 350, 300, 400], [500, 0, 0, 500, 0]);
   const b = say([450, 380, 520, 420, 300], [1400, 40, 0, 900, 30], 0.05);
+
+  it("lines up a recording of only some words with the same words of its take", () => {
+    const [lined] = lineUp(WORDS, [a.heard], 0, a.truth);
+    // The last two words, slower, after a long wait.
+    const all = say([0, 0, 0, 450, 520], [0, 0, 0, 1200, 0]);
+    const part = lineUpPart(WORDS, [3, 5], all.heard, a.heard, lined);
+    expect(part.span).toEqual([3, 5]);
+    expect(part.cuts).toHaveLength(6);
+    expect(part.cuts.slice(0, 3)).toEqual([part.cuts[3], part.cuts[3], part.cuts[3]]);
+    expect(Math.abs(part.cuts[4] - all.truth[4].startMs)).toBeLessThan(100);
+    expect(part.cuts[3]).toBeGreaterThan(1000);
+    expect(placeOf(0, part)).toBe(3);
+    expect(placeOf(99_999, part)).toBe(5);
+  });
 
   it("finds each word of one take in another said at another pace, later and quieter", () => {
     const [, other] = lineUp(WORDS, [a.heard, b.heard], 0, a.truth);

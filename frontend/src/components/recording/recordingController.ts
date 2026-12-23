@@ -8,6 +8,7 @@
 import { getDesktopBridge } from "@/lib/desktop";
 import { getMediaStore } from "@/lib/media/localStore";
 import { TakeJournal, discardUnfinished, holdTake, recoverTake, unfinishedTakes, type UnfinishedTake } from "@/lib/recording/journal";
+import { readyDevices } from "@/lib/recording/devices";
 import { MicMonitor } from "@/lib/recording/micMonitor";
 import { getPartStore } from "@/lib/recording/parts";
 import { RedoLog, lastPhraseStart, lengthOf, type TakeEdit } from "@/lib/recording/redo";
@@ -87,13 +88,27 @@ function set(patch: Partial<RecorderSnapshot>) {
   for (const l of listeners) l();
 }
 
+/** What macOS has already allowed. It asks nothing, and saves asking again before every take. */
+const allowed = new Set<string>();
+
+/** Whether the devices can be opened without anyone being asked, so a window may open them by itself. */
+export async function devicesAllowed(options: { camera: boolean; mic: boolean }): Promise<boolean> {
+  const kinds = [options.camera && "camera", options.mic && "microphone"].filter(Boolean) as ("camera" | "microphone")[];
+  const status = await getDesktopBridge()?.recording?.permissionStatus?.().catch(() => null);
+  if (status) return kinds.every((k) => status[k] === "granted");
+  if (getDesktopBridge()) return kinds.every((k) => allowed.has(k));
+  const states = await Promise.all(kinds.map((name) => navigator.permissions?.query({ name: name as PermissionName }).then((p) => p.state, () => "prompt")));
+  return states.every((s) => s === "granted");
+}
+
 /** Asks macOS for the camera and microphone (Mac app only). Returns what to tell the user when one is refused. */
 export async function requestDevicePermissions(options: { camera: boolean; mic: boolean }): Promise<string | null> {
   const bridge = getDesktopBridge()?.recording;
   const kinds = [options.camera && "camera", options.mic && "microphone"].filter(Boolean) as ("camera" | "microphone")[];
-  if (!bridge || !kinds.length) return null;
+  if (!bridge || kinds.every((k) => allowed.has(k))) return null;
   const perms = await bridge.permissions(kinds);
   const refused = kinds.filter((k) => perms[k] !== "granted");
+  for (const k of kinds) if (perms[k] === "granted") allowed.add(k);
   return refused.length ? `macOS refused the ${refused.join(" and ")}. Allow Learn Studio in System Settings > Privacy & Security, then try again.` : null;
 }
 
@@ -249,7 +264,12 @@ export const recordingController = {
     return (session?.streamFor(kind) as unknown as MediaStream | null | undefined) ?? null;
   },
 
-  /** Counts down, then starts every source at once. `takeScript` is the script reader's side of the take, `says` the caption it is a take of. */
+  /** Where someone has talked in the running take. */
+  phrases(): TakeRange[] {
+    return session ? recentPhrases(session.elapsed()) : [];
+  },
+
+  /** Counts down, then starts every source at once. The devices open during the countdown, and with none the take starts as soon as they are open. `takeScript` is the script reader's side of the take, `says` the caption it is a take of. */
   async start(options: RecordingOptions, countdownSeconds = 3, takeScript: TakeScript | null = null, says: TakeCaption | null = null) {
     if (snapshot.phase !== "idle" || session) return;
     lastOptions = options;
@@ -259,7 +279,7 @@ export const recordingController = {
     if (refused) return set({ error: refused });
     if (session) return;
     const files = new TakeJournal(getPartStore());
-    const s = new RecordingSession(browserMediaEnv(), options, { width: window.innerWidth, height: window.innerHeight, scale: window.devicePixelRatio || 1 }, files);
+    const s = new RecordingSession({ ...browserMediaEnv(), getUserMedia: (c) => readyDevices().take(c) }, options, { width: window.innerWidth, height: window.innerHeight, scale: window.devicePixelRatio || 1 }, files);
     session = s;
     script = takeScript;
     caption = says;
@@ -279,8 +299,35 @@ export const recordingController = {
         set({ error: `${SOURCE_LABELS[kind]}: the source stopped before the recording started.` });
       } else void recordingController.stop();
     };
+    const begin = async () => {
+      if (session !== s) return;
+      s.beginNow();
+      detachCursor = attachCursorRecorder(window, s);
+      detachCommands = attachCommands();
+      set({ phase: "recording", countdown: 0 });
+      watch(s);
+      const cursor = !!(bridge && options.cursor && options.screen && (await bridge.cursorStart().catch(() => false)));
+      // Stopped while the Mac was finding the screen.
+      if (session === s) desktopCursor = cursor;
+      else if (cursor) void bridge?.cursorStop();
+    };
+    let [opened, counted] = [false, countdownSeconds <= 0];
+    const count = () => {
+      set({ phase: "countdown", countdown: Math.max(0, countdownSeconds) });
+      if (counted) return;
+      countdownTimer = setInterval(() => {
+        const left = snapshot.countdown - 1;
+        set({ countdown: left });
+        if (left > 0) return;
+        if (countdownTimer) clearInterval(countdownTimer);
+        countdownTimer = null;
+        counted = true;
+        if (opened) void begin();
+      }, 1000);
+    };
+    // The browser's picker for the screen is not counted.
+    if (!options.screen) count();
     try {
-      // Ask for the screen before the countdown so the browser's picker is not counted.
       await s.start({ hold: true });
       // Cancelled while the browser was still asking for permission.
       if (session !== s) return s.cancel();
@@ -298,27 +345,11 @@ export const recordingController = {
       set({ phase: "idle", error: err instanceof Error ? err.message : String(err) });
       return;
     }
-    const begin = async () => {
-      if (session !== s) return;
-      s.beginNow();
-      detachCursor = attachCursorRecorder(window, s);
-      detachCommands = attachCommands();
-      set({ phase: "recording", countdown: 0 });
-      watch(s);
-      const cursor = !!(bridge && options.cursor && options.screen && (await bridge.cursorStart().catch(() => false)));
-      // Stopped while the Mac was finding the screen.
-      if (session === s) desktopCursor = cursor;
-      else if (cursor) void bridge?.cursorStop();
-    };
-    if (countdownSeconds <= 0) return void begin();
-    set({ phase: "countdown", countdown: countdownSeconds });
-    countdownTimer = setInterval(() => {
-      const left = snapshot.countdown - 1;
-      if (left > 0) return set({ countdown: left });
-      if (countdownTimer) clearInterval(countdownTimer);
-      countdownTimer = null;
-      void begin();
-    }, 1000);
+    opened = true;
+    if (options.screen) count();
+    if (counted) void begin();
+    // The picture from the camera is there now.
+    else set({});
   },
 
   /**

@@ -19,10 +19,13 @@ export interface RecordingSettings {
   mirror: boolean;
   /** Put a finished take on the timeline without the review. */
   skipReview: boolean;
+  /** Takes of a caption: keep the devices open while its window is, and count down before a take. */
+  keepReady: boolean;
+  countIn: boolean;
 }
 
 const KEY = "learn-studio.recording-options.v1";
-const DEFAULTS: RecordingSettings = { mode: "screen", options: DEFAULT_OPTIONS, ownLayout: "camera-only", hidePresenter: true, captions: false, readScript: true, layout: "screen-focused", mirror: false, skipReview: false };
+const DEFAULTS: RecordingSettings = { mode: "screen", options: DEFAULT_OPTIONS, ownLayout: "camera-only", hidePresenter: true, captions: false, readScript: true, layout: "screen-focused", mirror: false, skipReview: false, keepReady: true, countIn: false };
 
 function load(): RecordingSettings {
   try {
@@ -39,6 +42,8 @@ function load(): RecordingSettings {
       layout: LAYOUT_PRESETS.some((p) => p.id === raw.layout) ? raw.layout : DEFAULTS.layout,
       mirror: raw.mirror === true,
       skipReview: raw.skipReview === true,
+      keepReady: raw.keepReady !== false,
+      countIn: raw.countIn === true,
     };
   } catch {
     return DEFAULTS;

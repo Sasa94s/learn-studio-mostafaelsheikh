@@ -589,6 +589,12 @@ ipcMain.handle("desktop:recording-permissions", async (event, kinds) => {
   return out;
 });
 
+ipcMain.handle("desktop:recording-permission-status", (event) => {
+  assertAppSender(event);
+  const status = (kind) => (standIns.mediaAccess ? standIns.mediaAccess(kind) : process.platform === "darwin" ? systemPreferences.getMediaAccessStatus(kind) : "granted");
+  return { camera: status("camera"), microphone: status("microphone") };
+});
+
 ipcMain.handle("desktop:cursor-start", async (event) => {
   assertAppSender(event);
   if (cursorPoller) cursorPoller.stop();

@@ -77,7 +77,8 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/cursor/cursor.test.ts` | Cursor settings repair and the blue/purple colour guard; interpolation, jitter removal, smoothing, stops, straight moves, path edits and idle fade; shortcut labels (Mac and Windows), joined typing with Backspace, repeat counts, redacted keys, Arabic right to left; click effects, clicks landing on their recorded spot, the demo track. |
 | `src/lib/cursor/timeline.test.ts` | Recording-to-timeline time through trim and speed; `cursorEffects` on a screen clip survives a save and load; keystroke clips placed where the keys play, made again without duplicates, locked tracks left alone, broken payloads dropped. |
 | `src/lib/recording/prompter.test.ts` | Script reader: a lesson's scripts, Arabic direction, position by words per minute, line steps, the script track (skipped and repeated lines), captions from it, the voice gate, settings repair. |
-| `src/lib/recording/lineUp.test.ts`, `montage.test.ts`, `captionTakes.test.ts` | Several takes of a caption: the same words found in a slower, later and quieter take, words estimated from pauses, where a caption splits; choosing, splitting, moved cuts and one level; on the timeline, room made and given back, the AI voice and the avatar leaving and coming back, one shared track, locked tracks. |
+| `src/lib/recording/lineUp.test.ts`, `montage.test.ts`, `captionTakes.test.ts` | Several takes of a caption: the same words found in a slower, later and quieter take, words estimated from pauses, where a caption splits; choosing, splitting, moved cuts and one level; on the timeline, room made and given back, the AI voice and the avatar leaving and coming back, one shared track, locked tracks; numbers and layers of takes, a part that was said again in its place. |
+| `src/lib/recording/devices.test.ts` | Devices kept ready: opened together, a copy for each recording, closed when not wanted, unplugged ones noticed, Bluetooth microphones not held. |
 | `src/lib/live/live.test.ts` | Live streaming: platforms start switched off, stored settings repaired, what stops a platform from going live, upload needed and the quality that fits, the quality following the internet, and the picture layouts for wide and upright. |
 | `src/lib/interactive/player.test.ts` | In-video quizzes stop forward playback and long seeks, the seek limit, grading, hotspot timing and link safety, chapters, Arabic transcript search, authoring problems, and the round trip through timeline markers and hotspot clips. |
 | `src/lib/scorm/scorm.test.ts` | SCORM 1.2 manifest, badge, script-safe lesson data, identical zip bytes, and the package player's rules matching the studio player's. |
@@ -146,6 +147,8 @@ The real engine's speech itself is not tested here.
 - when macOS does not list the screens, the panel says to allow Screen Recording;
 - several takes of one caption, by voice and on camera, line up; parts of two are joined and meet on the timeline; the choice
   opens again as it was, a whole take replaces it, and it comes off again;
+- a picked part is recorded again in its place only, by voice and on camera, and stops by itself; with nothing picked a new take
+  goes right above the one stood on, and the numbers stay when a take is deleted;
 - after the app is killed in the middle of a take, the next start offers it and brings it back.
 
 macOS's permission questions, the list of screens and the shortcuts are stand-ins, so a check after a build never asks

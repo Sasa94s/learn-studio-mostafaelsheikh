@@ -141,6 +141,12 @@ export interface RecordingResult {
 export interface TakeCaption {
   id: string;
   text: string;
+  /** Its number among the caption's takes, by when it was made. It keeps it when others are deleted. */
+  number?: number;
+  /** Where it lies among the layers of takes, higher on top. Without one it lies where it was made: above the older ones. */
+  layer?: number;
+  /** It says only these words again, as [from, to), in place of that part of another take. */
+  replaces?: { takeId: string; words: [number, number] };
 }
 
 export type SessionState = "idle" | "starting" | "recording" | "paused" | "stopping" | "done";
@@ -264,28 +270,20 @@ export class RecordingSession {
         if (o.systemAudio && a && a.readyState !== "ended") sources.push({ kind: "system-audio", track: a });
         else if (o.systemAudio) this.warnings.push("System audio was not shared, so the take has no system audio track. In Chrome, tick Share audio; on a Mac, allow System Audio Recording for the app.");
       }
-      if (o.camera) {
+      // The camera and the microphone open together, so the wait is only the slower of the two.
+      const open = async (kind: "camera" | "mic", request: Record<string, unknown>) => {
         try {
-          const cam = await this.env.getUserMedia({ video: cameraConstraints(o.cameraId), audio: false });
-          this.streams.push(cam);
-          const v = cam.getVideoTracks()[0];
-          if (v) sources.push({ kind: "camera", track: v });
+          const stream = await this.env.getUserMedia(request);
+          this.streams.push(stream);
+          return { kind, track: kind === "camera" ? stream.getVideoTracks()[0] : stream.getAudioTracks()[0] };
         } catch (err) {
-          throw new Error(describeCaptureError(err, "Camera"));
+          throw new Error(describeCaptureError(err, SOURCE_LABELS[kind]));
         }
-      }
-      if (o.mic) {
-        try {
-          const mic = await this.env.getUserMedia({
-            audio: micConstraints(o.micId, o.micCleanup),
-            video: false,
-          });
-          this.streams.push(mic);
-          const a = mic.getAudioTracks()[0];
-          if (a) sources.push({ kind: "mic", track: a });
-        } catch (err) {
-          throw new Error(describeCaptureError(err, "Microphone"));
-        }
+      };
+      const opened = await Promise.allSettled([...(o.camera ? [open("camera", { video: cameraConstraints(o.cameraId), audio: false })] : []), ...(o.mic ? [open("mic", { audio: micConstraints(o.micId, o.micCleanup), video: false })] : [])]);
+      for (const r of opened) {
+        if (r.status === "rejected") throw r.reason;
+        if (r.value.track) sources.push(r.value);
       }
     } catch (err) {
       this.release();

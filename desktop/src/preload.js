@@ -67,6 +67,7 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
     sources: () => ipcRenderer.invoke("desktop:recording-sources"),
     choose: (id, options) => ipcRenderer.invoke("desktop:recording-choose", id, options),
     permissions: (kinds) => ipcRenderer.invoke("desktop:recording-permissions", kinds),
+    permissionStatus: () => ipcRenderer.invoke("desktop:recording-permission-status"),
     cursorStart: () => ipcRenderer.invoke("desktop:cursor-start"),
     cursorPause: () => ipcRenderer.invoke("desktop:cursor-pause"),
     cursorResume: () => ipcRenderer.invoke("desktop:cursor-resume"),

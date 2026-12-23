@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_MONTAGE, montageFrom, montageLength, montageParts, montageWords, moveCut, openMontage, partsOf, sayWith, toggleSplit, wordScale, type MontageTake } from "./montage";
+import { EMPTY_MONTAGE, montageFrom, montageLength, montageParts, montageWords, moveCut, openMontage, partsOf, saidAgain, sayWith, sourceOf, talkMs, toggleSplit, wholeTake, wordScale, type MontageTake } from "./montage";
 
 const take = (id: string, word: number, level: number): MontageTake => ({
   id,
@@ -37,6 +37,38 @@ describe("choosing between takes of a caption", () => {
     m = toggleSplit(m, [0, 2], 3, 4);
     expect(partsOf(m, [0, 2], 4)).toEqual([[0, 4]]);
     expect(montageParts(m, [A, B], 4)).toHaveLength(1);
+  });
+
+  it("says some words of a take with a newer recording, and nothing around them", () => {
+    const part = (id: string, from: number): NonNullable<MontageTake["again"]>[number] => ({
+      id,
+      words: [1, 3],
+      heard: { durationMs: 900, phrases: [{ startMs: from, endMs: from + 600 }], db: new Array(60).fill(-20) },
+      lined: { span: [1, 3], words: [], cuts: [from, from, from + 300, from + 600, from + 600] },
+    });
+    const a = { ...A, again: [part("a1", 50), part("a2", 80)] };
+    expect([0, 1, 2, 3].map((w) => sourceOf(a, w).id)).toEqual(["a", "a2", "a2", "a"]);
+    const parts = wholeTake(a, 4);
+    expect(parts.map((p) => [p.takeId, p.words, p.range.startMs, p.range.endMs])).toEqual([
+      ["a", [0, 1], 100, 400],
+      ["a2", [1, 3], 80, 680],
+      ["a", [3, 4], 1000, 1300],
+    ]);
+    expect(montageFrom(parts, [a], 1.5, 3.5).map((p) => [p.takeId, p.range.startMs, p.range.endMs])).toEqual([["a2", 230, 680], ["a", 1000, 1150]]);
+    expect(talkMs(montageFrom(parts, [a], 1, 3), [a])).toBe(600);
+    // What is on the timeline opens as the take it belongs to.
+    const again = openMontage(parts, 4, (id) => (id === "a2" ? "a" : id));
+    expect(again.says).toEqual(["a", "a", "a", "a"]);
+    expect(montageParts(again, [a, B], 4).map((p) => p.range)).toEqual(parts.map((p) => p.range));
+  });
+
+  it("knows when the words were said again", () => {
+    const said = [{ startMs: 200, endMs: 700 }];
+    expect(saidAgain([], 5000, 600)).toBe(false);
+    expect(saidAgain(said, 1200, 600)).toBe(false);
+    expect(saidAgain(said, 1700, 600)).toBe(true);
+    // A breath in the middle of a longer part.
+    expect(saidAgain(said, 1700, 2000)).toBe(false);
   });
 
   it("plays from a place in the caption, whichever take says it", () => {

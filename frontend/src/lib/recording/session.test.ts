@@ -175,4 +175,21 @@ describe("recording session", () => {
     expect(s.streamFor("camera")?.getVideoTracks()).toHaveLength(1);
     expect(s.streamFor("screen")).toBeNull();
   });
+
+  it("opens the camera and the microphone together, and closes the one that opened when the other fails", async () => {
+    const asked: string[] = [];
+    const mic = track("audio");
+    let refuse = () => {};
+    const { env } = fakeEnv();
+    env.getUserMedia = (c) => {
+      asked.push(c.video ? "camera" : "mic");
+      return c.video ? new Promise((_, no) => (refuse = () => no(Object.assign(new Error("denied"), { name: "NotAllowedError" })))) : Promise.resolve(stream([mic]));
+    };
+    const s = new RecordingSession(env, { screen: false, camera: true, mic: true, systemAudio: false, cursor: false });
+    const started = s.start();
+    expect(asked).toEqual(["camera", "mic"]);
+    refuse();
+    await expect(started).rejects.toThrow(/Camera: permission/);
+    expect(mic.stopped).toBe(true);
+  });
 });

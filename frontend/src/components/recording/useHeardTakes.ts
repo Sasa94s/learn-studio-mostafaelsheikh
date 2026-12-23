@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { encodeWav, toMono } from "@/lib/audio/voicePreview";
 import { getMediaStore } from "@/lib/media/localStore";
 import { inFile } from "@/lib/recording/captionTakes";
-import { hear, lineUp, type HeardTake, type LinedUp } from "@/lib/recording/lineUp";
+import { hear, lineUp, lineUpPart, type HeardTake, type LinedUp } from "@/lib/recording/lineUp";
 import { lengthOf } from "@/lib/recording/redo";
 import type { TakeRange } from "@/lib/recording/sound";
 import { takeKept, type RecordedTake } from "@/lib/recording/take";
@@ -72,7 +72,10 @@ async function prepare(take: RecordedTake): Promise<ReadyTake> {
 
 const keyOf = (t: RecordedTake) => `${t.id} ${JSON.stringify(t.edit ?? null)}`;
 
-/** The takes with their sound read and their words lined up. A take is null until it is ready. */
+/**
+ * The takes with their sound read and their words lined up. A take is missing until it is ready. The recordings that say
+ * only a part again are lined up with the take they belong to.
+ */
 export function useHeardTakes(takes: RecordedTake[], words: string[]): { ready: ReadyTake[]; lined: Map<string, LinedUp>; loading: boolean } {
   const [made, setMade] = useState<Map<string, ReadyTake>>(new Map());
   const [timed, setTimed] = useState<{ key: string; words: TakeRange[] } | null>(null);
@@ -109,8 +112,9 @@ export function useHeardTakes(takes: RecordedTake[], words: string[]): { ready: 
 
   const ready = useMemo(() => takes.flatMap((t) => made.get(keyOf(t)) ?? []), [takes, made]);
   // The first take with a voice is what the others are matched to.
-  const lead = ready.findIndex((r) => r.heard.phrases.length > 0);
-  const leadTake = ready[lead];
+  const whole = useMemo(() => ready.filter((r) => !r.take.caption?.replaces), [ready]);
+  const lead = whole.findIndex((r) => r.heard.phrases.length > 0);
+  const leadTake = whole[lead];
   const leadKey = leadTake ? `${keyOf(leadTake.take)} ${words.join(" ")}` : "";
 
   // When the voice engine runs on this computer it says exactly when each word is said.
@@ -131,11 +135,18 @@ export function useHeardTakes(takes: RecordedTake[], words: string[]): { ready: 
 
   const lined = useMemo(() => {
     const out = new Map<string, LinedUp>();
-    if (!words.length || !ready.length) return out;
-    const lines = lineUp(words, ready.map((r) => r.heard), Math.max(0, lead), timed?.key === leadKey ? timed.words : undefined);
-    ready.forEach((r, i) => out.set(r.take.id, lines[i]));
+    if (!words.length || !whole.length) return out;
+    const lines = lineUp(words, whole.map((r) => r.heard), Math.max(0, lead), timed?.key === leadKey ? timed.words : undefined);
+    whole.forEach((r, i) => out.set(r.take.id, lines[i]));
+    for (const r of ready) {
+      const part = r.take.caption?.replaces;
+      const of = part && whole.find((w) => w.take.id === part.takeId);
+      // The caption was shortened since: these words are not in it.
+      if (!of || part.words[1] > words.length) continue;
+      out.set(r.take.id, lineUpPart(words, part.words, r.heard, of.heard, out.get(of.take.id)!));
+    }
     return out;
-  }, [ready, words, lead, timed, leadKey]);
+  }, [ready, whole, words, lead, timed, leadKey]);
 
   return { ready, lined, loading: ready.length < takes.length };
 }

@@ -44,7 +44,7 @@ const bar = () => page.getByRole("timer");
 const working = () => fs.readdirSync(path.join(data, "Media", "Recording")).filter((f) => f.endsWith(".part"));
 
 async function openPanel() {
-  if (await page.getByRole("radiogroup", { name: "What to record" }).isVisible()) return;
+  if (await page.getByRole("radiogroup", { name: "What to record" }).first().isVisible()) return;
   await page.getByRole("button", { name: "Window", exact: true }).click();
   await page.getByRole("menuitemcheckbox", { name: /^Recording/ }).click();
   await page.getByRole("radiogroup", { name: "What to record" }).waitFor();
@@ -194,10 +194,10 @@ test("several takes of one caption are compared word for word, joined, and chang
   await result.getByText("Take 3, all of it").waitFor();
   // One playhead crosses the text and every take. It moves by word, and the caption is split at it.
   const head = takes.getByRole("slider", { name: "Playhead" });
-  const [line, text, lastLane] = await Promise.all([head.boundingBox(), takes.getByLabel("The caption").boundingBox(), takes.getByRole("group", { name: "Parts of take 3" }).boundingBox()]);
+  const [line, text, lastLane] = await Promise.all([head.boundingBox(), takes.getByLabel("The caption").boundingBox(), takes.getByRole("group", { name: "Parts of take 1" }).boundingBox()]);
   assert.ok(line.y <= text.y + 1 && line.y + line.height >= lastLane.y + lastLane.height - 1, "the line crosses the text and every take");
   const lanes = await takes.getByRole("region", { name: "Compare" }).boundingBox();
-  assert.ok(text.x > lanes.x + 90 && text.x + text.width <= lanes.x + lanes.width, "the whole caption is in view, beside the names of the takes");
+  assert.ok(text.x > lanes.x + 130 && text.x + text.width <= lanes.x + lanes.width, "the whole caption is in view, beside the names of the takes");
   await page.mouse.click(text.x + text.width * 0.5, text.y + 10);
   const middle = Number(await head.getAttribute("aria-valuenow"));
   assert.ok(middle > 2 && middle < 20, `pressing the text moves the line (${middle})`);
@@ -246,7 +246,7 @@ test("several takes of one caption are compared word for word, joined, and chang
   assert.equal(await takes.getByLabel("The caption").textContent().then((t) => t.replace(/\s/g, "")), caption);
   await result.getByText("2 parts: take 1 + take 2").waitFor({ timeout: 30_000 });
   await result.getByText("In the lesson").waitFor();
-  await list.getByRole("button", { name: "Use all of it" }).nth(2).click();
+  await list.getByRole("button", { name: "Use all of it" }).nth(0).click();
   await wait(500);
   const seen = await takes.locator("video").last().evaluate((v) => v.videoWidth);
   assert.ok(seen > 0, "the camera take is shown");
@@ -257,8 +257,11 @@ test("several takes of one caption are compared word for word, joined, and chang
   await takes.getByRole("button", { name: /^Take 4: / }).first().waitFor({ timeout: 30_000 });
   await takes.getByRole("checkbox", { name: /side by side/ }).check();
   await takes.getByRole("button", { name: "Play take 3" }).click();
+  const times = () => takes.locator("video").evaluateAll((all) => all.map((v) => v.currentTime));
+  await wait(700);
+  const was = await times();
   await wait(1500);
-  const moving = await takes.locator("video").evaluateAll((all) => all.map((v) => !v.paused && v.currentTime > 0.5));
+  const moving = (await times()).map((t, i) => t > was[i] + 0.1);
   assert.deepEqual(moving, [true, true], "both pictures play together");
   await shot("caption-camera");
   await result.getByRole("button", { name: "Use this instead" }).click();
@@ -271,6 +274,74 @@ test("several takes of one caption are compared word for word, joined, and chang
   await result.getByRole("button", { name: "Back to the AI voice" }).click();
   await takes.getByRole("button", { name: "Close the takes" }).click();
   assert.equal((await recorded("My voice, this caption")).length, 0);
+});
+
+test("a picked part is recorded again in its place, and without one a new layer goes above the take", async () => {
+  const takes = page.getByRole("dialog", { name: "Takes of a caption" });
+  await openPanel();
+  await page.getByRole("button", { name: /One caption at a time/ }).click();
+  const lane = (n) => takes.getByRole("group", { name: `Parts of take ${n}` });
+  const order = () => takes.getByRole("group", { name: /^Parts of take/ }).evaluateAll((all) => all.map((e) => Number(e.getAttribute("aria-label").match(/\d+/)[0])));
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("learn-studio.recording-takes.v1")).filter((t) => t.caption).map((t) => t.caption));
+  for (const n of [1, 2, 3, 4]) await lane(n).getByRole("button").first().waitFor({ timeout: 30_000 });
+  assert.deepEqual(await order(), [4, 3, 2, 1], "the newest layer is on top");
+
+  // The first part of take 1, which was said by voice.
+  const before = await kept();
+  const others = await lane(1).getByRole("button").evaluateAll((all) => all.slice(1).map((e) => e.title));
+  await lane(1).getByRole("button").first().click();
+  await takes.getByText("Ready", { exact: true }).waitFor();
+  await takes.getByRole("button", { name: "Replace this part of take 1" }).click();
+  await takes.getByRole("timer").waitFor();
+  // It ends by itself once the words are said.
+  await lane(1).getByRole("button", { name: /, recorded again$/ }).waitFor({ timeout: 30_000 });
+  assert.equal(await takes.getByRole("button", { name: /, recorded again$/ }).count(), 1, "only the picked part changed");
+  assert.deepEqual(await lane(1).getByRole("button").evaluateAll((all) => all.slice(1).map((e) => e.title)), others);
+  assert.deepEqual(await order(), [4, 3, 2, 1], "it is not a take of its own");
+  const after = await kept();
+  assert.equal(after.length, before.length + 1);
+  assert.equal(after[0].replaces.words[0], 0);
+  await shot("caption-replace");
+  const result = takes.getByRole("group", { name: "The result" });
+  await result.getByRole("button", { name: /^Use (it in the lesson|this instead)$/ }).click();
+  await result.getByText("In the lesson").waitFor();
+
+  // A part of a camera take is recorded on camera, and its picture is over the old one for these words only.
+  await lane(3).getByRole("button").first().click();
+  await takes.getByRole("button", { name: "Replace this part of take 3" }).click();
+  await lane(3).getByRole("button", { name: /, recorded again$/ }).waitFor({ timeout: 40_000 });
+  const pictures = () => takes.getByRole("button", { name: "Picture of take 3" }).locator("video").evaluateAll((all) => all.map((v) => getComputedStyle(v).visibility));
+  const seen = async (want) => {
+    for (let i = 0; i < 40 && String(await pictures()) !== String(want); i++) await wait(100);
+    assert.deepEqual(await pictures(), want);
+  };
+  await seen(["hidden", "visible"]);
+  const words = await takes.getByLabel("The caption", { exact: true }).boundingBox();
+  await page.mouse.click(words.x + 12, words.y + 25);
+  await seen(["visible", "hidden"]);
+
+  // Unselected, the next recording is a new take right above the one that was stood on.
+  await page.keyboard.press("Escape");
+  await takes.getByRole("list", { name: "Takes" }).getByRole("button", { name: "Take 2", exact: true }).click();
+  await takes.getByRole("radio", { name: "My voice" }).click();
+  await takes.getByRole("button", { name: "Record take 5" }).click();
+  await takes.getByRole("timer").waitFor();
+  await wait(4000);
+  await page.keyboard.press("Space");
+  await lane(5).getByRole("button").first().waitFor({ timeout: 30_000 });
+  assert.deepEqual(await order(), [4, 3, 5, 2, 1]);
+  await shot("caption-layers");
+
+  // The old words come back, and a deleted take leaves the other numbers as they are.
+  await lane(1).getByRole("button").first().click();
+  await takes.getByRole("button", { name: "Back to what it was" }).click();
+  await lane(1).getByRole("button", { name: /, recorded again$/ }).waitFor({ state: "detached" });
+  await takes.getByRole("button", { name: "Delete take 2" }).click();
+  await lane(2).waitFor({ state: "detached" });
+  assert.deepEqual(await order(), [4, 3, 5, 1]);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await takes.waitFor({ state: "detached" });
 });
 
 test("a recording the app died in comes back", async () => {

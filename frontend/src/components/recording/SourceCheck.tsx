@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Ear } from "lucide-react";
 import { MediaBox } from "@/components/workspace/MediaBox";
-import { cameraConstraints, describeCaptureError, micConstraints, type RecordingOptions } from "@/lib/recording/session";
+import { cameraRequest, micRequest, readyDevices } from "@/lib/recording/devices";
+import { describeCaptureError, type RecordingOptions } from "@/lib/recording/session";
 import { MicMeter, useMicMonitor } from "./MicMeter";
 import { requestDevicePermissions } from "./recordingController";
 
@@ -26,10 +27,13 @@ export function SourceCheck({ options }: { options: Pick<RecordingOptions, "came
         const refused = await requestDevicePermissions({ camera, mic });
         if (cancelled) return;
         if (refused) return setError(refused);
-        opened = await navigator.mediaDevices.getUserMedia({
-          video: camera && (cameraConstraints(cameraId) as MediaTrackConstraints),
-          audio: mic && (micConstraints(micId, micCleanup) as MediaTrackConstraints),
-        });
+        const got = await Promise.allSettled([...(camera ? [cameraRequest({ cameraId })] : []), ...(mic ? [micRequest({ micId, micCleanup })] : [])].map((r) => readyDevices().take(r) as unknown as Promise<MediaStream>));
+        opened = new MediaStream(got.flatMap((g) => (g.status === "fulfilled" ? g.value.getTracks() : [])));
+        const failed = got.find((g) => g.status === "rejected");
+        if (failed) {
+          opened.getTracks().forEach((t) => t.stop());
+          throw failed.reason;
+        }
         if (cancelled) return opened.getTracks().forEach((t) => t.stop());
         setError(null);
         setStream(opened);
