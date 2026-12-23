@@ -124,6 +124,7 @@ replaced; do not delete it.
 | 2026-12-23 | **A single caption can have its own style and trained voice, singing included.** The style is picked first and its kind decides which trained voices can be picked. A sung caption starts from a recording of the owner singing it, because the narrator only speaks and a trained voice keeps the melody it is given. Speaking stays the default for the lesson. | Mostafa may teach vocal exercises in the studio, and wants songs and speech never to be mixed up. | Implemented; see [Advanced settings for one caption](Voice-Engine.md#advanced-settings-for-one-caption). Not yet tried on real singing |
 | 2026-12-23 | **Space is the studio's play and pause key.** It plays and pauses from the playhead wherever the focus is, including number fields, lists and full screen; only text fields, dialogs and menus keep it. It acts on release, so Space and drag still pans the canvas. While the lesson preview is open it controls the preview. | Mostafa asked for the space bar to be a basic part of the studio, as in video editors. | Implemented |
 | 2026-12-23 | **Private avatars are for the owner's previews only.** Existing cartoons go into a separate owner-only library with an archive of removed ones and earlier versions. Anything that uses one is refused by export, social posts, live, review links, lesson packages and the shared preset vault, for the owner too. Video and picture export is included because an exported file can be posted anywhere. | Mostafa: these cartoons exist online and belong to others, so nobody else may see or use them; he wants them to experiment and try new features. | Implemented; see [Private Avatars](Private-Avatars.md) |
+| 2026-12-23 | **Actors' voices are kept as reference clips only.** The owner can keep short clips next to a private avatar to listen to and take notes. They cannot become a voice, a style or training data, and they stay on the device. | Mostafa wanted the actors' voices in the archive; using them to speak would copy real people's voices without their consent. | Implemented; see [Private Avatars](Private-Avatars.md#reference-voice-clips) |
 
 ## Where things stand
 
@@ -131,7 +132,7 @@ replaced; do not delete it.
 | --- | --- |
 | Blueprint Studio (119 parameters, guardrails, preview, versions, diff) | Done |
 | Avatar library and portrait upload | Done; waiting for Mostafa's portrait and presenter images |
-| Private avatars, their archive and the publishing block | Done; see [Private Avatars](Private-Avatars.md) |
+| Private avatars, their archive, reference voice clips and the publishing block | Done; see [Private Avatars](Private-Avatars.md) |
 | Stage editor (select, drag, resize, layers, animation styles, full screen) | Done |
 | Canvas-first studio: full-window stage, floating panels, Window menu (web and Mac app), zoom | Done |
 | Side docks with tabbed panel groups, icons-only docks and workspaces (Edit, Design, Record, Audio, Review, Export, own) | Done |

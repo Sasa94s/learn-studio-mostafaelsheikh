@@ -19,6 +19,7 @@ import { ACCEPTED_PORTRAIT_TYPES, readPortraitFile } from "@/lib/avatars/portrai
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { AvatarPortraitView } from "./AvatarPortraitView";
 import { PrivateAvatarArchive } from "./PrivateAvatarArchive";
+import { ReferenceClips } from "./ReferenceClips";
 import { PersonaEditor } from "./PersonaEditor";
 import type { VoiceModelVersion } from "@/types/persona";
 import { personaFor, validatePersona } from "@/lib/avatars/persona";
@@ -437,6 +438,7 @@ export function AvatarLibrary({
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Private avatars">
             {privateLists.current.map(card)}
           </ul>
+          <ReferenceClips avatars={[...privateLists.current, ...privateLists.archived.filter((x) => !x.archive?.versionOf)]} />
           {onRestorePrivate && onDeletePrivateForever && (
             <PrivateAvatarArchive
               archived={privateLists.archived}
