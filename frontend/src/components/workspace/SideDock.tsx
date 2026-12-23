@@ -11,6 +11,8 @@ import {
   groupTabs,
   panelDef,
 } from "@/lib/workspace/panels";
+import { trackPointer } from "./ResizeHandles";
+import { WindowButtons } from "./WindowButtons";
 import type { Workspace } from "./useWorkspaceLayout";
 
 export interface DockedContent {
@@ -39,7 +41,8 @@ const btn = "rounded p-0.5 text-ink-muted hover:bg-ground hover:text-ink";
  * Premiere Pro, After Effects and Photoshop. Click a tab to bring it to the front, double-click
  * to fold its group, drag a tab to another group, to the other side or out onto the canvas to
  * float it. The dock can fold into a strip of icons (Photoshop's "Collapse to icons"); an icon
- * then opens its panel beside the strip.
+ * then opens its panel beside the strip. The line between two groups resizes them, and a group can
+ * fill the canvas or the screen, with its tabs still there.
  */
 export function SideDock({ side, workspace, width, bottom, content, onTabDrag, onTabDrop }: Props) {
   const { layout, available } = workspace;
@@ -47,6 +50,10 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
   const [flyout, setFlyout] = useState<PanelId | null>(null);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const maxId = workspace.maximized?.id;
+  // The group that fills the canvas: the others only hide, so nothing in them starts over.
+  const maxGroup = maxId ? dock.groups.find((g) => g.panels.includes(maxId))?.id : undefined;
+  const bigFlyout = !!flyout && flyout === maxId;
   const groups = dock.groups.filter((g) => groupTabs(layout, g, available).length > 0);
 
   // A click elsewhere or Esc closes the icon flyout.
@@ -66,6 +73,12 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
   useEffect(() => {
     if (!dock.iconsOnly) setFlyout(null);
   }, [dock.iconsOnly]);
+
+  // Closing the panel that opened from an icon also ends its full size.
+  const { setMode } = workspace;
+  useEffect(() => {
+    if (dock.iconsOnly && maxGroup && maxId && flyout !== maxId) setMode(maxId, "normal");
+  }, [dock.iconsOnly, maxGroup, maxId, flyout, setMode]);
 
   if (!width || !groups.length) return null;
   const shownWidth = liveWidth ?? width;
@@ -93,7 +106,7 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
 
   /** A tab drag starts after the pointer moves a few px, so a click still just picks the tab. */
   const startTabDrag = (e: React.PointerEvent, id: PanelId) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("[data-tab-close]")) return;
+    if (maxGroup || e.button !== 0 || (e.target as HTMLElement).closest("[data-tab-close]")) return;
     const sx = e.clientX;
     const sy = e.clientY;
     let dragging = false;
@@ -109,6 +122,20 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+  };
+
+  /** Drags the line between two open groups. The heights are read once, when the drag starts. */
+  const startGroupResize = (e: React.PointerEvent, aboveId: string, belowId: string) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const heightOf = (id: string) => root.current?.querySelector<HTMLElement>(`[data-dock-group="${id}"]`)?.offsetHeight ?? 0;
+    const above = { id: aboveId, height: heightOf(aboveId) };
+    const below = { id: belowId, height: heightOf(belowId) };
+    trackPointer(
+      e,
+      (_dx, dy) => workspace.resizeGroups(above, below, dy),
+      (kept) => !kept && workspace.resizeGroups(above, below, 0)
+    );
   };
 
   const foldButton = (
@@ -130,7 +157,7 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
         ref={root}
         data-side-dock={side}
         className={`pointer-events-auto absolute top-0 z-[5] flex flex-col items-center gap-1 border-edge bg-surface py-1.5 ${edge}`}
-        style={{ width: SIDE.iconStrip, bottom }}
+        style={bigFlyout ? { width: "100%", bottom: 0, zIndex: 200 } : { width: SIDE.iconStrip, bottom }}
       >
         {foldButton}
         {groups.map((g) => (
@@ -157,13 +184,14 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
             aria-modal="false"
             aria-label={flyoutDef.title}
             data-panel={flyout}
-            className="absolute top-0 flex max-h-full flex-col overflow-hidden rounded-xl border border-edge bg-surface shadow-brand"
-            style={{ width: clampSideWidth(dock.width), [side === "left" ? "left" : "right"]: SIDE.iconStrip + 6 }}
+            className={`absolute top-0 flex max-h-full flex-col overflow-hidden border-edge bg-surface shadow-brand ${bigFlyout ? "h-full" : "rounded-xl border"}`}
+            style={bigFlyout ? { left: 0, right: 0 } : { width: clampSideWidth(dock.width), [side === "left" ? "left" : "right"]: SIDE.iconStrip + 6 }}
           >
             <header className="flex shrink-0 items-center gap-1.5 border-b border-line bg-raised px-2 py-1.5 text-xs font-semibold text-ink">
               {content[flyout]?.icon}
               <span className="flex-1 truncate">{flyoutDef.title}</span>
               {content[flyout]?.actions}
+              <WindowButtons name={flyoutDef.title} mode={workspace.modeOf(flyout)} onMode={(m) => setMode(flyout, m)} minimize={false} keys />
               <button type="button" onClick={() => setFlyout(null)} aria-label={`Close ${flyoutDef.title}`} className={btn}>
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -181,26 +209,41 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
       data-side-dock={side}
       aria-label={`${side === "left" ? "Left" : "Right"} panel dock`}
       className={`pointer-events-auto absolute top-0 z-[5] flex flex-col border-edge bg-surface ${edge}`}
-      style={{ width: shownWidth, bottom }}
+      style={maxGroup ? { width: "100%", bottom: 0, zIndex: 200 } : { width: shownWidth, bottom }}
     >
       {groups.map((g, gi) => {
         const tabs = groupTabs(layout, g, available);
         const front = groupFront(layout, g, available)!;
         const body = content[front];
+        const big = g.id === maxGroup;
+        const folded = g.collapsed && !big;
+        const above = groups.slice(0, gi).pop();
+        const mode = !big ? (folded ? "min" : "normal") : workspace.maximized?.full ? "full" : "max";
         return (
           <section
             key={g.id}
             data-dock-group={g.id}
             aria-label={`${panelDef(front).title} panel group`}
-            className={`flex min-h-0 flex-col ${g.collapsed ? "shrink-0" : "flex-1"} ${gi > 0 ? "border-t border-edge" : ""}`}
+            className={`relative min-h-0 flex-col ${maxGroup && !big ? "hidden" : "flex"} ${folded ? "shrink-0" : ""} ${gi > 0 && !big ? "border-t border-edge" : ""}`}
+            style={folded ? undefined : { flex: `${g.size ?? 1} 1 0` }}
           >
+            {above && !above.collapsed && !folded && !maxGroup && (
+              <div
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label={`Resize ${panelDef(groupFront(layout, above, available)!).title} and ${panelDef(front).title}`}
+                title="Drag to resize"
+                className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize touch-none hover:bg-accent/40"
+                onPointerDown={(e) => startGroupResize(e, above.id, g.id)}
+              />
+            )}
             <div
               role="tablist"
               data-dock-tabs={g.id}
               aria-label="Panels"
               className="flex shrink-0 flex-wrap items-end gap-0.5 bg-raised px-1 pt-1 text-xs"
               onDoubleClick={(e) => {
-                if ((e.target as HTMLElement).closest("button[data-tab-close]")) return;
+                if (big || (e.target as HTMLElement).closest("button")) return;
                 workspace.collapseGroup(g.id, !g.collapsed);
               }}
             >
@@ -240,9 +283,9 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
                   </div>
                 );
               })}
-              <span className="flex-1" />
+              <span className="ms-auto flex items-center gap-0.5 pb-1">
               {body?.actions}
-              <button
+              {!big && <button
                 type="button"
                 onClick={() => {
                   const def = panelDef(front);
@@ -253,10 +296,20 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
                 className={btn}
               >
                 <PictureInPicture2 className="h-3.5 w-3.5" />
-              </button>
-              {gi === 0 && foldButton}
+              </button>}
+              <WindowButtons
+                name={panelDef(front).title}
+                mode={mode}
+                onMode={(m) => {
+                  workspace.collapseGroup(g.id, m === "min");
+                  if (big || m !== "min") setMode(front, m);
+                }}
+                keys
+              />
+              {gi === 0 && !maxGroup && foldButton}
+              </span>
             </div>
-            {!g.collapsed && (
+            {!folded && (
               <div role="tabpanel" data-panel={front} aria-label={panelDef(front).title} className="min-h-0 flex-1 overflow-auto p-3">
                 {body?.children}
               </div>
@@ -264,14 +317,14 @@ export function SideDock({ side, workspace, width, bottom, content, onTabDrag, o
           </section>
         );
       })}
-      <div
+      {!maxGroup && <div
         onPointerDown={startResize}
         role="separator"
         aria-orientation="vertical"
         aria-label={`Resize the ${side} dock`}
         title="Drag to resize"
         className={`absolute top-0 h-full w-1.5 cursor-col-resize touch-none hover:bg-accent/40 ${side === "left" ? "-right-1" : "-left-1"}`}
-      />
+      />}
     </div>
   );
 }

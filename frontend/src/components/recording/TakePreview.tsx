@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, X } from "lucide-react";
+import { Pause, Play } from "lucide-react";
+import { MediaBox, mediaBoxIsBig } from "@/components/workspace/MediaBox";
+import { pointerIsTracked } from "@/components/workspace/ResizeHandles";
+import { WindowFrame } from "@/components/workspace/WindowFrame";
 import { getMediaStore } from "@/lib/media/localStore";
 import { cursorAt, type CursorTrack } from "@/lib/recording/cursorTrack";
 import { layoutPreset, mirrorRect, type LayoutPresetId, type StageRect } from "@/lib/recording/layouts";
@@ -142,10 +145,13 @@ export function TakePreview({
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const keys = useRef({ onClose, toggle });
-  keys.current = { onClose, toggle };
+  // Minimized, the studio behind is in use: the take waits, and the keys are the studio's.
+  const [minimized, setMinimized] = useState(false);
+  const keys = useRef({ onClose, toggle, minimized });
+  keys.current = { onClose, toggle, minimized };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (keys.current.minimized || (e.key === "Escape" && (mediaBoxIsBig() || pointerIsTracked()))) return;
       if (e.key === "Escape") return keys.current.onClose();
       const tag = (e.target as HTMLElement | null)?.tagName ?? "";
       if (e.code !== "Space" || ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(tag)) return;
@@ -169,112 +175,122 @@ export function TakePreview({
   };
 
   return (
-    <div className="fixed inset-0 z-[170] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={`Review of ${take.name}`} data-no-record>
-      <div className="flex max-h-full w-full max-w-4xl flex-col overflow-y-auto rounded-xl border border-edge bg-surface p-3 shadow-brand">
-        <div className="mb-2 flex items-center justify-between text-xs">
-          <input
-            aria-label="Name of the take"
-            title="Rename the take"
-            defaultValue={take.name}
-            onBlur={(e) => recordingController.renameTake(take.id, e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className="w-72 max-w-full rounded border border-transparent bg-transparent px-1 py-0.5 font-semibold text-ink hover:border-edge focus:border-accent"
-          />
-          <button type="button" aria-label="Close the review" title="The take stays under Takes on this device (Esc)" onClick={onClose} className="rounded p-1 text-ink hover:bg-raised">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className={soundOnly ? "hidden" : "relative mx-auto aspect-video w-full max-w-[min(100%,calc(52vh*16/9))] shrink-0 overflow-hidden rounded-lg bg-black"}>
-          {urls.screen && (
-            <div className={screenRect ? "absolute" : "hidden"} style={screenRect ? box(screenRect) : undefined}>
-              <video ref={refTo("screen")} src={urls.screen} preload="auto" playsInline className="h-full w-full object-contain" />
-              {dot && cursor && (
-                <span
-                  className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-accent"
-                  style={{ left: `${(dot.x / cursor.width) * 100}%`, top: `${(dot.y / cursor.height) * 100}%` }}
-                  aria-hidden
-                />
-              )}
-            </div>
-          )}
-          {urls.camera && (
-            <div className={cameraRect ? "absolute overflow-hidden" : "hidden"} style={cameraRect ? { ...box(cameraRect), borderRadius: `${p.cameraRadius}%` } : undefined}>
-              <video ref={refTo("camera")} src={urls.camera} preload="auto" playsInline muted className="h-full w-full object-cover" />
-            </div>
-          )}
-          {urls.mic && <audio ref={refTo("mic")} src={urls.mic} preload="auto" className="hidden" />}
-          {urls["system-audio"] && <audio ref={refTo("system-audio")} src={urls["system-audio"]} preload="auto" className="hidden" />}
-        </div>
-
-        <div className="mt-2 flex items-center gap-2 text-xs">
-          <button type="button" aria-label={playing ? "Pause" : "Play"} title="Space" onClick={toggle} className="rounded border border-edge p-1.5 text-ink hover:border-accent">
-            {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-          </button>
-          <Strip sound={sound} durationMs={take.durationMs} kept={kept} marks={edit.marks.map((m) => m.atMs)} timeMs={timeMs} onSeek={(ms) => ((only.current = null), seek(ms))} />
-          <span className="w-24 text-right font-mono text-ink-muted" title={usedMs < take.durationMs - 50 ? `${formatDuration(take.durationMs)} were recorded` : undefined}>
-            {formatDuration(Math.min(usedMs, toKept(timeMs, kept)))} / {formatDuration(usedMs)}
-          </span>
-        </div>
-
-        {edit.redos.length > 0 && (
-          <div className="mt-3 text-xs text-ink">
-            <div className="mb-1 font-semibold">
-              Said again <span className="font-normal text-ink-muted">· the last try is used unless you pick another</span>
-            </div>
-            <ul className="max-h-40 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-ground">
-              {edit.redos.map((g, i) => {
-                const openEnd = g.tries[g.tries.length - 1].endMs === null;
-                return (
-                  <li key={g.id} className="flex flex-wrap items-center gap-2 px-2 py-1.5">
-                    <button type="button" className="min-w-0 flex-1 truncate text-start hover:text-accent" dir="auto" title={g.label ?? "Show it"} onClick={() => ((only.current = null), seek(g.tries[0].startMs))}>
-                      {g.label ?? `At ${formatDuration(toKept(g.tries[0].startMs, kept))}`}
-                    </button>
-                    <span className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={`Try to use for ${g.label ?? `redo ${i + 1}`}`}>
-                      {g.tries.map((t, n) => (
-                        <span key={n} className="flex items-center">
-                          <button
-                            type="button"
-                            aria-label={`Hear try ${n + 1}`}
-                            title={`Hear try ${n + 1}`}
-                            className="rounded p-1 hover:bg-raised"
-                            onClick={() => playOnly({ startMs: t.startMs, endMs: t.endMs ?? Math.min(take.durationMs, t.startMs + 6000) })}
-                          >
-                            <Play className="h-3 w-3" />
-                          </button>
-                          <button type="button" role="radio" aria-checked={g.use === n} className={choice(g.use === n)} onClick={() => pick(g, n)}>
-                            {openEnd && n < g.tries.length - 1 ? `Keep ${n + 1} too` : `Try ${n + 1}`}
-                          </button>
-                        </span>
-                      ))}
-                      {g.tries.length === 1 && (
-                        <button type="button" role="radio" aria-checked={g.use === -1} className={choice(g.use === -1)} onClick={() => pick(g, -1)}>
-                          Leave out
-                        </button>
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+    <WindowFrame
+      id="take-review"
+      name="the review"
+      label={`Review of ${take.name}`}
+      onClose={onClose}
+      closeLabel="Close the review"
+      closeTitle="The take stays under Takes on this device (Esc)"
+      onMode={(mode) => {
+        setMinimized(mode === "min");
+        if (mode === "min") refs.current[loop.current.lead]?.pause();
+      }}
+      title={
+        <input
+          aria-label="Name of the take"
+          title="Rename the take"
+          defaultValue={take.name}
+          onBlur={(e) => recordingController.renameTake(take.id, e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          className="w-72 max-w-full rounded border border-transparent bg-transparent px-1 py-0.5 font-semibold text-ink hover:border-edge focus:border-accent"
+        />
+      }
+    >
+      <div className={soundOnly ? "hidden" : "mx-auto w-full max-w-[min(100%,calc(var(--frame-h)*0.55*16/9))]"}>
+        <MediaBox name="the take" id="take-video">
+          <div className="absolute inset-0" onClick={toggle}>
+            {urls.screen && (
+              <div className={screenRect ? "absolute" : "hidden"} style={screenRect ? box(screenRect) : undefined}>
+                <video ref={refTo("screen")} src={urls.screen} preload="auto" playsInline className="h-full w-full object-contain" />
+                {dot && cursor && (
+                  <span
+                    className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-accent"
+                    style={{ left: `${(dot.x / cursor.width) * 100}%`, top: `${(dot.y / cursor.height) * 100}%` }}
+                    aria-hidden
+                  />
+                )}
+              </div>
+            )}
+            {urls.camera && (
+              <div className={cameraRect ? "absolute overflow-hidden" : "hidden"} style={cameraRect ? { ...box(cameraRect), borderRadius: `${p.cameraRadius}%` } : undefined}>
+                <video ref={refTo("camera")} src={urls.camera} preload="auto" playsInline muted className="h-full w-full object-cover" />
+              </div>
+            )}
+            {urls.mic && <audio ref={refTo("mic")} src={urls.mic} preload="auto" className="hidden" />}
+            {urls["system-audio"] && <audio ref={refTo("system-audio")} src={urls["system-audio"]} preload="auto" className="hidden" />}
           </div>
-        )}
-
-        {phrases.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink">
-            <label className="flex items-center gap-1.5">
-              <input type="checkbox" checked={edit.trimEnds} onChange={(e) => change({ ...edit, trimEnds: e.target.checked })} /> Cut the silence at the start and the end
-            </label>
-            <label className="flex items-center gap-1.5" title="Pauses longer than a breath are shortened. Nothing you said is cut.">
-              <input type="checkbox" checked={edit.maxPauseMs !== null} onChange={(e) => change({ ...edit, maxPauseMs: e.target.checked ? SHORT_PAUSE_MS : null })} /> Shorten long pauses
-            </label>
-            {usedMs < take.durationMs - 50 && <span className="text-ink-muted">{formatDuration(take.durationMs - usedMs)} left out. The recording itself keeps everything.</span>}
-          </div>
-        )}
-        {missing && <p className="mt-2 text-xs text-danger">Some files of this take are not on this device any more.</p>}
-        {take.warnings.length > 0 && <p className="mt-2 text-xs text-ink-muted">{take.warnings.join(" ")}</p>}
-        {footer?.(edited, kept)}
+        </MediaBox>
       </div>
-    </div>
+
+      <div className="mt-2 flex items-center gap-2 text-xs">
+        <button type="button" aria-label={playing ? "Pause" : "Play"} title="Space" onClick={toggle} className="rounded border border-edge p-1.5 text-ink hover:border-accent">
+          {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        </button>
+        <Strip sound={sound} durationMs={take.durationMs} kept={kept} marks={edit.marks.map((m) => m.atMs)} timeMs={timeMs} onSeek={(ms) => ((only.current = null), seek(ms))} />
+        <span className="w-24 text-right font-mono text-ink-muted" title={usedMs < take.durationMs - 50 ? `${formatDuration(take.durationMs)} were recorded` : undefined}>
+          {formatDuration(Math.min(usedMs, toKept(timeMs, kept)))} / {formatDuration(usedMs)}
+        </span>
+      </div>
+
+      {edit.redos.length > 0 && (
+        <div className="mt-3 text-xs text-ink">
+          <div className="mb-1 font-semibold">
+            Said again <span className="font-normal text-ink-muted">· the last try is used unless you pick another</span>
+          </div>
+          <ul className="max-h-40 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-ground">
+            {edit.redos.map((g, i) => {
+              const openEnd = g.tries[g.tries.length - 1].endMs === null;
+              return (
+                <li key={g.id} className="flex flex-wrap items-center gap-2 px-2 py-1.5">
+                  <button type="button" className="min-w-0 flex-1 truncate text-start hover:text-accent" dir="auto" title={g.label ?? "Show it"} onClick={() => ((only.current = null), seek(g.tries[0].startMs))}>
+                    {g.label ?? `At ${formatDuration(toKept(g.tries[0].startMs, kept))}`}
+                  </button>
+                  <span className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={`Try to use for ${g.label ?? `redo ${i + 1}`}`}>
+                    {g.tries.map((t, n) => (
+                      <span key={n} className="flex items-center">
+                        <button
+                          type="button"
+                          aria-label={`Hear try ${n + 1}`}
+                          title={`Hear try ${n + 1}`}
+                          className="rounded p-1 hover:bg-raised"
+                          onClick={() => playOnly({ startMs: t.startMs, endMs: t.endMs ?? Math.min(take.durationMs, t.startMs + 6000) })}
+                        >
+                          <Play className="h-3 w-3" />
+                        </button>
+                        <button type="button" role="radio" aria-checked={g.use === n} className={choice(g.use === n)} onClick={() => pick(g, n)}>
+                          {openEnd && n < g.tries.length - 1 ? `Keep ${n + 1} too` : `Try ${n + 1}`}
+                        </button>
+                      </span>
+                    ))}
+                    {g.tries.length === 1 && (
+                      <button type="button" role="radio" aria-checked={g.use === -1} className={choice(g.use === -1)} onClick={() => pick(g, -1)}>
+                        Leave out
+                      </button>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {phrases.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink">
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={edit.trimEnds} onChange={(e) => change({ ...edit, trimEnds: e.target.checked })} /> Cut the silence at the start and the end
+          </label>
+          <label className="flex items-center gap-1.5" title="Pauses longer than a breath are shortened. Nothing you said is cut.">
+            <input type="checkbox" checked={edit.maxPauseMs !== null} onChange={(e) => change({ ...edit, maxPauseMs: e.target.checked ? SHORT_PAUSE_MS : null })} /> Shorten long pauses
+          </label>
+          {usedMs < take.durationMs - 50 && <span className="text-ink-muted">{formatDuration(take.durationMs - usedMs)} left out. The recording itself keeps everything.</span>}
+        </div>
+      )}
+      {missing && <p className="mt-2 text-xs text-danger">Some files of this take are not on this device any more.</p>}
+      {take.warnings.length > 0 && <p className="mt-2 text-xs text-ink-muted">{take.warnings.join(" ")}</p>}
+      {footer?.(edited, kept)}
+    </WindowFrame>
   );
 }
 

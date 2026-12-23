@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Coffee, ExternalLink, Gauge, Mic, MicOff, Monitor, Play, Radio, RotateCw, Square, Volume2 } from "lucide-react";
+import { MediaBox } from "@/components/workspace/MediaBox";
 import { getDesktopBridge, type DesktopCaptureSource, type DesktopLiveKeys, type LiveShape } from "@/lib/desktop";
 import type { LiveSources } from "@/lib/live/engine";
 import {
@@ -69,7 +70,7 @@ function LivePicture({ shape }: { shape: LiveShape }) {
     paint();
     return () => cancelAnimationFrame(id);
   }, [shape]);
-  return <canvas ref={ref} aria-label={shape === "portrait" ? "Upright live picture" : "Wide live picture"} className={`rounded border border-line bg-ground ${shape === "portrait" ? "h-40 w-auto shrink-0" : "min-w-0 flex-1"}`} />;
+  return <canvas ref={ref} aria-label={shape === "portrait" ? "Upright live picture" : "Wide live picture"} className="h-full w-full object-contain" />;
 }
 
 function MicLevel() {
@@ -318,9 +319,11 @@ export function LivePanel() {
         </section>
       ) : (
         <section className="space-y-1.5">
-          <div className="flex items-start gap-2">
+          <div className="flex flex-wrap items-start gap-2">
             {live.shapes.map((s) => (
-              <LivePicture key={s} shape={s} />
+              <MediaBox key={s} name={s === "portrait" ? "the upright picture" : "the wide picture"} id={`live-${s}`} aspect={s === "portrait" ? 9 / 16 : 16 / 9} width={s === "portrait" ? 140 : 240}>
+                <LivePicture shape={s} />
+              </MediaBox>
             ))}
           </div>
           <div className="flex items-center gap-2">

@@ -126,6 +126,7 @@ replaced; do not delete it.
 | 2026-12-23 | **Space is the studio's play and pause key.** It plays and pauses from the playhead wherever the focus is, including number fields, lists and full screen; only text fields, dialogs and menus keep it. It acts on release, so Space and drag still pans the canvas. While the lesson preview is open it controls the preview. | Mostafa asked for the space bar to be a basic part of the studio, as in video editors. | Implemented |
 | 2026-12-23 | **Private avatars are for the owner's previews only.** Existing cartoons go into a separate owner-only library with an archive of removed ones and earlier versions. Anything that uses one is refused by export, social posts, live, review links, lesson packages and the shared preset vault, for the owner too. Video and picture export is included because an exported file can be posted anywhere. | Mostafa: these cartoons exist online and belong to others, so nobody else may see or use them; he wants them to experiment and try new features. | Implemented; see [Private Avatars](Private-Avatars.md) |
 | 2026-12-23 | **Actors' voices are kept as reference clips only.** The owner can keep short clips next to a private avatar to listen to and take notes. They cannot become a voice, a style or training data, and they stay on the device. | Mostafa wanted the actors' voices in the archive; using them to speak would copy real people's voices without their consent. | Implemented; see [Private Avatars](Private-Avatars.md#reference-voice-clips) |
+| 2026-12-23 | **Every tool is a window, and the timeline can stand at a side.** Panels, the timeline, the camera and take pictures and the bigger dialogs share one set of buttons: minimize, maximize and full screen, with resizing, also while recording. The timeline is dragged to the left, the right or the bottom; the panels on that side fold to icons when the stage would get too narrow. A big panel is not saved, so the studio always opens in its usual layout. | Mostafa asked for it for every tool and media box, and for a timeline that need not take the bottom of the screen. Keys follow Premiere Pro. | Implemented; needs a try with a real camera on the Mac. See [Window controls](Blueprint-Studio.md#window-controls). |
 
 ## Where things stand
 
@@ -137,6 +138,7 @@ replaced; do not delete it.
 | Stage editor (select, drag, resize, layers, animation styles, full screen) | Done |
 | Canvas-first studio: full-window stage, floating panels, Window menu (web and Mac app), zoom | Done |
 | Side docks with tabbed panel groups, icons-only docks and workspaces (Edit, Design, Record, Audio, Review, Export, own) | Done |
+| Window controls: minimize, maximize, resize and full screen for panels, timeline and media boxes; timeline at the bottom or a side | Done; try with a real camera on the Mac |
 | Options bar over the stage with the text style and animation of the selection; Typography and Animation no longer docked in Edit and Design | Done |
 | Canvas controls: pan and zoom like design tools, right-click menus, selection window and group moves | Done |
 | Projects: File menu, tabs, device library, start screen, session restore ([Projects](Projects.md)) | Done; adding a project's lesson to a course is next |
@@ -215,7 +217,7 @@ replaced; do not delete it.
 | Mac app: hook into the local preview job | First build done. The sync job ran `mac-refresh.sh` once and broke `localhost:3100` (the build overwrote the preview's `.next`), so the hook was taken back out. With the build moved to `desktop/.web-build/`, turn it back on (`sync.sh.with-mac-hook` on the Mac). |
 | Mac app: update host | Choose a free public place for the zip and `latest.json` (a public releases repository, Cloudflare R2 or Pages). Until then the updater is off; Mostafa's Mac is kept current by the rebuild script. |
 | Options bar follow-ups | Groups for the presenter, drone, imported items and effects, and styling a selected word or line of a caption. Which panels each workspace docks is my choice, not yet confirmed by Mostafa. |
-| Panel layout follow-ups | Resizing groups within a dock (they share its height today), docking into the bottom dock beside the timeline, and syncing workspaces across devices. |
+| Panel layout follow-ups | Docking into the bottom dock beside the timeline, and syncing workspaces across devices. |
 | Project file extension | `.lstudio` is temporary (Mostafa, 2026-12-21). Changing it is one constant (`PROJECT_EXT` in `frontend/src/lib/stage/projectFile.ts`); older files would need to keep opening. |
 | Projects into courses | A new project's lesson lives only in the project. Putting it into a course (and through review) is the next step. |
 | Projects across devices | Projects are on the device that made them and move as `.lstudio` files. Syncing them needs a storage choice within the free tiers. |
