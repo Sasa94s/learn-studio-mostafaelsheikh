@@ -51,8 +51,8 @@ mix: a voice trained on songs turns speech into something sung, and a lesson nee
 - The trainer checks too: it refuses to use a voice for the other kind.
 
 The kind only decides what may be used together. The narrator's model speaks, so a singing style does
-not give it a melody; a sung line needs a sung recording for the singing voice to work on. Picking a
-singing style and voice for one caption is [planned](Roadmap.md).
+not give it a melody; a sung line needs a sung recording for the singing voice to work on. A singing
+style, a singing voice and the recording can be set for [one caption](Voice-Engine.md#advanced-settings-for-one-caption).
 
 ### Quick copy
 

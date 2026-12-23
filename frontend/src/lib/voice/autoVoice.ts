@@ -24,8 +24,8 @@ export const KEPT_SPEECH_CHANGED = "learn-studio:kept-speech";
 const MAX_KEPT = 600;
 
 const keyOf = (narrator: Narrator, scene: Scene, line: NarrationLine) => {
-  const style = narrator.styleFor(scene, line)?.id ?? "";
-  return JSON.stringify([line.spoken, narrator.voice, style, narrator.speaking.pace, narrator.speaking.pauses, narrator.trained ? trainedKey(narrator.trained) : ""]);
+  const { voice, style, trained, sung } = narrator.lineVoice(scene, line);
+  return JSON.stringify([line.spoken, voice, style?.id ?? "", narrator.speaking.pace, narrator.speaking.pauses, trained ? trainedKey(trained) : "", ...(sung ? [sung.sha256] : [])]);
 };
 
 type Kept = [key: string, speech: KeptSpeech][];
@@ -89,21 +89,26 @@ export function linesToVoice(scene: Scene, lines: NarrationLine[], here: MediaHe
 function speechFor(narrator: Narrator, scene: Scene, line: NarrationLine, here: MediaHere): NarrationTake | null {
   const speech = keptSpeech().get(keyOf(narrator, scene, line));
   if (!speech || !here(speech.media.mediaId)) return null;
-  const style = narrator.styleFor(scene, line)?.id;
-  const { speaking, trained, voice } = narrator;
+  const { voice, style, trained, sung } = narrator.lineVoice(scene, line);
+  const { speaking } = narrator;
   return {
     segmentId: line.segmentId,
     voice,
     ...speech,
-    ...(style ? { style } : {}),
+    ...(style ? { style: style.id } : {}),
     ...(speaking.pace !== NATURAL.pace || speaking.pauses !== NATURAL.pauses ? { speaking } : {}),
     ...(trained ? { trained: trainedKey(trained) } : {}),
+    ...(sung ? { sung: sung.sha256 } : {}),
   };
 }
 
 /** The lines that still have to be spoken for this scene. */
 export const linesToSpeak = (narrator: Narrator, scene: Scene, concepts: Concept[], here: MediaHere): NarrationLine[] =>
-  linesToVoice(scene, narrationLines(scene, concepts), here).filter((l) => !speechFor(narrator, scene, l, here));
+  linesToVoice(scene, narrationLines(scene, concepts), here).filter((l) => {
+    const { sung } = narrator.lineVoice(scene, l);
+    // A song that is on another device cannot be made here.
+    return !speechFor(narrator, scene, l, here) && (!sung || here(sung.mediaId));
+  });
 
 /**
  * The video with the kept speech on its timeline. While a scene still waits for some of its lines it

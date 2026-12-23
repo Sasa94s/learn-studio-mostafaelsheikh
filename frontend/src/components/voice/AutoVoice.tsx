@@ -137,8 +137,7 @@ export function AutoVoiceMaker({ open, canManageVoices }: { open: OpenLesson[]; 
         say("line", 0, lines.length);
         spoke = true;
         const { takes, error } = await makeNarration(lines, {
-          ...voiceOptions(narrator.own ?? narrator.voice, (l) => narrator.styleFor(scene, l)?.name ?? null, narrator.trained),
-          speaking: narrator.speaking,
+          ...voiceOptions(narrator, scene),
           canAlign: status.canAlign,
           signal: own.signal,
           save: async (wav, name) => (await importAudioFile(new File([wav], name, { type: "audio/wav" }), "ai-voice")).ref,

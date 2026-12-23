@@ -10,6 +10,7 @@ import { Check, GraduationCap, HardDrive, Square, Trash2 } from "lucide-react";
 import type { VoiceModelKind } from "@/types/persona";
 import { releaseEngine } from "@/lib/voice/engine";
 import { speakableText, speakableWords } from "@/lib/voice/egyptianText";
+import { narratorOf } from "@/lib/voice/narrator";
 import { loadOwnVoices } from "@/lib/voice/ownVoices";
 import { TEST_LINE } from "@/lib/voice/readingLines";
 import { NATURAL } from "@/lib/voice/speaking";
@@ -131,7 +132,11 @@ export function TrainingStep({ set, busy, sound }: { set: TrainingSet; busy: boo
     setDoing("Speaking…");
     try {
       const own = loadOwnVoices()[0] ?? null;
-      said.current ??= tryLine({ text: speakableText(speakableWords(TEST_LINE)), voice: own, styleName: null, speaking: NATURAL });
+      said.current ??= tryLine(
+        { segmentId: "test", shotCode: "", written: TEST_LINE, words: speakableWords(TEST_LINE), spoken: speakableText(speakableWords(TEST_LINE)) },
+        narratorOf({ picked: own?.id ?? null, pickedStyle: own?.styles[0].name ?? null, speaking: NATURAL, voices: [], mine: own ? [own] : [], trained: null }),
+        null
+      );
       const wav = await said.current.catch((err) => {
         said.current = null;
         throw err;

@@ -33,7 +33,7 @@ const secondsOf = (text) => wordsOf(text).reduce((ms, _, i) => ms + wordMs(i), 0
 
 const speechWav = (text, like) => toneWav(toneOf(text, like), Math.round(secondsOf(text) * RATE));
 
-function toneWav(hz, samples) {
+function toneWav(hz, samples, rate = RATE) {
   const wav = Buffer.alloc(44 + samples * 2);
   wav.write("RIFF", 0);
   wav.writeUInt32LE(36 + samples * 2, 4);
@@ -41,13 +41,13 @@ function toneWav(hz, samples) {
   wav.writeUInt32LE(16, 16);
   wav.writeUInt16LE(1, 20);
   wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(RATE, 24);
-  wav.writeUInt32LE(RATE * 2, 28);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate * 2, 28);
   wav.writeUInt16LE(2, 32);
   wav.writeUInt16LE(16, 34);
   wav.write("data", 36);
   wav.writeUInt32LE(samples * 2, 40);
-  for (let i = 0; i < samples; i++) wav.writeInt16LE(Math.round(Math.sin((2 * Math.PI * hz * i) / RATE) * 12_000), 44 + i * 2);
+  for (let i = 0; i < samples; i++) wav.writeInt16LE(Math.round(Math.sin((2 * Math.PI * hz * i) / rate) * 12_000), 44 + i * 2);
   return wav;
 }
 
@@ -55,18 +55,20 @@ function toneWav(hz, samples) {
 function trainedWav(bytes) {
   const wav = Buffer.from(bytes);
   const samples = (wav.length - 44) / 2;
+  const rate = wav.readUInt32LE(24);
   let rises = 0;
   for (let i = 1; i < samples; i++) if (wav.readInt16LE(42 + i * 2) < 0 && wav.readInt16LE(44 + i * 2) >= 0) rises++;
-  return toneWav(Math.round((rises * RATE) / samples / 50) * 50 + TRAINED_HZ, samples);
+  return toneWav(Math.round((rises * rate) / samples / 50) * 50 + TRAINED_HZ, samples, rate);
 }
 
-/** The owner's trained voice, as the trainer lists it. */
-const TRAINED = { id: "Test-1234-v1", label: "Test voice", setId: "set_test", fingerprint: "0", minutes: 30, medianHz: null, epochs: [200], canContinue: false, prepared: true, kind: "speaking" };
+/** The owner's trained voices, as the trainer lists them. */
+const trained = (id, label, kind) => ({ id, label, kind, setId: "set_test", fingerprint: "0", minutes: 30, medianHz: null, epochs: [200], canContinue: false, prepared: true });
+const TRAINED = [trained("Test-1234-v1", "Test voice", "speaking"), trained("Song-1234-v1", "Test singer", "singing")];
 
 function createVoice() {
   /**
    * `installed`: whether the app can start it, as LEARN_STUDIO_E2E_NO_ENGINE says.
-   * `training`: the voice trainer is running and busy. `trained`: it runs and has a trained voice.
+   * `training`: the voice trainer is running and busy. `trained`: it runs and has two trained voices.
    * With neither there is no trainer.
    * `spoken`: the lines the engine said, and `voices` the voice each was asked in ("recording" for one to imitate).
    * `slow`: it is given lines and does not finish them yet.
@@ -83,11 +85,14 @@ function createVoice() {
       state.on = false;
     },
     async fetch(url, init) {
-      const { origin, pathname } = new URL(url);
+      const { origin, pathname, searchParams } = new URL(url);
       if (origin === TRAINER_URL && state.training) return json({ ready: true, voices: [], run: { state: "running" } });
       if (origin === TRAINER_URL && state.trained) {
-        if (pathname === "/v1/status") return json({ ready: true, problem: null, freeMb: 9000, needMb: 0, voices: [TRAINED], run: null });
-        if (pathname === `/v1/voices/${TRAINED.id}/speak`) return new Response(trainedWav(init.body), { status: 200 });
+        if (pathname === "/v1/status") return json({ ready: true, problem: null, freeMb: 9000, needMb: 0, voices: TRAINED, run: null });
+        // Like the real one, it refuses a voice of the other kind.
+        const voice = TRAINED.find((v) => pathname === `/v1/voices/${v.id}/speak`);
+        if (voice && voice.kind !== (searchParams.get("kind") ?? "speaking")) return new Response(JSON.stringify({ error: "wrong kind" }), { status: 409 });
+        if (voice) return new Response(trainedWav(init.body), { status: 200 });
       }
       if (origin !== ENGINE_URL || !state.on) throw new Error("ECONNREFUSED");
       if (pathname === "/v1/models") return json({ data: [{ id: "narrator" }, { id: "aligner" }] });

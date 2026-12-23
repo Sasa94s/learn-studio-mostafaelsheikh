@@ -9,13 +9,11 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { importAudioFile } from "@/lib/audio/localAudio";
-import { holdEngine, releaseEngine, speak } from "@/lib/voice/engine";
-import { makeNarration, placeNarration, type NarrationLine } from "@/lib/voice/narration";
-import { styleNamed, voiceReference, type OwnVoice } from "@/lib/voice/ownVoices";
-import { voiceOptions } from "@/lib/voice/narrator";
+import { holdEngine, releaseEngine } from "@/lib/voice/engine";
+import { makeNarration, placeNarration, sayLine, type NarrationLine } from "@/lib/voice/narration";
+import { voiceOptions, type Narrator } from "@/lib/voice/narrator";
+import type { Scene } from "@/types/timeline";
 import { yieldAutoVoice } from "./AutoVoice";
-import { NATURAL, combineSpeaking, type Speaking } from "@/lib/voice/speaking";
-import { trainedFinish, type TrainedChoice } from "@/lib/voice/trainer";
 
 export interface NarrationJob {
   running: boolean;
@@ -26,13 +24,9 @@ export interface NarrationJob {
 
 interface NarrationRequest {
   lines: NarrationLine[];
-  /** An engine voice, the owner's own, or null for the engine's default. */
-  voice: string | OwnVoice | null;
-  /** The speaking style's name for each line, when the voice is the owner's own. */
-  styleName: (line: NarrationLine) => string | null;
-  speaking: Speaking;
-  /** The owner's trained voice, to say every line again with. */
-  trained: TrainedChoice | null;
+  narrator: Narrator;
+  /** The scene the lines are from, for the lines with settings of their own. */
+  scene: Scene | null;
   canAlign: boolean;
 }
 
@@ -84,15 +78,12 @@ export function stopNarration(): void {
 const TRY_IDLE_MS = 60_000;
 let idle: ReturnType<typeof setTimeout> | undefined;
 
-/** Says one line without touching the timeline, to hear a voice and its style. */
-export async function tryLine({ text, voice, styleName, speaking, trained }: { text: string; voice: string | OwnVoice | null; styleName: string | null; speaking: Speaking; trained?: TrainedChoice | null }): Promise<ArrayBuffer> {
+/** Says one line as `startNarration` would, without touching the timeline. */
+export async function tryLine(line: NarrationLine, narrator: Narrator, scene: Scene | null): Promise<ArrayBuffer> {
   clearTimeout(idle);
   yieldAutoVoice();
-  const finish = trained ? trainedFinish(trained, typeof voice === "object" && voice !== null) : async (wav: ArrayBuffer) => wav;
   try {
-    if (voice === null || typeof voice === "string") return await finish(await speak(text, { voice, speaking }));
-    const style = styleNamed(voice, styleName);
-    return await finish(await speak(text, { voice: voice.id, speaking: combineSpeaking(speaking, style.speaking ?? NATURAL), reference: await voiceReference(voice, style.id) }));
+    return await sayLine(line, voiceOptions(narrator, scene));
   } finally {
     clearTimeout(idle);
     idle = setTimeout(() => void releaseEngine(), TRY_IDLE_MS);
@@ -110,11 +101,10 @@ export function NarrationHost() {
   useBusyWork(running ? "Making the narration" : null);
 
   useEffect(() => {
-    runner = async ({ lines, voice, styleName, speaking, trained, canAlign }, signal) => {
+    runner = async ({ lines, narrator, scene, canAlign }, signal) => {
       const { sceneId, lesson } = latest.current;
       const { takes, untimed, error } = await makeNarration(lines, {
-        ...voiceOptions(voice, styleName, trained),
-        speaking,
+        ...voiceOptions(narrator, scene),
         canAlign,
         signal,
         save: async (wav, name) => (await importAudioFile(new File([wav], name, { type: "audio/wav" }), "ai-voice")).ref,
