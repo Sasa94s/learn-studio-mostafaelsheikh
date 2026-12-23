@@ -48,6 +48,8 @@ def test_voice_needs_own_voice_consent_and_hashes():
     assert client.post("/api/voice-models", json=voice(modelSha256="nothex"), headers=hdr("owner")).status_code == 422
     assert client.post("/api/voice-models", json=voice(modelFileName="voice.wav"), headers=hdr("owner")).status_code == 422
     assert client.post("/api/voice-models", json=voice(engine="elevenlabs"), headers=hdr("owner")).status_code == 422
+    assert client.post("/api/voice-models", json=voice(kind="other"), headers=hdr("owner")).status_code == 422
+    assert client.post("/api/voice-models", json=voice(kind="singing"), headers=hdr("owner")).json()[0]["kind"] == "singing"
 
 
 def test_avatar_keeps_its_persona():

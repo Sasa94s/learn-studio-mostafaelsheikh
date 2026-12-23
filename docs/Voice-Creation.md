@@ -35,6 +35,25 @@ The quick copy uses less audio than ElevenLabs because the engine's model works 
 
 Open it from **Audio > Narration > Create a voice**. Owner only (`voice:manage`).
 
+### Speaking and singing
+
+Every way of speaking and every trained voice is for **speaking** or for **singing**, and the two never
+mix: a voice trained on songs turns speech into something sung, and a lesson needs speech.
+
+- Speaking is the default everywhere, and automatic ways of speaking never pick a singing one.
+- With a singing style chosen, **Audio > Narration** offers trained singing voices only; with a speaking
+  one, speaking voices only. A chosen voice of the other kind is left out until the style fits it again.
+- The kind is set when a style or voice is made: **I am speaking / I am singing** in the quick copy, and
+  **A speaking voice / A singing voice** before a training starts.
+- **Trained on this Mac**, in the **Voices** panel, lists the wizard's voices and the
+  other finished models in Applio with their kind, and changes it. A model made in Applio has no kind
+  at first and is used for nothing until the owner sets one and confirms that the voice is their own.
+- The trainer checks too: it refuses to use a voice for the other kind.
+
+The kind only decides what may be used together. The narrator's model speaks, so a singing style does
+not give it a melody; a sung line needs a sung recording for the singing voice to work on. Picking a
+singing style and voice for one caption is [planned](Roadmap.md).
+
 ### Quick copy
 
 **From one recording** (the default) makes the ways of speaking by itself:
@@ -125,7 +144,7 @@ trained further. The training stops by itself when less than 1.5 GB is free, and
 
 It does not read text. The narrator says the line first, with the chosen voice and way of speaking, and
 the trained voice then says the same thing again: pace, pauses and tone stay, the sound of the voice
-changes. So the best base is your own quick copy, whose ways of speaking still pick themselves line by
+changes. So the best base for speech is your own quick copy, whose ways of speaking still pick themselves line by
 line. **Trained voice** in **Audio > Narration** turns it on or off, and a change marks the lines for
 **Update the voice**. With a voice of another pitch, the first line sets one shift for all lines.
 
@@ -140,8 +159,10 @@ settings are proven: 40 kHz, HiFi-GAN, RMVPE pitch, ContentVec, batches of 4, 40
 
 `voice-engine/trainer.mjs` is a server on `127.0.0.1:8179` without dependencies. It answers only the
 studio's page (`http://localhost:3100`) and the Mac app, runs Applio's own scripts, and writes to
-Applio's `logs` folder. It lists, changes and deletes only voices it made, known by their
-`learn-studio.json`; other Applio models are never touched. Its log is
+Applio's `logs` folder. It changes and deletes only voices it made, known by their
+`learn-studio.json`. Other Applio models are listed by name and can be used once they have a
+[kind](#speaking-and-singing), but nothing is written to their folders: their kinds are in
+`learn-studio-voice-kinds.json` in Applio's data folder. Its log is
 `~/Library/Logs/learn-studio-voice-trainer.log`. After an update of the studio, stop the old trainer
 with `pkill -f voice-engine/trainer.mjs` (this ends a running training) and run `start.sh` again.
 `LEARN_STUDIO_APPLIO_DATA`, `LEARN_STUDIO_APPLIO_CODE` and `LEARN_STUDIO_APPLIO_PYTHON` point it to an
@@ -157,6 +178,7 @@ Applio in another place.
 | Finding, naming and writing down ways of speaking in a recording | `frontend/src/lib/voice/autoStyles.ts`, `manner.ts` |
 | The lines to read | `frontend/src/lib/voice/readingLines.ts` |
 | The training set and its files | `frontend/src/lib/voice/trainingSet.ts` |
+| The trained voices on this Mac and their kinds | `frontend/src/components/avatars/VoicesOnThisMac.tsx` |
 | Training: the step in the wizard, the calls, the server | `frontend/src/components/voice/TrainingStep.tsx`, `frontend/src/lib/voice/trainer.ts`, `voice-engine/trainer.mjs` |
 
 Recordings are in the device's [media store](Data-and-Storage.md); the list of sets is in

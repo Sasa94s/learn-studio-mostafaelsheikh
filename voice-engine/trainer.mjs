@@ -5,7 +5,11 @@
 // nothing anywhere.
 //
 // Voices are folders in Applio's logs folder, so Applio shows them too. Only folders with this
-// server's own mark file are listed, changed or deleted: the owner's other models are never touched.
+// server's own mark file are changed or deleted. The owner's other models are listed by name, and
+// their folders are never written to.
+//
+// A voice is for speaking or for singing, and is only used for the kind it is asked for: a voice
+// trained on songs sings its words. What the owner says about the other models is kept in KINDS, outside their folders.
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -18,6 +22,7 @@ import { pathToFileURL } from "node:url";
 export const TRAINER_PORT = 8179;
 const PAGE_ORIGIN = "http://localhost:3100";
 const MARK = "learn-studio.json";
+const KINDS = "learn-studio-voice-kinds.json";
 const SAMPLE_RATE = 40000;
 const MAX_CLIP_BYTES = 8 * 1024 * 1024;
 const MAX_LINE_BYTES = 200 * 1024 * 1024;
@@ -130,11 +135,57 @@ export function createTrainer({ paths = applioPaths(), freeMb, idleMs = IDLE_MS 
       const mark = readMark(d.name);
       if (!mark) return [];
       const { label, setId, fingerprint, minutes, medianHz, createdAt, prepared = false } = mark;
-      return [{ id: d.name, label, setId, fingerprint, minutes, medianHz, createdAt, prepared, epochs: copies(d.name).map((c) => c.epoch), canContinue: stateFiles(path.join(paths.logs, d.name)).length === 2 }];
+      return [{ id: d.name, label, kind: kindOf(d.name, mark), setId, fingerprint, minutes, medianHz, createdAt, prepared, epochs: copies(d.name).map((c) => c.epoch), canContinue: stateFiles(path.join(paths.logs, d.name)).length === 2 }];
     });
   }
 
-  function createVoice({ id, label, setId, fingerprint, minutes, medianHz, ownVoice } = {}) {
+  const kindsFile = path.join(paths.data, KINDS);
+  /** What the owner said about models this server did not make: { name: kind }. */
+  function kinds() {
+    let text;
+    try {
+      text = fs.readFileSync(kindsFile, "utf8");
+    } catch {
+      return {};
+    }
+    try {
+      return JSON.parse(text) ?? {};
+    } catch {
+      // Unreadable means unknown, and an unknown voice does not speak.
+      return {};
+    }
+  }
+  /** "speaking", "singing", or null when the owner has not said. Voices from before kinds are speech. */
+  function kindOf(id, mark = readMark(id)) {
+    const kind = mark ? (mark.kind ?? "speaking") : Object.hasOwn(kinds(), id) ? kinds()[id] : null;
+    return kind === "speaking" || kind === "singing" ? kind : null;
+  }
+  /** Finished voices in Applio that this server did not make. */
+  function others() {
+    if (!fs.existsSync(paths.logs)) return [];
+    return fs.readdirSync(paths.logs, { withFileTypes: true }).flatMap((d) => {
+      if (!d.isDirectory() || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(d.name) || readMark(d.name)) return [];
+      const epochs = copies(d.name).map((c) => c.epoch);
+      return epochs.length ? [{ id: d.name, kind: kindOf(d.name, null), epochs }] : [];
+    });
+  }
+  function setKind(id, { kind, ownVoice } = {}) {
+    if (kind !== "speaking" && kind !== "singing") throw new Refused("A voice is for speaking or for singing.");
+    const mark = readMark(id);
+    if (mark) {
+      writeMark(folder(id), { ...mark, kind });
+      return {};
+    }
+    if (!others().some((o) => o.id === id)) throw new Refused("This voice is not on this computer.", 404);
+    // A kind lets lessons use the voice, and nothing here says whose voice Applio learned.
+    if (ownVoice !== true) throw new Refused("Only your own voice can be used in lessons.");
+    fs.writeFileSync(`${kindsFile}.new`, JSON.stringify({ ...kinds(), [id]: kind }, null, 2));
+    fs.renameSync(`${kindsFile}.new`, kindsFile);
+    return {};
+  }
+
+  function createVoice({ id, label, setId, fingerprint, minutes, medianHz, ownVoice, kind = "speaking" } = {}) {
+    if (kind !== "speaking" && kind !== "singing") throw new Refused("A voice is for speaking or for singing.");
     if (ownVoice !== true) throw new Refused("Only your own voice can be trained.");
     const dir = folder(id);
     if (typeof label !== "string" || !label.trim() || typeof setId !== "string" || typeof fingerprint !== "string") throw new Refused("The voice needs a name and its recordings.");
@@ -145,7 +196,7 @@ export function createTrainer({ paths = applioPaths(), freeMb, idleMs = IDLE_MS 
       return { id };
     }
     fs.mkdirSync(path.join(dir, "dataset"), { recursive: true });
-    writeMark(dir, { label: label.trim().slice(0, 40), setId, fingerprint, minutes: Number(minutes) || 0, medianHz: Number(medianHz) || null, ownVoice: true, createdAt: new Date().toISOString() });
+    writeMark(dir, { label: label.trim().slice(0, 40), setId, fingerprint, minutes: Number(minutes) || 0, medianHz: Number(medianHz) || null, ownVoice: true, kind, createdAt: new Date().toISOString() });
     return { id };
   }
 
@@ -356,8 +407,10 @@ export function createTrainer({ paths = applioPaths(), freeMb, idleMs = IDLE_MS 
   }
 
   /** The same words, pace and tone as the WAV, in the trained voice. One line at a time. */
-  function speak(id, { epoch, pitch, index, protect }, wav) {
-    const { dir } = own(id);
+  function speak(id, { kind = "speaking", epoch, pitch, index, protect }, wav) {
+    const dir = folder(id);
+    if (!fs.existsSync(dir)) throw new Refused("This voice is not on this computer.", 404);
+    if (kindOf(id) !== kind) throw new Refused(kind === "singing" ? "This is not a singing voice." : "This is not a speaking voice.", 409);
     const copy = copies(id).find((c) => c.epoch === epoch);
     if (!copy) throw new Refused("That version of the voice is not on this computer.", 404);
     if (wav.length < 44 || wav.toString("latin1", 0, 4) !== "RIFF") throw new Refused("Not a WAV recording.");
@@ -397,7 +450,7 @@ export function createTrainer({ paths = applioPaths(), freeMb, idleMs = IDLE_MS 
   function status() {
     const why = problem();
     const { saving: _s, timed: _t, stopAfterSave, ...shown } = run ?? {};
-    return { ready: !why, problem: why, freeMb: fs.existsSync(paths.data) ? free() : null, needMb: NEED_MB, run: run ? { ...shown, stopping: !!stopAfterSave } : null, voices: voices() };
+    return { ready: !why, problem: why, freeMb: fs.existsSync(paths.data) ? free() : null, needMb: NEED_MB, run: run ? { ...shown, stopping: !!stopAfterSave } : null, voices: voices(), others: others() };
   }
 
   function close() {
@@ -406,7 +459,7 @@ export function createTrainer({ paths = applioPaths(), freeMb, idleMs = IDLE_MS 
     closeSpeaker();
   }
 
-  return { status, createVoice, addClip, train, stop, keepOnly, removeVoice, speak, close };
+  return { status, createVoice, addClip, train, stop, keepOnly, removeVoice, setKind, speak, close };
 }
 
 // ---- the server
@@ -455,9 +508,10 @@ export function serve(trainer, { port = TRAINER_PORT, origin = PAGE_ORIGIN } = {
         if (req.method === "PUT" && rest.startsWith("/clips/")) return send(200, trainer.addClip(id, rest.slice(7), await readBody(req, MAX_CLIP_BYTES)));
         if (req.method === "POST" && rest === "/train") return send(200, trainer.train(id, await readJson(req)));
         if (req.method === "POST" && rest === "/keep") return send(200, trainer.keepOnly(id, (await readJson(req)).epoch));
+        if (req.method === "POST" && rest === "/kind") return send(200, trainer.setKind(id, await readJson(req)));
         if (req.method === "POST" && rest === "/speak") {
           const q = url.searchParams;
-          const how = { epoch: Number(q.get("epoch")), pitch: Math.round(between(q.get("pitch"), -24, 24, 0)), index: between(q.get("index"), 0, 1, 0.4), protect: between(q.get("protect"), 0, 0.5, 0.33) };
+          const how = { kind: q.get("kind") ?? "speaking", epoch: Number(q.get("epoch")), pitch: Math.round(between(q.get("pitch"), -24, 24, 0)), index: between(q.get("index"), 0, 1, 0.4), protect: between(q.get("protect"), 0, 0.5, 0.33) };
           return send(200, await trainer.speak(id, how, await readBody(req, MAX_LINE_BYTES)), "audio/wav");
         }
       }

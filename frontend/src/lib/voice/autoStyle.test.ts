@@ -27,4 +27,10 @@ describe("a way of speaking for each line", () => {
     expect(autoStyle(voice("حكي", "شرح"), { written: "الحل العملي بسيط.", expression: "confident_solution" }).name).toBe("شرح");
     expect(autoStyle(voice("مقطع 3", "هادي"), ask).name).toBe("مقطع 3");
   });
+
+  it("never picks a singing style for speech", () => {
+    const v = voice("سؤال", "شرح");
+    v.styles[0].kind = "singing";
+    expect(autoStyle(v, { written: "ليه؟" }).name).toBe("شرح");
+  });
 });

@@ -72,6 +72,8 @@ describe("ways of speaking from a recording", () => {
     const misheard = await stylesFromRecording(new Blob([]), { decode, transcribe: async () => (n++ ? "كان فيه مرة واحد راح السوق واشترى حاجات" : "") });
     expect(misheard.map((d) => d.doubtful)).toEqual([false, true]);
     expect(new Set(misheard.map((d) => d.name)).size).toBe(2);
+    const sung = await stylesFromRecording(new Blob([]), { decode, transcribe: say, recorded: "singing", taken: ["Singing"] });
+    expect(sung.map((d) => d.name)).toEqual(["Singing 2", "Singing 3"]);
   });
 
   it("says so when there is no clear speech, and stops when asked", async () => {

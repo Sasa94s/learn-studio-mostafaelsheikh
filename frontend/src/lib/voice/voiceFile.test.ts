@@ -8,7 +8,7 @@ const clip = (style: string, text: string) => ({ style, text, ownVoice: true, fi
 
 async function sample() {
   const first = await addOwnVoice({ name: "صوتي", ...clip("Explaining", "أهلاً") }, tone(200));
-  await addVoiceStyle(first.id, clip("Storytelling", "كان فيه"), tone(300));
+  await addVoiceStyle(first.id, { ...clip("Storytelling", "كان فيه"), kind: "singing" }, tone(300));
   return addTunedStyle(first.id, first.styles[0].id, { style: "Calm", speaking: { pace: 0.9, pauses: 1.75 } });
 }
 
@@ -33,6 +33,7 @@ describe("voice file", () => {
     expect(added).toBe(3);
     const plain = (v: typeof voice) => v.styles.map((s) => ({ ...s, consent: null }));
     expect(plain(back)).toEqual(plain(voice));
+    expect(back.styles.map((s) => s.kind)).toEqual([undefined, "singing", undefined]);
     expect(loadOwnVoices()).toEqual([back]);
     expect(await voiceReference(back, back.styles[1].id)).toEqual(before);
   });

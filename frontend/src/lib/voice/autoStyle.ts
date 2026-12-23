@@ -4,7 +4,7 @@
  * come from the owner's recordings; the ways' names say which manner each one is.
  */
 import type { NarrationLine } from "./narration";
-import type { OwnVoice, VoiceStyle } from "./ownVoices";
+import { styleKind, type OwnVoice, type VoiceStyle } from "./ownVoices";
 
 export type MannerKind = "explain" | "story" | "question" | "lively" | "calm";
 
@@ -50,11 +50,12 @@ const NEAREST: Record<MannerKind, MannerKind[]> = {
   calm: ["calm", "explain"],
 };
 
-/** The voice's way of speaking that fits the line best; its first one when none comes close. */
+/** The voice's way of speaking that fits the line best; its first one when none comes close. Never singing. */
 export function autoStyle(voice: OwnVoice, line: Pick<NarrationLine, "written" | "expression">): VoiceStyle {
+  const spoken = voice.styles.filter((s) => styleKind(s) === "speaking");
   for (const kind of NEAREST[kindOfLine(line)]) {
-    const hit = voice.styles.find((s) => kindOfName(s.name) === kind);
+    const hit = spoken.find((s) => kindOfName(s.name) === kind);
     if (hit) return hit;
   }
-  return voice.styles[0];
+  return spoken[0] ?? voice.styles[0];
 }
