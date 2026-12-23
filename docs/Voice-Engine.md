@@ -98,10 +98,11 @@ After a change, **Update the voice** makes only the lines it touches.
 
 ### Add your own voice
 
-Owner only (`voice:manage`). **Add my voice** takes a recording of 3 to 15 seconds, the exact words
-said in it, a name for that way of speaking, and your confirmation that it is your own voice. **Add a
-way of speaking** adds another recording to the chosen voice, with its own confirmation. No training
-and no other download is needed. Best is 5 to 10 seconds of you alone, without music or noise.
+Owner only (`voice:manage`). **Create a voice** opens the [voice wizard](Voice-Creation.md). Its quick
+copy finds your ways of speaking in one recording, names them and writes their words, or takes one
+read line of 3 to 15 seconds for each; you confirm that it is your own voice. **Add a way of speaking** adds more recordings to the
+chosen voice, with their own confirmation. No training and no other download is needed. Best is 5 to
+10 seconds of you alone, without music or noise.
 
 - Each recording is saved as 24 kHz mono in this device's media store, and its names, words, SHA-256
   and consent time in this browser or Mac app. Nothing is uploaded, and the recording goes to the
@@ -150,10 +151,10 @@ The alternative for lessons that are sold is NAMAA (Chatterbox, MIT).
 
 ## Not yet
 
-- Ways of speaking made and named by the studio itself, from a clip and from the settings.
+- Ways of speaking made from the settings alone.
 - Saving a voice with all its ways of speaking to one file, as a backup and to move it between the
   preview and the Mac app.
-- A voice trained on many recordings: audio.cpp can run an Applio (RVC) model after the speech; not
-  connected.
+- A voice trained on many recordings: the wizard [collects them](Voice-Creation.md#trained-voice), and
+  audio.cpp can run an Applio (RVC) model after the speech; training and that step are not connected.
 - Starting the engine from the Mac app, or at login.
 - A voice per avatar from its [persona](Avatar-Persona.md), and the avatar's lips following `words`.

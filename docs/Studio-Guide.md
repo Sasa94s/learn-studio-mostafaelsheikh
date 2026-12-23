@@ -81,7 +81,7 @@ Export) arranges them for the job. Covered in depth on
   the stage. See [Annotations](Annotations.md)), **Media bin** (import video,
   audio and images, **New title**, **Music & sound**, **Step capture**, **Export package** and
   **Import package**; see [Media Bin and Asset Library](Media-Library.md)),
-  **Audio** (**Narration** with **Voice**, **Speaking** (for the lesson or each line), **Pace and pauses**, **Try it**, **Add my voice** and **Make the voice** ([Voice Engine](Voice-Engine.md)), **Add audio**, **Play**, **Export WAV**, tracks with mute and solo, ducking,
+  **Audio** (**Narration** with **Voice**, **Speaking** (for the lesson or each line), **Pace and pauses**, **Try it**, **Create a voice** ([Voice Creation](Voice-Creation.md)) and **Make the voice** ([Voice Engine](Voice-Engine.md)), **Add audio**, **Play**, **Export WAV**, tracks with mute and solo, ducking,
   loudness target, and per clip **Level**, **Remove noise**, **Voice clarity**, **Auto sync**,
   fades, volume points and effects; see [Audio Editing](Audio-Editing.md)),
   the stage. See [Annotations](Annotations.md)), **Captions** (**From script**,
