@@ -6,6 +6,7 @@
 import { decodeWav } from "@/lib/audio/voicePreview";
 import { getDesktopBridge } from "@/lib/desktop";
 import { getMediaStore } from "@/lib/media/localStore";
+import { parseTrainedChoice } from "./lineVoice";
 import { measureManner } from "./manner";
 import type { VoiceModelKind } from "@/types/persona";
 import { trainingMs, type TrainingSet } from "./trainingSet";
@@ -222,9 +223,7 @@ export const trainedKey = (c: TrainedChoice) => `${c.id}@${c.epoch}`;
 
 export function loadTrainedChoice(): TrainedChoice | null {
   try {
-    const c = JSON.parse(localStorage.getItem(TRAINED_KEY) ?? "null");
-    if (typeof c?.id !== "string" || !Number.isInteger(c.epoch) || typeof c.label !== "string") return null;
-    return { id: c.id, epoch: c.epoch, label: c.label, medianHz: Number.isFinite(c.medianHz) ? c.medianHz : null, ...(c.kind === "singing" ? { kind: c.kind } : {}) };
+    return parseTrainedChoice(JSON.parse(localStorage.getItem(TRAINED_KEY) ?? "null"));
   } catch {
     return null;
   }

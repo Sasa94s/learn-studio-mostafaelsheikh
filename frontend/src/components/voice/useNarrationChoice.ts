@@ -22,10 +22,11 @@ import {
   savedSpeaking,
   savedVoice,
   voiceMissing,
+  voiceOptions,
 } from "@/lib/voice/narrator";
 import { loadOwnVoices, type OwnVoice } from "@/lib/voice/ownVoices";
 import type { Speaking } from "@/lib/voice/speaking";
-import { loadTrainedChoice, saveTrainedChoice, trainedKey, type TrainedChoice } from "@/lib/voice/trainer";
+import { loadTrainedChoice, saveTrainedChoice, type TrainedChoice } from "@/lib/voice/trainer";
 import { startNarration } from "./NarrationHost";
 
 export const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -87,17 +88,13 @@ export function useNarrationChoice(canManageVoices: boolean) {
   }, [readMine]);
 
   const voices = status?.state === "ready" ? status.voices : NO_VOICES;
-  const narrator = useMemo(() => narratorOf({ picked, pickedStyle, speaking, voices, mine, trained: trainedVoice }), [picked, pickedStyle, speaking, voices, mine, trainedVoice]);
+  const narrator = useMemo(() => narratorOf({ picked, pickedStyle, speaking, voices, mine, trained: trainedVoice, owner: canManageVoices }), [picked, pickedStyle, speaking, voices, mine, trainedVoice, canManageVoices]);
   const { own, voice, auto, manner, usualStyle, kind, trained } = narrator;
   /** Why the engine that is running cannot speak with this voice. */
   const missingVoice = status?.state === "ready" ? voiceMissing(narrator, voices) : null;
   const canSpeak = status?.state === "ready" && !missingVoice;
   const lines = useMemo(() => narrationLines(scene, lesson?.concepts ?? []), [scene, lesson]);
-  const styleFor = useCallback((line: NarrationLine) => narrator.styleFor(scene, line), [narrator, scene]);
-  const stale = useMemo(
-    () => (scene ? staleLines(scene, lines, { voice, speaking, styleOf: (l) => styleFor(l)?.id, trained: trained ? trainedKey(trained) : undefined }) : []),
-    [scene, lines, voice, speaking, styleFor, trained]
-  );
+  const stale = useMemo(() => (scene ? staleLines(scene, lines, voiceOptions(narrator, scene)) : []), [scene, lines, narrator]);
 
   return {
     status,
@@ -118,7 +115,7 @@ export function useNarrationChoice(canManageVoices: boolean) {
     trained,
     lines,
     stale,
-    styleFor,
+    narrator,
     pickVoice: (id: string) => {
       setPicked(id);
       keepChoice(VOICE_KEY, id);
@@ -141,7 +138,7 @@ export function useNarrationChoice(canManageVoices: boolean) {
     /** Makes these lines in the background with the current choice. */
     make: (which: NarrationLine[]) => {
       if (canSpeak && status?.state === "ready")
-        startNarration({ lines: which, voice: own ?? voice, styleName: (l) => styleFor(l)?.name ?? null, speaking, trained, canAlign: status.canAlign });
+        startNarration({ lines: which, narrator, scene, canAlign: status.canAlign });
     },
   };
 }

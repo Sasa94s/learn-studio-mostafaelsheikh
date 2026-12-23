@@ -41,6 +41,8 @@ export interface NarrationInfo {
   speaking?: Speaking;
   /** The owner's trained voice it was said again with (trainer.ts): voice and version. */
   trained?: string;
+  /** SHA-256 of the sung recording it was made from, in place of the narrator (lineVoice.ts). */
+  sung?: string;
   contentSource: "ai-generated";
   /** Missing when the engine could not time the words. */
   words?: NarrationWord[];
@@ -74,6 +76,7 @@ export interface NarrationTake {
   style?: string;
   speaking?: Speaking;
   trained?: string;
+  sung?: string;
   words?: NarrationWord[];
 }
 
@@ -102,14 +105,19 @@ export function narrationLines(scene: Scene | null, concepts: Concept[]): Narrat
     .filter((l) => l.spoken);
 }
 
-/** How the lines are to be said. A style can differ from line to line; the rest is for all of them. */
+type PerLine<T> = T | ((line: NarrationLine) => T);
+const forLine = <T extends string | null | undefined>(v: PerLine<T>, line: NarrationLine): T => (typeof v === "function" ? v(line) : v);
+
+/** How the lines are to be said. All but the pace and pauses can differ from line to line. */
 export interface Manner {
-  voice: string | null;
+  voice: PerLine<string | null>;
   speaking?: Speaking;
   /** The style's id for a line, when the voice has styles. */
   styleOf?: (line: NarrationLine) => string | undefined;
   /** The trained voice and version that finishes every line. */
-  trained?: string;
+  trained?: PerLine<string | undefined>;
+  /** The recording a sung line starts from. */
+  sungOf?: (line: NarrationLine) => LocalMediaRef | undefined;
 }
 
 /** Remembers another style for one line of the scene, or with null the one picked for all lines. */
@@ -123,11 +131,11 @@ export function withLineStyle(scene: Scene, segmentId: string, style: string | n
 }
 
 /** The lines with no speech yet, or whose text, voice or way of speaking changed since it was made. */
-export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking = NATURAL, styleOf, trained }: Manner): NarrationLine[] {
+export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking = NATURAL, styleOf, trained, sungOf }: Manner): NarrationLine[] {
   const clips = narrationClips(scene);
   return lines.filter((l) => {
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
-    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== voice || c.narration.style !== styleOf?.(l) || c.narration.trained !== trained || !sameSpeaking(c.narration.speaking ?? NATURAL, speaking));
+    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== forLine(voice, l) || c.narration.style !== styleOf?.(l) || c.narration.trained !== forLine(trained, l) || c.narration.sung !== sungOf?.(l)?.sha256 || !sameSpeaking(c.narration.speaking ?? NATURAL, speaking));
   });
 }
 
@@ -204,8 +212,10 @@ export interface MakeNarrationOptions extends Manner {
   referenceFor?: (styleId: string) => Promise<VoiceReference>;
   /** A style's own pace and pauses, which go under the ones for all lines. */
   speakingFor?: (styleId: string) => Speaking | undefined;
-  /** Says a line's speech again in the trained voice. */
-  finish?: (wav: ArrayBuffer, signal?: AbortSignal) => Promise<ArrayBuffer>;
+  /** Says a line's speech again in the trained voice, when the line has one. */
+  finish?: (wav: ArrayBuffer, signal: AbortSignal | undefined, line: NarrationLine) => Promise<ArrayBuffer>;
+  /** A sung line's recording as a WAV. */
+  readSung?: (ref: LocalMediaRef) => Promise<ArrayBuffer>;
   canAlign: boolean;
   transport?: EngineTransport;
   /** Saves a WAV on this device and returns its reference. */
@@ -222,6 +232,19 @@ export interface MakeNarrationResult {
   error?: Error;
 }
 
+/** One line's sound, the same for trying it and for the timeline. */
+export async function sayLine(line: NarrationLine, opts: Omit<MakeNarrationOptions, "save" | "canAlign">): Promise<ArrayBuffer> {
+  const style = opts.styleOf?.(line);
+  const sung = opts.sungOf?.(line);
+  let wav: ArrayBuffer;
+  if (sung && opts.readSung) wav = await opts.readSung(sung);
+  else {
+    const reference = style && opts.referenceFor ? await opts.referenceFor(style) : null;
+    wav = await speak(line.spoken, { voice: forLine(opts.voice, line), speaking: combineSpeaking(opts.speaking ?? NATURAL, (style && opts.speakingFor?.(style)) || NATURAL), reference }, opts.transport, opts.signal);
+  }
+  return opts.finish ? opts.finish(wav, opts.signal, line) : wav;
+}
+
 /**
  * Speaks each line, then times the words of all of them, so the engine loads each model once.
  * Stopping or an error keeps what was already made.
@@ -234,11 +257,11 @@ export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationO
     opts.onProgress?.("speaking", made.length, lines.length);
     try {
       const style = opts.styleOf?.(line);
-      const reference = style && opts.referenceFor ? await opts.referenceFor(style) : null;
-      const said = await speak(line.spoken, { voice: opts.voice, speaking: combineSpeaking(opts.speaking ?? NATURAL, (style && opts.speakingFor?.(style)) || NATURAL), reference }, opts.transport, opts.signal);
-      const wav = opts.finish ? await opts.finish(said, opts.signal) : said;
+      const trained = forLine(opts.trained, line);
+      const sung = opts.sungOf?.(line)?.sha256;
+      const wav = await sayLine(line, opts);
       const media = await opts.save(wav, `${line.shotCode || line.segmentId}.wav`);
-      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: opts.voice, ...(style ? { style } : {}), ...(opts.speaking ? { speaking: opts.speaking } : {}), ...(opts.trained ? { trained: opts.trained } : {}) } });
+      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: forLine(opts.voice, line), ...(style ? { style } : {}), ...(opts.speaking ? { speaking: opts.speaking } : {}), ...(trained ? { trained } : {}), ...(sung ? { sung } : {}) } });
     } catch (err) {
       if (!opts.signal?.aborted) error = err instanceof Error ? err : new Error(String(err));
       break;
@@ -345,7 +368,7 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
       speed: 1,
       label: line.shotCode ? `${line.shotCode} (AI voice)` : "AI voice",
       payload: { media: take.media, volume: 1, fadeInMs: 0, fadeOutMs: 0 },
-      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.voice && take.voice !== DEFAULT_VOICE && !isOwnVoice(take.voice) ? { voicePicked: true } : {}), ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.trained ? { trained: take.trained } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
+      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.voice && take.voice !== DEFAULT_VOICE && !isOwnVoice(take.voice) ? { voicePicked: true } : {}), ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.trained ? { trained: take.trained } : {}), ...(take.sung ? { sung: take.sung } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
     } as Clip<"audio">;
     scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
   });

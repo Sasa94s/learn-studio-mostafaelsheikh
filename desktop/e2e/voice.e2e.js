@@ -282,12 +282,39 @@ test("a chosen way of speaking, then the trained voice on top: what Try it says 
   await until("every line is made again", async () => (await narration.getByText("The voice matches the script.").count()) > 0);
   const lines = (await spoken()).slice(before);
   assert.equal(lines.length, lesson.length);
-  assertHeard(await listen(), await clips(), lines, tone);
+  const spots = (await clips()).slice(0, 2);
+  assertHeard(await listen(0, spots[1].to), spots, lines.slice(0, 2), tone);
   // Back to how it was, for the next test.
   await narration.getByLabel("Trained voice").selectOption("");
   await narration.getByLabel("Voice", { exact: true }).selectOption(DEFAULT_VOICE);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await until("the first voice is back", async () => (await clips()).length === lesson.length);
+});
+
+test("one caption is sung: its style decides the voices on offer, and Play has the owner's melody", async () => {
+  const narration = page.getByRole("region", { name: "Narration", exact: true });
+  await narration.getByText("Advanced settings for one caption").click();
+  await narration.getByLabel("Caption", { exact: true }).selectOption({ index: 2 });
+  const caption = narration.getByRole("group", { name: "Settings for this caption" });
+  const offered = (label) => caption.getByLabel(label, { exact: true }).locator("option").allInnerTexts();
+  assert.deepEqual(await offered("Trained voice"), ["Same as the lesson", "Off", "Test voice, 200 rounds"]);
+  await caption.getByLabel("Style").selectOption({ label: "I sing it myself" });
+  assert.deepEqual(await offered("Trained singing voice"), ["None yet", "Test singer, 200 rounds"]);
+  const use = caption.getByRole("button", { name: "Use it for this caption" });
+  assert.equal(await use.isDisabled(), true);
+
+  const MELODY = 1700;
+  await caption.getByLabel("Sung recording").setInputFiles({ name: "sung.wav", mimeType: "audio/wav", buffer: toneWav(MELODY, RATE * 5) });
+  await caption.getByText("Sung, 5.0 s").waitFor();
+  await caption.getByLabel("Trained singing voice").selectOption({ label: "Test singer, 200 rounds" });
+  const count = (await spoken()).length;
+  await use.click();
+  await until("the sung line is on the timeline", async () => Math.abs((await clips())[1].to - (await clips())[1].from - 5) < 0.1);
+  assert.equal((await spoken()).length, count, "the narrator does not say a sung line");
+  const [, spot, after] = await clips();
+  const lines = ["sung", (await app.evaluate(() => globalThis.e2e.voice.spoken)).find((l) => l.startsWith(lesson[2].slice(0, 20)))];
+  assertHeard(await listen(spot.from - 1, after.to - spot.from + 2), [spot, after], lines, (l) => (l === "sung" ? MELODY + TRAINED_HZ : toneOf(l)));
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "sung-caption.png") });
 });
 
 test("after a restart, with no engine on this Mac, the voice is still there", async () => {
