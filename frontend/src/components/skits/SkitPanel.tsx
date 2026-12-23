@@ -84,7 +84,7 @@ function Templates({ disabled, onAdd, onBack }: { disabled: boolean; onAdd: (ski
       </div>
       <div role="group" aria-label="Acted scene templates" className="grid grid-cols-2 gap-2">
         {SKIT_TEMPLATES.filter((t) => audience === "all" || t.audience === audience).map((t) => (
-          <button key={t.id} type="button" aria-label={t.label} disabled={disabled} onClick={() => onAdd(skitFromTemplate(t), t.title)} className="rounded border border-edge p-1.5 text-left hover:border-accent disabled:opacity-40">
+          <button key={t.id} type="button" aria-label={t.label} disabled={disabled} onClick={() => onAdd(skitFromTemplate(t), t.title)} className="flex flex-col justify-start rounded border border-edge p-1.5 text-left hover:border-accent disabled:opacity-40">
             <SkitThumb skit={skits.get(t.id)!} />
             <span dir="auto" className="mt-1 block font-semibold text-ink">
               {t.title}

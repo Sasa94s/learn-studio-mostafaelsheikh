@@ -125,9 +125,31 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
   const skit = s.skit;
   const presenterPart: DrawPresenter = (c, box) => {
     // The presenter as the stage draws them, in the place of their part.
-    const own = { ...g, presenter: box };
-    const p: Paint = { ...paint, ctx: c, g: own };
-    layerPainters(p, { caption: null, motion: () => STILL, act: () => assets.performer?.at(f.source, f.t, box, s) ?? null }).presenter();
+    // A cut-out from the waist up is wider than a standing person: it is as tall as the others, so heads are level.
+    const cut = assets.presenterIsCutout ? assets.presenter : null;
+    // It reaches the bottom of a wide frame. In a tall one the people stand higher, so its end fades out.
+    const gap = H - (box.y + box.h);
+    const h = cut && gap > 0 && gap < H * 0.08 ? box.h + gap : box.h;
+    const w = cut ? Math.max(box.w, Math.min(box.w * 1.4, (h * cut.width) / cut.height)) : box.w;
+    const place: Box = { x: box.x + (box.w - w) / 2, y: box.y, w, h };
+    const paintOn = (to: Ctx) =>
+      layerPainters({ ...paint, ctx: to, g: { ...g, presenter: place } }, { caption: null, motion: () => STILL, act: () => assets.performer?.at(f.source, f.t, box, s) ?? null }).presenter();
+    if (!cut || gap < H * 0.08) return paintOn(c);
+    const own = scratch("skit-presenter", W, H);
+    own.save();
+    own.setTransform(c.getTransform());
+    paintOn(own);
+    const fade = own.createLinearGradient(0, place.y + h * 0.8, 0, place.y + h);
+    fade.addColorStop(0, "rgba(0,0,0,0)");
+    fade.addColorStop(1, "rgba(0,0,0,1)");
+    own.globalCompositeOperation = "destination-out";
+    own.fillStyle = fade;
+    own.fillRect(place.x - w, place.y + h * 0.8, w * 3, h * 0.4);
+    own.restore();
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(own.canvas, 0, 0);
+    c.restore();
   };
   if (skit) drawSkit(ctx, skit.of, skit.state, opts.theme, tok, presenterPart, "place");
   for (const m of s.media) drawMedia(ctx, f, m);

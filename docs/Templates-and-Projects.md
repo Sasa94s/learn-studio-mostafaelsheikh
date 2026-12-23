@@ -25,6 +25,9 @@ Applying a template replaces only the stage layout (positions, shown layers, imp
 subtitle edge, drone link); looks, lighting, voices and typography stay. Nothing is kept until
 the project is saved. The template id is kept in `stageLayout.templateId`.
 
+**Acted scenes…** in the same dialog opens the templates for [teaching through an acted scene](Acted-Scenes.md).
+They add a scene to the lesson and leave the stage as it is.
+
 ### Component templates
 
 The same dialog has a tab per part of the stage. Picking a card changes **only that part** and the

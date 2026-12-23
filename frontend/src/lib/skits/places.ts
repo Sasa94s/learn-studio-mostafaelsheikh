@@ -96,7 +96,7 @@ const SETS: Record<Exclude<SkitPlace, "studio">, (pen: Pen) => void> = {
     plant(pen, x - 58, 82, 1.2);
   },
   office(pen) {
-    const { box, line, w, p } = pen;
+    const { box, w, p } = pen;
     room(pen, p.wall2);
     const x = w / 2;
     windowAt(pen, x - 62, 12, 34, 38);
@@ -104,7 +104,6 @@ const SETS: Record<Exclude<SkitPlace, "studio">, (pen: Pen) => void> = {
     box(x - 14, 14, 44, 30, p.wood, 0.8);
     box(x - 13, 15, 42, 28, p.pale, 0.4);
     [[0, 0, p.warm], [10, 1, p.leaf], [20, 0, p.warm], [31, 1, p.red], [1, 12, p.leaf], [11, 13, p.red], [21, 12, p.warm]].forEach(([a, b, c]) => box(x - 9 + Number(a), 18 + Number(b), 7, 7, String(c), 0.3));
-    line(p.dark, 0.5, [[x + 23, 33], [x + 27, 36], [x + 23, 39]]);
     shelf(pen, x + 42, 26, 26, 3);
     shelf(pen, x + 42, 42, 26, 6);
     // Desks behind the people.

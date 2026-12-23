@@ -165,6 +165,13 @@ manner instead; every other line follows **Speaking**. The list shows what **Aut
 **Try it**, and the play button on each line, say the line at once without adding it to the timeline.
 After a change, **Update the voice** makes only the lines it touches.
 
+### Voices in an acted scene
+
+In an [acted scene](Acted-Scenes.md) each person has a voice: the narrator of the lesson, or another voice of
+the engine that the author picks, with its own pitch (8 semitones down to 10 up) and pace. The pitch is
+changed on the device after the line is finished, so the words keep their times. Changing one person's voice
+makes only their lines again.
+
 ### Advanced settings for one caption
 
 Owner only. Under **Narration**, open **Advanced settings for one caption** and pick the caption. It then
