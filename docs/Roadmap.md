@@ -40,7 +40,8 @@ _Last reviewed: 2026-12-21._
 - [x] **Docks and workspaces:** tabbed panel groups in left and right docks, drag to dock, float or regroup, collapse to icons, and workspaces per task (Edit, Design, Record, Audio, Review, Export, own) in the web app and the Mac app's Window menu.
 - [x] **Options bar:** the selection's text style and animation in one row over the stage (Photoshop's options bar, Office's Home ribbon), so Typography and Animation leave the default docks.
 - [ ] **Options bar follow-ups:** groups for the presenter, drone, imported items and effects, and styling a selected word or line of a caption.
-- [ ] **Panel layout follow-ups:** resize groups within a dock, dock panels beside the timeline, and sync workspaces across devices.
+- [x] **Window controls:** minimize, maximize, resize and full screen on every panel, the timeline and the media boxes, also while recording; the timeline at the bottom or at a side by dragging; groups resized within a dock ([Window controls](Blueprint-Studio.md#window-controls)).
+- [ ] **Panel layout follow-ups:** dock panels beside the timeline, and sync workspaces across devices.
 - [ ] **Editable themes and drone styles:** clone a theme and edit its colors, logo motion timings and badge look; add drone styles with uploaded role variants.
 - [ ] **Per-scene looks (with PR D):** glasses and other look settings per scene, shot or paragraph.
 - [ ] **Portrait image in the Video Generator Kit** (both builders and the golden fixture).

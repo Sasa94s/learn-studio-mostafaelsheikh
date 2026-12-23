@@ -11,6 +11,7 @@ import {
   type PanelId,
   type DockState,
   type DockSide,
+  type TimelineEdge,
   type DockTarget,
   type PanelRect,
   type SideDock,
@@ -19,7 +20,10 @@ import {
   closeGroup,
   dockPanel,
   floatPanel,
+  isPanelVisible,
   moveRect,
+  moveTimeline,
+  resizeGroups,
   setActiveTab,
   setGroupCollapsed,
   setSideDock,
@@ -32,6 +36,8 @@ import {
   toggleHideAll,
   togglePanel,
 } from "@/lib/workspace/panels";
+import { enterFullScreen, leaveFullScreen, onFullScreenEnd } from "./fullScreen";
+import type { WindowMode } from "./WindowButtons";
 import {
   WORKSPACES_STORAGE_KEY,
   WORKSPACE_PRESETS,
@@ -65,8 +71,10 @@ export interface Workspace {
   hide: (id: PanelId) => void;
   focus: (id: PanelId) => void;
   move: (id: PanelId, rect: PanelRect) => void;
-  /** The bottom dock (the timeline): its height and whether it is collapsed to its header. */
+  /** The timeline's dock: its edge, its size and whether it is collapsed to its header. */
   setDock: (patch: Partial<DockState>) => void;
+  /** Docks the timeline at another edge; `canvasWidth` tells whether a panel dock must fold for it. */
+  moveTimeline: (edge: TimelineEdge, canvasWidth: number) => void;
   showAll: () => void;
   hideAll: () => void;
   toggleHideAll: () => void;
@@ -79,6 +87,12 @@ export interface Workspace {
   setTab: (groupId: string, id: PanelId) => void;
   collapseGroup: (groupId: string, collapsed: boolean) => void;
   closeGroup: (groupId: string) => void;
+  resizeGroups: (above: { id: string; height: number }, below: { id: string; height: number }, dy: number) => void;
+  /** The panel (or the timeline) that fills the canvas, or the whole screen. Not saved with the layout. */
+  maximized: Maximized | null;
+  /** How a panel shows now, apart from being minimized, which each kind of panel keeps itself. */
+  modeOf: (id: PanelId) => "normal" | "max" | "full";
+  setMode: (id: PanelId, mode: WindowMode) => void;
   setSide: (side: DockSide, patch: Partial<Omit<SideDock, "groups">>) => void;
   /** Saved arrangements per kind of work. */
   workspaces: WorkspaceStore;
@@ -86,6 +100,13 @@ export interface Workspace {
   saveWorkspaceAs: (name: string) => void;
   updateSavedWorkspace: () => void;
   deleteWorkspace: (id: string) => void;
+}
+
+export interface Maximized {
+  id: PanelId;
+  full: boolean;
+  /** Going back from full screen leaves it maximized. */
+  back?: boolean;
 }
 
 function isEditable(target: EventTarget | null): boolean {
@@ -155,6 +176,54 @@ export function useWorkspaceLayout({
     setStore(r.store);
     setLayout(r.layout);
   }, []);
+
+  // One panel at a time can fill the canvas or the screen.
+  const [max, setMax] = useState<Maximized | null>(null);
+  const maxRef = useRef(max);
+  maxRef.current = max;
+  const setMode = useCallback((id: PanelId, mode: WindowMode) => {
+    const was = maxRef.current;
+    if (mode === "full") {
+      enterFullScreen();
+      setMax({ id, full: true, back: was?.id === id && !was.full });
+      return;
+    }
+    if (was?.full) leaveFullScreen();
+    setMax(mode === "max" || (mode === "normal" && was?.full && was.back) ? { id, full: false } : null);
+  }, []);
+  useEffect(() => onFullScreenEnd(() => setMax((m) => (m?.full ? (m.back ? { id: m.id, full: false } : null) : m))), []);
+  // Closing the panel, or switching to a workspace without it, or leaving the canvas ends it.
+  const maxShows = !!max && active && isPanelVisible(layout, max.id) && available.includes(max.id);
+  useEffect(() => {
+    if (!max || maxShows) return;
+    if (max.full) leaveFullScreen();
+    setMax(null);
+  }, [max, maxShows]);
+
+  // As in Premiere Pro, ` maximizes the panel under the pointer and Ctrl+` takes it full screen;
+  // the same key, or Esc, puts it back.
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isEditable(e.target) || document.querySelector('[aria-modal="true"], [role="menu"]')) return;
+      const was = maxRef.current;
+      if (e.key === "Escape" && was) {
+        e.preventDefault();
+        setMode(was.id, "normal");
+        return;
+      }
+      if (e.code !== "Backquote" || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
+      const under = [...document.querySelectorAll<HTMLElement>("[data-panel]:hover")].pop() ?? (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-panel]");
+      const id = was?.id ?? (under?.dataset.panel as PanelId | undefined);
+      if (!id) return;
+      e.preventDefault();
+      const to = e.ctrlKey ? "full" : "max";
+      const now = !was ? "normal" : was.full ? "full" : "max";
+      setMode(id, now === to || (now === "full" && to === "max") ? "normal" : to);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, setMode]);
 
   const availableKey = available.join(",");
   const run = useCallback(
@@ -239,6 +308,7 @@ export function useWorkspaceLayout({
     focus: (id) => setLayout((l) => bringToFront(l, id)),
     move: (id, rect) => setLayout((l) => moveRect(l, id, rect)),
     setDock: (patch) => setLayout((l) => setDock(l, patch)),
+    moveTimeline: (edge, canvasWidth) => setLayout((l) => setPanelOpen(moveTimeline(l, edge, available, canvasWidth), "timeline", true)),
     showAll: () => run({ type: "show-all" }),
     hideAll: () => setLayout((l) => setAllPanels(l, available, false)),
     toggleHideAll: () => run({ type: "hide-all" }),
@@ -249,6 +319,10 @@ export function useWorkspaceLayout({
     setTab: (groupId, id) => setLayout((l) => setActiveTab(l, groupId, id)),
     collapseGroup: (groupId, collapsed) => setLayout((l) => setGroupCollapsed(l, groupId, collapsed)),
     closeGroup: (groupId) => setLayout((l) => closeGroup(l, groupId)),
+    resizeGroups: (above, below, dy) => setLayout((l) => resizeGroups(l, above, below, dy)),
+    maximized: maxShows ? max : null,
+    modeOf: (id) => (!maxShows || max?.id !== id ? "normal" : max.full ? "full" : "max"),
+    setMode,
     setSide: (side, patch) => setLayout((l) => setSideDock(l, side, patch)),
     workspaces: store,
     switchWorkspace: goTo,

@@ -107,11 +107,16 @@ Export) arranges them for the job. Covered in depth on
   show it, drag it onto another group's tabs, between groups, or out onto the canvas to float it,
   and drag a floating panel to the left or right edge (or onto a dock's tabs) to dock it again.
   `«`/`»` folds a dock to icons. See [Canvas and panels](Blueprint-Studio.md#canvas-and-panels).
+  Drag the line between two groups to make one taller.
+- **Minimize, maximize, full screen:** the same three buttons are on every panel, on the timeline
+  and on the camera and take pictures, also while recording. `` ` `` maximizes the panel under the
+  pointer, ``Ctrl+` `` takes it full screen, and **Esc** goes back.
+  See [Window controls](Blueprint-Studio.md#window-controls).
 - **Workspaces:** the **Workspace** button in the top bar (`Alt+Shift+1` to `Alt+Shift+6`) switches
   between Edit, Design, Record, Audio, Review and Export; each keeps your changes until **Reset to
   saved layout**, and **Save as new workspace…** keeps your own.
-- **Moving floating panels:** drag a panel's title bar to move it, drag its bottom-right corner to resize
-  it, double-click the title (or the arrow) to collapse it to its title, and **×** to hide it.
+- **Moving floating panels:** drag a panel's title bar to move it, drag any edge or corner to resize
+  it, double-click the title to minimize it to its title, and **×** to hide it.
   A panel dropped on the right half sticks to the right edge when the window resizes.
 - **Window menu:** a check per panel to show or hide it, **Show all panels**, **Close all
   panels**, **Hide interface (canvas only)** and **Reset workspace to saved layout**. Shortcuts:
@@ -121,7 +126,7 @@ Export) arranges them for the job. Covered in depth on
 
 ### Timeline
 
-The **Timeline** is docked under the stage, across the whole canvas, as in video editors (Final
+The **Timeline** is docked under the stage (or [at a side](#timeline)), across the whole canvas, as in video editors (Final
 Cut Pro, Premiere Pro, DaVinci Resolve, CapCut). It is open by default; the stage, the floating
 panels and the status bar keep to the room above it. It edits the selected lesson's video as
 scenes on a timeline ([Timeline](Timeline.md)). A project over a course lesson edits
@@ -135,10 +140,13 @@ that lesson's video; any other project has a timeline of its own ([Projects](Pro
   saved until you change something; the first edit saves it as the lesson's video. A blank
   lesson with no video concepts opens empty.
 - **The dock:** drag its top edge to make it taller or shorter (or focus the edge and press the
-  up and down arrows); double-click the edge, or use the arrow at the right of its header, to
-  collapse it to the header and open it again; **×** or `Alt+9` (Window menu, **Timeline**) hides
+  up and down arrows); double-click the edge, or use **Minimize** in its header, to
+  fold it to the header and open it again; **×** or `Alt+9` (Window menu, **Timeline**) hides
   and shows it. Its height and state are kept with the panel layout. It is hidden in full screen
   and when the whole interface is hidden (`⌘\`).
+- **At a side:** drag the header to the left or right edge of the canvas to make the timeline a
+  column there, and back to the bottom the same way. The two dock buttons in the header and the
+  Window menu do the same. If the stage would get too narrow, the panels on that side fold to icons.
 - **Header:** a tab per scene and **+ Scene**; the transport (go to start, previous frame,
   play/pause, next frame, go to end); and the playhead and scene length as timecode
   (minutes:seconds:frames at 25 fps).

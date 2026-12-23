@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Ear } from "lucide-react";
+import { MediaBox } from "@/components/workspace/MediaBox";
 import { cameraConstraints, describeCaptureError, micConstraints, type RecordingOptions } from "@/lib/recording/session";
 import { MicMeter, useMicMonitor } from "./MicMeter";
 import { requestDevicePermissions } from "./recordingController";
@@ -57,7 +58,11 @@ export function SourceCheck({ options }: { options: Pick<RecordingOptions, "came
   if (error) return <p className="rounded border border-danger px-2 py-1 text-danger" role="alert">{error}</p>;
   return (
     <div className="space-y-2 rounded-lg border border-line bg-ground p-2">
-      {camera && <video ref={video} autoPlay muted playsInline aria-label="Your camera" className="aspect-video w-full -scale-x-100 rounded bg-black object-cover" />}
+      {camera && (
+        <MediaBox name="your camera" id="check-camera">
+          <video ref={video} autoPlay muted playsInline aria-label="Your camera" className="h-full w-full -scale-x-100 bg-black object-cover" />
+        </MediaBox>
+      )}
       {mic && (
         <>
           <MicMeter monitor={monitor} />

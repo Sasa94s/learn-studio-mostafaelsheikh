@@ -61,7 +61,7 @@ import { StageTitles } from "@/components/media/StageTitles";
 import type { MediaItem } from "@/types/media";
 import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
-import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, clampDockHeight, dockInset, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset } from "@/lib/workspace/panels";
+import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset, timelineInsets } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
 import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
@@ -267,6 +267,8 @@ export function BlueprintStudio({
   const [selectedBox, setSelectedBox] = useState<Box | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  /** The room the panels live in: the canvas without the timeline. */
+  const panelsRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [canvasSize, setCanvasSize] = useState({ width: 1280, height: 720 });
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -348,14 +350,19 @@ export function BlueprintStudio({
     return () => ro.disconnect();
   }, [hideUi]);
 
-  const insets = workspace.layout.hideAll
-    ? { left: 0, right: 0 }
-    : panelInsets(workspace.layout, workspace.available, canvasSize.width);
+  // The timeline is docked under the stage, as in video editors, or beside it; the stage, the
+  // panels and the status bar keep to the room it leaves.
+  const timelineRoom = fullscreen ? { left: 0, right: 0, bottom: 0 } : timelineInsets(workspace.layout, workspace.available, canvasSize);
+  const dockH = timelineRoom.bottom;
+  const panelCanvas = {
+    width: Math.max(200, canvasSize.width - timelineRoom.left - timelineRoom.right),
+    height: Math.max(200, canvasSize.height - dockH),
+  };
+  const panelRoom = hideUi ? { left: 0, right: 0 } : panelInsets(workspace.layout, workspace.available, panelCanvas.width);
+  const insets = { left: timelineRoom.left + panelRoom.left, right: timelineRoom.right + panelRoom.right };
+  const maximized = workspace.maximized;
+  const timelineMax = maximized && isDocked(maximized.id);
   const freeCenter = insets.left + (canvasSize.width - insets.left - insets.right) / 2;
-  // The timeline is docked under the stage, as in video editors; the stage, the floating panels
-  // and the status bar keep to the room above it.
-  const dockH = fullscreen ? 0 : dockInset(workspace.layout, workspace.available, canvasSize.height);
-  const panelCanvas = { width: canvasSize.width, height: Math.max(200, canvasSize.height - dockH) };
   const [dropHint, setDropHint] = useState<DropHint | null>(null);
   const nav = useCanvasView({
     canvasRef,
@@ -1017,12 +1024,12 @@ export function BlueprintStudio({
   // side dock or to the canvas's left or right edge docks there (Premiere Pro's drop zones).
   const dockedContent: Partial<Record<PanelId, DockedContent>> = {};
   const trackDrop = (x: number, y: number) => {
-    const el = canvasRef.current;
-    setDropHint(el ? dockHintAt(x, y, el, dockH) : null);
+    const el = panelsRef.current;
+    setDropHint(el ? dockHintAt(x, y, el, 0) : null);
   };
   const dropPanel = (id: PanelId, x: number, y: number, floatIfMissed: boolean): boolean => {
-    const el = canvasRef.current;
-    const hint = el ? dockHintAt(x, y, el, dockH) : null;
+    const el = panelsRef.current;
+    const hint = el ? dockHintAt(x, y, el, 0) : null;
     setDropHint(null);
     if (hint) {
       workspace.dock(id, hint.target);
@@ -1053,6 +1060,8 @@ export function BlueprintStudio({
         onMove={(r) => workspace.move(id, r)}
         onFocus={() => workspace.focus(id)}
         onClose={() => workspace.hide(id)}
+        mode={workspace.modeOf(id)}
+        onMode={(m) => workspace.setMode(id, m)}
         onDragAt={trackDrop}
         onDragEnd={(x, y) => dropPanel(id, x, y, false)}
         onDockSide={(side) => workspace.dock(id, { kind: "new-group", side, index: workspace.layout.side[side].groups.length })}
@@ -1080,7 +1089,8 @@ export function BlueprintStudio({
     />
     <div
       ref={canvasRef}
-      className="relative isolate h-full w-full overflow-hidden"
+      // In full screen the canvas covers the top bar too, so the panel gets the whole screen.
+      className={`isolate overflow-hidden ${maximized?.full ? "fixed inset-0 z-50" : "relative h-full w-full"}`}
       style={{
         backgroundColor: "var(--ground)",
         backgroundImage: "radial-gradient(var(--line) 1px, transparent 1px)",
@@ -1368,7 +1378,11 @@ export function BlueprintStudio({
 
       {/* Panels */}
       {!hideUi && (
-        <div className="pointer-events-none absolute inset-0 z-20">
+        <div
+          ref={panelsRef}
+          className={`pointer-events-none absolute ${maximized && !timelineMax ? "z-[85]" : "z-20"}`}
+          style={maximized && !timelineMax ? { inset: 0 } : { top: 0, left: timelineRoom.left, right: timelineRoom.right, bottom: dockH }}
+        >
           {panel(
             "preset",
             <Save className="h-3.5 w-3.5 text-accent" />,
@@ -1784,7 +1798,7 @@ export function BlueprintStudio({
               side={side}
               workspace={workspace}
               width={fullscreen ? 0 : sideInset(workspace.layout, side, workspace.available)}
-              bottom={dockH}
+              bottom={0}
               content={dockedContent}
               onTabDrag={(_id, x, y) => trackDrop(x, y)}
               onTabDrop={(id, x, y) => dropPanel(id, x, y, true)}
@@ -1801,19 +1815,27 @@ export function BlueprintStudio({
         </div>
       )}
 
-      {/* The timeline, docked under the stage */}
-      {dockH > 0 && (
+      {/* The timeline, docked under the stage or beside it */}
+      {(dockH || timelineRoom.left || timelineRoom.right) > 0 && (
         <TimelineDock
-          height={workspace.layout.dock.collapsed ? dockH : clampDockHeight(workspace.layout.dock.height, canvasSize.height)}
-          collapsed={workspace.layout.dock.collapsed}
-          canvasHeight={canvasSize.height}
-          onResize={(height) => workspace.setDock({ height, collapsed: false })}
+          edge={workspace.layout.dock.edge}
+          size={dockH || timelineRoom.left || timelineRoom.right}
+          canvas={canvasSize}
+          taken={sideInset(workspace.layout, "left", workspace.available) + sideInset(workspace.layout, "right", workspace.available)}
+          big={!!timelineMax}
+          onResize={(size) => workspace.setDock({ [workspace.layout.dock.edge === "bottom" ? "height" : "width"]: size, collapsed: false })}
+          onMove={(edge) => workspace.moveTimeline(edge, canvasSize.width)}
           onToggleCollapsed={() => workspace.setDock({ collapsed: !workspace.layout.dock.collapsed })}
         >
           <TimelinePanel
             mediaItems={mediaItems}
-            collapsed={workspace.layout.dock.collapsed}
-            onToggleCollapsed={() => workspace.setDock({ collapsed: !workspace.layout.dock.collapsed })}
+            edge={workspace.layout.dock.edge}
+            onEdge={(edge) => workspace.moveTimeline(edge, canvasSize.width)}
+            mode={timelineMax ? workspace.modeOf("timeline") : workspace.layout.dock.collapsed ? "min" : "normal"}
+            onMode={(m) => {
+              workspace.setDock({ collapsed: m === "min" });
+              if (timelineMax || m !== "min") workspace.setMode("timeline", m);
+            }}
             onHide={() => workspace.hide("timeline")}
             previewing={player.playing}
             canManageVoices={canManageVoices}

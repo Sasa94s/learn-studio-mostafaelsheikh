@@ -8,6 +8,10 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { MediaBox, mediaBoxIsBig } from "@/components/workspace/MediaBox";
+import { pointerIsTracked } from "@/components/workspace/ResizeHandles";
+import { WindowButtons } from "@/components/workspace/WindowButtons";
+import { useWindowMode } from "@/components/workspace/useWindowMode";
 import { Circle, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
@@ -249,7 +253,7 @@ export function ScriptReader({ mode, cameraId, micId, micCleanup, devices, onDev
   };
 
   const onKey = (e: KeyboardEvent) => {
-    if (take || isField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (take || mediaBoxIsBig() || (e.key === "Escape" && pointerIsTracked()) || isField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     const act: Record<string, () => void> = {
       Space: togglePlay,
       ArrowDown: () => move(1),
@@ -270,6 +274,7 @@ export function ScriptReader({ mode, cameraId, micId, micCleanup, devices, onDev
     e.preventDefault();
     if (!e.repeat || !["Space", "KeyR", "Backspace", "KeyM"].includes(e.code)) act[e.code]();
   };
+  const [screen, setScreen] = useWindowMode();
   const keyHandler = useRef(onKey);
   keyHandler.current = onKey;
   useEffect(() => {
@@ -332,7 +337,10 @@ export function ScriptReader({ mode, cameraId, micId, micCleanup, devices, onDev
         {mode === "video" && deviceMenu("Camera", cameras, cameraId, (id) => onDevices({ cameraId: id }))}
         {deviceMenu("Microphone", mics, micId, (id) => onDevices({ micId: id }))}
         <MicMeter monitor={monitor} advice={!live} className="w-64" />
-        <button type="button" aria-label="Close the script reader" title={idle ? "Close (Esc)" : "Stop the recording first"} disabled={!idle} onClick={onClose} className="ms-auto rounded p-1 text-ink hover:bg-raised disabled:opacity-40">
+        <span className="ms-auto flex">
+          <WindowButtons name="the script reader" mode={screen} onMode={setScreen} minimize={false} fullOnly className="rounded p-1 text-ink hover:bg-raised" />
+        </span>
+        <button type="button" aria-label="Close the script reader" title={idle ? "Close (Esc)" : "Stop the recording first"} disabled={!idle} onClick={onClose} className="rounded p-1 text-ink hover:bg-raised disabled:opacity-40">
           <X className="h-4 w-4" />
         </button>
       </header>
@@ -354,7 +362,7 @@ export function ScriptReader({ mode, cameraId, micId, micCleanup, devices, onDev
             />
           </div>
         ) : (
-          <div ref={viewport} className="absolute inset-0 overflow-hidden" onWheel={onWheel} style={{ transform: settings.mirrorText ? "scaleX(-1)" : undefined }}>
+          <div ref={viewport} className="absolute inset-0 z-[1] overflow-hidden" onWheel={onWheel} style={{ transform: settings.mirrorText ? "scaleX(-1)" : undefined }}>
             <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-between px-2 text-accent" style={{ top: `${READ_AT * 100}%` }} aria-hidden>
               <span>▶</span>
               <span>◀</span>
@@ -390,13 +398,13 @@ export function ScriptReader({ mode, cameraId, micId, micCleanup, devices, onDev
         )}
 
         {mode === "video" && !take && (
-          <div className={`absolute left-3 top-3 overflow-hidden rounded-lg border border-edge bg-black ${settings.framing === "none" ? "w-56" : "w-80"}`}>
-            <video ref={video} autoPlay muted playsInline className="block aspect-video w-full -scale-x-100 object-cover" aria-label="Your camera" />
+          <MediaBox name="your camera" id="reader-camera" kind="float" maximize="behind" width={settings.framing === "none" ? 224 : 320}>
+            <video ref={video} autoPlay muted playsInline className="block h-full w-full -scale-x-100 object-contain" aria-label="Your camera" />
             {settings.framing !== "none" && <FramingGuide framing={settings.framing} />}
-          </div>
+          </MediaBox>
         )}
         {phase === "countdown" && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 text-9xl font-bold text-white" role="status">
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/50 text-9xl font-bold text-white" role="status">
             {rec.countdown}
           </div>
         )}

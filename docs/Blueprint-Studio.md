@@ -151,7 +151,7 @@ do not change the prompts. The logic is in `frontend/src/lib/stage/layout.ts`.
 
 The Blueprint Studio is the **Stage Canvas** tab, laid out like a video or photo editor: the
 stage is the base of the view, panels sit in **docks** at its sides (as in Premiere Pro, After
-Effects and Photoshop) or float over it, the timeline is docked under it, and a **workspace**
+Effects and Photoshop) or float over it, the timeline is docked under it or at a side, and a **workspace**
 picks the arrangement for the kind of work.
 
 - **Canvas** (`frontend/src/components/blueprint/BlueprintStudio.tsx`): a dotted canvas filling
@@ -175,17 +175,45 @@ picks the arrangement for the kind of work.
   - **Drag a tab** onto another group's tab row to join that group, between two groups (or into
     an empty spot of a dock) to make a new group there, or out onto the canvas to float it.
     A highlight shows where it will land. The float button on a group floats its front tab.
-  - Drag the dock's inner edge to resize it (240 to 640 px).
+  - Drag the dock's inner edge to resize it (240 to 640 px), and the line between two groups to
+    share their height differently.
   - **Collapse to icons** (`«`/`»` on the dock's first tab row) folds the dock into a strip of
     icons; clicking an icon opens that panel beside the strip, and Esc or a click elsewhere
     closes it, as in Photoshop.
 - **Floating panels** (`frontend/src/components/workspace/FloatingPanel.tsx`): a panel that is
   not docked is a window over the canvas. Move it by its title bar (or arrow keys on a focused
-  title bar, Shift for bigger steps), resize it from its corner, collapse it to its title or hide
-  it. Clicking a panel brings it to the front. A panel is anchored to the nearer side, so one
+  title bar, Shift for bigger steps), resize it from any edge or corner, minimize it to its title or
+  hide it. Clicking a panel brings it to the front. A panel is anchored to the nearer side, so one
   parked on the right stays on the right when the window gets wider. **Dock it** by dropping it
   on a dock's tab row, into a dock, or within 56 px of the canvas's left or right edge (Premiere
   Pro's drop zones), or with the **dock left** and **dock right** buttons in its title bar.
+
+#### Window controls
+
+Every panel, the timeline and the media boxes have the same buttons
+(`frontend/src/components/workspace/WindowButtons.tsx`). Pressing a button again undoes it.
+
+| Button | What it does | Key |
+| --- | --- | --- |
+| **Minimize** | A floating panel folds to its title, a docked group to its tabs, the timeline to its header (a narrow strip at a side), a dialog to a small bar in the corner. | |
+| **Maximize** | Fills the canvas (a dialog fills the window). The panel stays open and keeps its work; nothing is loaded again. | `` ` `` |
+| **Full screen** | Fills the whole screen. | ``Ctrl+` `` |
+
+The keys act on the panel under the pointer, as in Premiere Pro, or else on the one with the
+keyboard focus; they do nothing while you type. **Esc** goes back from both, and calls off a drag
+or a resize that is under way. A maximized or full-screen panel is not saved with the layout, so
+the studio always opens with its panels in place.
+
+**Media boxes** are pictures you can watch bigger: the camera and screen checks, the script
+reader's self view, a take in the review, the motion mirror and the live pictures
+(`MediaBox.tsx`). The take review and the bigger dialogs (`WindowFrame.tsx`, `Modal` with `wide`)
+have the buttons too. See [Recording](Recording.md#bigger-and-smaller-pictures).
+
+For code: `useWindowMode` holds a window's state and full screen, `ResizeHandles` gives grips on
+every edge, `lib/workspace/windows.ts` has the size rules, and `remember.ts` keeps sizes in this
+browser's localStorage under `learn-studio.windows.v1`. A dialog that listens for Esc itself
+checks `mediaBoxIsBig()` and `pointerIsTracked()` first, so Esc shrinks a picture or calls off a
+drag before it closes the dialog.
 
 #### Workspaces
 
@@ -223,11 +251,12 @@ existed open in Edit.
 
 The **Window** menu in the top bar (`frontend/src/components/workspace/WindowMenu.tsx`) shows
 and hides each panel, and has **Show all panels**, **Close all panels**, **Hide interface
-(canvas only)** (`Ctrl+\` or `⌘\`, which keeps the list of open panels for when it comes back)
+(canvas only)** (`Ctrl+\` or `⌘\`, which keeps the list of open panels for when it comes back),
+**Timeline at the bottom**, **on the left** or **on the right**,
 and **Reset workspace to saved layout**. Opening a panel that is docked behind another tab brings
 it to the front instead of closing it. The Mac app has the same items in its menu bar **Window**
 menu, which sends them to the page (see [Mac App](Mac-App.md)). The layout (open panels, side
-docks and their groups, floating positions, sizes, front-to-back order) is saved in the browser's localStorage under
+docks and their groups with their heights, the timeline's edge and size, floating positions, sizes, front-to-back order) is saved in the browser's localStorage under
 `learn-studio.workspace.v1`; it is a view setting, so it is not part of the preset or synced.
 The panel list and layout logic are in `frontend/src/lib/workspace/panels.ts`.
 

@@ -155,6 +155,15 @@ bar item need a try on a Mac.
 tab, and checks that it plays and pauses from the playhead, that Space and drag pans instead, and
 that text fields and dialogs keep the key.
 
+### Windows, end to end
+
+`e2e/windows.e2e.js` takes about a minute. It drags the timeline to a side and back, resizes it and
+opens the app again; resizes docked groups and a floating panel; maximizes panels and takes them
+full screen with the buttons and the keys; and, with the fake camera, moves and resizes the self
+view during a take and puts it behind the script, then resizes, maximizes and minimizes the review.
+`LEARN_STUDIO_E2E_SHOTS=<folder>` keeps screenshots. A real camera and macOS's own full screen
+need a try on a Mac.
+
 ### Social publishing, end to end
 
 `e2e/social.e2e.js` uses the app as a person would: it connects all eleven platforms, posts a picture, a video with subtitles and a PDF to all of them,

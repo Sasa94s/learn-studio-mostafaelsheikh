@@ -100,6 +100,24 @@ sound where left-out parts are pale red. In it you can:
 
 The same review opens from **Takes on this device**. Changes are kept with the take.
 
+### Bigger and smaller pictures
+
+Every picture has the [window controls](Blueprint-Studio.md#window-controls):
+
+- **The camera or screen check** in the Recording panel: maximize or full screen, to check the
+  framing and the light.
+- **The self view in the script reader** is a box over the script: drag it anywhere, resize it from
+  any edge or corner, minimize it to its title, or maximize it, which puts your picture **behind the
+  script** so you read over your own face. The reader itself has a full-screen button. All of it
+  works while a take is recording and never touches the recording.
+- **The review** is a window: move it, resize it (the picture grows with it), maximize it or take
+  it full screen. **Minimize** puts it in a small bar and gives the studio back; the take waits,
+  paused, until you restore it. The picture alone can be maximized too, and a click on it plays or
+  pauses.
+
+Sizes and places are kept in this browser. **Esc** first makes a big picture small again; only then
+does it close the review or the reader.
+
 ### A take cannot be lost
 
 Each source is written to the device as it is recorded, about once a second: to `Media/Recording/`
@@ -160,7 +178,7 @@ line reads from it, and the mouse wheel moves the text. **Mirror text** flips it
 prompter in front of the lens, and **Visual notes** shows each segment's note above its line.
 
 The line being read sits high on the screen, near the webcam, so the eyes stay close to the
-lens. The self view is mirrored like a mirror; the recording is not. The **framing guide** (waist
+lens. The self view is mirrored like a mirror; the recording is not. It can be [moved, resized or put behind the script](#bigger-and-smaller-pictures). The **framing guide** (waist
 up with hands, or full body) is drawn on the self view only. It helps when the take will be used
 to capture movement.
 
