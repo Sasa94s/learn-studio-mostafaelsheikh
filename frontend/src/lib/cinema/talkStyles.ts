@@ -7,56 +7,21 @@
  */
 import type { MouthShape, SubtitleWord, TalkPose, TalkStyle } from "@/types/cinema";
 import { armChannels, handValues, mixHands, type HandPose, type HandValues } from "./arms";
+import { clearHands } from "./clearance";
 import { clamp, smoothstep } from "./interpolate";
 import { drift, randomAt } from "./random";
 import { TALK_PRESETS, type Face, type Gesture, type HandMove, type TalkPreset } from "./talkPresets";
+import { SHARED_PRESETS } from "./talkShared";
+import { gestureIndex, lastPose, seedPoses, settledTime, snap, wordPoses } from "./talkTiming";
 
+export { gestureIndex, snap } from "./talkTiming";
 export { TALK_PRESETS, TALK_STYLES, type TalkGroup, type TalkPreset } from "./talkPresets";
 
-const moveTime = (how: TalkPreset) => how.moveMs + (how.trailMs ?? 0) + (how.staggerMs ?? 0);
-const PAUSE_MS = 220;
-/** After this long without a word the hands come down. */
-const REST_AFTER_MS = 650;
-
-/** Two poses are never closer than this, so a move is over before the next begins. */
-export const settledMs = (style: TalkStyle) => moveTime(TALK_PRESETS[style]) + 90;
-
-/** A pose for each phrase of timed words, and a rest after the last word before a long pause. */
-export function posesFromWords(words: SubtitleWord[], style: TalkStyle): TalkPose[] {
-  const { holdMs, afterPauseMs } = TALK_PRESETS[style];
-  const settled = settledMs(style);
-  const restAt = () => Math.max(end + 200, last + afterPauseMs);
-  const out: TalkPose[] = [];
-  let last = -Infinity;
-  let end = -Infinity;
-  for (const w of [...words].sort((a, b) => a.startMs - b.startMs)) {
-    const pause = w.startMs - end;
-    if (pause > REST_AFTER_MS && out.length && w.startMs - restAt() >= settled) out.push({ timeMs: restAt(), rest: true });
-    if (w.startMs - last >= (pause > PAUSE_MS ? afterPauseMs : holdMs) || (pause > REST_AFTER_MS && w.startMs - last >= settled)) {
-      out.push({ timeMs: w.startMs, rest: false });
-      last = w.startMs;
-    }
-    end = Math.max(end, w.endMs);
-  }
-  if (out.length) out.push({ timeMs: restAt(), rest: true });
-  return out;
-}
-
-/** With no words, a pose every slot or so. One that starts in silence is a rest. */
-export function posesBySeed(seed: number, fromMs: number, toMs: number, style: TalkStyle): TalkPose[] {
-  const slot = TALK_PRESETS[style].slotMs;
-  const out: TalkPose[] = [];
-  for (let n = 0; fromMs + n * slot < toMs; n++) out.push({ timeMs: Math.round(fromMs + (n + randomAt(seed ^ 0x51, n) * 0.4) * slot), rest: false });
-  return out;
-}
-
-const sharesNothing = (a: number, b: number): boolean => (b === 0 ? a === 1 : sharesNothing(b, a % b));
-
-/** Which of `count` gestures pose `n` is: all of them in turn, in an order of the seed, so none follows itself. */
-export function gestureIndex(seed: number, n: number, count: number): number {
-  const steps = Array.from({ length: count - 1 }, (_, i) => i + 1).filter((k) => sharesNothing(count, k));
-  return (((seed >>> 0) % count) + n * steps[(seed >>> 5) % steps.length]) % count;
-}
+/** The preset a style plays: its own hands and face, or the version before them, where the styles share their gestures. */
+export const talkPreset = (style: TalkStyle, shared?: boolean) => (shared ? SHARED_PRESETS : TALK_PRESETS)[style];
+export const settledMs = (style: TalkStyle, shared?: boolean) => settledTime(talkPreset(style, shared));
+export const posesFromWords = (words: SubtitleWord[], style: TalkStyle, shared?: boolean) => wordPoses(words, talkPreset(style, shared));
+export const posesBySeed = (seed: number, fromMs: number, toMs: number, style: TalkStyle, shared?: boolean) => seedPoses(seed, fromMs, toMs, talkPreset(style, shared));
 
 type Channels = Record<string, number>;
 
@@ -148,25 +113,6 @@ function poseAt(how: TalkPreset, seed: number, n: number, rest: boolean, t: numb
   };
 }
 
-/** A move to a pose, 0 to 1: back a touch, over in under half its time, a touch too far, still. */
-export function snap(p: number, spring = 1): number {
-  if (p <= 0) return 0;
-  if (p >= 1) return 1;
-  if (p < 0.25) return -0.06 * spring * smoothstep(0, 0.25, p);
-  if (p < 0.7) return -0.06 * spring + (1 + 0.13 * spring) * smoothstep(0.25, 0.7, p);
-  return 1 + 0.07 * spring * (1 - smoothstep(0.7, 1, p));
-}
-function lastPose(poses: TalkPose[], t: number): number {
-  let lo = 0;
-  let hi = poses.length;
-  while (lo < hi) {
-    const m = (lo + hi) >> 1;
-    if (poses[m].timeMs <= t) lo = m + 1;
-    else hi = m;
-  }
-  return lo - 1;
-}
-
 /** How shut one blink is: down in a quarter of its time, a hold when it is long, and up again. */
 const blink = (since: number, ms: number) => (since <= 0 || since >= ms ? 0 : smoothstep(0, Math.min(90, ms * 0.35), since) * (1 - smoothstep(ms - Math.min(160, ms * 0.5), ms, since)));
 
@@ -215,6 +161,7 @@ export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: 
     out["head.roll"] += beat * 0.8;
   }
   const speaksRight = n >= 0 && randomAt(seed ^ 0x6d, n) < (how.right ?? 0.6);
+  const places = {} as Record<"L" | "R", HandValues>;
   for (const [side, salt] of [["L", 0x1f], ["R", 0x2e]] as const) {
     const second = (side === "R") !== speaksRight;
     const p = at((how.trailMs ?? 0) + (second ? (how.staggerMs ?? 0) : 0));
@@ -227,8 +174,10 @@ export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: 
     place.out += bow * how.arc[0] * share + breathe(salt, 800, 0.02);
     place.up += bow * how.arc[1] * share + breathe(salt << 4, 650, 0.025);
     place.front += bow * how.arc[2] * share;
-    Object.assign(out, armChannels(side, place));
+    places[side] = place;
   }
+  const clear = clearHands(places, { pitch: out["head.pitch"], yaw: out["head.yaw"], roll: out["head.roll"] }, speaksRight ? "R" : "L");
+  Object.assign(out, armChannels("L", clear.L), armChannels("R", clear.R));
 
   const { onPose = 0, onPoseMs = 0 } = how.blink;
   const turns = n >= 0 && !rests(n) && randomAt(seed ^ 0x4c, n) < onPose;

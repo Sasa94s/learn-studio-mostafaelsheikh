@@ -36,10 +36,12 @@ export interface HandPose {
   tilt?: number;
   /** The elbow: 0 by the ribs, 1.5 level with the shoulder. */
   elbow?: number;
+  /** Meant to touch the body, the head or the other hand. Every other pose keeps a gap. */
+  touch?: boolean;
 }
 
 /** A hand pose as plain numbers, so two can be blended. The palm is a turn of the forearm, so a hand turns over the way an arm can. */
-export type HandValues = Record<"out" | "up" | "front" | "roll" | "bend" | "tilt" | "elbow" | (typeof FINGERS)[number], number>;
+export type HandValues = Record<"out" | "up" | "front" | "roll" | "bend" | "tilt" | "elbow" | "gap" | (typeof FINGERS)[number], number>;
 
 export function mixHands(a: HandValues, b: HandValues, p: number): HandValues {
   const out = { ...a };
@@ -47,7 +49,7 @@ export function mixHands(a: HandValues, b: HandValues, p: number): HandValues {
   return out;
 }
 
-type V = [number, number, number];
+export type V = [number, number, number];
 const dot = (a: Dir, b: Dir) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const plus = (a: Dir, b: Dir, k: number): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const unit = (a: Dir): V => {
@@ -71,18 +73,44 @@ function bones(at: Dir, elbow: number): { upper: V; fore: V } {
   return { upper, fore: unit(plus([toward[0] * far, toward[1] * far, toward[2] * far], upper, -1)) };
 }
 
-/** How far the hand turns about the forearm for its palm to face a way, with the same thumb and palm directions as rigPose's turnHand. */
+/** Where the thumb is on a hand that has not turned, with the same rule as rigPose's turnHand. */
+function thumbOf(upper: V, fore: V): V {
+  const raw = plus([-upper[0], -upper[1], -upper[2]], [0, 0, 1], Math.max(0, dot(upper, fore)));
+  return unit(plus(raw, fore, -dot(raw, fore)));
+}
+
+/** Points along the hand (palm, both sides of the knuckles and of the fingertips, thumb) and the forearm, from the shoulder. */
+export function armPlace(h: HandValues): { hand: V[]; fore: V[] } {
+  const { upper, fore } = bones([h.out, h.up, h.front], h.elbow);
+  const flatThumb = thumbOf(upper, fore);
+  const flatPalm = cross(fore, flatThumb);
+  const [c, s] = [Math.cos(h.roll), Math.sin(h.roll)];
+  const palm = plus([flatPalm[0] * c, flatPalm[1] * c, flatPalm[2] * c], flatThumb, s);
+  const side = plus([flatThumb[0] * c, flatThumb[1] * c, flatThumb[2] * c], flatPalm, -s);
+  const along = unit(plus(plus(fore, palm, -Math.tan(h.bend)), side, Math.tan(h.tilt)));
+  const wrist = plus(upper, fore, FOREARM);
+  const point = (a: number, b: number, p: number) => plus(plus(plus(wrist, along, a), side, b), palm, p);
+  const tip = (curl: number, b: number) => point(0.33 + 0.3 * Math.cos(curl * 2), b, 0.27 * Math.sin(Math.min(curl * 2, 2.2)));
+  return {
+    hand: [point(0.16, 0, 0), point(0.33, 0.1, 0), point(0.33, -0.1, 0), tip(h.index, 0.09), tip((h.ring + h.pinky) / 2, -0.09), point(0.3, 0.24 - 0.12 * h.thumb, 0.06)],
+    fore: [0.45, 0.72, 1].map((k) => plus(upper, fore, FOREARM * k)),
+  };
+}
+
+/** How far the hand turns about the forearm for its palm to face a way. */
 function palmRoll(at: Dir, elbow: number, faces: Dir): number {
   const { upper, fore } = bones(at, elbow);
-  const raw = plus([-upper[0], -upper[1], -upper[2]], [0, 0, 1], Math.max(0, dot(upper, fore)));
-  const thumb = unit(plus(raw, fore, -dot(raw, fore)));
+  const thumb = thumbOf(upper, fore);
   return Math.atan2(dot(faces, thumb), dot(faces, cross(fore, thumb)));
 }
+
+/** How far a hand stays from the body, the head and the other hand: about 3 cm. */
+const GAP = 0.11;
 
 export function handValues(p: HandPose): HandValues {
   const [thumb, index, middle, ring, pinky] = HAND_SHAPES[p.shape];
   const elbow = p.elbow ?? 0.35;
-  return { out: p.at[0], up: p.at[1], front: p.at[2], roll: palmRoll(p.at, elbow, p.palm), bend: p.bend ?? 0, tilt: p.tilt ?? 0, elbow, thumb, index, middle, ring, pinky };
+  return { out: p.at[0], up: p.at[1], front: p.at[2], roll: palmRoll(p.at, elbow, p.palm), bend: p.bend ?? 0, tilt: p.tilt ?? 0, elbow, gap: p.touch ? 0 : GAP, thumb, index, middle, ring, pinky };
 }
 
 /** The arm and hand channels (see rigPose) that put one wrist where the pose says. */

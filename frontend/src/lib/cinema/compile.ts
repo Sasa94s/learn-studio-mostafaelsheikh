@@ -128,6 +128,7 @@ function actingData(scene: Scene, clip: Clip<"acting">, off: number, spoken: Sub
   let words = spoken.filter(inside);
   // Asked for words with none timed: the captions say what is spoken.
   if (!words.length && clip.payload.lipSync === "viseme") words = captions.flatMap((s) => s.words).filter(inside);
+  const { style, sharedMoves } = clip.payload;
   const byWords = clip.payload.lipSync !== "amplitude" && words.length > 0;
   return {
     avatarId: "presenter",
@@ -135,7 +136,7 @@ function actingData(scene: Scene, clip: Clip<"acting">, off: number, spoken: Sub
     audioClipIds: voices,
     lipSyncMode: byWords ? "viseme" : "amplitude",
     visemes: byWords ? visemesFromWords(words) : [],
-    ...(clip.payload.style !== "natural" ? { talkStyle: clip.payload.style, poses: words.length ? posesFromWords(words, clip.payload.style) : posesBySeed(hashSeed(clip.id), from, to, clip.payload.style) } : {}),
+    ...(style !== "natural" ? { talkStyle: style, ...(sharedMoves ? { sharedMoves } : {}), poses: words.length ? posesFromWords(words, style, sharedMoves) : posesBySeed(hashSeed(clip.id), from, to, style, sharedMoves) } : {}),
     expressions: moodSpans(scene, off),
     blinkSeed: hashSeed(clip.id),
     idleMotionIntensity: clip.payload.idle,

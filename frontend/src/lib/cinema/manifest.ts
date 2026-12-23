@@ -72,6 +72,7 @@ const avatar = shape({
   lipSyncMode: oneOf("viseme", "amplitude"),
   visemes: list(shape({ timeMs: num(), shape: oneOf("rest", "A", "E", "I", "O", "U", "MBP", "FV", "L", "TH", "WQ", "CH"), weight: num(0, 1) })),
   talkStyle: opt(oneOf(...TALK_STYLES)),
+  sharedMoves: opt(flag),
   poses: opt(list(shape({ timeMs: num(), rest: flag }))),
   expressions: list(timed({ mood: oneOf("neutral", "happy", "focused", "surprised", "emphatic"), intensity: num(0, 1) })),
   blinkSeed: whole,

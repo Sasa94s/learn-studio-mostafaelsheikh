@@ -73,7 +73,9 @@ lesson.video ── compileManifest ──► ProjectManifest ── evaluatePro
 | `lib/cinema/subtitles.ts` | Word times, styles, lines, safe places, word lists from transcribers. |
 | `lib/cinema/talkPresets.ts` | The acting styles themselves: each one's own resting hands, gestures, face, blinks, look, mouth and timing. |
 | `lib/cinema/talkStyles.ts` | Plays them: when to pose, the snap, the blinks, the mouth shapes. |
+| `lib/cinema/talkShared.ts`, `talkTiming.ts` | The version before, where the styles share their gestures; and when to pose, for both. |
 | `lib/cinema/arms.ts` | Where a hand is, where the palm faces and its finger shape, turned into arm and hand turns. |
+| `lib/cinema/clearance.ts` | Keeps the hands out of the head, the body and each other. |
 | `lib/cinema/avatar.ts`, `audioAnalysis.ts` | Mouth shapes, blinks, breathing, gaze, moods; loudness and bands of a sound file. |
 | `lib/cinema/effects.ts`, `particles.ts`, `lut.ts` | The effects and their ranges, particles with no memory, `.cube` looks. |
 | `lib/cinema/timeline.ts` | The clip kinds `vfx` and `acting`, the `mood` marker, `captionLook` on caption tracks, and their edits. |
@@ -130,7 +132,7 @@ presenter and open **Acting style**: the pick turns the acting on and shows the 
 | | **Deadpan** | Folded arms, half-shut eyes, a long blink before every line |
 | Cartoons | **Cartoon** | A snappy pose for each phrase, heavy eyelids, thick brows |
 | | **Cartoon, big** | Arms thrown wide and high, hands on the hips, a huge mouth |
-| | **Cartoon, calm** | One hand in the pocket, low pats and slow shrugs, sleepy eyes |
+| | **Cartoon, calm** | One arm loose by the side, low pats and slow shrugs, sleepy eyes |
 | | **Cartoon, fast** | Chops, finger counts and wagging fingers, a tight busy face |
 | | **Wacky TV cartoon** | Jumps between extremes with a clenched grin and huge or tight-shut eyes |
 | | **Slow burn** | Tight claws and narrow eyes, then a burst with a glare, then a forced smile |
@@ -139,6 +141,11 @@ presenter and open **Acting style**: the pick turns the acting on and shows the 
 | For fun | **Retro cartoon** | Rubber arms that conduct the beat, thumbs in the braces, a big round smile |
 | | **Puppet** | Mitten hands on sticks, a face that never changes, only the jaw flaps, in steps |
 | | **Robot** | Right angles, one joint after the other, a blank face that clicks |
+
+**Each style has its own hands and face** is one switch for the whole lesson, in the panel and at the
+top of the **Acting style** menu. On, which is how a lesson starts, is the current version. Off plays
+the version before it, where the styles shared one set of gestures, so the two can be compared. The
+picked styles stay as they are, and the video export follows the switch.
 
 **How much it moves** scales any of them. **News presenter** is the general one, and what a scene
 starts with when the acting is turned on.
@@ -153,8 +160,30 @@ No two styles share a gesture or a face. Each one in `TALK_PRESETS` has its own:
 - **Mouth:** how far the jaw opens, how wide and round the lips go, how much the teeth show, and how crooked it is.
 - **Timing:** how long a pose is held, how fast and springy the move is, and the path of the hand.
 
+**Hands keep a gap.** While a character talks, its hands stay about 3 cm clear of the head, the body
+and each other, also on the way from one pose to the next. `clearHands` treats the head, the chest
+and belly, the hands and the forearms as a few round shapes and moves a hand that comes too close
+out, smoothly. A gesture that means to touch (hand on the heart, fists on the hips, folded arms)
+is written with `on(...)` instead of `h(...)`: it has no gap and stops at the skin. A test measures
+every style on the skin of the studio's own character. A model with a much bigger head or belly can
+still touch, because the shapes are those of the studio's character. The version before the switch is left as it was.
+
 A new style is one more entry there. A test measures the distance between all styles and fails
 when two of them come too close, in the hands or in the face.
+
+#### Sample videos
+
+The samples Mostafa was shown are in the Claude project's files, in `learn-studio/cinematic/`. They are not
+part of the app or this repository. All of them are made with the studio's own export.
+
+| File | What it shows | State |
+| --- | --- | --- |
+| `acting-styles-22-gap.mp4` | All 22 styles saying the same line, hands with a gap | **Newest** |
+| `acting-styles-22.mp4` | The same 22, before the gap | Older |
+| `acting-styles-compare.mp4`, `acting-styles-compare-2.mp4` | The styles when they shared their gestures: what the switch turned off plays | Older |
+| `cartoon-talking.mp4`, `cartoon-talking-compare.mp4` | The first cartoon style, alone and beside the natural one | Older |
+| `cinematic-sample.mp4`, `cinematic-sample-vertical.mp4` | Subtitles, effects and scene changes, wide and tall | Current |
+| `acting-style-menu.png` | The right-click menu | Older, before the switch |
 
 #### Where the cartoon timing comes from
 

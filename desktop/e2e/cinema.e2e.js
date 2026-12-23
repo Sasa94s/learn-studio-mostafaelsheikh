@@ -134,6 +134,18 @@ test("the presenter's right-click menu changes how it acts", async () => {
   await until("the panel shows the style", async () => (await style.inputValue()) === "enthusiastic");
   await until("the character acts another way", async () => (await pictureAt(5)).image !== before.image);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "acting-style.png") });
+
+  // One switch goes back to the gestures all styles shared, and forward again.
+  const own = cinema().getByLabel("Each style has its own hands and face");
+  assert.equal(await own.isChecked(), true);
+  const ownMoves = await pictureAt(5);
+  await own.uncheck();
+  await until("the earlier moves show", async () => (await pictureAt(5)).image !== ownMoves.image);
+  await presenter.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Acting style" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Each style has its own hands and face" }).click();
+  await until("its own moves are back", async () => (await pictureAt(5)).image === ownMoves.image);
+  assert.equal(await own.isChecked(), true);
 });
 
 test("a short export has the picture and the voice", async () => {

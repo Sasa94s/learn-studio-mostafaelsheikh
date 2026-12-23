@@ -27,6 +27,8 @@ export interface ActingClipPayload {
   lipSync: "auto" | "viseme" | "amplitude";
   /** How the character moves while speaking. Clips saved before there was a choice are natural. */
   style: TalkStyle;
+  /** The styles as they were before each got its own hands and face. One switch sets it for the whole lesson. */
+  sharedMoves?: true;
   /** Blinks, breathing, small head moves: 0 still, 1 lively. */
   idle: number;
   frame: PresenterFrame;
@@ -104,6 +106,7 @@ registerClipKind("acting", {
     return {
       lipSync: o.lipSync === "viseme" || o.lipSync === "amplitude" ? o.lipSync : "auto",
       style: TALK_STYLES.includes(o.style as TalkStyle) ? (o.style as TalkStyle) : "natural",
+      ...(o.sharedMoves === true ? { sharedMoves: true as const } : {}),
       idle: unit(o.idle, DEFAULT_ACTING.idle),
       frame: FRAMES.includes(o.frame as PresenterFrame) ? (o.frame as PresenterFrame) : "none",
       groundShadow: o.groundShadow === true,
@@ -164,7 +167,21 @@ export function setActing(scene: Scene, on: ActingClipPayload | null): Scene {
 }
 
 /** Gives the presenter an acting style, and turns the acting on when it was off. The other choices stay. */
-export const setTalkStyle = (scene: Scene, style: TalkStyle): Scene => setActing(scene, { ...(actingClip(scene)?.payload ?? DEFAULT_ACTING), style });
+export const setTalkStyle = (scene: Scene, style: TalkStyle, start = DEFAULT_ACTING): Scene => setActing(scene, { ...(actingClip(scene)?.payload ?? start), style });
+
+/** What a scene's acting starts with: the usual choices, and the same moves as the rest of the lesson. */
+export function startActing(scenes: Scene[]): ActingClipPayload {
+  return scenes.some((s) => actingClip(s)?.payload.sharedMoves) ? { ...DEFAULT_ACTING, sharedMoves: true } : DEFAULT_ACTING;
+}
+
+/** Every acting scene's styles move with their own hands and face, or with the gestures they shared before. */
+export function setOwnMoves(scenes: Scene[], own: boolean): Scene[] {
+  return scenes.map((scene) => {
+    const acting = actingClip(scene)?.payload;
+    if (!acting) return scene;
+    return setActing(scene, { ...acting, sharedMoves: own ? undefined : true });
+  });
+}
 
 export type MoodMarker = Marker<"mood">;
 

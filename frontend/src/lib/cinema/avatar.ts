@@ -9,7 +9,8 @@ import type { AvatarState, AvatarTrackData, Mood, MoodSpan, MouthShape, Subtitle
 import type { Viseme } from "@/types/avatarMotion";
 import { visemesForWords } from "@/lib/avatars/arabicVisemes";
 import { AUTO_EMOTIONS, withEmotions } from "@/lib/avatars/emotions";
-import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing, type TalkPreset } from "./talkStyles";
+import { SHARED_PRESETS, sharedActing } from "./talkShared";
+import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing, talkPreset, type TalkPreset } from "./talkStyles";
 import { clamp, smoothstep } from "./interpolate";
 import { drift, randomAt } from "./random";
 
@@ -184,12 +185,12 @@ const QUIET = 0.06;
 export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number, level: (t: number, windowMs: number) => number): AvatarState {
   const style = data.talkStyle ?? "natural";
   if (style === "natural") return naturalStateAt(clipId, data, at, level);
-  const how = TALK_PRESETS[style];
+  const how = talkPreset(style, data.sharedMoves);
   const t = how.stepMs ? Math.floor(at / how.stepMs) * how.stepMs : at;
   const natural = naturalStateAt(clipId, data, t, level);
   // Timed words say when there is speech, so only a voice without them is listened to.
   const heard = data.lipSyncMode === "viseme" ? () => 1 : (ms: number) => level(ms, 500);
-  const channels = cartoonActing(data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style);
+  const channels = (data.sharedMoves ? sharedActing : cartoonActing)(data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style);
   const loud = level(t, 60);
   channels["head.pitch"] += Math.max(0, loud - level(t, 500)) * 0.2 * how.nod * data.idleMotionIntensity;
   let mouth = natural.mouth;
@@ -206,14 +207,24 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
     const top = open.reduce<(typeof open)[number] | null>((a, b) => (a && a.weight >= b.weight ? a : b), null);
     mouth = top ? [{ ...top, weight: 1 }] : [];
   }
-  for (const m of mouth) for (const [name, v] of Object.entries((how.jawOnly ? JAW_SHAPES : CARTOON_SHAPES)[m.shape])) speak(channels, name, v * m.weight, how.lips);
-  // The eyes go where the pose looks, and wander as much as the style lets them.
-  const wander = gazeAt(data.blinkSeed, t);
-  const side = clamp(channels["look.side"] + wander.x * how.gaze * data.idleMotionIntensity, -1, 1);
-  const up = clamp(channels["look.up"] + wander.y * how.gaze * data.idleMotionIntensity, -1, 1);
-  delete channels["look.side"];
-  delete channels["look.up"];
-  lookTo(channels, side, up);
+  const shapes = how.jawOnly ? JAW_SHAPES : CARTOON_SHAPES;
+  if (data.sharedMoves) {
+    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) add(channels, name, v * m.weight * SHARED_PRESETS[style].mouth);
+    for (const [name, v] of Object.entries(natural.channels)) {
+      if (name.startsWith("face.eyeLook")) channels[name] = v;
+      else if (name.startsWith("face.eyeBlink")) channels[name] = Math.max(v, channels[name] ?? 0);
+    }
+  } else {
+    const { lips, gaze } = TALK_PRESETS[style];
+    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) speak(channels, name, v * m.weight, lips);
+    // The eyes go where the pose looks, and wander as much as the style lets them.
+    const wander = gazeAt(data.blinkSeed, t);
+    const side = clamp(channels["look.side"] + wander.x * gaze * data.idleMotionIntensity, -1, 1);
+    const up = clamp(channels["look.up"] + wander.y * gaze * data.idleMotionIntensity, -1, 1);
+    delete channels["look.side"];
+    delete channels["look.up"];
+    lookTo(channels, side, up);
+  }
   return { ...natural, channels, mouth, flat: how.stepMs ? naturalStateAt(clipId, data, at, level).channels : natural.channels };
 }
 

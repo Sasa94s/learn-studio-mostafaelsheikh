@@ -150,6 +150,8 @@ export interface AvatarTrackData {
   visemes: VisemePoint[];
   /** Left out: natural. */
   talkStyle?: TalkStyle;
+  /** The style plays the gestures all styles shared before each got its own hands and face. */
+  sharedMoves?: boolean;
   /** The cartoon poses in order of time. */
   poses?: TalkPose[];
   expressions: MoodSpan[];

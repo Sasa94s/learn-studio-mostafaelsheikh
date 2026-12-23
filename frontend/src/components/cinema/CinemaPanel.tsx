@@ -15,8 +15,8 @@ import { AUDIO_BANDS, VFX, VFX_GROUPS, vfxDef } from "@/lib/cinema/effects";
 import { parseCube } from "@/lib/cinema/lut";
 import { PREVIEW_MODES, setPreviewMode } from "@/lib/cinema/previewMode";
 import { SUBTITLE_PRESETS, resolveSubtitleStyle } from "@/lib/cinema/subtitles";
-import { TALK_PRESETS, TALK_STYLES } from "@/lib/cinema/talkStyles";
-import { DEFAULT_ACTING, MOODS, actingClip, addVfx, captionLookOf, moodMarkers, moodsFromScript, removeMarker, setActing, setMoodAt, setVfx, vfxClips, type ActingClipPayload, type CaptionLook } from "@/lib/cinema/timeline";
+import { TALK_PRESETS, TALK_STYLES, talkPreset } from "@/lib/cinema/talkStyles";
+import { DEFAULT_ACTING, MOODS, actingClip, addVfx, captionLookOf, moodMarkers, moodsFromScript, removeMarker, setActing, setMoodAt, setOwnMoves, setVfx, startActing, vfxClips, type ActingClipPayload, type CaptionLook } from "@/lib/cinema/timeline";
 import { getMediaStore } from "@/lib/media/localStore";
 import { TRANSITION_TYPES, clipEnd, clipsAt, formatTimecode, removeClip, updateClip, updateScene } from "@/lib/timeline";
 import { usePreviewMode } from "./FinalPicture";
@@ -218,7 +218,7 @@ function EffectSettings({ clip }: { clip: Clip<"vfx"> }) {
 }
 
 function Presenter() {
-  const { scene, lesson, timeMs, setTimeMs, editScene, canEdit } = useStudioScene();
+  const { scene, video, lesson, timeMs, setTimeMs, editScene, setVideo, canEdit } = useStudioScene();
   const [intensity, setIntensity] = useState(1);
   if (!scene) return null;
   const on = actingClip(scene);
@@ -229,7 +229,7 @@ function Presenter() {
   const segments = lesson?.concepts.find((c) => c.id === scene.conceptId)?.videoMeta?.scriptSegments ?? [];
   return (
     <Section title="Presenter">
-      <Check label="Speak, blink, breathe and look around with the voice" checked={!!on} disabled={!canEdit} onChange={(v) => editScene((s) => setActing(s, v ? DEFAULT_ACTING : null))} />
+      <Check label="Speak, blink, breathe and look around with the voice" checked={!!on} disabled={!canEdit} onChange={(v) => editScene((s) => setActing(s, v ? startActing(video.scenes) : null))} />
       {on ? (
         <>
           <p className="text-ink-muted">The kit&apos;s Cartoon pictures and avatars with a 3D model move their lips. A picture of a real person only sways and breathes: its face is never changed.</p>
@@ -251,7 +251,9 @@ function Presenter() {
             disabled={!canEdit}
             onChange={(style) => set({ style })}
           />
-          <p className="text-ink-muted">{TALK_PRESETS[acting.style].hint}. Also on the presenter&apos;s right-click menu.</p>
+          <p className="text-ink-muted">{talkPreset(acting.style, acting.sharedMoves).hint}. Also on the presenter&apos;s right-click menu.</p>
+          <Check label="Each style has its own hands and face" checked={!acting.sharedMoves} disabled={!canEdit} onChange={(own) => setVideo({ ...video, scenes: setOwnMoves(video.scenes, own) })} />
+          <p className="text-ink-muted">Off shows all the styles as they were before, with the gestures they shared. It changes the whole lesson.</p>
           <Range label="How much it moves" value={acting.idle} min={0} max={1} step={0.05} disabled={!canEdit} onCommit={(idle) => set({ idle })} />
           <Pick label="Picture-in-picture frame" value={acting.frame} options={FRAMES} disabled={!canEdit} onChange={(frame) => set({ frame })} />
           <Check label="Shadow behind the presenter" checked={acting.groundShadow} disabled={!canEdit} onChange={(groundShadow) => set({ groundShadow })} />

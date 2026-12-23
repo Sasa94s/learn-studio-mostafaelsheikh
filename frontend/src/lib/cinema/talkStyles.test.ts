@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { AvatarTrackData, TalkStyle } from "@/types/cinema";
+import type { Scene } from "@/types/timeline";
 import { makePerformer } from "@/lib/avatars/performer";
 import { HAND_SHAPES, type HandPose } from "./arms";
 import { avatarStateAt } from "./avatar";
+import { actingClip, setOwnMoves, setTalkStyle, startActing } from "./timeline";
+import { SHARED_PRESETS } from "./talkShared";
 import { TALK_PRESETS, TALK_STYLES, cartoonActing, gestureIndex, posesBySeed, posesFromWords, settledMs, snap } from "./talkStyles";
 
 const FACE_PARTS = ["innerBrows", "outerBrows", "oneBrow", "frown", "wide", "squint", "lids", "smile", "smirk", "sad", "teeth", "lowerTeeth", "stretch", "press", "sneer", "cheeks", "pout", "puff", "jaw"];
@@ -131,6 +134,29 @@ describe("each style's own body and face", () => {
     for (const [a, b] of pairs) {
       expect(far(faceOf(a), faceOf(b)), `${a} / ${b}`).toBeGreaterThan(0.2);
       expect(Math.min(apart(posed(a), posed(b)), apart(posed(b), posed(a))), `${a} / ${b}`).toBeGreaterThan(0.35);
+    }
+  });
+});
+
+describe("the switch back to the moves all styles shared", () => {
+  const scene = (style: TalkStyle | null) => {
+    const s = { id: "s", name: "", durationMs: 4000, tracks: [], markers: [] } as unknown as Scene;
+    return style ? setTalkStyle(s, style) : s;
+  };
+  it("turns every acting scene of the lesson, keeps each style, and comes back", () => {
+    const scenes = [scene("news"), scene(null), scene("wacky")];
+    const off = setOwnMoves(scenes, false);
+    expect(off.map((s) => actingClip(s)?.payload.sharedMoves)).toEqual([true, undefined, true]);
+    expect(off.map((s) => actingClip(s)?.payload.style)).toEqual(["news", undefined, "wacky"]);
+    expect(startActing(off).sharedMoves).toBe(true);
+    expect(startActing(scenes).sharedMoves).toBeUndefined();
+    expect(JSON.stringify(setOwnMoves(off, true))).toBe(JSON.stringify(scenes));
+  });
+  it("gives every style but natural another picture, in that style's own timing", () => {
+    for (const talkStyle of TALK_STYLES) {
+      const at = (sharedMoves?: boolean) => JSON.stringify(avatarStateAt("c", data({ talkStyle, sharedMoves, poses: posesFromWords(words, talkStyle, sharedMoves) }), 1500, () => 0.5).channels);
+      expect(at(true) === at(), talkStyle).toBe(talkStyle === "natural");
+      expect(settledMs(talkStyle, true)).toBe(SHARED_PRESETS[talkStyle].moveMs + (SHARED_PRESETS[talkStyle].trailMs ?? 0) + 90);
     }
   });
 });
