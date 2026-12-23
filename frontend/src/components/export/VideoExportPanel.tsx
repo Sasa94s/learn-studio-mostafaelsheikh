@@ -10,6 +10,7 @@ import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { sceneStarts } from "@/lib/timeline";
 import { DEFAULT_EXPORT_PRESET_ID, EXPORT_PRESETS, GIF_MAX_SECONDS, exportPreset } from "@/lib/export/presets";
+import { actingClip } from "@/lib/cinema/timeline";
 import { exportSourceFor } from "@/lib/export/source";
 import { loadStageAssets } from "@/lib/export/assets";
 import type { PresenterPerformer } from "@/lib/export/frame";
@@ -34,7 +35,7 @@ interface Props {
   previewPresenter: "primary" | "secondary";
   reducedMotion: boolean;
   canExport: boolean;
-  /** Looks up a recorded file on this device for audio clips; missing until the media store lands. */
+  /** Looks up a file of the timeline; missing means this device's media store. */
   resolveMedia?: (ref: LocalMediaRef) => Promise<Blob | null>;
 }
 
@@ -98,10 +99,9 @@ export function VideoExportPanel({
   /** The timeline's animation scripts on the job's presenter, with its rigged model when this device has one. */
   const performerCache = useRef(new Map<string, Promise<PresenterPerformer | null>>());
   const performerFor = (t: Treatment, src: ExportSource): Promise<PresenterPerformer | null> => {
-    if (!src.performances?.length) return Promise.resolve(null);
     const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
     const rig = rigSourceFor(avatar, getMediaStore);
-    const key = `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lightingFor(avatar.id))}|${[...new Set(src.performances.map((p) => p.media.mediaId))].sort().join(",")}`;
+    const key = `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lightingFor(avatar.id))}|${[...new Set((src.performances ?? []).map((p) => p.media.mediaId))].sort().join(",")}|${src.cinema?.video.scenes.some(actingClip) ?? false}`;
     if (!performerCache.current.has(key)) performerCache.current.set(key, loadPerformer(src, avatar, async () => (await assetsFor(t)).presenter, resolveMedia));
     return performerCache.current.get(key)!;
   };

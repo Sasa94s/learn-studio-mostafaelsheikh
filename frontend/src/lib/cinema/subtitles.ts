@@ -42,7 +42,7 @@ export const SUBTITLE_PRESETS: { id: string; label: string; note: string; style:
   },
   {
     id: "highlight-box", label: "Highlight box", note: "A box moves behind the word being said",
-    style: { ...BASE, presetId: "highlight-box", fontWeight: 700, sizeScale: 1.15, activeColor: "ink", shadow: 0.2, motion: "box", curve: "brand", moveMs: 140 },
+    style: { ...BASE, presetId: "highlight-box", fontWeight: 700, sizeScale: 1.15, activeColor: "black", shadow: 0.2, motion: "box", curve: "brand", moveMs: 140 },
   },
 ];
 
@@ -277,15 +277,33 @@ export interface SubtitleLayout {
   words: PlacedWord[];
 }
 
+const RTL = /[\u0590-\u08FF\uFB1D-\uFEFC]/;
+const wordDirection = (text: string) => (RTL.test(text) ? "rtl" : /\p{L}/u.test(text) ? "ltr" : null);
+
+/** A line's words from left to right on screen: English words inside an Arabic line keep their own order, and the reverse. */
+export function visualOrder(line: number[], words: { text: string }[], direction: "rtl" | "ltr"): number[] {
+  const runs: { dir: "rtl" | "ltr"; at: number[] }[] = [];
+  line.forEach((i, k) => {
+    const last = runs[runs.length - 1];
+    // Numbers and signs between two words of a run belong to it; elsewhere they follow the line.
+    const next = line.slice(k + 1).map((j) => wordDirection(words[j].text)).find(Boolean) ?? null;
+    const dir = wordDirection(words[i].text) ?? (last && last.dir === next ? last.dir : direction);
+    if (last?.dir === dir) last.at.push(i);
+    else runs.push({ dir, at: [i] });
+  });
+  const shown = runs.map((r) => (r.dir === "rtl" ? [...r.at].reverse() : r.at));
+  return (direction === "rtl" ? shown.reverse() : shown).flat();
+}
+
 /** Lines of words, centred, read in their direction. Text too wide for `maxWidth` gets smaller. */
 export function layoutSubtitle(
   words: { text: string }[],
-  opts: { fontPx: number; maxWidth: number; padX: number; padY: number; direction: "rtl" | "ltr"; rules: LineRules; measure: (text: string, fontPx: number) => number }
+  opts: { fontPx: number; maxWidth: number; padX: number; padY: number; direction: "rtl" | "ltr"; rules: LineRules; /** Wider spaces, for looks that grow or box a word. */ gap?: number; measure: (text: string, fontPx: number) => number }
 ): SubtitleLayout {
   const lines = wrapWords(words, opts.rules.maxChars);
   const room = Math.max(1, opts.maxWidth - opts.padX * 2);
   const sizes = (px: number) => {
-    const space = opts.measure(" ", px) || px * 0.28;
+    const space = (opts.measure(" ", px) || px * 0.28) * (opts.gap ?? 1);
     const rows = lines.map((line) => line.map((i) => opts.measure(words[i].text, px)));
     return { space, rows, widths: rows.map((r) => r.reduce((a, b) => a + b, 0) + space * (r.length - 1)) };
   };
@@ -301,9 +319,9 @@ export function layoutSubtitle(
   const placed: PlacedWord[] = [];
   lines.forEach((line, row) => {
     let x = (width - at.widths[row]) / 2;
-    const order = opts.direction === "rtl" ? line.map((_, k) => line.length - 1 - k) : line.map((_, k) => k);
-    for (const k of order) {
-      placed.push({ index: line[k], x, y: opts.padY + lineHeight * (row + 0.5), w: at.rows[row][k] });
+    for (const index of visualOrder(line, words, opts.direction)) {
+      const k = line.indexOf(index);
+      placed.push({ index, x, y: opts.padY + lineHeight * (row + 0.5), w: at.rows[row][k] });
       x += at.rows[row][k] + at.space;
     }
   });

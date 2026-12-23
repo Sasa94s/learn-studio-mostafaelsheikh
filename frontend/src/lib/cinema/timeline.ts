@@ -6,10 +6,11 @@
  * - "mood" markers: the presenter's expression from there on, for authors and AI scripts;
  * - a caption track's look, one caption's own place, and how a media clip is framed.
  */
-import type { Clip, LocalMediaRef, Marker, Scene } from "@/types/timeline";
+import type { Clip, LocalMediaRef, Marker, Scene, Track } from "@/types/timeline";
 import type { AudioBand, EffectParams, MediaLook, Mood, PresenterFrame, SubtitleStyle } from "@/types/cinema";
 import type { ScriptSegment } from "@/types/course";
 import { addClip, createTrack, newId, registerClipKind, sanitizeMediaRef, updateClip } from "@/lib/timeline";
+import "@/lib/captions/timeline";
 import { AUDIO_BANDS, cleanVfxParams, vfxDef, type VfxType } from "./effects";
 
 export interface VfxClipPayload {
@@ -69,6 +70,9 @@ export const MOODS: { id: Mood; label: string }[] = [
 ];
 const FRAMES: PresenterFrame[] = ["none", "circle", "rounded"];
 export const DEFAULT_ACTING: ActingClipPayload = { lipSync: "auto", idle: 0.6, frame: "none", groundShadow: false };
+
+/** A caption track's look. "Word highlight" in the Captions panel is the karaoke look. */
+export const captionLookOf = (track: Track): CaptionLook | undefined => track.captionLook ?? (track.captions?.style.highlightWords ? { presetId: "karaoke" } : undefined);
 
 const unit = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000 : fallback);
 const obj = (raw: unknown) => (raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null);
@@ -201,5 +205,5 @@ export function moodsFromScript(scene: Scene, segments: Pick<ScriptSegment, "sta
 /** Whether a scene holds anything only the final picture shows. */
 export function sceneIsCinematic(scene: Scene | null): boolean {
   if (!scene) return false;
-  return scene.tracks.some((t) => !t.hidden && t.clips.length > 0 && (t.kind === "vfx" || t.kind === "acting" || (t.kind === "caption" && !!t.captionLook)));
+  return scene.tracks.some((t) => !t.hidden && t.clips.length > 0 && (t.kind === "vfx" || t.kind === "acting" || (t.kind === "caption" && !!captionLookOf(t))));
 }

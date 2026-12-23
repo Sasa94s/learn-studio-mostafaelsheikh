@@ -3,6 +3,7 @@ import type { AvatarProfile } from "@/types/avatar";
 import type { LocalMediaRef } from "@/types/timeline";
 import type { PresenterPerformer, StageAssets } from "@/lib/export/frame";
 import type { ExportSource } from "@/lib/export/source";
+import { actingClip } from "@/lib/cinema/timeline";
 import { getMediaStore } from "@/lib/media/localStore";
 import { loadSourceScripts, makePerformer } from "./performer";
 import { personaFor } from "./persona";
@@ -23,7 +24,8 @@ export async function loadPerformer(
   presenter: () => Promise<StageAssets["presenter"]>,
   resolveMedia: (ref: LocalMediaRef) => Promise<Blob | null> = mediaOnDevice
 ): Promise<PresenterPerformer | null> {
-  if (!source.performances?.length) return null;
+  const acts = source.cinema?.video.scenes.some((s) => actingClip(s)) ?? false;
+  if (!source.performances?.length && !acts) return null;
   const rig = rigSourceFor(avatar, getMediaStore);
   const scripts = await loadSourceScripts(source, resolveMedia);
   let player = null;

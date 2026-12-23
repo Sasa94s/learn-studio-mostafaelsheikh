@@ -12,6 +12,7 @@ import {
   resolveOverlaps,
   resolveSubtitleStyle,
   safeRect,
+  visualOrder,
   wordStates,
   wordWeight,
   wordsFromSpeech,
@@ -116,14 +117,21 @@ describe("where subtitles go", () => {
     const got = placeSubtitle({ x: 600, y: 860, w: 700, h: 120 }, frame, [{ x: 0, y: 0, w: 1920, h: 1080 }]);
     expect(inside(got)).toBe(true);
   });
+  it("keeps English words in their own order inside an Arabic line", () => {
+    const at = (text: string, dir: "rtl" | "ltr") => {
+      const words = text.split(" ").map((t) => ({ text: t }));
+      return visualOrder(words.map((_, i) => i), words, dir).map((i) => words[i].text).join(" ");
+    };
+    expect(at("لو idempotency key اتكررت", "rtl")).toBe("اتكررت idempotency key لو");
+    expect(at("version 2 key", "rtl")).toBe("version 2 key");
+    expect(at("say أهلا بيك now", "ltr")).toBe("say بيك أهلا now");
+  });
   it("reads right to left, and shrinks to fit", () => {
-    const words = [{ text: "aa" }, { text: "bbbb" }];
+    const words = [{ text: "أأ" }, { text: "بببب" }];
     const measure = (t: string, px: number) => t.length * px * 0.5;
     const base = { fontPx: 40, maxWidth: 1000, padX: 10, padY: 5, rules: { maxLines: 2, maxChars: 42 }, measure };
     const rtl = layoutSubtitle(words, { ...base, direction: "rtl" });
-    const ltr = layoutSubtitle(words, { ...base, direction: "ltr" });
     expect(rtl.words[0].x).toBeGreaterThan(rtl.words[1].x);
-    expect(ltr.words[0].x).toBeLessThan(ltr.words[1].x);
     const small = layoutSubtitle(words, { ...base, maxWidth: 100, direction: "ltr" });
     expect(small.fontPx).toBeLessThan(40);
     expect(small.width).toBeLessThanOrEqual(100.01);

@@ -18,6 +18,8 @@ export interface VideoExportPreset {
   shortSide: number;
   fps: number;
   quality: ExportQuality;
+  /** Renders in this shape whatever the preset's own is; the stage moves its parts to fit (lib/export/reflow.ts). */
+  aspect?: AspectRatio;
 }
 
 export const EXPORT_PRESETS: VideoExportPreset[] = [
@@ -25,6 +27,7 @@ export const EXPORT_PRESETS: VideoExportPreset[] = [
   { id: "mp4-720p30", label: "MP4 720p · 30 fps", note: "Smaller file, fast to render", format: "mp4", shortSide: 720, fps: 30, quality: "medium" },
   { id: "mp4-1080p60", label: "MP4 1080p · 60 fps", note: "Smooth motion, twice the frames", format: "mp4", shortSide: 1080, fps: 60, quality: "high" },
   { id: "mp4-2160p30", label: "MP4 4K · 30 fps", note: "2160p master; slow on older Macs", format: "mp4", shortSide: 2160, fps: 30, quality: "very-high" },
+  { id: "mp4-vertical", label: "MP4 vertical 9:16 · 30 fps", note: "1080 x 1920 for Shorts, Reels and TikTok; the stage and subtitles move to fit", format: "mp4", shortSide: 1080, fps: 30, quality: "high", aspect: "9:16" },
   { id: "webm-1080p30", label: "WebM 1080p · 30 fps", note: "VP9, open format for the web player", format: "webm", shortSide: 1080, fps: 30, quality: "high" },
   { id: "gif-480p10", label: "GIF 480p · 10 fps", note: "Short loops for docs and chat; no sound", format: "gif", shortSide: 480, fps: 10, quality: "medium" },
   { id: "png-thumbnail", label: "Thumbnail (PNG)", note: "One frame at the playhead, full size", format: "png", shortSide: 1080, fps: 1, quality: "very-high" },

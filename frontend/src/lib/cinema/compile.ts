@@ -35,7 +35,7 @@ import { visemesFromWords } from "./avatar";
 import { vfxDef } from "./effects";
 import { hashSeed } from "./random";
 import { distributeWords, lineRules, paginate, resolveOverlaps, resolveSubtitleStyle, wordsFromSpeech } from "./subtitles";
-import { moodMarkers } from "./timeline";
+import { captionLookOf, moodMarkers } from "./timeline";
 
 export interface CompileOptions {
   id: string;
@@ -88,7 +88,7 @@ function spokenWords(scene: Scene, off: number): SubtitleWord[] {
 }
 
 function segmentsOf(track: Track, off: number, spoken: SubtitleWord[], aspect: number): SubtitleSegment[] {
-  const presetId = track.captionLook?.presetId ?? "studio";
+  const presetId = captionLookOf(track)?.presetId ?? "studio";
   const out: SubtitleSegment[] = [];
   for (const cue of captionTrackFromTimeline(track).cues) {
     const startMs = Math.round(off + cue.startSec * 1000);
@@ -296,10 +296,11 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
         label: track.name,
         muted: track.muted,
         locked: track.locked,
-        hidden: track.hidden,
+        // The stage has room for one plain caption track: the first. A track with a look of its own is always drawn.
+        hidden: track.hidden || (track.kind === "caption" && track !== shownCaptions && !captionLookOf(track)),
         order,
         clips,
-        ...(type === "subtitle" ? { subtitleStyle: resolveSubtitleStyle(track.captionLook), direction: captionTrackFromTimeline(track).direction } : {}),
+        ...(type === "subtitle" ? { subtitleStyle: resolveSubtitleStyle(captionLookOf(track)), direction: captionTrackFromTimeline(track).direction } : {}),
       });
     });
   }

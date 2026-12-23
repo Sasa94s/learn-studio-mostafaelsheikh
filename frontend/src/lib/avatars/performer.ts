@@ -1,5 +1,5 @@
 /**
- * Plays a source's animation scripts on the presenter, for the video export: loads each script
+ * Plays a source's animation scripts, or its live acting, on the presenter, for the video export: loads each script
  * once, and the avatar's rigged model when it has one on this device. With a model, each frame is
  * the posed model's picture; without one, a kit Cartoon picture moves its lips, eyelids and head,
  * and any other picture follows the head and body as a whole.
@@ -10,7 +10,9 @@ import type { LocalMediaRef } from "@/types/timeline";
 import type { PresenterPerformer } from "@/lib/export/frame";
 import { performanceAtSec, type ExportSource } from "@/lib/export/source";
 import { parseAnimationScript, type Frame } from "./animationScript";
-import { bodyPose, presenterPose, visibleFrame } from "./performance";
+import type { SceneState } from "@/types/cinema";
+import { channelsWithMood } from "@/lib/cinema/avatar";
+import { bodyPose, onlyVisible, presenterPose, visibleFrame } from "./performance";
 
 export interface Renderer {
   resize(width: number, height: number): void;
@@ -28,12 +30,15 @@ export interface FaceRenderer {
  */
 export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts: VisibleParts, rig: Renderer | null, face: FaceRenderer | null = null, avatarEmotions?: EmotionSettings): PresenterPerformer {
   return {
-    at(source: ExportSource, t: number, box: { w: number; h: number }) {
-      const hit = performanceAtSec(source, t);
-      const script = hit ? scripts.get(hit.performance.media.mediaId) : undefined;
-      if (!hit || !script) return null;
-      const visible = hit.performance.visibleParts ?? avatarParts;
-      const frame = visibleFrame(script, hit.scriptMs, visible, hit.performance.emotions ?? avatarEmotions);
+    at(source: ExportSource, t: number, box: { w: number; h: number }, scene?: SceneState) {
+      const sec = scene ? null : performanceAtSec(source, t);
+      const hit = scene?.performance ?? (sec && { assetId: sec.performance.media.mediaId, scriptMs: sec.scriptMs, visibleParts: sec.performance.visibleParts, emotions: sec.performance.emotions });
+      const script = hit ? scripts.get(hit.assetId) : undefined;
+      const visible = hit?.visibleParts ?? avatarParts;
+      let frame: Frame;
+      if (hit && script) frame = visibleFrame(script, hit.scriptMs, visible, hit.emotions ?? avatarEmotions);
+      else if (scene?.avatar) frame = onlyVisible(channelsWithMood(scene.avatar, avatarEmotions), visible);
+      else return null;
       if (rig) {
         rig.resize(box.w, box.h);
         const image = rig.render(frame, visible);

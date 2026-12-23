@@ -125,9 +125,8 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
         case "overlay": {
           const o = c.overlay;
           if (o.kind === "stage-layer") {
-            // The first track wins, as on the stage.
-            if (!state.layers[o.layerId as StageLayerId])
-              state.layers[o.layerId as StageLayerId] = { clipId: c.id, localMs, ...(o.animation ? { animation: o.animation } : {}), effects: o.effects, ...layerFrame(c, localMs, m.width / m.height) };
+            // The track on top wins, as on the stage.
+            state.layers[o.layerId as StageLayerId] = { clipId: c.id, localMs, ...(o.animation ? { animation: o.animation } : {}), effects: o.effects, ...layerFrame(c, localMs, m.width / m.height) };
           } else if (o.kind === "annotation") state.annotations.push({ clipId: c.id, startMs: c.startMs, durationMs: c.durationMs, annotation: o.annotation });
           else state.titles.push({ clipId: c.id, localMs, title: o.title, enterMs: o.enterMs, ...(o.enterType ? { enterType: o.enterType } : {}) });
           break;
@@ -152,7 +151,7 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
         }
         case "avatar":
           // Tracks go from back to front, so the one on top is the last to be set.
-          if (c.performance) state.performance = { clipId: c.id, assetId: c.assetId ?? "", scriptMs: sourceMs(c, t) };
+          if (c.performance) state.performance = { clipId: c.id, assetId: c.assetId ?? "", scriptMs: sourceMs(c, t), ...(c.performance.visibleParts ? { visibleParts: c.performance.visibleParts } : {}), ...(c.performance.emotions ? { emotions: c.performance.emotions } : {}) };
           else if (c.avatar) {
             const voices = sounds.filter((s) => c.avatar!.audioClipIds.includes(s.id));
             state.avatar = avatarStateAt(c.id, c.avatar, t, (at, windowMs) => levelOf(m, voices, "rms", at, windowMs));

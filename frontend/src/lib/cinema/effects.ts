@@ -132,13 +132,13 @@ export const VFX: VfxDef[] = [
   },
   {
     id: "spotlight", group: "graphics", label: "Spotlight", note: "Dims all but a round area", defaultMs: 3500, fadeMs: 350, reacts: true,
-    params: { x: num("X", 50, 0, 100), y: num("Y", 45, 0, 100), radius: num("Radius", 18, 3, 60), dim: num("Dim", 0.62, 0.1, 0.95, 0.05) },
+    params: { x: num("X", 24, 0, 100), y: num("Y", 45, 0, 100), radius: num("Radius", 22, 3, 60), dim: num("Dim", 0.62, 0.1, 0.95, 0.05) },
   },
   {
     id: "callout", group: "graphics", label: "Callout", note: "A box or an arrow that draws itself at a point", defaultMs: 3500, fadeMs: 250, reacts: false,
     params: {
       shape: { kind: "choice", label: "Shape", options: [{ id: "box", label: "Box" }, { id: "arrow", label: "Arrow" }], value: "box" },
-      x: num("X", 55, 0, 100), y: num("Y", 30, 0, 100), w: num("Width", 28, 2, 100), h: num("Height", 16, 2, 100), text: text("Text", "ركّز هنا", 80), color: color("accent"),
+      x: num("X", 3, 0, 100), y: num("Y", 33, 0, 100), w: num("Width", 42, 2, 100), h: num("Height", 24, 2, 100), text: text("Text", "ركّز هنا", 80), color: color("accent"),
     },
   },
   {
@@ -149,7 +149,7 @@ export const VFX: VfxDef[] = [
     },
   },
   { id: "confetti", group: "particles", label: "Confetti", note: "A burst in brand colors for a win", defaultMs: 3500, fadeMs: 400, reacts: false, params: PARTICLES(120, 1, 1) },
-  { id: "dust", group: "particles", label: "Dust in the light", note: "Slow specks in the air", defaultMs: 10_000, fadeMs: 800, reacts: true, params: PARTICLES(60, 0.4, 0.4) },
+  { id: "dust", group: "particles", label: "Dust in the light", note: "Slow specks in the air", defaultMs: 10_000, fadeMs: 800, reacts: true, params: PARTICLES(60, 0.6, 0.4) },
   { id: "sparkles", group: "particles", label: "Sparkles", note: "Small stars that twinkle", defaultMs: 4000, fadeMs: 400, reacts: true, params: PARTICLES(40, 0.9, 0.6) },
 ];
 

@@ -362,7 +362,7 @@ export interface SceneState {
   camera: CameraState;
   subtitles: SubtitleState[];
   avatar: AvatarState | null;
-  performance: { clipId: string; assetId: string; scriptMs: number } | null;
+  performance: { clipId: string; assetId: string; scriptMs: number; visibleParts?: VisibleParts; emotions?: EmotionSettings } | null;
   effects: EffectState[];
 }
 

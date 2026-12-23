@@ -10,6 +10,7 @@ import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { loadPerformer, mediaOnDevice } from "@/lib/avatars/loadPerformer";
 import { loadStageAssets } from "@/lib/export/assets";
 import { loadFonts, mixAudio } from "@/lib/export/encode";
+import { prepareCinema } from "@/lib/cinema/prepare";
 import { drawStageFrame } from "@/lib/export/frame";
 import { frameSize } from "@/lib/export/presets";
 import { exportSourceFor } from "@/lib/export/source";
@@ -54,11 +55,14 @@ function useLiveStage(on: boolean, { preset, avatar, stageTheme, theme, presente
   useEffect(() => {
     if (!on) return;
     let gone = false;
+    let close = () => {};
     void (async () => {
       await loadFonts(preset);
       const assets = await loadStageAssets(preset, avatar, theme, stageTheme);
       const performer = await loadPerformer(source, avatar, async () => assets.presenter).catch(() => null);
-      if (gone) return;
+      const cinema = source.cinema ? await prepareCinema(source, preset, { live: true }) : null;
+      if (gone) return cinema?.dispose();
+      close = () => cinema?.dispose();
       const { width, height } = frameSize(preset.primaryChar.aspectRatio, 1080);
       liveController.setStage({
         width,
@@ -67,12 +71,13 @@ function useLiveStage(on: boolean, { preset, avatar, stageTheme, theme, presente
         get restSec() {
           return Math.min(rest.current, source.durationSec);
         },
-        draw: (ctx, t) => drawStageFrame(ctx, preset, source, { ...assets, performer }, t, { theme, presenter, reducedMotion }),
+        draw: (ctx, t) => drawStageFrame(ctx, preset, source, { ...assets, performer, cinema }, t, { theme, presenter, reducedMotion }),
         audio: () => mixAudio({ source, resolveMedia: mediaOnDevice }),
       });
     })();
     return () => {
       gone = true;
+      close();
     };
   }, [on, preset, avatar, stageTheme, theme, presenter, reducedMotion, source]);
 }
