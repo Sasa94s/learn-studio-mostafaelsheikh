@@ -45,8 +45,17 @@ describe("Egyptian text for speech", () => {
       "صفر", "حداشر", "خمسة وعشرين", "مية", "مية وخمسة", "مية خمسة وعشرين", "ألف", "ألفين وخمسمية", "تلات تلاف", "مليون وميتين وخمسين ألف",
     ]);
   });
+  it("says ث as Egyptians do: the unit of time with س, the order and the everyday words with ت", () => {
+    expect(say("ودخلت تلاتة بالثانية.")).toBe("ودخلت تلاتة بالسانية.");
+    expect(say("ثانية واحدة، بعدها ثانيتين وثواني")).toBe("سانية واحدة، بعدها سانيتين وسواني");
+    expect(say("المرة الثانية")).toBe("المرة التانية");
+    expect(say("في الثانية الواحدة")).toBe("في السانية الواحدة");
+    expect(say("ثابت مثلا، بس كثير وأكثر من ثلاثة")).toBe("سابت مسلا، بس كتير وأكتر من تلاتة");
+    // The caption keeps the author's spelling.
+    expect(speakableWords("بالثانية").map((w) => w.text)).toEqual(["بالثانية"]);
+  });
   it("uses the short form before a counted noun only", () => {
-    expect(say("استنى 5 ثواني")).toBe("استنى خمس ثواني");
+    expect(say("استنى 5 ثواني")).toBe("استنى خمس سواني");
     expect(say("رقم 5 في القايمة")).toBe("رقم خمسة في القايمة");
     expect(say("بـ 5 جنيه")).toBe("بـ خمسة جنيه");
   });

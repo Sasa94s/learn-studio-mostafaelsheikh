@@ -41,10 +41,10 @@ somebody who never speaks, a scene that runs long. They never stop anything.
 
 | Part | What can be changed |
 | --- | --- |
-| **Scene** | Who it is **for** (children get slower speech, longer pauses and bouncing subtitles), the **camera** (film cuts with a close-up on the joke, sliding to who speaks, or the whole scene), the **place** (home, office, café, classroom, street, server room, court, clinic, or the preset's own background), a **split screen** for a phone call, names over the subtitles, and the card that shows **the information** while it is said. |
+| **Scene** | Who it is **for** (children get slower speech, longer pauses and bouncing subtitles), the **camera** (film cuts with a close-up on the joke, sliding to who speaks, or the whole scene), the **place** (home, office, café, classroom, street, server room, court, clinic, or the preset's own background), a **split screen** for a phone call, names over the subtitles, the card that shows **the information** while it is said, and the **pace of the explanation** against the acting. |
 | **Cast** | Up to four people, from left to right. Twenty ready people, or your own mix of age, build, hair, head cover, beard, clothes, what they hold, glasses and colors. How lively they are. **The presenter** can play one part, with any [acting style](Cinematic-Animation.md#acting-styles), as their Cartoon version or as the picture on the stage (see [The presenter's part](#the-presenters-part)). |
-| **Voice** of each person | The lesson's narrator, higher or lower and faster or slower, or another voice installed in the [Voice Engine](Voice-Engine.md). A child sounds higher and an elder lower from the start. |
-| **Lines** | Who says it, what it does (setup, problem, joke, reaction, turn, the information, recap), the mood, the hands, to the others or to the viewer, and the quiet after it. |
+| **Voice** of each person | The lesson's narrator, higher or lower and faster or slower, or another voice installed in the [Voice Engine](Voice-Engine.md). The presenter's part has the owner's own voice (see [Voices](#voices)). A child sounds higher and an elder lower from the start. |
+| **Lines** | Who says it, what it does (setup, problem, joke, reaction, turn, explanation, the information, recap), the mood, the hands, to the others or to the viewer, and the quiet after it. |
 | **Whole script as text** | Shows the script and takes a new one. |
 
 ### The script as text
@@ -54,6 +54,7 @@ One line each, `name: what they say`. What is in brackets is a direction and is 
 ```text
 آدم: (مستغرب) هو الراوتر بيزعل؟
 الأب: [إفيه] (بيضحك) لما تقفله في نص الماتش، آه!
+الأب: [شرح] كل جهاز في البيت بيبعت للراوتر الأول، والراوتر يبعت للإنترنت.
 الأب: [معلومة] (للكاميرا) الراوتر بيوصّل أجهزة البيت بالإنترنت.
 ```
 
@@ -113,6 +114,28 @@ stage and the export alike. `lib/voice/narration.ts` says each line in its perso
 To add a template, add an entry to `SKIT_TEMPLATES`: the tests check that its script is read back the
 same and that no tip is left.
 
+## Acting and telling
+
+A scene has two ways of speaking, so the viewer hears when the lesson starts:
+
+- **Acted**: setup, problem, joke, reaction, turn and recap, at the person's own pace.
+- **Told**: **Explanation** and **The information**, slower (0.8 of the acting from the start, 0.75 to 1
+  under *Scene*) and with stops at least 1.75 times as long. The hands get calmer and the others listen.
+
+After the laugh somebody asks what the viewer is asking, two to four Explanation lines answer it one step
+at a time with an example, and the information stands alone in one line. A tip says when a scene gives its
+information with no explanation. `deliveryOf` in `lib/skits/skit.ts` holds the numbers.
+
+## Voices
+
+- **The presenter's part** is in the owner's own voice: the one picked for the lesson, with its trained
+  voice, or else their first own voice. With none on this device it is the default narrator.
+- **Everyone else** keeps the default narrator at their own pitch, also when the lesson is in the owner's
+  voice. A caption's own [voice settings](Voice-Engine.md) still win.
+
+The narrator copies the calm recording it was made from. Punctuation moves its tone a little; a real laugh,
+shout or whisper needs a recording that has one.
+
 ## The presenter's part
 
 **Shown as**, under *Look and voice of*, says who the audience sees:
@@ -141,6 +164,7 @@ The voice is for drafts, so these are not for publishing.
 
 ## Limits
 
+- The narrator does not act strong feelings by itself (see [Voices](#voices)).
 - One narrator with a changed pitch plays everyone until more voices are installed.
 - The people stand in place. They do not walk, sit or hand things over.
 - No sound effects or music come with a template.

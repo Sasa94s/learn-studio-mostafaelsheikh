@@ -136,6 +136,10 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
     const engine = line.role?.engine;
     // Another voice of the engine: the owner's styles and trained voice belong to the narrator.
     if (engine && voices.includes(engine) && engine !== voice) return { voice: engine, style: null, trained: null, sung: null };
+    // In an acted scene the owner's own voice belongs to their part; everyone else has the studio's.
+    if (line.role && !line.role.presenter && (own || trained) && voices.includes(DEFAULT_VOICE)) return { voice: DEFAULT_VOICE, style: null, trained: null, sung: null };
+    // Their part is in their own voice, also when the lesson's narrator is another.
+    if (line.role?.presenter && !own && !trained && mine.length && (!picked || picked === DEFAULT_VOICE)) return { voice: mine[0].id, style: autoStyle(mine[0], line), trained: null, sung: null };
     return { voice, style: styleFor(scene, line), trained, sung: null };
   };
   const spoken = ({ role }: NarrationLine): Pick<SaidLine, "speaking" | "pitch"> => ({ speaking: role ? combineSpeaking(speaking, { pace: role.pace, pauses: role.pauses }) : speaking, pitch: role?.pitch ?? 0 });
@@ -158,7 +162,7 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
       const from = mine.find((v) => v.id === set.style?.voice);
       const style = from?.styles.find((s) => s.id === set.style?.id);
       const lineKind = style ? styleKind(style) : set.kind;
-      const finish = ofKind(set.trained === undefined ? pickedTrained : set.trained, lineKind);
+      const finish = ofKind(set.trained !== undefined ? set.trained : line.role && !line.role.presenter ? null : pickedTrained, lineKind);
       if (set.sung && finish) return { voice, style: null, trained: finish, sung: set.sung, ...how };
       return from && style ? { voice: from.id, style, trained: finish, sung: null, ...how } : { ...usual, trained: ofKind(finish, kind) };
     },

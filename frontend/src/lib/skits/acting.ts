@@ -11,6 +11,7 @@ import { clamp, lerp, smoothstep } from "@/lib/cinema/interpolate";
 import { drift, hashSeed, randomAt } from "@/lib/cinema/random";
 import { clampCamera, mixCamera } from "@/lib/motion/camera";
 import { ease } from "@/lib/motion/easing";
+import { isTold } from "./skit";
 import { stagePlaces } from "./stagePlan";
 
 // ------------------------------------------------------------------ faces
@@ -79,6 +80,8 @@ const AUTO: Record<SkitEmotion, Exclude<SkitGesture, "auto">[]> = {
 export function gestureOf(line: Pick<TimedSkitLine, "id" | "gesture" | "emotion" | "beat">): Exclude<SkitGesture, "auto"> {
   if (line.gesture !== "auto") return line.gesture;
   if (line.beat === "point") return "finger";
+  // Explaining: calm hands that lay the steps out.
+  if (line.beat === "explain") return randomAt(hashSeed(line.id), 1) < 0.6 ? "open" : "count";
   const list = AUTO[line.emotion];
   return list[Math.floor(randomAt(hashSeed(line.id), 1) * list.length)];
 }
@@ -131,7 +134,7 @@ export function mindsOf(skit: ManifestSkit, who: number): Mind[] {
     }
     const at = index(l.who);
     const last = out[out.length - 1];
-    const listening: SkitEmotion = l.beat === "problem" || l.emotion === "sad" ? "worried" : l.beat === "point" ? "thinking" : l.emotion === "happy" ? "happy" : "calm";
+    const listening: SkitEmotion = l.beat === "problem" || l.emotion === "sad" ? "worried" : isTold(l.beat) ? "thinking" : l.emotion === "happy" ? "happy" : "calm";
     if (!last || last.at !== at || last.emotion !== listening) out.push({ emotion: listening === "thinking" ? "calm" : listening, gesture: "still", speaking: false, viewer: false, at, sinceMs: l.startMs + 180, line: null });
     // The face already says what the mouth is about to: it starts before the other has finished.
     const mine = next?.who === me ? next.emotion : null;

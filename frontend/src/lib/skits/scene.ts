@@ -12,7 +12,7 @@ import { newCaptionTrack } from "@/lib/captions/track";
 import { writeCaptionTrack } from "@/lib/captions/timeline";
 import { clipEnd, createScene, newId } from "@/lib/timeline";
 import { narrationClips } from "@/lib/voice/narration";
-import { AUDIENCES, estimateMs } from "./skit";
+import { deliveryOf, estimateMs } from "./skit";
 
 declare module "@/types/timeline" {
   interface TrackExtensions {
@@ -54,14 +54,13 @@ export function lineSpans(scene: Scene): LineSpan[] {
 export function layoutSkit(scene: Scene, skit: Skit): Scene {
   const before = lineSpans(scene);
   const speech = new Map(narrationClips(scene).map((c) => [c.narration.segmentId, c]));
-  const pace = AUDIENCES[skit.audience].pace;
   let at = LEAD_MS;
   const spans = new Map<string, LineSpan>();
   for (const l of skit.lines) {
     if (!l.text.trim()) continue;
     const said = speech.get(l.id);
     const voice = skit.cast.find((m) => m.id === l.who)!.voice;
-    const durationMs = said?.durationMs ?? estimateMs(l, pace * voice.pace);
+    const durationMs = said?.durationMs ?? estimateMs(l, deliveryOf(skit, l).pace * voice.pace);
     spans.set(l.id, { id: l.id, startMs: at, endMs: at + durationMs });
     at += durationMs + l.pauseMs;
   }
@@ -145,7 +144,9 @@ export function editSkit(scene: Scene, fn: (skit: Skit) => Skit): Scene {
 
 const voiceOf = (skit: Skit, lineId: string) => {
   const line = skit.lines.find((l) => l.id === lineId);
-  return line && JSON.stringify([skit.cast.find((m) => m.id === line.who)!.voice, skit.audience]);
+  if (!line) return undefined;
+  const who = skit.cast.find((m) => m.id === line.who)!;
+  return JSON.stringify([who.voice, !who.look, deliveryOf(skit, line)]);
 };
 
 /** Takes away speech in a voice its line no longer has, so the studio makes it again by itself. */

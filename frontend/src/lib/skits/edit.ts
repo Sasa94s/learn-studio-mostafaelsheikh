@@ -2,7 +2,7 @@
 import type { Skit, SkitLine, SkitMember } from "@/types/skit";
 import { newId } from "@/lib/timeline";
 import { personById } from "./looks";
-import { BEAT_PAUSE, MAX_CAST, MAX_LINES } from "./skit";
+import { BEAT_PAUSE, MAX_CAST, MAX_LINES, TELL_PACE } from "./skit";
 
 const swap = <T extends { id: string }>(list: T[], id: string, by: -1 | 1): T[] => {
   const i = list.findIndex((x) => x.id === id);
@@ -66,7 +66,7 @@ export function addLine(skit: Skit, after?: string): Skit {
 
 /** An empty scene with two people, to write from nothing. */
 export const ownSkit = (): Skit => ({
-  version: 1, templateId: "own", audience: "adults", layout: "together", place: "office", place2: "home", camera: "cuts", names: true, card: true, point: "",
+  version: 1, templateId: "own", audience: "adults", layout: "together", place: "office", place2: "home", camera: "cuts", names: true, card: true, tellPace: TELL_PACE.usual, point: "",
   cast: [
     { id: newId("role"), name: "سارة", look: personById("engineer").look, energy: 0.6, style: "news", voice: { ...personById("engineer").voice } },
     { id: newId("role"), name: "كريم", look: personById("developer").look, energy: 0.6, style: "news", voice: { ...personById("developer").voice } },

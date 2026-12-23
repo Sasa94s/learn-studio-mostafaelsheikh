@@ -14,7 +14,7 @@ import { TALK_PRESETS, TALK_STYLES } from "@/lib/cinema/talkStyles";
 import { addLine, addMember, castAs, moveLine, moveMember, ownSkit, removeLine, removeMember, setLine, setMember } from "@/lib/skits/edit";
 import { HAIR_COLORS, LOOK_COLORS, LOOK_OPTIONS, PEOPLE, SKINS, lookColor } from "@/lib/skits/looks";
 import { LEAD_MS, editSkit, lineSpans, sceneFromSkit } from "@/lib/skits/scene";
-import { AUDIENCES, BEATS, CAMERAS, EMOTIONS, GESTURES, MAX_CAST, MAX_LINES, PACE, PITCH, PLACES, adviceFor, scriptText, withScript, writingBrief } from "@/lib/skits/skit";
+import { AUDIENCES, BEATS, CAMERAS, EMOTIONS, GESTURES, MAX_CAST, MAX_LINES, PACE, PITCH, PLACES, TELL_PACE, adviceFor, scriptText, withScript, writingBrief } from "@/lib/skits/skit";
 import { OWN_SHAPE, SKIT_TEMPLATES, skitFromTemplate, skitTemplate } from "@/lib/skits/templates";
 import { addScene, newId } from "@/lib/timeline";
 import { engineVoices } from "@/lib/voice/narrator";
@@ -137,6 +137,7 @@ function Setting({ skit, edit, disabled }: PartProps) {
       <Check label="Each in a place of their own, on the phone" checked={split} disabled={disabled || skit.cast.length !== 2} onChange={(on) => set({ layout: on ? "split" : "together" })} />
       <Check label="Names over the subtitles" checked={skit.names} disabled={disabled} onChange={(names) => set({ names })} />
       <Check label="Show the information on a card while it is said" checked={skit.card} disabled={disabled} onChange={(card) => set({ card })} />
+      <Range label="Pace of the explanation, against the acting" value={skit.tellPace} min={TELL_PACE.min} max={TELL_PACE.max} step={0.05} unit="×" disabled={disabled} onCommit={(tellPace) => set({ tellPace })} />
       <Words label="The information" value={skit.point} max={240} lines={2} disabled={disabled} onCommit={(point) => set({ point })} />
     </Section>
   );

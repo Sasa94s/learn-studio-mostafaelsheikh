@@ -6,8 +6,8 @@
  */
 import type { AvatarTrackData, CameraState, TalkStyle, VisemePoint } from "./cinema";
 
-/** What a line does in the scene. */
-export type SkitBeat = "setup" | "problem" | "joke" | "reaction" | "turn" | "point" | "recap";
+/** What a line does in the scene. explain and point are told slowly; the others are acted. */
+export type SkitBeat = "setup" | "problem" | "joke" | "reaction" | "turn" | "explain" | "point" | "recap";
 
 export type SkitEmotion = "calm" | "happy" | "laughing" | "surprised" | "confused" | "thinking" | "annoyed" | "worried" | "sad" | "proud";
 
@@ -100,6 +100,8 @@ export interface Skit {
   names: boolean;
   /** Shows the information on a card while it is said. */
   card: boolean;
+  /** The pace of the explanation and the information, against the acting: 0.8 is slower, told and not acted. */
+  tellPace: number;
   /** The information this scene is for, in one or two sentences. */
   point: string;
   /** From left to right. */

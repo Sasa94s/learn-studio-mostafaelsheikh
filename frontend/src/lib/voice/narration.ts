@@ -16,7 +16,7 @@ import { defaultTrackSettings } from "@/lib/audio/mix";
 import { trackAudioSettings, withTrackAudio } from "@/lib/audio/timelineAudio";
 import { decodeWav, encodeWav, pitchShift } from "@/lib/audio/voicePreview";
 import { layoutSkit, lineSpans } from "@/lib/skits/scene";
-import { AUDIENCES } from "@/lib/skits/skit";
+import { deliveryOf } from "@/lib/skits/skit";
 import type { Skit, SkitVoice } from "@/types/skit";
 import { speakableText, speakableWords, type SpokenWord } from "./egyptianText";
 import { DEFAULT_VOICE, alignWords, speak, type EngineTransport, type TimedWord, type VoiceReference } from "./engine";
@@ -74,7 +74,7 @@ export interface NarrationLine {
   /** The presenter's expression in the script, a hint for the way of speaking. */
   expression?: ScriptSegment["expression"];
   /** The voice of the person who says it, in an acted scene. */
-  role?: SkitVoice & { pauses: number };
+  role?: SkitVoice & { pauses: number; /** The presenter's own part. */ presenter?: true };
 }
 
 export interface NarrationTake {
@@ -117,12 +117,12 @@ export function narrationLines(scene: Scene | null, concepts: Concept[]): Narrat
 
 /** An acted scene's lines, each in the voice of who says it and at the pace of who listens. */
 function skitNarration(skit: Skit): NarrationLine[] {
-  const { pace, pause } = AUDIENCES[skit.audience];
   return skit.lines
     .map((l, i) => {
       const words = speakableWords(l.text);
-      const { voice } = skit.cast.find((m) => m.id === l.who)!;
-      return { segmentId: l.id, shotCode: `L${String(i + 1).padStart(2, "0")}`, written: l.text.trim(), words, spoken: speakableText(words), role: { ...voice, pace: voice.pace * pace, pauses: pause } };
+      const { voice, look } = skit.cast.find((m) => m.id === l.who)!;
+      const { pace, pauses } = deliveryOf(skit, l);
+      return { segmentId: l.id, shotCode: `L${String(i + 1).padStart(2, "0")}`, written: l.text.trim(), words, spoken: speakableText(words), role: { ...voice, pace: voice.pace * pace, pauses, ...(look ? {} : { presenter: true as const }) } };
     })
     .filter((l) => l.spoken);
 }

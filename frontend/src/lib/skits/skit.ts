@@ -11,6 +11,7 @@ export const BEATS: Options<SkitBeat> = [
   { id: "joke", label: "Joke (إفيه)" },
   { id: "reaction", label: "Reaction" },
   { id: "turn", label: "Turn" },
+  { id: "explain", label: "Explanation, one step" },
   { id: "point", label: "The information" },
   { id: "recap", label: "Recap" },
 ];
@@ -35,8 +36,8 @@ export const CAMERAS: Options<SkitCamera> = [
 /** What suits an audience: how long a line may be, how fast it is said, and a good length for the scene. */
 export const AUDIENCES: Record<SkitAudience, { label: string; maxWords: number; pace: number; pause: number; maxSec: number }> = {
   kids: { label: "Children", maxWords: 14, pace: 0.9, pause: 1.35, maxSec: 60 },
-  teens: { label: "Teens", maxWords: 20, pace: 1, pause: 1, maxSec: 90 },
-  adults: { label: "Adults", maxWords: 26, pace: 1, pause: 1, maxSec: 120 },
+  teens: { label: "Teens", maxWords: 20, pace: 0.95, pause: 1.15, maxSec: 90 },
+  adults: { label: "Adults", maxWords: 26, pace: 0.95, pause: 1.15, maxSec: 120 },
 };
 
 export const MAX_CAST = 4;
@@ -44,7 +45,18 @@ export const MAX_LINES = 60;
 export const PITCH = { min: -8, max: 10 };
 export const PACE = { min: 0.75, max: 1.25 };
 /** The quiet a beat needs after it: a joke needs room for the laugh. */
-export const BEAT_PAUSE: Record<SkitBeat, number> = { setup: 200, problem: 250, joke: 900, reaction: 450, turn: 350, point: 700, recap: 400 };
+export const BEAT_PAUSE: Record<SkitBeat, number> = { setup: 300, problem: 400, joke: 1300, reaction: 550, turn: 450, explain: 650, point: 900, recap: 500 };
+
+/** How slow the information may be told, against the acting. */
+export const TELL_PACE = { min: 0.75, max: 1, usual: 0.8 };
+/** The lines that teach. They are told like a story, slower and with longer stops than what is acted. */
+export const isTold = (beat: SkitBeat) => beat === "explain" || beat === "point";
+
+/** The pace and the stops inside a line, for who listens and for what the line does. */
+export function deliveryOf(skit: Pick<Skit, "audience" | "tellPace">, line: Pick<SkitLine, "beat">): { pace: number; pauses: number } {
+  const { pace, pause } = AUDIENCES[skit.audience];
+  return isTold(line.beat) ? { pace: pace * skit.tellPace, pauses: Math.max(1.75, pause * 1.5) } : { pace, pauses: pause };
+}
 
 const has = <T extends string>(options: Options<T>, v: unknown): v is T => options.some((o) => o.id === v);
 const words = (v: unknown, max: number) => (typeof v === "string" ? Array.from(v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "")).slice(0, max).join("") : "");
@@ -106,6 +118,7 @@ export function cleanSkit(raw: unknown): Skit | undefined {
     camera: has(CAMERAS, o.camera) ? o.camera : "cuts",
     names: o.names !== false,
     card: o.card !== false,
+    tellPace: within(o.tellPace, TELL_PACE, TELL_PACE.usual),
     point: words(o.point, 240),
     cast,
     lines: (Array.isArray(o.lines) ? o.lines : []).map((l) => cleanLine(l, cast)).filter((l): l is SkitLine => once(l)).slice(0, MAX_LINES),
@@ -118,7 +131,7 @@ const EMOTION_WORDS: [RegExp, SkitEmotion][] = [
   [/ضح[كٌ]|يضحك|laugh/i, "laughing"], [/مبسوط|فرحان|سعيد|يبتسم|happy|smil/i, "happy"], [/مستغرب|مندهش|متفاجئ|مصدوم|surpris|shock/i, "surprised"], [/مش فاهم|محتار|confus/i, "confused"],
   [/يفكر|بيفكر|think/i, "thinking"], [/متضايق|متعصب|غضبان|زهقان|annoy|angry/i, "annoyed"], [/قلقان|خايف|متوتر|worr|afraid|nervous/i, "worried"], [/زعلان|حزين|\bsad\b/i, "sad"], [/فخور|واثق|proud|confident/i, "proud"],
 ];
-const BEAT_WORDS: [RegExp, SkitBeat][] = [[/إ?ا?فيه|نكتة|joke|punch/i, "joke"], [/معلومة|الخلاصة|the point|information/i, "point"], [/رد فعل|reaction/i, "reaction"], [/تلخيص|recap/i, "recap"], [/مشكلة|problem/i, "problem"], [/تحول|turn/i, "turn"]];
+const BEAT_WORDS: [RegExp, SkitBeat][] = [[/إ?ا?فيه|نكتة|joke|punch/i, "joke"], [/شرح|خطوة|explain/i, "explain"], [/معلومة|الخلاصة|the point|information/i, "point"], [/رد فعل|reaction/i, "reaction"], [/تلخيص|recap/i, "recap"], [/مشكلة|problem/i, "problem"], [/تحول|turn/i, "turn"]];
 const GESTURE_WORDS: [RegExp, SkitGesture][] = [
   [/بيشاور|يشاور عليه|points at/i, "point"], [/صباع|finger/i, "finger"], [/كتاف|shrug/i, "shrug"], [/على دقن|chin/i, "think"], [/وسط|hips/i, "hips"], [/على وش|على راس|facepalm/i, "facepalm"],
   [/بيسلم|wave/i, "wave"], [/بيعد|counts/i, "count"], [/بيوقفه|بيمنع|stop/i, "stop"], [/مربع إيد|folded/i, "crossed"], [/على قلب|heart/i, "heart"],
@@ -165,7 +178,7 @@ export function parseScript(text: string): ParsedScript {
 
 /** The scene's dialogue as text that `parseScript` reads back. */
 export function scriptText(skit: Skit): string {
-  const label: Partial<Record<SkitBeat, string>> = { joke: "إفيه", point: "معلومة", reaction: "رد فعل", recap: "تلخيص", problem: "مشكلة", turn: "تحول" };
+  const label: Partial<Record<SkitBeat, string>> = { joke: "إفيه", explain: "شرح", point: "معلومة", reaction: "رد فعل", recap: "تلخيص", problem: "مشكلة", turn: "تحول" };
   const mood: Partial<Record<SkitEmotion, string>> = { laughing: "بيضحك", happy: "مبسوط", surprised: "مستغرب", confused: "محتار", thinking: "بيفكر", annoyed: "متضايق", worried: "قلقان", sad: "زعلان", proud: "واثق" };
   const hands: Partial<Record<SkitGesture, string>> = { point: "بيشاور", finger: "رافع صباعه", shrug: "بيهز كتافه", think: "إيده على دقنه", hips: "إيده في وسطه", facepalm: "إيده على وشه", wave: "بيسلم", count: "بيعد", stop: "بيوقفه", crossed: "مربع إيديه", heart: "إيده على قلبه" };
   return skit.lines
@@ -221,16 +234,18 @@ export function adviceFor(skit: Skit): string[] {
   const said = skit.lines.filter((l) => l.text.trim());
   if (!said.length) return ["Write the first line."];
   const point = said.findIndex((l) => l.beat === "point");
+  const teach = said.findIndex((l) => isTold(l.beat));
   if (point < 0) out.push("No line gives the information yet. Mark one as The information.");
   const joke = said.map((l) => l.beat).lastIndexOf("joke");
-  if (point >= 0 && joke >= 0 && joke < point && point - joke > 4) out.push("The joke is far from the information. Say the information right after the laugh, while everyone is listening.");
+  if (teach >= 0 && joke >= 0 && joke < teach && teach - joke > 4) out.push("The joke is far from the information. Start explaining right after the laugh, while everyone is listening.");
   if (point >= 0 && point === said.length - 1 && said.length > 3) out.push("Let the other person say it back in their own words at the end: viewers learn from the one who is learning.");
   said.forEach((l, i) => {
     const n = count(l.text);
     if (n > a.maxWords) out.push(`Line ${i + 1} has ${n} words. For ${a.label.toLowerCase()}, ${a.maxWords} is enough: split it with a reaction.`);
   });
+  if (point >= 0 && teach === point) out.push("The information comes without an explanation. Add one or two Explanation lines before it: the steps, or an example with real numbers.");
   for (const m of skit.cast) if (!said.some((l) => l.who === m.id)) out.push(`${m.name} says nothing.`);
-  const seconds = Math.round(said.reduce((s, l) => s + estimateMs(l, a.pace) + l.pauseMs, 0) / 1000);
+  const seconds = Math.round(said.reduce((s, l) => s + estimateMs(l, deliveryOf(skit, l).pace) + l.pauseMs, 0) / 1000);
   if (seconds > a.maxSec) out.push(`About ${seconds} s. Up to ${a.maxSec} s keeps ${a.label.toLowerCase()} watching: one scene, one piece of information.`);
   return out;
 }
@@ -246,11 +261,13 @@ export function writingBrief(skit: Skit, shape: { title: string; how: string }, 
     `الشخصيات بالأسماء دي بالظبط: ${skit.cast.map((m) => m.name).join("، ")}.`,
     `شكل المشهد: ${shape.how}`,
     "القواعد:",
-    "- موقف، بعده سوء فهم أو مشكلة، بعده إفيه، وبعد الإفيه على طول المعلومة، وفي الآخر الشخص التاني يقولها بكلامه.",
+    "- موقف، بعده سوء فهم أو مشكلة، بعده إفيه، وبعد الإفيه حد يسأل السؤال اللي في دماغ المشاهد.",
+    "- بعد السؤال شرح من سطرين لأربعة: كل سطر خطوة واحدة، وفيهم مثال بأرقام أو حاجة من الحياة. وبعدها سطر المعلومة لوحده، وفي الآخر الشخص التاني يقولها بكلامه.",
+    "- سطور الشرح والمعلومة جمل قصيرة وهادية زي الحكي، من غير هزار جواها.",
     "- الإفيه لازم يكون من الموضوع نفسه ويخدم المعلومة. الضحك على الموقف، مش على جنسية حد ولا لهجته ولا دينه ولا شكله.",
     "- المعلومة صح ودقيقة، والمصطلحات التقنية تفضل بالإنجليزي.",
     "- كل جملة في سطر بالشكل ده: الاسم: الكلام",
-    "- قبل الكلام اكتب بين قوسين المزاج لو مهم (مستغرب) (بيضحك) (قلقان) (واثق)، وعلّم سطر الإفيه بـ [إفيه] وسطر المعلومة بـ [معلومة].",
+    "- قبل الكلام اكتب بين قوسين المزاج لو مهم (مستغرب) (بيضحك) (قلقان) (واثق)، وعلّم سطر الإفيه بـ [إفيه] وسطور الشرح بـ [شرح] وسطر المعلومة بـ [معلومة].",
     "- رجّع الحوار بس، من غير عناوين ولا شرح.",
   ].join("\n");
 }

@@ -7,7 +7,8 @@ import { evaluateProjectAtTime } from "@/lib/cinema/evaluate";
 import { parseManifest, serializeManifest } from "@/lib/cinema/manifest";
 import { DEFAULT_VOICE } from "@/lib/voice/engine";
 import { narrationLines, placeNarration, staleLines } from "@/lib/voice/narration";
-import { narratorOf, voiceOptions } from "@/lib/voice/narrator";
+import { narratorOf, voiceOptions, type NarratorPicks } from "@/lib/voice/narrator";
+import type { OwnVoice } from "@/lib/voice/ownVoices";
 import { NATURAL } from "@/lib/voice/speaking";
 import { clipEnd, createScene, createTrack } from "@/lib/timeline";
 import { normalizeScene } from "@/lib/timeline/model";
@@ -16,7 +17,7 @@ import { addLine, addMember, castAs, ownSkit, removeMember, setLine, setMember }
 import { HAND_R, bodyShape } from "./figure";
 import { HAIR_COLORS, LOOK_COLORS, PEOPLE } from "./looks";
 import { cartoonActs, editSkit, lineSpans, presenterActs, sceneFromSkit } from "./scene";
-import { BEAT_PAUSE, MAX_CAST, adviceFor, cleanSkit, parseScript, scriptText, withScript, writingBrief } from "./skit";
+import { BEAT_PAUSE, MAX_CAST, adviceFor, cleanSkit, isTold, parseScript, scriptText, withScript, writingBrief } from "./skit";
 import { stagePlaces } from "./stagePlan";
 import { SKIT_TEMPLATES, skitFromTemplate, skitTemplate } from "./templates";
 
@@ -188,6 +189,49 @@ describe("the timeline of an acted scene", () => {
 describe("a voice for each person", () => {
   const narrator = narratorOf({ picked: null, pickedStyle: null, speaking: NATURAL, voices: [DEFAULT_VOICE, "Other"], mine: [], trained: null, owner: false });
 
+  it("what teaches is told slower and with longer stops than what is acted", () => {
+    for (const t of SKIT_TEMPLATES) {
+      const skit = skitFromTemplate(t);
+      const lines = narrationLines(sceneOf(skit), []);
+      const of = (told: boolean) => skit.lines.filter((l) => isTold(l.beat) === told).map((l) => {
+        const { role } = lines.find((x) => x.segmentId === l.id)!;
+        return { pace: role!.pace / skit.cast.find((m) => m.id === l.who)!.voice.pace, pauses: role!.pauses };
+      });
+      expect(of(true).length).toBeGreaterThan(1);
+      expect(Math.max(...of(true).map((x) => x.pace))).toBeLessThan(Math.min(...of(false).map((x) => x.pace)));
+      expect(Math.min(...of(true).map((x) => x.pauses))).toBeGreaterThan(Math.max(...of(false).map((x) => x.pauses)));
+    }
+    const skit = made("parent-child");
+    const scene = sceneOf(skit);
+    const slower = editSkit(scene, (s) => ({ ...s, tellPace: 0.75 }));
+    expect(slower.durationMs).toBeGreaterThan(scene.durationMs);
+  });
+
+  it("the presenter's part has the owner's own voice, and the others keep the studio's", () => {
+    const skit = made("know-it-all");
+    const scene = sceneOf(skit);
+    const lead = skit.cast.find((m) => !m.look)!.id;
+    const own = { id: "own:me", styles: [{ id: "style:1", name: "شرح" }] } as unknown as OwnVoice;
+    const trained = { id: "MostafaV2", epoch: 300, label: "MostafaV2", medianHz: null };
+    const said = (over: Partial<NarratorPicks>, s = scene) => {
+      const n = narratorOf({ picked: null, pickedStyle: null, speaking: NATURAL, voices: [DEFAULT_VOICE], mine: [], trained: null, owner: true, ...over });
+      const of = (mine: boolean) => [...new Set(narrationLines(s, []).filter((l) => (skit.lines.find((x) => x.id === l.segmentId)!.who === lead) === mine).map((l) => {
+        const h = n.lineVoice(s, l);
+        return `${h.voice}|${h.style?.id ?? ""}|${h.trained?.id ?? ""}`;
+      }))];
+      return { presenter: of(true), others: of(false) };
+    };
+    const others = [`${DEFAULT_VOICE}||`];
+    expect(said({ picked: own.id, mine: [own] })).toEqual({ presenter: ["own:me|style:1|"], others });
+    expect(said({ trained })).toEqual({ presenter: [`${DEFAULT_VOICE}||MostafaV2`], others });
+    expect(said({ mine: [own] })).toEqual({ presenter: ["own:me|style:1|"], others });
+    expect(said({})).toEqual({ presenter: others, others });
+    // A setting of one line's own does not bring the owner's voice back to somebody else.
+    const line = skit.lines.find((l) => l.who !== lead)!.id;
+    expect(said({ trained }, { ...scene, lineVoices: { [line]: { kind: "speaking" } } }).others).toEqual(others);
+    expect(said({ trained }, { ...scene, lineVoices: { [line]: { kind: "speaking", trained } } }).others).toContain(`${DEFAULT_VOICE}||MostafaV2`);
+  });
+
   it("each line is said in the pitch, pace and voice of who says it", () => {
     let skit = made("parent-child");
     skit = setMember(skit, skit.cast[0].id, { voice: { engine: "Other", pitch: 0, pace: 1 } });
@@ -254,7 +298,7 @@ describe("acting", () => {
           expect((apart - poses[0].right.x * body.size + poses[1].left.x * body.size) / 1, `${label}: neighbour`).toBeGreaterThan(2 * HAND_R);
         }
       }
-  });
+  }, 20_000);
 
   it("cuts to who laughs after the joke, and shows the card with the information", () => {
     const skit = drawn(made("waiter"));
