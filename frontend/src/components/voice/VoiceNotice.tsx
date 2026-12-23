@@ -34,13 +34,12 @@ function Notice({ canManageVoices, onClose }: { canManageVoices: boolean; onClos
   const { scene, lesson, canEdit } = useStudioScene();
   const self = useAutoVoiceWork();
   const job = useNarrationJob();
-  const { status, check, problem, lines, make } = useNarrationChoice(canManageVoices);
+  const { status, check, problem, canSpeak, lines, make } = useNarrationChoice(canManageVoices);
   const missing = scene ? unvoicedLines(scene, lines) : [];
   // It stays to the end of the work it started, and to show what went wrong.
   if (!missing.length && !job.running) return null;
 
   const making = self.state === "working" && self.lessonId === lesson?.id;
-  const ready = status?.state === "ready";
   const why =
     job.message && (job.running || job.failed)
       ? job.message
@@ -63,7 +62,7 @@ function Notice({ canManageVoices, onClose }: { canManageVoices: boolean; onClos
         <button type="button" className={btn} onClick={stopNarration}>
           <Square className="h-3 w-3" /> Stop
         </button>
-      ) : making ? null : ready ? (
+      ) : making ? null : canSpeak ? (
         <button type="button" className={btn} disabled={!canEdit} onClick={() => make(missing)}>
           <Speech className="h-3 w-3" /> Make the voice
         </button>

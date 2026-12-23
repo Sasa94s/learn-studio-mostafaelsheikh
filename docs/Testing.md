@@ -114,15 +114,18 @@ tests and then those. They are in no workflow, so they use no GitHub Actions min
 
 `e2e/voice.e2e.js` follows a lesson's voice from an open tab to the speakers. Only the engine is a
 stand-in (`e2e/voiceEngine.js`): it says every line as a tone of its own, and the test measures the
-sound the app plays, so it knows which line is heard and when. It takes about two and a half minutes,
+sound the app plays, so it knows which line is heard and when. It takes about four minutes,
 most of it listening. It checks that:
 
 - an open project gets its voice with nothing pressed, starting an engine that was off, and **Play**
-  is heard line by line, each in its place on the timeline;
+  is heard line by line, each in its place on the timeline, in the
+  [default voice](Voice-Engine.md#the-default-voice) and no other;
 - a tab that is not shown gets its voice too, and a copy of a project does not need the engine again;
 - no tab is marked as changed and there is nothing to undo;
 - a changed line is spoken again, alone;
 - nothing is spoken while a voice is being trained;
+- with a way of speaking picked and a trained voice on top (a stand-in too), **Try it** and **Play** are
+  heard in the same result;
 - after a restart without an engine the voice is still there and heard.
 
 The real engine's speech itself is not tested here.

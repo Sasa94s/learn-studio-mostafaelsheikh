@@ -6,6 +6,7 @@ import { Download, FolderOpen, Play, Plus, RefreshCw, SlidersHorizontal, Speech,
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { AUTO_STYLE } from "@/lib/voice/autoStyle";
 import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
+import { DEFAULT_VOICE } from "@/lib/voice/engine";
 import { downloadBlob } from "@/lib/export/encode";
 import { saveVoiceFile, voiceFileName } from "@/lib/voice/voiceFile";
 import { removeOwnVoice, removeVoiceStyle, styleKind, type OwnVoice } from "@/lib/voice/ownVoices";
@@ -26,7 +27,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const { scene, canEdit, video, setVideo } = useStudioScene();
   const job = useNarrationJob();
   const choice = useNarrationChoice(canManageVoices);
-  const { status, check, problem, setProblem, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, kind, pickTrained, speak, lines, stale, styleFor, byItself, setByItself } = choice;
+  const { status, check, problem, setProblem, canSpeak, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, kind, pickTrained, speak, lines, stale, styleFor, byItself, setByItself } = choice;
   const self = useAutoVoiceWork();
   const [tuning, setTuning] = useState(false);
   const [adding, setAdding] = useState<"voice" | "style" | "settings" | "file" | null>(null);
@@ -55,6 +56,9 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
 
   const preset = tuning ? null : styleOf(speaking);
   const made = narrationClips(scene).length > 0;
+
+  /** The default voice comes first, and shows even when it still has to be installed. */
+  const inEngine = [DEFAULT_VOICE, ...voices.filter((v) => v !== DEFAULT_VOICE)];
 
   const pickVoice = (id: string) => {
     setRemoving(null);
@@ -119,7 +123,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
         type="button"
         className={btn}
         aria-label={now?.playing ? "Stop trying" : label}
-        disabled={busy || status?.state !== "ready"}
+        disabled={busy || !canSpeak}
         onClick={() => (now ? stopTrying() : void tryIt(line))}
       >
         {now?.playing ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
@@ -140,31 +144,27 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
         <p className="text-ink-muted">This scene has no script to read.</p>
       ) : (
         <>
-          {(voices.length > 0 || mine.length > 0) && (
-            <div className={row}>
-              <label htmlFor="narration-voice">Voice</label>
-              <select id="narration-voice" className={select} value={voice ?? ""} disabled={busy} onChange={(e) => pickVoice(e.target.value)}>
-                {mine.length > 0 && (
-                  <optgroup label="My voice">
-                    {mine.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {voices.length > 0 && (
-                  <optgroup label="In the engine">
-                    {voices.map((v) => (
-                      <option key={v} value={v}>
-                        {v}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
-            </div>
-          )}
+          <div className={row}>
+            <label htmlFor="narration-voice">Voice</label>
+            <select id="narration-voice" className={select} value={voice} disabled={busy} onChange={(e) => pickVoice(e.target.value)}>
+              {mine.length > 0 && (
+                <optgroup label="My voice">
+                  {mine.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label="In the engine">
+                {inEngine.map((v) => (
+                  <option key={v} value={v}>
+                    {v === DEFAULT_VOICE ? `${v} (default)` : v}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
           {own && manner && (
             <div className={row}>
               <label htmlFor="narration-style">Speaking</label>
@@ -246,7 +246,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
           {adding === "settings" && own && (
             <StyleTuner
               voice={own}
-              canTry={status?.state === "ready" && !busy}
+              canTry={canSpeak && !busy}
               trying={trying ? (trying.playing ? "playing" : "speaking") : null}
               onTry={(v) => void tryIt(lines[0], v)}
               onStop={stopTrying}
@@ -363,17 +363,17 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               </button>
             ) : (
               <>
-                <button type="button" className={btn} disabled={busy || !canEdit || status?.state !== "ready" || !stale.length} onClick={() => make(false)}>
+                <button type="button" className={btn} disabled={busy || !canEdit || !canSpeak || !stale.length} onClick={() => make(false)}>
                   <Speech className="h-3 w-3" /> {made ? `Update the voice (${stale.length})` : "Make the voice"}
                 </button>
                 {made && (
-                  <button type="button" className={btn} disabled={busy || !canEdit || status?.state !== "ready"} onClick={() => make(true)}>
+                  <button type="button" className={btn} disabled={busy || !canEdit || !canSpeak} onClick={() => make(true)}>
                     <RefreshCw className="h-3 w-3" /> Make all again
                   </button>
                 )}
               </>
             )}
-            {status?.state !== "ready" && !job.running && (
+            {!canSpeak && !job.running && (
               <button type="button" className={btn} onClick={() => void check(true)}>
                 Check again
               </button>

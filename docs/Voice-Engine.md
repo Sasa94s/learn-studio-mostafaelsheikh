@@ -25,7 +25,7 @@ _Last reviewed: 2026-12-23._
 On a Mac with Apple Silicon, once:
 
 ```bash
-voice-engine/setup.sh                    # the engine, the voice model and three draft voices
+voice-engine/setup.sh                    # the engine, the voice model and its voices
 voice-engine/setup.sh --with-word-times  # the same, and Whisper (934 MB more)
 voice-engine/setup.sh --whisper <folder> # the same, with a Whisper that is already on this Mac
 ```
@@ -60,13 +60,32 @@ it. Every download is checked against a SHA-256 written in the script.
 Measured on the Mac mini (M4 Pro, 24 GB) on 2026-12-22 with one 8.8-second line: 6.3 seconds to make
 it, 20 seconds for the first line because the model loads, and 1.9 GB of memory at the peak.
 
+## The default voice
+
+The narrator speaks with **VoiceTut-Mostafa** until you pick another voice. It is VoiceTut's built-in
+speaker "Mostafa" (`spk_07_male`), a stock speaker who shares the name; it is not Mostafa ElSheikh.
+Mostafa chose it by ear: it is the first VoiceTut sample of the
+[listening test](AI-Media-Plan.md#open-source-candidates).
+
+- **It changes only when Mostafa chooses another voice.** Its name is one constant, `DEFAULT_VOICE` in
+  `frontend/src/lib/voice/engine.ts`, and the unit and end-to-end tests fail when it changes.
+- **Nothing stands in for it.** When it is not installed the studio says so and speaks nothing. Until
+  2026-12-23 it took the first voice in the engine's list, which nobody had chosen.
+- Lines the studio had made with such a voice are made again by themselves. Lines in a voice you picked
+  under **Voice**, or in your own, are kept, and so are locked tracks.
+- The sample was made with VoiceTut's own Python package and its default settings (32 steps, guidance 2,
+  speed 1). The engine says the same line in the same voice: three speaker-recognition models score the
+  two recordings 0.87 to 0.92 alike, and 0.56 to 0.59 against the voice that was used before.
+- An engine installed before 2026-12-23 lacks it: run `voice-engine/setup.sh` again (0.8 MB). The engine
+  can stay on.
+
 ## Voice made by itself
 
 Every project open in a tab gets its voice in the background, the shown tab first, so **Play** has
 sound ready. Nothing has to be pressed. It uses the voice and the way of speaking last chosen under
 **Narration**.
 
-- Only lines without a voice, or whose script changed, are spoken. A line that you deleted from the
+- Only lines without a voice, whose script changed, or in a [voice nobody chose](#the-default-voice) are spoken. A line that you deleted from the
   timeline stays deleted, a scene with your own recording is left alone, and so are locked tracks.
 - Changing the **Voice** or **Speaking** setting applies to lines spoken from then on. **Update the
   voice** renews the ones already there.
@@ -127,8 +146,14 @@ recording: speak in it the way the lines should sound. The pace is set in the en
 the finished audio.
 
 **Trained voice** shows once a voice was [trained](Voice-Creation.md#training). It says every finished line
-again in your trained voice; everything above still decides how the line is spoken. It lists voices of the
-chosen style's kind only: [speaking or singing](Voice-Creation.md#speaking-and-singing).
+again in your trained voice; everything above still decides how the line is spoken. **Try it** goes
+through the same steps, so what you try is what **Play** says.
+It lists voices of the chosen style's kind only: [speaking or singing](Voice-Creation.md#speaking-and-singing).
+
+So to hear yourself in a manner: pick your voice, a way of speaking, and the trained voice. The way of
+speaking brings its own recording, which takes the place of the default voice as the base; the narrator
+cannot put a manner on the default voice, because it copies voice and manner from one recording together.
+Without a way of speaking, the default voice is the base.
 
 With two or more ways of speaking, **Speaking** starts on **Automatic, fits each line**: the studio reads
 each line and picks the manner that suits it, by the names of your ways of speaking (Arabic or English).
@@ -190,7 +215,7 @@ it private.
 | The Mac app's bridge (its pages cannot call the engine directly), and starting the engine | `desktop/src/voice.js` |
 
 A narration clip is an ordinary audio clip with a `narration` field: the segment, the text that was
-spoken, the voice, `style` (the id of the way of speaking, for your own voice), `speaking` (pace and pauses;
+spoken, the voice, `voicePicked` (an engine voice picked instead of the default one), `style` (the id of the way of speaking, for your own voice), `speaking` (pace and pauses;
 missing means Natural), `trained` (the trained voice and version, when one was used), `contentSource: "ai-generated"` and `words` (`text`, `startMs`, `endMs` from the
 start of the clip's audio). Lip-sync reads `words`. The manner picked for single lines is on the scene,
 in `lineStyles`: segment id to the name of the way of speaking.
