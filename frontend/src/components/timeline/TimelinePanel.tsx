@@ -8,10 +8,10 @@
  *
  * Editing follows the editors' standards: the Select (A) and Blade (B) tools, snapping (N),
  * split at the playhead (Cmd+B), Delete leaves a gap and Shift+Delete closes it (ripple), a
- * freeze frame (Option+F), markers (M), Space / K / L to play and pause, arrow keys to step
- * by frame, and Cmd+= / Cmd+- / Shift+Z to zoom the timeline. Keys work while the timeline
- * has focus, so the same keys keep their canvas meaning elsewhere (Space pans the stage).
- * Every edit is a single undo step.
+ * freeze frame (Option+F), markers (M), K / L to pause and play, arrow keys to step by frame,
+ * and Cmd+= / Cmd+- / Shift+Z to zoom the timeline. Keys work while the timeline
+ * has focus, so the same keys keep their canvas meaning elsewhere (H is the Hand tool on the stage).
+ * Space plays and pauses from anywhere in the studio (SpacePlayback). Every edit is a single undo step.
  */
 import React, { useEffect, useRef, useState } from "react";
 import type { EmotionSettings } from "@/types/animationScript";
@@ -264,8 +264,7 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
     let handled = true;
-    if (e.code === "Space" && !mod) st.setPlaying(!st.playing);
-    else if (key === "k" && !mod) st.setPlaying(false);
+    if (key === "k" && !mod) st.setPlaying(false);
     else if (key === "l" && !mod) st.setPlaying(true);
     else if (e.key === "ArrowLeft") seek(stepFrames(timeMs, -1, scene.durationMs, e.shiftKey));
     else if (e.key === "ArrowRight") seek(stepFrames(timeMs, 1, scene.durationMs, e.shiftKey));

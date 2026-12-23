@@ -191,6 +191,9 @@ major tick every five).
 
 The tools and keys follow the common ground of Final Cut Pro, Premiere Pro, DaVinci Resolve and
 CapCut: Select `A`, Blade `B`, snapping `N`, split at the playhead `⌘B`, `Delete` leaves a gap
-and `⇧Delete` ripples, freeze frame `⌥F`, marker `M`, `Space`/`K`/`L` to play and pause, the
+and `⇧Delete` ripples, freeze frame `⌥F`, marker `M`, `K`/`L` to pause and play, the
 arrows to step frames, `⌘=`/`⌘−`/`⇧Z` to zoom. They act only while the timeline has focus, and
-stop there, so the canvas keeps its own keys elsewhere.
+stop there, so the canvas keeps its own keys elsewhere. `Space` is the exception: it plays and pauses
+from the playhead anywhere in the studio (`components/timeline/SpacePlayback.tsx`; `spaceIsTaken` in
+`lib/workspace/viewport.ts` names the text fields, dialogs and menus that keep it). It acts on release,
+and a pointer press while it is held makes it a canvas pan instead.

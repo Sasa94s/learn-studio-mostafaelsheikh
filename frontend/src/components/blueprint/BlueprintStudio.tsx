@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LessonVideo } from "@/types/timeline";
+import { SpacePlayback } from "@/components/timeline/SpacePlayback";
 import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
 import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
@@ -1051,6 +1052,7 @@ export function BlueprintStudio({
 
   return (
     <StudioSceneProvider lesson={selectedLesson ?? null} preset={preset} canEdit={canWrite} memory={memory} onChangeLessonVideo={onChangeLessonVideo}>
+    <SpacePlayback preview={player} />
     <RecordingBar />
     <LiveBar
       preset={preset}
@@ -1187,7 +1189,7 @@ export function BlueprintStudio({
             {(
               [
                 ["select", "Select (V)", MousePointer2],
-                ["hand", "Hand: drag to move the view (H, or hold Space)", Hand],
+                ["hand", "Hand: drag to move the view (H, or hold Space and drag)", Hand],
               ] as const
             ).map(([id, label, Icon]) => (
               <button
@@ -1844,7 +1846,7 @@ export function BlueprintStudio({
                     ? `${selection.length} layers selected: drag one to move them together. Shift-click adds or removes.`
                     : selectedLayer
                       ? `${layerLabel(layout, selectedLayer)} selected: drag to move, corner to resize, right-click for options.`
-                      : "Click a box to select it, drag on empty space to select several. Drop files to import. Space + drag pans, ⌘ + scroll zooms."
+                      : "Click a box to select it, drag on empty space to select several. Drop files to import. Space plays and pauses, Space + drag pans, ⌘ + scroll zooms."
                   : "Read-only for your role.")}
             </span>
             <span className="h-4 w-px bg-line" aria-hidden />
