@@ -2,14 +2,17 @@
 
 /** Audio panel: turns the scene's script into speech with the voice engine on this computer. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Plus, RefreshCw, SlidersHorizontal, Speech, Square, Trash2 } from "lucide-react";
+import { Download, FolderOpen, Play, Plus, RefreshCw, SlidersHorizontal, Speech, Square, Trash2 } from "lucide-react";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { AUTO_STYLE } from "@/lib/voice/autoStyle";
 import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
+import { downloadBlob } from "@/lib/export/encode";
+import { saveVoiceFile, voiceFileName } from "@/lib/voice/voiceFile";
 import { removeOwnVoice, removeVoiceStyle, type OwnVoice } from "@/lib/voice/ownVoices";
 import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
 import { stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
 import { StyleTuner } from "./StyleTuner";
+import { VoiceFileForm } from "./VoiceFileForm";
 import { errorText, useNarrationChoice } from "./useNarrationChoice";
 import { VoiceWizard } from "./VoiceWizard";
 
@@ -23,7 +26,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const choice = useNarrationChoice(canManageVoices);
   const { status, check, problem, setProblem, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, speak, lines, stale, styleFor } = choice;
   const [tuning, setTuning] = useState(false);
-  const [adding, setAdding] = useState<"voice" | "style" | "settings" | null>(null);
+  const [adding, setAdding] = useState<"voice" | "style" | "settings" | "file" | null>(null);
   const [removing, setRemoving] = useState<"voice" | "style" | null>(null);
   /** The line being tried: getting its speech from the engine, or playing it. */
   const [trying, setTrying] = useState<{ segmentId: string; playing: boolean } | null>(null);
@@ -177,6 +180,19 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                   <Trash2 className="h-3 w-3" /> {removing === "voice" ? "Confirm: delete all its recordings" : "Remove voice"}
                 </button>
               )}
+              {own && (
+                <button
+                  type="button"
+                  className={btn}
+                  title="Your recordings are in this file: keep it private"
+                  onClick={() => void saveVoiceFile(own).then((f) => downloadBlob(f, voiceFileName(own))).catch((err) => setProblem(errorText(err)))}
+                >
+                  <Download className="h-3 w-3" /> Save voice file
+                </button>
+              )}
+              <button type="button" className={btn} disabled={busy} onClick={() => setAdding("file")}>
+                <FolderOpen className="h-3 w-3" /> Open voice file
+              </button>
               <button type="button" className={btn} disabled={busy} onClick={() => setAdding("voice")}>
                 <Plus className="h-3 w-3" /> Create a voice
               </button>
@@ -197,6 +213,17 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                 stopTrying();
                 readMine();
                 pickStyle(v.styles[v.styles.length - 1].name);
+                setAdding(null);
+              }}
+            />
+          )}
+          {adding === "file" && (
+            <VoiceFileForm
+              onClose={() => setAdding(null)}
+              onOpened={(v) => {
+                readMine();
+                pickVoice(v.id);
+                pickStyle(AUTO_STYLE);
                 setAdding(null);
               }}
             />

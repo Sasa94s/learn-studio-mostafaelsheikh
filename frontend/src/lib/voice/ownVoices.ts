@@ -97,7 +97,7 @@ export function loadOwnVoices(): OwnVoice[] {
   }
 }
 
-function saveOwnVoices(voices: OwnVoice[]): void {
+export function saveOwnVoices(voices: OwnVoice[]): void {
   localStorage.setItem(OWN_VOICES_KEY, JSON.stringify(voices));
 }
 

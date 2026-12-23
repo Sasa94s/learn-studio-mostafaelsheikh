@@ -28,3 +28,6 @@ frontend/public/models/
 
 # Motion tracker training: drawn faces and trained weights
 /ml/motion-tracker/data/
+
+# Saved voices hold the owner's recordings: never in the repository.
+*.lsvoice
