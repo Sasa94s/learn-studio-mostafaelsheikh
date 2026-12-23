@@ -91,6 +91,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Recording](Recording.md): screen, camera, microphone and system audio recording, the cursor track (`cursor-v1`) and where recordings are kept on the device.
 - [Live Streaming](Live-Streaming.md): going live on YouTube, Facebook, Instagram, X and other platforms at the same time from the Mac app, what each platform needs, and the upload speed it takes.
 - [Voice Engine](Voice-Engine.md): speech from the script on this Mac: setup, making a lesson's voice, word times and licences.
+- [Voice Creation](Voice-Creation.md): the wizard that makes a voice from your own speech: a quick copy or a training recording.
 - [Audio Editing](Audio-Editing.md): the Audio panel, the offline mixer, loudness levelling, noise removal, ducking and auto sync.
 - [Captions and Transcripts](Captions-and-Transcripts.md): caption tracks, the transcript editor (text-based editing, fillers), translation, AI titles and chapters, all on the device with no network.
 - [Camtasia Feature Parity](Camtasia-Parity.md): every Camtasia feature, what the studio has, and the pull request that adds the rest.

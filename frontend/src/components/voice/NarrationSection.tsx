@@ -8,9 +8,9 @@ import { AUTO_STYLE } from "@/lib/voice/autoStyle";
 import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/narration";
 import { removeOwnVoice, removeVoiceStyle } from "@/lib/voice/ownVoices";
 import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
-import { OwnVoiceForm } from "./OwnVoiceForm";
 import { stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
 import { errorText, useNarrationChoice } from "./useNarrationChoice";
+import { VoiceWizard } from "./VoiceWizard";
 
 const btn = "inline-flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1 text-[11px] font-semibold text-ink hover:border-accent disabled:opacity-40";
 const row = "flex items-center justify-between gap-2 text-[11px] text-ink-muted";
@@ -153,7 +153,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               </select>
             </div>
           )}
-          {canManageVoices && !adding && (
+          {canManageVoices && (
             <div className="flex flex-wrap justify-end gap-1.5">
               {own && (
                 <button type="button" className={btn} disabled={busy} onClick={() => setAdding("style")}>
@@ -171,13 +171,13 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                 </button>
               )}
               <button type="button" className={btn} disabled={busy} onClick={() => setAdding("voice")}>
-                <Plus className="h-3 w-3" /> Add my voice
+                <Plus className="h-3 w-3" /> Create a voice
               </button>
             </div>
           )}
           {adding && (
-            <OwnVoiceForm
-              voice={adding === "style" ? own : null}
+            <VoiceWizard
+              voice={adding === "style" && own ? own : undefined}
               onClose={() => setAdding(null)}
               onAdded={(v) => {
                 readMine();

@@ -22,7 +22,8 @@ const NAMES: [MannerKind, RegExp][] = [
 /** The manner a way of speaking stands for, by its name. */
 export const kindOfName = (name: string): MannerKind | null => NAMES.find(([, re]) => re.test(name))?.[0] ?? null;
 
-const STORY = /(^|\s)(تخي[ّ]?ل(وا|ي)?|نتخي[ّ]?ل|نفترض|افترض|كان في(ه)?|في يوم|حصل(ت|ي)?|مر[ّ]?ة واحد|imagine|once)(?=\s|$|[،,.])/i;
+/** Words that open a story or set a scene. */
+export const STORY_WORDS = /(^|\s)(تخي[ّ]?ل(وا|ي)?|نتخي[ّ]?ل|نفترض|افترض|كان في(ه)?|في يوم|حصل(ت|ي)?|مر[ّ]?ة واحد|imagine|once)(?=\s|$|[،,.])/i;
 const CALM = /^\s*(الخلاصة|باختصار|يعني باختصار|في الآخر|في الاخر|خلينا نلخص|in short)/i;
 const LIVELY = /!|^\s*(يلا|أهلا|اهلا|أهلاً|مبروك|برافو)/;
 
@@ -34,7 +35,7 @@ export function kindOfLine(line: Pick<NarrationLine, "written" | "expression">):
   const asked = sentences.filter((s) => /[؟?]\s*$/.test(s)).reduce((n, s) => n + words(s), 0);
   // One short question at the end does not turn a whole explanation into a question.
   if (asked && asked * 2 >= words(line.written)) return "question";
-  if (STORY.test(line.written)) return "story";
+  if (STORY_WORDS.test(line.written)) return "story";
   if (CALM.test(line.written)) return "calm";
   if (LIVELY.test(line.written)) return "lively";
   return line.expression === "confident_solution" ? "lively" : line.expression === "focused_problem" ? "calm" : "explain";

@@ -108,9 +108,12 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **Voice engine, draft voices:** the script spoken on the Mac by VoiceTut through audio.cpp, placed on the timeline, heard in playback and the preview, with word times ([Voice Engine](Voice-Engine.md)).
 - [x] **Voice and speaking settings:** whose voice and how it speaks are chosen apart, and the owner adds their own voice from a short recording ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
 - [x] **Ways of speaking from recordings:** a voice holds several manners, each from its own clip, picked for the lesson or for one line and tried before the voice is made ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
+- [x] **Voice wizard:** a quick copy, heard before it is saved, or a checked training recording with files ready for Applio ([Voice Creation](Voice-Creation.md)).
+- [ ] **Training from the wizard:** a trainer on the Mac started from the wizard, and the trained voice speaking in the narrator ([Voice Creation](Voice-Creation.md#training)).
 - [x] **Silent scenes say so:** playing a scene without a voice shows why and makes it from there ([Voice Engine](Voice-Engine.md#make-a-lessons-voice)).
 - [x] **A fitting way of speaking for each line:** picked from what the line says, and changeable ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
-- [ ] **Automatic ways of speaking:** the studio makes and names a manner from any clip, and makes one from the settings; a voice file carries them all between devices.
+- [x] **Ways of speaking from any recording:** the wizard finds, names and writes down the manners in one recording ([Voice Creation](Voice-Creation.md#quick-copy)).
+- [ ] **More automatic ways of speaking:** one made from the settings, and a voice file that carries them all between devices.
 - [ ] **AI script drafting** with the local LLM, returning a performance track, always saved as `ai-generated`.
 - [ ] **Own voice:** the engine's speech converted to Mostafa's own voice with Applio, per avatar voice version and pitch; Piper on CPU as a draft-only fallback.
 - [ ] **Decoupled Audio Studio:** Path A upload of Mostafa's WAV (Logic Pro / Shure SV200) or Path B through the local voice, with `synthesizedAudioDisclosed`; no voice except Mostafa's own.

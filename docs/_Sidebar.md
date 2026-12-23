@@ -43,6 +43,7 @@
 - [Live Streaming](Live-Streaming.md)
 - [Audio Editing](Audio-Editing.md)
 - [Voice Engine](Voice-Engine.md)
+- [Voice Creation](Voice-Creation.md)
 - [Captions and Transcripts](Captions-and-Transcripts.md)
 
 **How it works**
