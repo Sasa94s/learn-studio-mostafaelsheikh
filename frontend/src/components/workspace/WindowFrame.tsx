@@ -25,6 +25,7 @@ export function WindowFrame({
   closeLabel = `Close ${name}`,
   closeTitle = "Close (Esc)",
   onMode,
+  asked,
   maxWidth = 896,
   className = "",
   children,
@@ -40,6 +41,8 @@ export function WindowFrame({
   closeLabel?: string;
   closeTitle?: string;
   onMode?: (mode: WindowMode) => void;
+  /** Counts how often it was asked for: asked for again while it is minimized, it comes back. */
+  asked?: number;
   /** Width before it is resized, in px. */
   maxWidth?: number;
   className?: string;
@@ -66,6 +69,12 @@ export function WindowFrame({
   const told = useRef(onMode);
   told.current = onMode;
   useEffect(() => told.current?.(mode), [mode]);
+
+  const seen = useRef(asked);
+  useEffect(() => {
+    if (seen.current !== asked && min) setMode("normal");
+    seen.current = asked;
+  }, [asked, min, setMode]);
 
   const start = () => {
     const r = frame.current!.getBoundingClientRect();

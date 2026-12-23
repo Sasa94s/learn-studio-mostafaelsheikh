@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useBusyWork } from "@/components/project/busyWork";
 import { GoingBackNotice, RecordingControls } from "./RecordingControls";
 import { TakeReview } from "./TakeReview";
+import { useOpenCaption } from "./captionTakesStore";
 import { useRecordingSettings } from "./recordingSettings";
 import { useRecording } from "./useRecording";
 
@@ -17,7 +18,10 @@ export function RecordingBar({ maxCharsPerLine }: { /** The preset's `maxCharsPe
   const rec = useRecording();
   const { skipReview } = useRecordingSettings();
   const [later, setLater] = useState(false);
-  const { lastTake, reading, phase, controller, addTake, canPlace } = rec;
+  const { reading, phase, controller, addTake, canPlace } = rec;
+  // A caption's take shows in its takes window, also when that is minimized.
+  const inTakes = !!useOpenCaption().id;
+  const lastTake = rec.lastTake?.caption && inTakes ? null : rec.lastTake;
   // The script reader shows its own takes.
   const review = phase === "idle" && !reading && !(skipReview && canPlace) ? lastTake : null;
   useBusyWork(review ? "The review of a take" : null);

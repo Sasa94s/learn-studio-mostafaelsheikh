@@ -114,6 +114,10 @@ Every picture has the [window controls](Blueprint-Studio.md#window-controls):
   it full screen. **Minimize** puts it in a small bar and gives the studio back; the take waits,
   paused, until you restore it. The picture alone can be maximized too, and a click on it plays or
   pauses.
+- **The takes of a caption** are a window too, with the same buttons for the picture in it. Maximized, the
+  picture and the lanes both grow. It keeps its size from one caption to the next. Minimized while it
+  records, the recording bar takes over and the take still lands in the window. Pressing a *Takes* button
+  brings a minimized window back; while it records, it comes back with the caption being recorded.
 
 Sizes and places are kept in this browser. **Esc** first makes a big picture small again; only then
 does it close the review or the reader.
@@ -341,7 +345,7 @@ app with stand-ins that open as slowly as real devices (0.3 s and 0.9 s):
 
 - **Only while this window is open**, and only when the camera and the microphone were already allowed; it never asks by itself.
   Nothing is recorded until you press Record. macOS shows its orange or green light, because the device is open.
-- They close with the window, when the page is hidden, and after two minutes with no key or mouse; the next move opens them again.
+- They close with the window, when it is minimized with nothing recording, when the page is hidden, and after two minutes with no key or mouse; the next move opens them again.
 - A Bluetooth microphone is not kept open, because that makes everything heard in the same headset sound like a phone call.
 - Turn *Keep the mic ready* off and they open when you press Record.
 

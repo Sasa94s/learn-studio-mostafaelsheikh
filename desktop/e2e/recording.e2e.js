@@ -340,6 +340,50 @@ test("a picked part is recorded again in its place, and without one a new layer 
   await lane(2).waitFor({ state: "detached" });
   assert.deepEqual(await order(), [4, 3, 5, 1]);
   await page.keyboard.press("Escape");
+
+  // The window: its size stays from one caption to the next, and Esc closes one thing at a time.
+  const button = (name, within = takes) => within.getByRole("button", { name, exact: true });
+  const frame = takes.locator("[data-window]");
+  const picture = takes.getByRole("group", { name: "the picture" });
+  const wide = async (el) => (await el.boundingBox()).width;
+  const until = async (what, fn) => {
+    for (let i = 0; i < 80; i++) {
+      if (await fn()) return;
+      await wait(100);
+    }
+    assert.fail(what);
+  };
+  await takes.getByRole("list", { name: "Takes" }).getByRole("button", { name: "Take 3", exact: true }).click();
+  const [small, lanes] = [await wide(picture), await wide(lane(3))];
+  await button("Maximize the takes").click();
+  await until("the picture and the lanes grow", async () => (await wide(picture)) > small * 1.1 && (await wide(lane(3))) > lanes);
+  await shot("caption-window-max");
+  await button("Maximize the picture", picture).click();
+  await until("the picture fills the window", async () => (await wide(picture)) >= (await page.evaluate(() => innerWidth)) - 3);
+  await page.keyboard.press("Escape");
+  await until("the picture is back", async () => (await wide(picture)) < 900);
+  assert.equal(await takes.isVisible(), true, "Esc did not close the takes");
+  await button("Next caption").click();
+  await takes.getByText("Caption 2 of").waitFor();
+  assert.equal(await frame.getAttribute("data-window"), "max");
+  await button("Previous caption").click();
+  await button("Restore the takes").click();
+
+  // Minimized while it records, the studio's bar takes over, and the take still lands here.
+  await takes.getByRole("radio", { name: "My voice" }).click();
+  await takes.getByRole("button", { name: "Record take 6" }).click();
+  await takes.getByRole("timer").waitFor();
+  await button("Minimize the takes").click();
+  await bar().waitFor();
+  await shot("caption-window-min");
+  await wait(4000);
+  await page.getByRole("button", { name: "Stop recording" }).filter({ visible: true }).first().click();
+  await until("the take is kept", async () => (await kept()).some((t) => t.number === 6));
+  assert.equal(await page.getByRole("dialog", { name: /^Review of/ }).count(), 0, "no review opens for it");
+  // Asked for again, it comes back.
+  await page.getByRole("button", { name: /One caption at a time/ }).click();
+  await until("the window is back", async () => (await frame.getAttribute("data-window")) === "normal");
+  await lane(6).getByRole("button").first().waitFor({ timeout: 30_000 });
   await page.keyboard.press("Escape");
   await takes.waitFor({ state: "detached" });
 });

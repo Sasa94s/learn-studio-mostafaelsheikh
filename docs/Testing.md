@@ -149,6 +149,8 @@ The real engine's speech itself is not tested here.
   opens again as it was, a whole take replaces it, and it comes off again;
 - a picked part is recorded again in its place only, by voice and on camera, and stops by itself; with nothing picked a new take
   goes right above the one stood on, and the numbers stay when a take is deleted;
+- the takes window maximizes with its picture, stays maximized for the next caption, and closes on Esc one thing at a time;
+  minimized while it records, the take still lands in it;
 - after the app is killed in the middle of a take, the next start offers it and brings it back.
 
 macOS's permission questions, the list of screens and the shortcuts are stand-ins, so a check after a build never asks
