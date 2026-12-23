@@ -16,7 +16,7 @@ stage shows the **Final picture**: the export's own drawing, over the parts you 
 | Part | What it does |
 | --- | --- |
 | **Effects** | Adds an effect at the playhead. It becomes a clip on an effects track: move it, trim it, delete it. Its settings open in the panel. |
-| **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. Lips follow the words, or the loudness when there are no word times. Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
+| **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. Lips follow the words, or the loudness when there are no word times. **Way of speaking** is **Cartoon** (a pose for each phrase, for new scenes) or **Natural** (small, smooth moves). Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
 | **Subtitles** | A style for a caption track: **Studio** (the preset's own), **Clean lower third**, **Karaoke**, **Pop and bounce**, **Typewriter**, **Highlight box**. Size, weight, font, colors, outline, shadow, background, and the curve and length of the move can be changed. One caption can have its own place. |
 | **Scene change** | How this scene comes in: fade, slide, wipe, zoom, whip pan or glitch, and its length. |
 | **Video or picture at the playhead** | A round or rounded frame, a shadow, and removing a green screen, for a recorded or imported clip. |
@@ -71,6 +71,7 @@ lesson.video ── compileManifest ──► ProjectManifest ── evaluatePro
 | `lib/cinema/evaluate.ts`, `interpolate.ts`, `random.ts` | `evaluateProjectAtTime`, keyframes between points, seeded numbers and noise. |
 | `lib/motion/spring.ts`, `easing.ts` | A damped spring solved directly at any time, and CSS cubic curves. |
 | `lib/cinema/subtitles.ts` | Word times, styles, lines, safe places, word lists from transcribers. |
+| `lib/cinema/cartoonTalk.ts` | The cartoon way of speaking: when to pose, the gestures, the snap, brows and lids, the big mouth shapes. |
 | `lib/cinema/avatar.ts`, `audioAnalysis.ts` | Mouth shapes, blinks, breathing, gaze, moods; loudness and bands of a sound file. |
 | `lib/cinema/effects.ts`, `particles.ts`, `lut.ts` | The effects and their ranges, particles with no memory, `.cube` looks. |
 | `lib/cinema/timeline.ts` | The clip kinds `vfx` and `acting`, the `mood` marker, `captionLook` on caption tracks, and their edits. |
@@ -104,6 +105,28 @@ Validation is written by hand, as in the rest of the studio.
 - Moods ease in and out: calm, happy, focused, surprised, emphatic. They are markers on the timeline.
 - A Performance clip ([Motion Capture](Motion-Capture.md)) wins over live acting while it plays.
 
+#### The cartoon way of speaking
+
+Mostafa asked for characters that talk like the Egyptian 3D cartoon *المفتش كرومبو*. Two of its
+episodes were watched frame by frame (25 frames a second). Only the manner of moving is followed:
+no character, picture, voice or gesture was copied into the studio.
+
+| Seen in the cartoon | In the studio |
+| --- | --- |
+| A new body pose for each phrase, about every 1 to 1.8 s | A pose on the first word after 1 s, or after 0.6 s when the speaker breathes |
+| The arm crosses to the new pose in about 4 frames (0.16 s); the whole move lasts about 0.35 s | A 0.36 s move that goes back a touch, snaps over in 0.16 s, goes a touch too far and settles |
+| The pose is then held, but never frozen | A slow drift of head, hands and body |
+| The head leads, tilts and turns; the feet stay | Head and brows start 40 ms before the arms, the body 50 ms after |
+| Open palms, a pointing finger, hands by the head, the other hand on the belly | Seven gestures that take turns, on either side, never the same twice in a row |
+| The mouth flaps: open, round or shut, with the upper teeth showing | Bigger open and round shapes; most consonants nearly shut the mouth |
+| Heavy eyelids, strong brows, one brow up for doubt, a slow blink as the head turns | The same, with a 0.28 s blink on about half of the poses |
+| A listener hardly moves | Hands come down after 0.65 s without a word |
+
+**How much it moves** scales the poses. With no word times a pose starts about every 1.4 s, and only
+while the voice is heard. It needs an avatar with a 3D model; a kit Cartoon picture gets the mouth,
+lids and head. Any other picture, such as a real person's, keeps the natural moves whatever is picked.
+Scenes saved without the choice stay natural.
+
 ## Limits
 
 - Playback draws a smaller picture when a scene is too heavy for the machine, and the full one when
@@ -121,7 +144,7 @@ Validation is written by hand, as in the rest of the studio.
 1. Open a lesson, wait for its voice, open **Window > Cinema** and pick **Karaoke**. Press Play: the
    lit word follows the voice.
 2. Put a Cartoon avatar on stage and turn on **Speak, blink, breathe…**. The lips follow the words.
-   Pick **Surprised** at a word and play over it.
+   Pick **Surprised** at a word and play over it. Switch **Way of speaking** and compare.
 3. Add **Punch-in**, **Lower third** and **Confetti**. Drag their clips. `⌘Z` takes each back.
 4. Move the playhead back and forth over one moment. It looks the same each time.
 5. Export **MP4 vertical 9:16**, **Only a short clip from the playhead**, 5 s. Compare it with the stage.

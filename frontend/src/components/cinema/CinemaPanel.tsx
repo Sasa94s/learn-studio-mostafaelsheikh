@@ -243,7 +243,17 @@ function Presenter() {
             disabled={!canEdit}
             onChange={(lipSync) => set({ lipSync })}
           />
-          <Range label="Small movements" value={acting.idle} min={0} max={1} step={0.05} disabled={!canEdit} onCommit={(idle) => set({ idle })} />
+          <Pick
+            label="Way of speaking"
+            value={acting.style}
+            options={[
+              { id: "cartoon", label: "Cartoon (a pose for each phrase)" },
+              { id: "natural", label: "Natural (small, smooth moves)" },
+            ]}
+            disabled={!canEdit}
+            onChange={(style) => set({ style })}
+          />
+          <Range label="How much it moves" value={acting.idle} min={0} max={1} step={0.05} disabled={!canEdit} onCommit={(idle) => set({ idle })} />
           <Pick label="Picture-in-picture frame" value={acting.frame} options={FRAMES} disabled={!canEdit} onChange={(frame) => set({ frame })} />
           <Check label="Shadow behind the presenter" checked={acting.groundShadow} disabled={!canEdit} onChange={(groundShadow) => set({ groundShadow })} />
           <div>

@@ -37,7 +37,11 @@ export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts
       const visible = hit?.visibleParts ?? avatarParts;
       let frame: Frame;
       if (hit && script) frame = visibleFrame(script, hit.scriptMs, visible, hit.emotions ?? avatarEmotions);
-      else if (scene?.avatar) frame = onlyVisible(channelsWithMood(scene.avatar, avatarEmotions), visible);
+      else if (scene?.avatar) {
+        // A plain picture cannot strike a pose, so it keeps the small natural moves.
+        const live = rig || face || !scene.avatar.flat ? scene.avatar : { ...scene.avatar, channels: scene.avatar.flat };
+        frame = onlyVisible(channelsWithMood(live, avatarEmotions), visible);
+      }
       else return null;
       if (rig) {
         rig.resize(box.w, box.h);

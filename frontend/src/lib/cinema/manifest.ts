@@ -70,6 +70,8 @@ const avatar = shape({
   audioClipIds: list(id),
   lipSyncMode: oneOf("viseme", "amplitude"),
   visemes: list(shape({ timeMs: num(), shape: oneOf("rest", "A", "E", "I", "O", "U", "MBP", "FV", "L", "TH", "WQ", "CH"), weight: num(0, 1) })),
+  talkStyle: opt(oneOf("natural", "cartoon")),
+  poses: opt(list(shape({ timeMs: num(), rest: flag }))),
   expressions: list(timed({ mood: oneOf("neutral", "happy", "focused", "surprised", "emphatic"), intensity: num(0, 1) })),
   blinkSeed: whole,
   idleMotionIntensity: num(0, 1),

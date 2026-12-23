@@ -131,6 +131,15 @@ export interface MoodSpan {
 
 export type PresenterFrame = "none" | "circle" | "rounded";
 
+/** natural: small, smooth moves. cartoon: a clear pose for each phrase, as in Egyptian 3D cartoons. */
+export type TalkStyle = "natural" | "cartoon";
+
+/** A moment the cartoon way of speaking strikes a new pose, or lets the hands down. */
+export interface TalkPose {
+  timeMs: number;
+  rest: boolean;
+}
+
 export interface AvatarTrackData {
   /** The presenter on stage is chosen when the picture is drawn, so this names the role. */
   avatarId: string;
@@ -139,6 +148,10 @@ export interface AvatarTrackData {
   audioClipIds: string[];
   lipSyncMode: "viseme" | "amplitude";
   visemes: VisemePoint[];
+  /** Left out: natural. */
+  talkStyle?: TalkStyle;
+  /** The cartoon poses in order of time. */
+  poses?: TalkPose[];
   expressions: MoodSpan[];
   blinkSeed: number;
   idleMotionIntensity: number;
@@ -307,6 +320,8 @@ export interface AvatarState {
   clipId: string;
   /** Named channels, as in an animation script (types/animationScript.ts), before the mood. */
   channels: Record<string, number>;
+  /** The natural moves, when `channels` speak the cartoon way: for a picture that cannot pose. */
+  flat?: Record<string, number>;
   moods: { mood: Mood; weight: number }[];
   mouth: { shape: MouthShape; weight: number }[];
   frame: PresenterFrame;

@@ -7,7 +7,7 @@
  * - a caption track's look, one caption's own place, and how a media clip is framed.
  */
 import type { Clip, LocalMediaRef, Marker, Scene, Track } from "@/types/timeline";
-import type { AudioBand, EffectParams, MediaLook, Mood, PresenterFrame, SubtitleStyle } from "@/types/cinema";
+import type { AudioBand, EffectParams, MediaLook, Mood, PresenterFrame, SubtitleStyle, TalkStyle } from "@/types/cinema";
 import type { ScriptSegment } from "@/types/course";
 import { addClip, createTrack, newId, registerClipKind, sanitizeMediaRef, updateClip } from "@/lib/timeline";
 import "@/lib/captions/timeline";
@@ -24,6 +24,8 @@ export interface VfxClipPayload {
 export interface ActingClipPayload {
   /** auto uses the narration's words when there are any, otherwise the loudness of the voice. */
   lipSync: "auto" | "viseme" | "amplitude";
+  /** How the character moves while speaking. Clips saved before there was a choice are natural. */
+  style: TalkStyle;
   /** Blinks, breathing, small head moves: 0 still, 1 lively. */
   idle: number;
   frame: PresenterFrame;
@@ -69,7 +71,7 @@ export const MOODS: { id: Mood; label: string }[] = [
   { id: "emphatic", label: "Emphatic" },
 ];
 const FRAMES: PresenterFrame[] = ["none", "circle", "rounded"];
-export const DEFAULT_ACTING: ActingClipPayload = { lipSync: "auto", idle: 0.6, frame: "none", groundShadow: false };
+export const DEFAULT_ACTING: ActingClipPayload = { lipSync: "auto", style: "cartoon", idle: 0.6, frame: "none", groundShadow: false };
 
 /** A caption track's look. "Word highlight" in the Captions panel is the karaoke look. */
 export const captionLookOf = (track: Track): CaptionLook | undefined => track.captionLook ?? (track.captions?.style.highlightWords ? { presetId: "karaoke" } : undefined);
@@ -100,6 +102,7 @@ registerClipKind("acting", {
     if (!o) return null;
     return {
       lipSync: o.lipSync === "viseme" || o.lipSync === "amplitude" ? o.lipSync : "auto",
+      style: o.style === "cartoon" ? "cartoon" : "natural",
       idle: unit(o.idle, DEFAULT_ACTING.idle),
       frame: FRAMES.includes(o.frame as PresenterFrame) ? (o.frame as PresenterFrame) : "none",
       groundShadow: o.groundShadow === true,
