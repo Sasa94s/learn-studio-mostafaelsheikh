@@ -30,7 +30,8 @@ export type PanelId =
   | "live"
   | "audio"
   | "mocap"
-  | "captions";
+  | "captions"
+  | "cinema";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -246,6 +247,13 @@ export const PANELS: PanelDef[] = [
     hint: "Captions, transcript editing and translation",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 440, h: null },
+  },
+  {
+    id: "cinema",
+    title: "Cinema",
+    hint: "Effects, moving subtitles, the presenter's acting and scene changes, with the final picture on the stage",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 360, h: null },
   },
 ];
 

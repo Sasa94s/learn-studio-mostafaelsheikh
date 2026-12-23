@@ -66,6 +66,45 @@ export function moveClip(scene: Scene, clipId: string, startMs: number, toTrackI
   return withTrack(removed, { ...t2, clips: sorted([...t2.clips, moved]) });
 }
 
+/** Clip kinds that play a file or a recorded take: they keep their length when time is added inside them. */
+const PLAYS_A_SOURCE = new Set<string>(["media", "audio", "performance", "data"]);
+
+/** Whether a clip plays a file, so its content can slip under it. */
+export const canSlip = (clip: Clip): boolean => PLAYS_A_SOURCE.has(clip.kind) && !clip.freeze;
+
+/** How long a clip's file is, when the clip says. */
+function sourceLength(clip: Clip): number | undefined {
+  const p = clip.payload as { media?: { durationMs?: number; mimeType?: string }; script?: { durationMs?: number } };
+  if (p.media?.mimeType?.startsWith("image/")) return undefined;
+  return p.media?.durationMs || p.script?.durationMs || undefined;
+}
+
+/**
+ * Slips a clip's content by `deltaMs` of timeline time (positive shows a later part): the clip
+ * stays where it is with its length, and never runs past either end of its file.
+ */
+export function slipClip(scene: Scene, clipId: string, deltaMs: number): Scene {
+  const at = locateClip(scene, clipId);
+  if (!at || at.track.locked || !canSlip(at.clip)) return scene;
+  const c = at.clip;
+  const length = sourceLength(c);
+  const last = length === undefined ? Infinity : Math.max(0, Math.floor(length - c.durationMs * c.speed));
+  const sourceInMs = Math.max(0, Math.min(Math.max(last, c.sourceInMs), c.sourceInMs + Math.round(deltaMs * c.speed)));
+  if (sourceInMs === c.sourceInMs) return scene;
+  return withTrack(scene, { ...at.track, clips: at.track.clips.map((x) => (x.id === clipId ? ({ ...c, sourceInMs } as Clip) : x)) });
+}
+
+/** Copies a clip into the first free place after it on its track. Returns the copy's id. */
+export function duplicateClip(scene: Scene, clipId: string): { scene: Scene; copyId: string | null } {
+  const at = locateClip(scene, clipId);
+  if (!at || at.track.locked) return { scene, copyId: null };
+  let startMs = clipEnd(at.clip);
+  for (const c of at.track.clips) if (c.startMs >= at.clip.startMs && c.id !== clipId && c.startMs < startMs + at.clip.durationMs) startMs = Math.max(startMs, clipEnd(c));
+  const copy = { ...structuredClone(at.clip), id: newId("clip"), startMs } as Clip;
+  const next = addClip(scene, at.track.id, copy);
+  return { scene: next, copyId: next === scene ? null : copy.id };
+}
+
 /** Splits a clip in two at timeline time `atMs`. Returns the scene and the new right-hand clip id. */
 export function splitClip(scene: Scene, clipId: string, atMs: number): { scene: Scene; rightId: string | null } {
   const at = locateClip(scene, clipId);
@@ -230,14 +269,16 @@ export function updateClip(scene: Scene, clipId: string, fn: (c: Clip) => Clip):
 
 /**
  * The nearest snap point to `timeMs` within `thresholdMs`: clip edges, markers, the playhead
- * and the scene's start and end. `ignoreClipId` leaves out the clip being dragged.
+ * and the scene's start and end. `ignoreClipId` leaves out the clip being dragged; `gridMs` adds
+ * the points of an even grid.
  */
-export function snapTime(scene: Scene, timeMs: number, thresholdMs: number, opts: { playheadMs?: number; ignoreClipId?: string } = {}): number {
+export function snapTime(scene: Scene, timeMs: number, thresholdMs: number, opts: { playheadMs?: number; ignoreClipId?: string; gridMs?: number } = {}): number {
   const points: number[] = [0, scene.durationMs];
   for (const t of scene.tracks)
     for (const c of t.clips) if (c.id !== opts.ignoreClipId) points.push(c.startMs, clipEnd(c));
   for (const m of scene.markers) points.push(m.timeMs);
   if (opts.playheadMs !== undefined) points.push(opts.playheadMs);
+  if (opts.gridMs) points.push(Math.min(scene.durationMs, Math.round(timeMs / opts.gridMs) * opts.gridMs));
   let best = timeMs;
   let bestDist = thresholdMs + 1;
   for (const p of points) {
@@ -249,9 +290,6 @@ export function snapTime(scene: Scene, timeMs: number, thresholdMs: number, opts
   }
   return Math.round(best);
 }
-
-/** Clip kinds that play a file or a recorded take: they keep their length when time is added inside them. */
-const PLAYS_A_SOURCE = new Set<string>(["media", "audio", "performance", "data"]);
 
 /**
  * Adds `gapMs` of time at `atMs` on every unlocked track: later clips and markers move right, and

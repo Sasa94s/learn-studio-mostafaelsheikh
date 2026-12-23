@@ -320,7 +320,7 @@ export function lowerThirdBox(e: EffectState, W: number, H: number): Box {
   const tall = W / H < 0.8;
   const w = (tall ? 0.76 : 0.4) * W;
   const h = (tall ? 0.15 : 0.0765) * W;
-  return { x: str(e, "side") === "right" ? W * 0.92 - w : W * 0.08, y: H * (tall ? 0.63 : 0.68), w, h };
+  return { x: str(e, "side") === "right" ? W * 0.92 - w : W * 0.08, y: H * (tall ? 0.63 : 0.59), w, h };
 }
 
 /** Graphics that belong to the frame, not the set: they stay when the camera moves. */

@@ -13,7 +13,7 @@ import { sceneAudioProject } from "@/lib/audio/timelineAudio";
 import { cachedAudio, prepareProjectAudio } from "@/lib/audio/localAudio";
 import { loadMix, type MixSettings } from "@/lib/audio/mixSettings";
 import { renderProject } from "@/lib/audio/render";
-import { holdPlayback, playheadJumps } from "@/lib/audio/playbackGate";
+import { followSound, holdPlayback, playheadJumps } from "@/lib/audio/playbackGate";
 
 interface Playing {
   ctx: AudioContext;
@@ -22,6 +22,8 @@ interface Playing {
   startedAt: number;
   mono: Float32Array;
   sampleRate: number;
+  /** Gives the playheads' time back to the page's clock. */
+  unfollow: () => void;
 }
 
 let current: Playing | null = null;
@@ -35,6 +37,7 @@ function stopMix() {
   const p = current;
   current = null;
   if (!p) return;
+  p.unfollow();
   try {
     p.src.stop();
   } catch {
@@ -110,7 +113,7 @@ export function useMixPlayback(scene: Scene | null, playing: boolean, timeMs: nu
       src.buffer = mix.buffer;
       src.connect(ctx.destination);
       src.start(0, at);
-      current = own.current = { ctx, src, startedAt: ctx.currentTime - at, mono: mix.mono, sampleRate: mix.buffer.sampleRate };
+      current = own.current = { ctx, src, startedAt: ctx.currentTime - at, mono: mix.mono, sampleRate: mix.buffer.sampleRate, unfollow: followSound(() => (ctx.state === "running" ? ctx.currentTime * 1000 : null)) };
     })()
       .catch((err) => console.error("The scene's sound could not be played:", err))
       .finally(release);

@@ -58,8 +58,10 @@ import { StageTitles } from "@/components/media/StageTitles";
 import type { MediaItem } from "@/types/media";
 import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
-import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, clampDockHeight, dockInset, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset } from "@/lib/workspace/panels";
+import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, clampDockHeight, dockInset, groupFront, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
+import { CinemaPanel } from "@/components/cinema/CinemaPanel";
+import { FinalPicture } from "@/components/cinema/FinalPicture";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
 import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
 import { ChangeAvatarDialog } from "@/components/avatars/ChangeAvatarDialog";
@@ -312,6 +314,9 @@ export function BlueprintStudio({
       : null;
 
   const parametersOpen = isPanelVisible(workspace.layout, "parameters");
+  // Behind another tab of its dock the Cinema panel is not being used, so the stage stays as it is edited.
+  const cinemaHome = panelHome(workspace.layout, "cinema");
+  const cinemaInFront = isPanelVisible(workspace.layout, "cinema") && (!cinemaHome || groupFront(workspace.layout, cinemaHome.group, workspace.available) === "cinema");
 
   // Track the canvas size so panels stay on it and the stage fits the free space.
   useEffect(() => {
@@ -1138,6 +1143,16 @@ export function BlueprintStudio({
                     )}
                   </SceneStage>
                   <RecordedMediaLayer />
+                  <FinalPicture
+                    preset={preset}
+                    avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar}
+                    stageTheme={theme}
+                    theme={previewTheme}
+                    presenter={previewSource === "human-supervised" ? "primary" : "secondary"}
+                    reducedMotion={reducedMotion}
+                    editing={cinemaInFront}
+                    off={player.open}
+                  />
                   <AudioMixPlayer />
                   <NarrationHost />
                   <AutoVoiceLayer canManageVoices={canManageVoices} />
@@ -1723,6 +1738,7 @@ export function BlueprintStudio({
               canExport={canExport}
             />
           )}
+          {panel("cinema", <Clapperboard className="h-3.5 w-3.5 text-accent" />, <CinemaPanel />)}
           {panel(
             "motion",
             <Move className="h-3.5 w-3.5 text-accent" />,
