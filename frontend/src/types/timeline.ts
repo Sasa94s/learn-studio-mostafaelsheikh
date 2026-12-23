@@ -19,6 +19,7 @@
  * }
  * ```
  */
+import type { Skit } from "./skit";
 import type { LineVoice } from "@/lib/voice/lineVoice";
 import type { StageAnimationStyle, StageLayerId } from "./blueprint";
 
@@ -167,6 +168,8 @@ export interface Scene {
   lineVoices?: Record<string, LineVoice>;
   /** Script lines (segment ids) that were given speech, so speech that was deleted is not made again by itself. */
   voicedLines?: string[];
+  /** The scene is acted: who is in it and what they say (types/skit.ts). */
+  skit?: Skit;
 }
 
 export interface LessonVideo {

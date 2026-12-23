@@ -34,7 +34,7 @@ describe("one caption's own voice settings", () => {
   it("puts a style and its trained voice on that line alone, over the default voice", () => {
     const s = withLineVoice(scene, "s1", { kind: "speaking", style: { voice: "own:me", id: "style:calm" } });
     expect(narrator().lineVoice(s, line("s1"))).toMatchObject({ voice: "own:me", style: { id: "style:calm" }, trained: speaks });
-    expect(narrator().lineVoice(s, line("s2"))).toEqual({ voice: DEFAULT_VOICE, style: null, trained: speaks, sung: null });
+    expect(narrator().lineVoice(s, line("s2"))).toMatchObject({ voice: DEFAULT_VOICE, style: null, trained: speaks, sung: null });
     expect(said({ kind: "speaking", trained: null })).toMatchObject({ voice: DEFAULT_VOICE, trained: null });
   });
 
@@ -54,7 +54,7 @@ describe("one caption's own voice settings", () => {
   });
 
   it("is used for nobody but the owner", () => {
-    expect(said({ kind: "singing", sung, trained: sings }, false)).toEqual({ voice: DEFAULT_VOICE, style: null, trained: null, sung: null });
+    expect(said({ kind: "singing", sung, trained: sings }, false)).toMatchObject({ voice: DEFAULT_VOICE, style: null, trained: null, sung: null });
   });
 
   it("is saved with the lesson, and only what is valid", () => {

@@ -24,8 +24,8 @@ export const KEPT_SPEECH_CHANGED = "learn-studio:kept-speech";
 const MAX_KEPT = 600;
 
 const keyOf = (narrator: Narrator, scene: Scene, line: NarrationLine) => {
-  const { voice, style, trained, sung } = narrator.lineVoice(scene, line);
-  return JSON.stringify([line.spoken, voice, style?.id ?? "", narrator.speaking.pace, narrator.speaking.pauses, trained ? trainedKey(trained) : "", ...(sung ? [sung.sha256] : [])]);
+  const { voice, style, trained, sung, speaking, pitch } = narrator.lineVoice(scene, line);
+  return JSON.stringify([line.spoken, voice, style?.id ?? "", speaking.pace, speaking.pauses, trained ? trainedKey(trained) : "", ...(sung ? [sung.sha256] : []), ...(pitch ? [`${pitch} st`] : [])]);
 };
 
 type Kept = [key: string, speech: KeptSpeech][];
@@ -89,14 +89,14 @@ export function linesToVoice(scene: Scene, lines: NarrationLine[], here: MediaHe
 function speechFor(narrator: Narrator, scene: Scene, line: NarrationLine, here: MediaHere): NarrationTake | null {
   const speech = keptSpeech().get(keyOf(narrator, scene, line));
   if (!speech || !here(speech.media.mediaId)) return null;
-  const { voice, style, trained, sung } = narrator.lineVoice(scene, line);
-  const { speaking } = narrator;
+  const { voice, style, trained, sung, speaking, pitch } = narrator.lineVoice(scene, line);
   return {
     segmentId: line.segmentId,
     voice,
     ...speech,
     ...(style ? { style: style.id } : {}),
     ...(speaking.pace !== NATURAL.pace || speaking.pauses !== NATURAL.pauses ? { speaking } : {}),
+    ...(pitch ? { pitch } : {}),
     ...(trained ? { trained: trainedKey(trained) } : {}),
     ...(sung ? { sung: sung.sha256 } : {}),
   };

@@ -24,7 +24,7 @@ export async function loadPerformer(
   presenter: () => Promise<StageAssets["presenter"]>,
   resolveMedia: (ref: LocalMediaRef) => Promise<Blob | null> = mediaOnDevice
 ): Promise<PresenterPerformer | null> {
-  const acts = source.cinema?.video.scenes.some((s) => actingClip(s)) ?? false;
+  const acts = source.cinema?.video.scenes.some((s) => actingClip(s) || s.skit?.cast.some((m) => !m.look)) ?? false;
   if (!source.performances?.length && !acts) return null;
   const rig = rigSourceFor(avatar, getMediaStore);
   const scripts = await loadSourceScripts(source, resolveMedia);

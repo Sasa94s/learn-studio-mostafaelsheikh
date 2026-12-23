@@ -19,6 +19,7 @@ import {
   type ManifestScene,
   type ManifestTrack,
   type ManifestTrackType,
+  type Mood,
   type MoodSpan,
   type ProjectManifest,
   type SubtitleSegment,
@@ -30,6 +31,8 @@ import { captionTrackFromTimeline } from "@/lib/captions/timeline";
 import { effectiveClipEffects } from "@/lib/effects/timeline";
 import { EASING_POINTS } from "@/lib/motion/easing";
 import { clipEnd, lessonDuration, sceneStarts } from "@/lib/timeline";
+import { lineSpans } from "@/lib/skits/scene";
+import type { ManifestSkit, Skit, SkitEmotion } from "@/types/skit";
 import { narrationClips } from "@/lib/voice/narration";
 import { visemesFromWords } from "./avatar";
 import { posesBySeed, posesFromWords } from "./talkStyles";
@@ -145,6 +148,52 @@ function actingData(scene: Scene, clip: Clip<"acting">, off: number, spoken: Sub
   };
 }
 
+/** The acted scene's lines in time, with the mouth shapes of their words. */
+/** An acted scene ready to draw, with its lines in project time. */
+export function skitData(scene: Scene, skit: Skit, off: number, spoken: SubtitleWord[]): ManifestSkit {
+  const spans = new Map(lineSpans(scene).map((s) => [s.id, s]));
+  const said = new Map<string, SubtitleWord[]>();
+  const lines = skit.lines
+    .flatMap((l) => {
+      const span = spans.get(l.id);
+      if (!span) return [];
+      const startMs = off + span.startMs;
+      const endMs = off + span.endMs;
+      const heard = spoken.filter((w) => w.startMs >= startMs && w.startMs < endMs);
+      const words = heard.length ? heard : distributeWords(l.text, startMs, endMs);
+      said.set(l.id, words);
+      return [{ ...l, startMs, endMs, visemes: visemesFromWords(words) }];
+    })
+    .sort((a, b) => a.startMs - b.startMs);
+  const lead = skit.cast.find((m) => !m.look);
+  const { lines: _lines, ...rest } = skit;
+  void _lines;
+  const out: ManifestSkit = { ...rest, lines, endMs: off + scene.durationMs };
+  if (lead) {
+    const own = lines.filter((l) => l.who === lead.id);
+    const words = own.flatMap((l) => said.get(l.id)!);
+    out.presenter = {
+      memberId: lead.id,
+      data: {
+        avatarId: "presenter",
+        audioClipId: null,
+        audioClipIds: [],
+        lipSyncMode: "viseme",
+        visemes: visemesFromWords(words),
+        ...(lead.style !== "natural" ? { talkStyle: lead.style, poses: posesFromWords(words, lead.style) } : {}),
+        expressions: own.map((l) => ({ startMs: l.startMs, endMs: l.endMs + Math.min(400, l.pauseMs), mood: SKIT_MOOD[l.emotion], intensity: 0.85 })),
+        blinkSeed: hashSeed(lead.id),
+        idleMotionIntensity: lead.energy,
+        frame: "none",
+        groundShadow: false,
+      },
+    };
+  }
+  return out;
+}
+
+const SKIT_MOOD: Record<SkitEmotion, Mood> = { calm: "neutral", happy: "happy", laughing: "happy", surprised: "surprised", confused: "focused", thinking: "focused", annoyed: "focused", worried: "focused", sad: "neutral", proud: "emphatic" };
+
 export function compileManifest(video: LessonVideo, opts: CompileOptions): ProjectManifest {
   const starts = sceneStarts(video);
   const picked = video.scenes.map((scene, i) => ({ scene, start: starts[i], first: i === 0 })).filter(({ scene }) => !opts.sceneId || scene.id === opts.sceneId);
@@ -174,6 +223,7 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
       ...(overlap > 0 && t ? { transition: { type: t.type, durationMs: overlap, scope: t.scope, layerIds: t.scope === "layers" ? (t.layerIds ?? []) : [], seed: hashSeed(scene.id) } } : {}),
     });
     const spoken = spokenWords(scene, off);
+    if (scene.skit) scenes[scenes.length - 1].skit = skitData(scene, scene.skit, off, spoken);
     const captions = new Map(scene.tracks.filter((x) => x.kind === "caption").map((x) => [x.id, segmentsOf(x, off, spoken, aspect)]));
     const shownCaptions = scene.tracks.find((x) => x.kind === "caption" && !x.hidden);
 

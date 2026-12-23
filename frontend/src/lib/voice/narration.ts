@@ -14,6 +14,10 @@ import type { Timeline } from "@/lib/stage/playback";
 import { addClip, clipEnd, createTrack, newId, rippleInsertTime } from "@/lib/timeline";
 import { defaultTrackSettings } from "@/lib/audio/mix";
 import { trackAudioSettings, withTrackAudio } from "@/lib/audio/timelineAudio";
+import { decodeWav, encodeWav, pitchShift } from "@/lib/audio/voicePreview";
+import { layoutSkit, lineSpans } from "@/lib/skits/scene";
+import { AUDIENCES } from "@/lib/skits/skit";
+import type { Skit, SkitVoice } from "@/types/skit";
 import { speakableText, speakableWords, type SpokenWord } from "./egyptianText";
 import { DEFAULT_VOICE, alignWords, speak, type EngineTransport, type TimedWord, type VoiceReference } from "./engine";
 import { isOwnVoice } from "./ownVoices";
@@ -39,6 +43,8 @@ export interface NarrationInfo {
   style?: string;
   /** Pace and pauses. Missing means Natural. */
   speaking?: Speaking;
+  /** Semitones it was moved by, for a person in an acted scene. */
+  pitch?: number;
   /** The owner's trained voice it was said again with (trainer.ts): voice and version. */
   trained?: string;
   /** SHA-256 of the sung recording it was made from, in place of the narrator (lineVoice.ts). */
@@ -67,6 +73,8 @@ export interface NarrationLine {
   spoken: string;
   /** The presenter's expression in the script, a hint for the way of speaking. */
   expression?: ScriptSegment["expression"];
+  /** The voice of the person who says it, in an acted scene. */
+  role?: SkitVoice & { pauses: number };
 }
 
 export interface NarrationTake {
@@ -75,6 +83,7 @@ export interface NarrationTake {
   voice: string | null;
   style?: string;
   speaking?: Speaking;
+  pitch?: number;
   trained?: string;
   sung?: string;
   words?: NarrationWord[];
@@ -95,6 +104,7 @@ export function hasAiNarration(lesson: Pick<Lesson, "video"> | null | undefined,
 
 /** The lines the scene's script has to say. Empty when the scene was not made from a script. */
 export function narrationLines(scene: Scene | null, concepts: Concept[]): NarrationLine[] {
+  if (scene?.skit) return skitNarration(scene.skit);
   const segments = concepts.find((c) => c.id === scene?.conceptId)?.videoMeta?.scriptSegments ?? [];
   return [...segments]
     .sort((a, b) => a.startSec - b.startSec)
@@ -105,13 +115,29 @@ export function narrationLines(scene: Scene | null, concepts: Concept[]): Narrat
     .filter((l) => l.spoken);
 }
 
+/** An acted scene's lines, each in the voice of who says it and at the pace of who listens. */
+function skitNarration(skit: Skit): NarrationLine[] {
+  const { pace, pause } = AUDIENCES[skit.audience];
+  return skit.lines
+    .map((l, i) => {
+      const words = speakableWords(l.text);
+      const { voice } = skit.cast.find((m) => m.id === l.who)!;
+      return { segmentId: l.id, shotCode: `L${String(i + 1).padStart(2, "0")}`, written: l.text.trim(), words, spoken: speakableText(words), role: { ...voice, pace: voice.pace * pace, pauses: pause } };
+    })
+    .filter((l) => l.spoken);
+}
+
 type PerLine<T> = T | ((line: NarrationLine) => T);
 const forLine = <T extends string | null | undefined>(v: PerLine<T>, line: NarrationLine): T => (typeof v === "function" ? v(line) : v);
+
+const speakingOf = (v: Manner["speaking"], line: NarrationLine): Speaking => (typeof v === "function" ? v(line) : (v ?? NATURAL));
 
 /** How the lines are to be said. All but the pace and pauses can differ from line to line. */
 export interface Manner {
   voice: PerLine<string | null>;
-  speaking?: Speaking;
+  speaking?: Speaking | ((line: NarrationLine) => Speaking);
+  /** Semitones for a line. */
+  pitchOf?: (line: NarrationLine) => number;
   /** The style's id for a line, when the voice has styles. */
   styleOf?: (line: NarrationLine) => string | undefined;
   /** The trained voice and version that finishes every line. */
@@ -131,11 +157,11 @@ export function withLineStyle(scene: Scene, segmentId: string, style: string | n
 }
 
 /** The lines with no speech yet, or whose text, voice or way of speaking changed since it was made. */
-export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking = NATURAL, styleOf, trained, sungOf }: Manner): NarrationLine[] {
+export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking, pitchOf, styleOf, trained, sungOf }: Manner): NarrationLine[] {
   const clips = narrationClips(scene);
   return lines.filter((l) => {
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
-    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== forLine(voice, l) || c.narration.style !== styleOf?.(l) || c.narration.trained !== forLine(trained, l) || c.narration.sung !== sungOf?.(l)?.sha256 || !sameSpeaking(c.narration.speaking ?? NATURAL, speaking));
+    return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== forLine(voice, l) || c.narration.style !== styleOf?.(l) || c.narration.trained !== forLine(trained, l) || c.narration.sung !== sungOf?.(l)?.sha256 || (c.narration.pitch ?? 0) !== (pitchOf?.(l) ?? 0) || !sameSpeaking(c.narration.speaking ?? NATURAL, speakingOf(speaking, l)));
   });
 }
 
@@ -232,6 +258,13 @@ export interface MakeNarrationResult {
   error?: Error;
 }
 
+/** The speech higher or lower, as long as it was, so its words keep their times. */
+function withPitch(wav: ArrayBuffer, semitones: number): ArrayBuffer {
+  if (!semitones) return wav;
+  const { samples, sampleRate } = decodeWav(new Uint8Array(wav));
+  return encodeWav(pitchShift(samples, semitones), sampleRate).buffer as ArrayBuffer;
+}
+
 /** One line's sound, the same for trying it and for the timeline. */
 export async function sayLine(line: NarrationLine, opts: Omit<MakeNarrationOptions, "save" | "canAlign">): Promise<ArrayBuffer> {
   const style = opts.styleOf?.(line);
@@ -240,9 +273,10 @@ export async function sayLine(line: NarrationLine, opts: Omit<MakeNarrationOptio
   if (sung && opts.readSung) wav = await opts.readSung(sung);
   else {
     const reference = style && opts.referenceFor ? await opts.referenceFor(style) : null;
-    wav = await speak(line.spoken, { voice: forLine(opts.voice, line), speaking: combineSpeaking(opts.speaking ?? NATURAL, (style && opts.speakingFor?.(style)) || NATURAL), reference }, opts.transport, opts.signal);
+    wav = await speak(line.spoken, { voice: forLine(opts.voice, line), speaking: combineSpeaking(speakingOf(opts.speaking, line), (style && opts.speakingFor?.(style)) || NATURAL), reference }, opts.transport, opts.signal);
   }
-  return opts.finish ? opts.finish(wav, opts.signal, line) : wav;
+  if (opts.finish) wav = await opts.finish(wav, opts.signal, line);
+  return withPitch(wav, opts.pitchOf?.(line) ?? 0);
 }
 
 /**
@@ -259,9 +293,11 @@ export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationO
       const style = opts.styleOf?.(line);
       const trained = forLine(opts.trained, line);
       const sung = opts.sungOf?.(line)?.sha256;
+      const speaking = opts.speaking && speakingOf(opts.speaking, line);
+      const pitch = opts.pitchOf?.(line);
       const wav = await sayLine(line, opts);
       const media = await opts.save(wav, `${line.shotCode || line.segmentId}.wav`);
-      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: forLine(opts.voice, line), ...(style ? { style } : {}), ...(opts.speaking ? { speaking: opts.speaking } : {}), ...(trained ? { trained } : {}), ...(sung ? { sung } : {}) } });
+      made.push({ line, wav, take: { segmentId: line.segmentId, media, voice: forLine(opts.voice, line), ...(style ? { style } : {}), ...(speaking ? { speaking } : {}), ...(pitch ? { pitch } : {}), ...(trained ? { trained } : {}), ...(sung ? { sung } : {}) } });
     } catch (err) {
       if (!opts.signal?.aborted) error = err instanceof Error ? err : new Error(String(err));
       break;
@@ -338,7 +374,8 @@ function withWords(scene: Scene, line: NarrationLine, startMs: number, take: Nar
 export function placeNarration(input: Scene, concepts: Concept[], takes: NarrationTake[]): Scene {
   if (!takes.length) return input;
   const lines = narrationLines(input, concepts);
-  const starts = lineStarts(input, lines, concepts.find((c) => c.id === input.conceptId));
+  const spans = input.skit ? lineSpans(input) : null;
+  const starts = spans ? lines.map((l) => spans.find((s) => s.id === l.segmentId)?.startMs ?? input.durationMs) : lineStarts(input, lines, concepts.find((c) => c.id === input.conceptId));
   const byId = new Map(takes.map((t) => [t.segmentId, t]));
   const target = narrationTrack(input);
   const trackId = target.track.id;
@@ -368,10 +405,12 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
       speed: 1,
       label: line.shotCode ? `${line.shotCode} (AI voice)` : "AI voice",
       payload: { media: take.media, volume: 1, fadeInMs: 0, fadeOutMs: 0 },
-      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.voice && take.voice !== DEFAULT_VOICE && !isOwnVoice(take.voice) ? { voicePicked: true } : {}), ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.trained ? { trained: take.trained } : {}), ...(take.sung ? { sung: take.sung } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
+      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.voice && take.voice !== DEFAULT_VOICE && !isOwnVoice(take.voice) ? { voicePicked: true } : {}), ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.pitch ? { pitch: take.pitch } : {}), ...(take.trained ? { trained: take.trained } : {}), ...(take.sung ? { sung: take.sung } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
     } as Clip<"audio">;
     scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
   });
+  // The people of an acted scene answer each other: every line is placed again after the one before it.
+  if (scene.skit) scene = layoutSkit(scene, scene.skit);
   const voiced = new Set([...(scene.voicedLines ?? []), ...takes.map((t) => t.segmentId)]);
   return { ...scene, voicedLines: [...voiced] };
 }
