@@ -1,6 +1,7 @@
 "use strict";
 
 const { createPlatforms, TOKENS } = require("./platforms");
+const { createVoice } = require("./voiceEngine");
 
 /**
  * Loaded by src/main.js in the tests only (LEARN_STUDIO_E2E). It runs in the app's main process,
@@ -33,8 +34,14 @@ module.exports = (app) => {
     if (back) setTimeout(() => fetch(back.href.replace("//localhost:", "//127.0.0.1:")).catch(() => undefined), 50);
   }
 
-  globalThis.e2e = { ...platforms, opened, advance: (ms) => void (ahead += ms), state: () => ({ posts: platforms.posts, uploads: platforms.uploads, replies: platforms.replies, lent: [...platforms.lent.keys()], playlists: platforms.playlists, opened }) };
+  const voice = createVoice();
+
+  globalThis.e2e = { ...platforms, opened, advance: (ms) => void (ahead += ms), state: () => ({ posts: platforms.posts, uploads: platforms.uploads, replies: platforms.replies, lent: [...platforms.lent.keys()], playlists: platforms.playlists, opened }), voice: voice.state };
   return {
+    // Set LEARN_STUDIO_E2E_SHOW=1 to watch a test. It is never heard.
+    hidden: process.env.LEARN_STUDIO_E2E_SHOW !== "1",
+    muted: true,
+    voice,
     openExternal,
     // Not encryption: it stands in for the keychain, which would ask the person. It must only not look like plain text.
     safeStorage: { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from([...Buffer.from(s)].map((b) => b ^ 0x5a)), decryptString: (b) => Buffer.from([...b].map((x) => x ^ 0x5a)).toString("utf8") },

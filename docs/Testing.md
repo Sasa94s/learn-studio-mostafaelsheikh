@@ -6,13 +6,16 @@
 cd frontend && npm ci && npm run typecheck && npm run lint && npm test && npm run build
 cd backend && pip install -r requirements.txt pytest httpx && pytest
 cd firebase && npm ci && npm run test:rules && npm run test:app   # needs Java
-cd desktop && npm ci && npm test                                  # Mac app
+cd desktop && npm ci && npm test && npm run test:e2e              # Mac app, and the real app end to end
 python3 scripts/docs/blueprint_reference.py --check
 pip install -r docs/requirements.txt && mkdocs build --strict     # docs site and links
 ```
 
-The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `firestore` and
-`docs` jobs), but only when CI is switched on or the workflow is run by hand. See
+The end-to-end tests also run on Mostafa's Mac after every build of the apps
+([how](Mac-App.md#checks-after-each-build)).
+
+The **Check** GitHub workflow runs the same steps except the end-to-end tests (`frontend`, `backend`,
+`firestore` and `docs` jobs), but only when CI is switched on or the workflow is run by hand. See
 [CI Switch](CI-Switch.md).
 
 ## Front end (`frontend/`)
@@ -96,19 +99,41 @@ The **Check** GitHub workflow runs the same steps (`frontend`, `backend`, `fires
 | `projectMenu.test.js` | The File menu: malformed state from the page dropped, recent projects sent by id, project items off with no project open, Next and Previous only with another tab. |
 | `social.test.js` | Social publishing against a scripted network: Facebook, Instagram and YouTube, scheduling, late, dropped and part-failed posts, cancelling, token refresh, lending a picture, old posts, and refused input from the page. |
 | `connectors.test.js` | The other connectors, each: connecting, the exact requests for text, pictures, videos and documents, its own limits and failures, old posts, comments and likes; YouTube's subtitles and playlists. |
+| `voice.test.js` | The voice engine bridge: its own address and paths only; starting the installed engine once and stopping only that one; `start.sh` run twice, or with its port taken. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
 | `live.test.js` | Live streaming: the RTMP handshake, chunks and FLV packets; stream keys never returned to the page or sent to another server; a refused or lost platform leaving the others alone; making and ending YouTube and Facebook lives (fake servers). One test sends to a local `ffmpeg` and is skipped without it. |
 
+### End-to-end tests
+
+`npm run test:e2e` in `desktop/` builds the page and drives the **real Mac app** the way a person
+does, with no window on the screen and no sound (`LEARN_STUDIO_E2E_SHOW=1` shows it).
+`npm run test:e2e:only` skips the build when the page did not change, and `npm run check` is the unit
+tests and then those. They are in no workflow, so they use no GitHub Actions minutes.
+
+### Voice, end to end
+
+`e2e/voice.e2e.js` follows a lesson's voice from an open tab to the speakers. Only the engine is a
+stand-in (`e2e/voiceEngine.js`): it says every line as a tone of its own, and the test measures the
+sound the app plays, so it knows which line is heard and when. It takes about two and a half minutes,
+most of it listening. It checks that:
+
+- an open project gets its voice with nothing pressed, starting an engine that was off, and **Play**
+  is heard line by line, each in its place on the timeline;
+- a tab that is not shown gets its voice too, and a copy of a project does not need the engine again;
+- no tab is marked as changed and there is nothing to undo;
+- a changed line is spoken again, alone;
+- nothing is spoken while a voice is being trained;
+- after a restart without an engine the voice is still there and heard.
+
+The real engine's speech itself is not tested here.
+
 ### Social publishing, end to end
 
-`npm run test:e2e` in `desktop/` builds the page and drives the **real Mac app** the way a person does:
-it connects all eleven platforms, posts a picture, a video with subtitles and a PDF to all of them,
+`e2e/social.e2e.js` uses the app as a person would: it connects all eleven platforms, posts a picture, a video with subtitles and a PDF to all of them,
 opens X's share page, schedules, meets a refusal and posts again, edits, answers a comment, deletes,
 and restarts the app. It also checks that no token reaches the page or a readable file.
 
-- **Local only, no cost.** It is in no workflow, so it uses no GitHub Actions minutes. Run it before
-  merging a change to social publishing. It takes about a minute after the build;
-  `npm run test:e2e:only` skips the build when the page did not change.
+- Run it before merging a change to social publishing. It takes about a minute.
 - **Nothing real is touched.** The platforms, the browser and the keychain are stand-ins
   (`desktop/e2e/platforms.js`, `standins.js`), the app's data is a temporary folder, and an address the
   stand-ins do not know is an error. The app loads them only from source with `LEARN_STUDIO_E2E` set;

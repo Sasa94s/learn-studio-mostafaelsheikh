@@ -9,11 +9,13 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { importAudioFile } from "@/lib/audio/localAudio";
-import { VoiceEngineOffError, releaseEngine, speak, type VoiceReference } from "@/lib/voice/engine";
+import { holdEngine, releaseEngine, speak } from "@/lib/voice/engine";
 import { makeNarration, placeNarration, type NarrationLine } from "@/lib/voice/narration";
 import { styleNamed, voiceReference, type OwnVoice } from "@/lib/voice/ownVoices";
+import { voiceOptions } from "@/lib/voice/narrator";
+import { yieldAutoVoice } from "./AutoVoice";
 import { NATURAL, combineSpeaking, type Speaking } from "@/lib/voice/speaking";
-import { trainedFinish, trainedKey, type TrainedChoice } from "@/lib/voice/trainer";
+import { trainedFinish, type TrainedChoice } from "@/lib/voice/trainer";
 
 export interface NarrationJob {
   running: boolean;
@@ -59,6 +61,8 @@ export function useNarrationJob(): NarrationJob {
 export function startNarration(request: NarrationRequest): void {
   if (abort || !runner) return;
   clearTimeout(idle);
+  yieldAutoVoice();
+  const done = holdEngine();
   const own = new AbortController();
   abort = own;
   publish({ running: true, message: "Starting the voice…", failed: false });
@@ -66,6 +70,8 @@ export function startNarration(request: NarrationRequest): void {
     .catch((err): NarrationJob => ({ running: false, message: err instanceof Error ? err.message : String(err), failed: true }))
     .then((end) => {
       abort = null;
+      done();
+      void releaseEngine();
       publish(end);
     });
 }
@@ -81,6 +87,7 @@ let idle: ReturnType<typeof setTimeout> | undefined;
 /** Says one line without touching the timeline, to hear a voice and its style. */
 export async function tryLine({ text, voice, styleName, speaking, trained }: { text: string; voice: string | OwnVoice | null; styleName: string | null; speaking: Speaking; trained?: TrainedChoice | null }): Promise<ArrayBuffer> {
   clearTimeout(idle);
+  yieldAutoVoice();
   const finish = trained ? trainedFinish(trained, typeof voice === "object" && voice !== null) : async (wav: ArrayBuffer) => wav;
   try {
     if (voice === null || typeof voice === "string") return await finish(await speak(text, { voice, speaking }));
@@ -88,9 +95,7 @@ export async function tryLine({ text, voice, styleName, speaking, trained }: { t
     return await finish(await speak(text, { voice: voice.id, speaking: combineSpeaking(speaking, style.speaking ?? NATURAL), reference: await voiceReference(voice, style.id) }));
   } finally {
     clearTimeout(idle);
-    idle = setTimeout(() => {
-      if (!abort) void releaseEngine();
-    }, TRY_IDLE_MS);
+    idle = setTimeout(() => void releaseEngine(), TRY_IDLE_MS);
   }
 }
 
@@ -107,29 +112,15 @@ export function NarrationHost() {
   useEffect(() => {
     runner = async ({ lines, voice, styleName, speaking, trained, canAlign }, signal) => {
       const { sceneId, lesson } = latest.current;
-      const own = voice !== null && typeof voice === "object" ? voice : null;
-      const references = new Map<string, Promise<VoiceReference>>();
       const { takes, untimed, error } = await makeNarration(lines, {
-        voice: own ? own.id : (voice as string | null),
-        styleOf: own ? (line) => styleNamed(own, styleName(line)).id : undefined,
-        referenceFor: own
-          ? (id) => {
-              const hit = references.get(id) ?? voiceReference(own, id);
-              references.set(id, hit);
-              return hit;
-            }
-          : undefined,
-        speakingFor: own ? (id) => own.styles.find((s) => s.id === id)?.speaking : undefined,
+        ...voiceOptions(voice, styleName, trained),
         speaking,
-        trained: trained ? trainedKey(trained) : undefined,
-        finish: trained ? trainedFinish(trained, !!own) : undefined,
         canAlign,
         signal,
         save: async (wav, name) => (await importAudioFile(new File([wav], name, { type: "audio/wav" }), "ai-voice")).ref,
         onProgress: (step, done, total) =>
           publish({ running: true, failed: false, message: step === "speaking" ? `Speaking line ${done + 1} of ${total}…` : `Timing the words, line ${done + 1} of ${total}…` }),
       });
-      if (!(error instanceof VoiceEngineOffError)) void releaseEngine();
       const now = latest.current;
       if (takes.length) {
         if (now.lesson?.id !== lesson?.id || !now.video.scenes.some((s) => s.id === sceneId))

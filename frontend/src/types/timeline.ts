@@ -162,6 +162,8 @@ export interface Scene {
   transitionIn?: Transition;
   /** Script lines said in another speaking style than the rest: segment id to the style's name. */
   lineStyles?: Record<string, string>;
+  /** Script lines (segment ids) that were given speech, so speech that was deleted is not made again by itself. */
+  voicedLines?: string[];
 }
 
 export interface LessonVideo {

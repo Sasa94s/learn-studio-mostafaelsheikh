@@ -134,6 +134,8 @@ export interface DesktopVoiceBridge {
     form?: { fields: Record<string, string>; file: ArrayBuffer };
   }): Promise<{ status: number; body: ArrayBuffer } | null>;
   trainer?(request: { method: "GET" | "POST" | "PUT" | "DELETE"; path: string; json?: unknown; wav?: ArrayBuffer }): Promise<{ status: number; body: ArrayBuffer } | null>;
+  /** Starts the engine when it is installed and not running. False when it is not installed. Older app builds do not have it. */
+  start?(): Promise<boolean>;
 }
 
 /** What the Mac app's social service answers. Tokens and secrets are never in it. */

@@ -12,6 +12,7 @@ import { removeOwnVoice, removeVoiceStyle, type OwnVoice } from "@/lib/voice/own
 import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
 import { trainedKey, trainerStatus, type TrainedChoice, type TrainedModel } from "@/lib/voice/trainer";
 import { stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
+import { useAutoVoiceWork } from "./AutoVoice";
 import { StyleTuner } from "./StyleTuner";
 import { VoiceFileForm } from "./VoiceFileForm";
 import { errorText, useNarrationChoice } from "./useNarrationChoice";
@@ -25,7 +26,8 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
   const { scene, canEdit, video, setVideo } = useStudioScene();
   const job = useNarrationJob();
   const choice = useNarrationChoice(canManageVoices);
-  const { status, check, problem, setProblem, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, pickTrained, speak, lines, stale, styleFor } = choice;
+  const { status, check, problem, setProblem, voices, mine, readMine, own, voice, auto, manner, usualStyle, speaking, trained, pickTrained, speak, lines, stale, styleFor, byItself, setByItself } = choice;
+  const self = useAutoVoiceWork();
   const [tuning, setTuning] = useState(false);
   const [adding, setAdding] = useState<"voice" | "style" | "settings" | "file" | null>(null);
   const [removing, setRemoving] = useState<"voice" | "style" | null>(null);
@@ -353,11 +355,16 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
               </>
             )}
             {status?.state !== "ready" && !job.running && (
-              <button type="button" className={btn} onClick={() => void check()}>
+              <button type="button" className={btn} onClick={() => void check(true)}>
                 Check again
               </button>
             )}
           </div>
+          <label className="flex items-center gap-1.5 text-[11px] text-ink">
+            <input type="checkbox" checked={byItself} onChange={(e) => setByItself(e.target.checked)} />
+            Make the voice of every open project by itself
+          </label>
+          {byItself && !job.running && self.message && <p role="status" className={self.state === "failed" ? "text-ink" : "text-accent"}>{self.message}</p>}
           {status?.state === "off" && <p className="text-ink-muted">The voice engine is not running on this computer. Start it, then check again.</p>}
           {status?.state === "no-voice" && <p className="text-ink-muted">The voice engine is running without its narrator voice. Run its setup again.</p>}
           {problem && <p role="alert" className="text-ink">{problem}</p>}

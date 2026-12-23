@@ -30,6 +30,8 @@ export interface StudioScene {
   setPlaying: (playing: boolean) => void;
   /** Replaces the whole video as one undoable step and saves it. */
   setVideo: (next: LessonVideo) => void;
+  /** Shows more on the timeline without editing: no undo step, and saved only with the next edit. */
+  showVideo: (from: LessonVideo, next: LessonVideo) => void;
   /** Edits the current scene as one undoable step and saves it. An edit that returns the same scene does nothing. */
   editScene: (fn: (scene: Scene) => Scene) => void;
   /** Adds the first scene when the lesson has none. */
@@ -73,18 +75,22 @@ export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeL
   const [playing, setPlaying] = useState(false);
   const loadedFor = useRef<string | null>(lessonId);
 
+  const saved = useRef<LessonVideo | undefined>(resumed ? resumed.saved : history.present);
+
   // A different lesson starts a fresh history.
   useEffect(() => {
     if (loadedFor.current === lessonId) return;
     loadedFor.current = lessonId;
-    setHistory(createHistory(seedProjectVideo(preset, lesson)));
+    const video = seedProjectVideo(preset, lesson);
+    saved.current = video;
+    setHistory(createHistory(video));
     setSceneId(null);
     setTimeRaw(0);
     setPlaying(false);
   }, [lessonId, lesson, preset]);
 
   useEffect(() => {
-    if (memory) memory.timeline = { lessonId: loadedFor.current, history, sceneId, timeMs };
+    if (memory) memory.timeline = { lessonId: loadedFor.current, history, saved: saved.current, sceneId, timeMs };
   }, [memory, history, sceneId, timeMs]);
 
   const video = history.present;
@@ -124,6 +130,7 @@ export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeL
   const commit = useCallback(
     (h: History<LessonVideo>) => {
       setHistory(h);
+      saved.current = h.present;
       if (lessonId && onChangeLessonVideo) onChangeLessonVideo(lessonId, h.present);
     },
     [lessonId, onChangeLessonVideo]
@@ -137,6 +144,8 @@ export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeL
     },
     [canEdit, history, commit]
   );
+
+  const showVideo = useCallback((from: LessonVideo, next: LessonVideo) => setHistory((h) => (h.present === from ? { ...h, present: next } : h)), []);
 
   const editScene = useCallback(
     (fn: (s: Scene) => Scene) => {
@@ -177,6 +186,7 @@ export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeL
         setPlaying(p);
       },
       setVideo,
+      showVideo,
       editScene,
       ensureScene,
       canEdit,
@@ -185,7 +195,7 @@ export function StudioSceneProvider({ lesson, preset, canEdit, memory, onChangeL
       canUndo: canUndo(history),
       canRedo: canRedo(history),
     }),
-    [lesson, video, scene, timeMs, playing, setVideo, editScene, ensureScene, canEdit, history, commit]
+    [lesson, video, scene, timeMs, playing, setVideo, showVideo, editScene, ensureScene, canEdit, history, commit]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

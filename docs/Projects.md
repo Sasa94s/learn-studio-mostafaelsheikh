@@ -39,6 +39,8 @@ that is already open just shows its tab.
 | Rename | Double-click the tab |
 | Close several | Right-click for **Close Others**, **Close to the Right** and **Close All** |
 
+Every open project gets its [voice by itself](Voice-Engine.md#voice-made-by-itself), which does not count as a change.
+
 A dot on a tab means unsaved changes, and a name in italics a project that was never saved.
 Switching tabs never asks to save: each project keeps its own edits, undo and redo, scene, playhead
 and zoom while it is hidden. Undo starts again after a reload, or when the lesson was changed

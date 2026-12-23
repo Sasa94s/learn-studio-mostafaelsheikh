@@ -30,10 +30,11 @@ import { useProjects } from "@/components/project/useProjects";
 import { FileMenu } from "@/components/project/FileMenu";
 import { ProjectTabs } from "@/components/project/ProjectTabs";
 import { ProjectDialogs, StartScreen } from "@/components/project/ProjectDialogs";
-import { RECENT_LIMIT, courseLesson, uniqueProjectName } from "@/lib/project/project";
+import { RECENT_LIMIT, courseLesson, projectLesson, uniqueProjectName } from "@/lib/project/project";
 import type { FileCommandDetail } from "@/lib/workspace/panels";
 import { isTypingTarget } from "@/lib/workspace/viewport";
 import { getDesktopBridge } from "@/lib/desktop";
+import { AutoVoiceMaker } from "@/components/voice/AutoVoice";
 import { WindowMenu } from "@/components/workspace/WindowMenu";
 import type { ReviewDecisionKind, ReviewLink } from "@/types/review";
 import { REVIEW_STAFF, newReviewId, readReviewParam, reviewAccess } from "@/lib/review/comments";
@@ -74,6 +75,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   const onCanvas = activeTab === "blueprint";
   const canWrite = hasPermission(role, "blueprint:write");
   const canPublish = hasPermission(role, "social:publish");
+  const canManageVoices = hasPermission(role, "voice:manage");
   /** Kept on the page once opened, so a video being rendered for a post goes on while other tabs are used. */
   const [publishOpened, setPublishOpened] = useState(false);
   /** The project File > Publish to Social Media… was chosen for; the media picker opens on it. */
@@ -85,10 +87,15 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
     courses,
     presets,
     canWrite,
+    canManageVoices,
     onNotice: setNotice,
     onShow: () => setActiveTab("blueprint"),
   });
   const project = projects.project;
+  /** Every open tab's lesson, the shown one first: their voice is made in this order. */
+  const openLessons = [...projects.tabs]
+    .sort((a, b) => Number(b.project === project) - Number(a.project === project))
+    .map(({ project: p }) => ({ lesson: projectLesson(p, courses), preset: p.preset }));
   /** Bound to the project this render shows, so a slow save or import cannot edit another tab's project. */
   const editProject = (patch: Parameters<typeof projects.edit>[1]) => project && projects.edit(project.id, patch);
   const selectedLesson = projects.lesson;
@@ -428,6 +435,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
         windowMenu={onCanvas && project ? <WindowMenu workspace={workspace} /> : undefined}
       />
 
+      {canWrite && projects.status !== "loading" && <AutoVoiceMaker open={openLessons} canManageVoices={canManageVoices} />}
       {onCanvas && projects.tabs.length > 0 && <ProjectTabs projects={projects} canWrite={canWrite} />}
 
       {onCanvas && (

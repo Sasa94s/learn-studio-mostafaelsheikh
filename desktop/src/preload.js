@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
   voice: {
     request: (request) => ipcRenderer.invoke("desktop:voice-request", request),
     trainer: (request) => ipcRenderer.invoke("desktop:voice-trainer", request),
+    start: () => ipcRenderer.invoke("desktop:voice-start"),
   },
   // Social publishing: the page plans posts; accounts, tokens and the queue stay in the main process.
   social: {

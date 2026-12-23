@@ -36,8 +36,9 @@ export interface ProjectOutputs {
   outputs: ProjectOutput[];
 }
 
-export function projectOutputs(project: StudioProject, courses: Course[]): ProjectOutputs {
-  const own = projectLesson(project, courses);
+/** `voiced` adds the speech the studio made for the project and no edit saved yet. */
+export function projectOutputs(project: StudioProject, courses: Course[], voiced: (project: StudioProject, lesson: Lesson) => Lesson = (_, l) => l): ProjectOutputs {
+  const own = voiced(project, projectLesson(project, courses));
   // A project that was never edited has its scenes made here, once: their ids are new each time.
   const lesson: Lesson = { ...own, video: seedProjectVideo(project.preset, own) };
   const scenes = lesson.video!.scenes;

@@ -4,6 +4,9 @@
 #   desktop/scripts/mac-refresh.sh <repo folder> [<last built commit file>]
 # It does nothing when neither frontend/ nor desktop/ changed since the last build, and it tries a
 # failing commit only once (the next commit on main tries again), so a broken build cannot loop.
+# When the apps are installed it checks this commit (npm run check: the unit tests and the
+# end-to-end tests of the real app, without a window or sound) and writes the result to last-check
+# beside the last built commit. A failed check shows a macOS notification; the new apps stay.
 # The web export is built in desktop/.web-build, never in frontend/, so the running preview's
 # .next folder is never touched.
 set -eu
@@ -53,3 +56,14 @@ done
 npm run config
 echo "$HEAD" > "$STAMP"
 rm -f "$FAILED_STAMP"
+
+CHECK="$(dirname "$STAMP")/last-check"
+CHECK_LOG="$HOME/Library/Logs/learn-studio-check.log"
+mkdir -p "$(dirname "$CHECK_LOG")"
+echo "$LOG_PREFIX checking $HEAD"
+if npm run check > "$CHECK_LOG" 2>&1; then RESULT=passed; else RESULT=failed; fi
+echo "$RESULT $HEAD $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$CHECK"
+echo "$LOG_PREFIX check $RESULT for $HEAD (log: $CHECK_LOG)"
+if [ "$RESULT" = failed ]; then
+  /usr/bin/osascript -e 'display notification "The checks after the last build failed. See ~/Library/Logs/learn-studio-check.log" with title "Learn Studio"' || true
+fi

@@ -10,6 +10,7 @@ import { AudioPanel } from "@/components/audio/AudioPanel";
 import { MotionCapturePanel } from "@/components/avatars/MotionCapturePanel";
 import { MOTION_CAPTURE_EVENT } from "@/lib/avatars/captureRequest";
 import { AudioMixPlayer, useMixPlayback } from "@/components/audio/AudioMixPlayer";
+import { AutoVoiceLayer } from "@/components/voice/AutoVoice";
 import { NarrationHost } from "@/components/voice/NarrationHost";
 import { narratedTimeline } from "@/lib/voice/narration";
 import { SceneStage } from "@/components/timeline/SceneStage";
@@ -1139,6 +1140,7 @@ export function BlueprintStudio({
                   <RecordedMediaLayer />
                   <AudioMixPlayer />
                   <NarrationHost />
+                  <AutoVoiceLayer canManageVoices={canManageVoices} />
               {fullscreen && (
                 <button
                   type="button"

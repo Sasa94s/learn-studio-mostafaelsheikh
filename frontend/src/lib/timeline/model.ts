@@ -161,6 +161,10 @@ export function normalizeScene(raw: unknown): Scene | null {
     const styles = Object.entries(r.lineStyles).filter((e): e is [string, string] => typeof e[1] === "string" && !!e[1].trim());
     if (styles.length) scene.lineStyles = Object.fromEntries(styles.map(([id, name]) => [id, name.trim().slice(0, 40)]));
   }
+  if (Array.isArray(r.voicedLines)) {
+    const voiced = [...new Set(r.voicedLines.filter((id): id is string => typeof id === "string" && !!id))];
+    if (voiced.length) scene.voicedLines = voiced;
+  }
   scene.durationMs = Math.max(ms(r.durationMs, MIN_CLIP_MS, MAX_SCENE_MS, DEFAULT_SCENE_MS), contentEnd(scene));
   return scene;
 }

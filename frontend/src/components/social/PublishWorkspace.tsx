@@ -231,6 +231,7 @@ export function PublishWorkspace({ projects, courses, avatars, themeIdOf, draftK
 
       {picker && (
         <MediaPicker
+          voiced={projects.voiced}
           key={picker.startWith ?? ""}
           projects={all}
           courses={courses}

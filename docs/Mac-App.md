@@ -183,6 +183,7 @@ follow it:
   keeps the last built commit in `~/Library/Application Support/Learn Studio Build/last-commit`.
 - A commit whose build fails is tried only once (`last-commit.failed`); the next commit on
   `main` tries again. The web preview keeps running whatever happens to the Mac build.
+- When both apps are installed, it runs the [checks](#checks-after-each-build).
 - The web export is built in a private copy of `frontend/` (`desktop/.web-build/`), never in
   `frontend/` itself. A `next build` in `frontend/` would overwrite the `.next` folder of the
   running `next dev` and break `localhost:3100`; this happened once on 2026-12-21 and is why the
@@ -197,6 +198,16 @@ follow it:
   does not need this: reload it with ⌘R.
 
 The first run downloads Electron (about 100 MB) and takes a few minutes; later runs reuse the cache.
+
+### Checks after each build
+
+`mac-refresh.sh` ends with `npm run check`: the Mac app's unit tests and its
+[end-to-end tests](Testing.md#end-to-end-tests), including the one that listens to a lesson's voice.
+They run on their own data, without a window or sound, and do not touch the open app.
+
+- The result is in `~/Library/Application Support/Learn Studio Build/last-check` (`passed` or
+  `failed`, the commit and the time) and the details in `~/Library/Logs/learn-studio-check.log`.
+- A failure shows a macOS notification. The new apps stay installed.
 
 ## Build and run
 

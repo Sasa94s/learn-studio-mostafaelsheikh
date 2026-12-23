@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Film, ImageIcon } from "lucide-react";
 import type { AvatarProfile } from "@/types/avatar";
-import type { Course } from "@/types/course";
+import type { Course, Lesson } from "@/types/course";
 import type { StudioProject } from "@/types/project";
 import { Modal } from "@/components/project/ProjectDialogs";
 import { getAssetFile } from "@/lib/stage/assetStore";
@@ -17,6 +17,8 @@ import { field, ghost, primary } from "./ui";
 interface Props {
   /** Open tabs first, with their unsaved edits, then the library. */
   projects: StudioProject[];
+  /** Adds the speech a project plays that no edit saved yet. */
+  voiced: (project: StudioProject, lesson: Lesson) => Lesson;
   courses: Course[];
   avatars: AvatarProfile[];
   themeIdOf: (p: StudioProject) => string | undefined;
@@ -27,7 +29,7 @@ interface Props {
 }
 
 /** Picks what to post from a project: its video, one scene, or any of its pictures. */
-export function MediaPicker({ projects, courses, avatars, themeIdOf, startWith, onAdd, onOpenFile, onClose }: Props) {
+export function MediaPicker({ projects, voiced, courses, avatars, themeIdOf, startWith, onAdd, onOpenFile, onClose }: Props) {
   const [projectId, setProjectId] = useState(startWith && projects.some((p) => p.id === startWith) ? startWith : projects[0]?.id ?? null);
   const [picked, setPicked] = useState<string[]>([]);
   const [previews, setPreviews] = useState<Record<string, string>>({});
@@ -35,7 +37,7 @@ export function MediaPicker({ projects, courses, avatars, themeIdOf, startWith, 
   const project = projects.find((p) => p.id === projectId) ?? null;
   // Read once per project: scenes made from a script get new ids each time.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const content = useMemo(() => (project ? projectOutputs(project, courses) : null), [projectId]);
+  const content = useMemo(() => (project ? projectOutputs(project, courses, voiced) : null), [projectId]);
   const render = useMemo<ProjectRender | null>(
     () => (project && content ? { project, lesson: content.lesson, avatars, themeId: themeIdOf(project) } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
