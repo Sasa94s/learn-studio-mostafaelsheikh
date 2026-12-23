@@ -17,6 +17,10 @@ import type { RecordingMode, TakeCaption } from "@/lib/recording/session";
 import type { TakeRange } from "@/lib/recording/sound";
 import { clipEnd } from "@/lib/timeline";
 import { narrationLines } from "@/lib/voice/narration";
+import { MediaBox, mediaBoxIsBig } from "@/components/workspace/MediaBox";
+import { pointerIsTracked } from "@/components/workspace/ResizeHandles";
+import type { WindowMode } from "@/components/workspace/WindowButtons";
+import { WindowFrame } from "@/components/workspace/WindowFrame";
 import { MicMeter } from "./MicMeter";
 import { SourceCheck } from "./SourceCheck";
 import { openCaptionTakes, useOpenCaption } from "./captionTakesStore";
@@ -38,13 +42,55 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 /** Opens the takes of the caption that was asked for, from anywhere in the studio. */
 export function CaptionTakesHost() {
-  const id = useOpenCaption();
+  const { id, asked } = useOpenCaption();
   const { scene } = useStudioScene();
-  const gone = !!id && !findCaption(scene, id);
+  const { takes: all, phase } = useRecording();
+  const [mode, setMode] = useState<WindowMode>("normal");
+  const found = id ? findCaption(scene, id) : null;
+  const gone = !!id && !found;
   useEffect(() => {
     if (gone) openCaptionTakes(null);
   }, [gone]);
-  return id && !gone ? <CaptionTakes key={id} captionId={id} /> : null;
+  if (!id || !found) return null;
+
+  const captions = found.track.clips;
+  const index = captions.findIndex((c) => c.id === id);
+  const count = takesOfCaption(all, scene, found.clip).length;
+  const idle = phase === "idle";
+  const go = (step: 1 | -1) => {
+    const next = captions[index + step];
+    if (next) openCaptionTakes(next.id);
+  };
+  // The window is here and not in the takes, so it keeps its size from one caption to the next.
+  return createPortal(
+    <WindowFrame
+      id="caption-takes"
+      name="the takes"
+      label="Takes of a caption"
+      maxWidth={1152}
+      asked={asked}
+      onMode={setMode}
+      onClose={() => idle && openCaptionTakes(null)}
+      closeTitle={idle ? "The takes stay on this device (Esc)" : "Stop the recording first"}
+      title={
+        <div className="flex items-center gap-2 text-ink">
+          <button type="button" className={button} disabled={!idle || index <= 0} onClick={() => go(-1)} aria-label="Previous caption" title="Previous caption">
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
+          <span className="font-semibold">
+            Caption {index + 1} of {captions.length}
+          </span>
+          <button type="button" className={button} disabled={!idle || index >= captions.length - 1} onClick={() => go(1)}>
+            Next caption <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+          <span className="text-ink-muted">{count === 0 ? "No takes yet" : count === 1 ? "1 take" : `${count} takes`}</span>
+        </div>
+      }
+    >
+      <CaptionTakes key={id} captionId={id} minimized={mode === "min"} big={mode === "max" || mode === "full"} />
+    </WindowFrame>,
+    document.body
+  );
 }
 
 /** Some words of one take, picked to be recorded again. */
@@ -56,7 +102,7 @@ interface Selected {
 /** What the sound is playing: a take, or the result. */
 type Playing = { kind: "take"; takeId: string } | { kind: "result" } | { kind: "join"; index: number } | { kind: "each" };
 
-function CaptionTakes({ captionId }: { captionId: string }) {
+function CaptionTakes({ captionId, minimized, big }: { captionId: string; minimized: boolean; big: boolean }) {
   const rec = useRecording();
   const { controller, phase, lastTake } = rec;
   const { scene, lesson, canEdit, editScene } = useStudioScene();
@@ -67,8 +113,6 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   const { clip: caption, track } = findCaption(scene, captionId)!;
   const text = caption.payload.text;
   const words = useMemo(() => captionWords(text), [text]);
-  const captions = track.clips;
-  const index = captions.findIndex((c) => c.id === captionId);
   const { takes: allTakes } = rec;
   const takes = useMemo(() => takesOfCaption(allTakes, scene, caption), [allTakes, scene, caption]);
   const again = useMemo(() => replacementsOf(allTakes, takes), [allTakes, takes]);
@@ -132,6 +176,11 @@ function CaptionTakes({ captionId }: { captionId: string }) {
     player.stop();
     setPlaying(null);
   };
+  const quiet = useRef(stopPlaying);
+  quiet.current = stopPlaying;
+  useEffect(() => {
+    if (minimized) quiet.current();
+  }, [minimized]);
   /** Where playing starts: the playhead, or the start again when it is at the end. */
   const from = () => (head > words.length - 0.05 ? 0 : head);
   const playParts = (list: TakePart[]) => player.play(list.map((p) => part(p.takeId, p.range, p.volume)));
@@ -232,20 +281,25 @@ function CaptionTakes({ captionId }: { captionId: string }) {
 
   // Its takes are shown here, not in the review that opens after a take.
   useEffect(() => {
-    controller.setReading(true);
+    // Minimized, the studio's own recording bar and review are in use again.
+    controller.setReading(!minimized);
     return () => controller.setReading(false);
-  }, [controller]);
+  }, [controller, minimized]);
   useEffect(() => {
-    if (!lastTake) return;
+    if (!lastTake?.caption) return;
     setCurrent(lastTake.caption?.replaces?.takeId ?? lastTake.id);
     controller.clearLastTake();
   }, [lastTake, controller]);
 
   /** What the running recording is: a new take, or some words of a take said again. */
   const [job, setJob] = useState<{ number: number; replaces?: TakeCaption["replaces"]; talkMs: number } | null>(null);
+  // Minimized, something else can be recorded, and that is not this caption's.
+  useEffect(() => {
+    if (minimized && idle) setJob(null);
+  }, [minimized, idle]);
   const nextMode: RecordingMode = selected ? (isCamera(takes.find((t) => t.id === selected.takeId)) ? "camera" : "voice") : mode;
   const nextOptions = optionsFor({ ...settings, mode: nextMode });
-  const devices = useReadyDevices(nextOptions, settings.keepReady && canEdit && !blocked, phase !== "idle");
+  const devices = useReadyDevices(nextOptions, (!minimized || !idle) && settings.keepReady && canEdit && !blocked, phase !== "idle");
 
   /** Records the picked words again, or a new take in the layer above `standing`. */
   const record = async (replaces: Selected | null = selected, standing = shown?.take.id ?? null) => {
@@ -319,10 +373,6 @@ function CaptionTakes({ captionId }: { captionId: string }) {
     stopPlaying();
     void controller.deleteTake(replacement.id);
   };
-  const go = (step: 1 | -1) => {
-    const next = captions[index + step];
-    if (next) openCaptionTakes(next.id);
-  };
   const close = () => openCaptionTakes(null);
 
   const dir = track.captions?.direction ?? (caption.payload.lang === "ar" ? "rtl" : "ltr");
@@ -343,7 +393,11 @@ function CaptionTakes({ captionId }: { captionId: string }) {
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
-    const tag = (e.target as HTMLElement | null)?.tagName ?? "";
+    // Minimized, the keys are the studio's. Esc first puts a big picture back, or calls a resize off.
+    if (minimized || (e.key === "Escape" && (mediaBoxIsBig() || pointerIsTracked()))) return;
+    const target = e.target as HTMLElement | null;
+    const tag = target?.tagName ?? "";
+    if (e.code.startsWith("Arrow") && target?.closest("[data-resize]")) return;
     if (e.metaKey || e.ctrlKey || e.altKey || ["INPUT", "SELECT", "TEXTAREA"].includes(tag)) return;
     // Nothing reaches the canvas behind.
     e.stopImmediatePropagation();
@@ -418,25 +472,8 @@ function CaptionTakes({ captionId }: { captionId: string }) {
   const usesCamera = result.some((p) => readyOf(p.takeId)?.video);
   const mixed = usesCamera && result.some((p) => !readyOf(p.takeId)?.video);
 
-  return createPortal(
-    <div className="fixed inset-0 z-[160] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Takes of a caption" data-no-record>
-      <div className="flex max-h-full w-full max-w-6xl flex-col overflow-y-auto rounded-xl border border-edge bg-surface p-4 text-xs text-ink shadow-brand">
-        <header className="flex items-center gap-2">
-          <button type="button" className={button} disabled={!idle || index <= 0} onClick={() => go(-1)} aria-label="Previous caption" title="Previous caption">
-            <ChevronLeft className="h-3.5 w-3.5" />
-          </button>
-          <span className="font-semibold">
-            Caption {index + 1} of {captions.length}
-          </span>
-          <button type="button" className={button} disabled={!idle || index >= captions.length - 1} onClick={() => go(1)}>
-            Next caption <ChevronRight className="h-3.5 w-3.5" />
-          </button>
-          <span className="text-ink-muted">{takes.length === 0 ? "No takes yet" : takes.length === 1 ? "1 take" : `${takes.length} takes`}</span>
-          <button type="button" aria-label="Close the takes" title="The takes stay on this device (Esc)" disabled={!idle} onClick={close} className="ms-auto rounded p-1 hover:bg-raised disabled:opacity-40">
-            <X className="h-4 w-4" />
-          </button>
-        </header>
-
+  return (
+    <div className="text-xs text-ink">
         {/* Large for reading it out; with takes it is the top row of the comparison. */}
         {(!idle || !scale) && (
           <p dir={dir} className="my-3 text-center text-2xl font-semibold leading-relaxed" aria-label="The caption">
@@ -450,9 +487,11 @@ function CaptionTakes({ captionId }: { captionId: string }) {
           </p>
         )}
 
-        <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        {/* In a big window the picture grows with it, and the takes keep the rest of the height. */}
+        <div className="mt-1 grid gap-4 md:grid-cols-[minmax(0,var(--picture))_minmax(0,1fr)]" style={{ ["--picture" as string]: big ? "max(20rem, min(50%, calc(var(--frame-h) * 0.42 * 16 / 9)))" : "20rem" }}>
           <section aria-label="Record" className="space-y-2">
-            <div className={`relative overflow-hidden rounded-lg bg-black ${nextMode === "camera" || cameraTakes.length ? "aspect-video" : "hidden"}`}>
+            <div className={nextMode === "camera" || cameraTakes.length ? "" : "hidden"}>
+              <MediaBox name="the picture" id="caption-takes-picture">
               {camera && <video ref={live2} autoPlay muted playsInline aria-label="Your camera" className="absolute inset-0 h-full w-full -scale-x-100 object-cover" />}
               <div className={`absolute inset-0 ${camera ? "hidden" : ""} ${together ? "grid gap-0.5" : ""}`} style={together ? { gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(cameraTakes.length))}, 1fr)` } : undefined}>
                 {cameraTakes.map((t) => (
@@ -477,6 +516,7 @@ function CaptionTakes({ captionId }: { captionId: string }) {
               {!camera && !together && !shown?.video && (
                 <span className="absolute inset-0 flex items-center justify-center text-ink-muted">{shown ? <Mic className="h-8 w-8" aria-label="Voice only" /> : <Camera className="h-8 w-8" aria-hidden />}</span>
               )}
+              </MediaBox>
             </div>
             {cameraTakes.length > 1 && idle && (
               <label className="flex items-center gap-1.5">
@@ -833,9 +873,7 @@ function CaptionTakes({ captionId }: { captionId: string }) {
             </section>
           )}
         </div>
-      </div>
-    </div>,
-    document.body
+    </div>
   );
 }
 

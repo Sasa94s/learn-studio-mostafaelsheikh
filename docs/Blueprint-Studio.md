@@ -206,7 +206,7 @@ the studio always opens with its panels in place.
 
 **Media boxes** are pictures you can watch bigger: the camera and screen checks, the script
 reader's self view, a take in the review, the motion mirror and the live pictures
-(`MediaBox.tsx`). The take review and the bigger dialogs (`WindowFrame.tsx`, `Modal` with `wide`)
+(`MediaBox.tsx`). The take review, the takes of a caption and the bigger dialogs (`WindowFrame.tsx`, `Modal` with `wide`)
 have the buttons too. See [Recording](Recording.md#bigger-and-smaller-pictures).
 
 For code: `useWindowMode` holds a window's state and full screen, `ResizeHandles` gives grips on
