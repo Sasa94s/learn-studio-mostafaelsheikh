@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs the local voice engine on an Apple Silicon Mac (docs/Voice-Engine.md):
-#   voice-engine/setup.sh                    the engine, the Egyptian voice model, draft voices
+#   voice-engine/setup.sh                    the engine, the Egyptian voice model, its voices
 #   voice-engine/setup.sh --with-word-times  also Whisper, which times every word and writes what a
 #                                            recording says (934 MB more)
 #   voice-engine/setup.sh --whisper <folder>  the same with a Whisper that is already on this Mac: a
@@ -73,10 +73,14 @@ fetch "$HF/mohammedaly22/VoiceTut-TTS-GGUF/resolve/main/voicetut-tts-q8_0.gguf" 
 
 # Draft voices: clips VoiceTut ships as references. Not for published lessons (docs/AI-Media-Plan.md).
 VOICES="$HF/mohammedaly22/VoiceTut-TTS/resolve/main/reference_speakers"
+# The studio's default voice, chosen by Mostafa (docs/Voice-Engine.md#the-default-voice). The speaker's
+# name is Mostafa too, so the file says whose clip it is.
+fetch "$VOICES/mostafa.wav" "$DIR/voices/VoiceTut-Mostafa.wav" 51127435454a4bb965d9f773bccd983159f023e9e9fdaff884e7126bd20a57fb
 fetch "$VOICES/karim.wav" "$DIR/voices/Karim.wav" 087938ddf114f5639031adfd591e79f00b2a1998f3d8eea5503a01d89dedcf02
 fetch "$VOICES/ahmed.wav" "$DIR/voices/Ahmed.wav" e332e3b7cfea0082014a18073145c52cb58cce755b3c403e62cda882b60d7a53
 fetch "$VOICES/mohammed.wav" "$DIR/voices/Mohammed.wav" eb34272def6285cd7ed6cb112af39a7146f0cacf366a5e8bf9ae5c406d986f9b
 cat > "$DIR/voices/prompt_text" <<'TXT'
+VoiceTut-Mostafa|ممكن تبعتلي ال location على WhatsApp عشان أوصل للمكان من غير ما ألفّ كتير؟
 Ahmed|يعني كل ما تيجي تفكر ان الدنيا بايظة و ان الحياة مش قد كدة، اِفتكر ان ربنا موجود و انه قادر على كل شئ.
 Karim|بص، يعني انا شايف انك متستعجلش في القرار، خد وقتك و فكر فيه بهدوء الأول.
 Mohammed|أنا كنت رايح البيت بعد ما خلصت شغل، بس اكتشفت ان كان عندي meeting مهم بخصوص ال budget بس نسيته خالص

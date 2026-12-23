@@ -15,7 +15,8 @@ import { addClip, clipEnd, createTrack, newId, rippleInsertTime } from "@/lib/ti
 import { defaultTrackSettings } from "@/lib/audio/mix";
 import { trackAudioSettings, withTrackAudio } from "@/lib/audio/timelineAudio";
 import { speakableText, speakableWords, type SpokenWord } from "./egyptianText";
-import { alignWords, speak, type EngineTransport, type TimedWord, type VoiceReference } from "./engine";
+import { DEFAULT_VOICE, alignWords, speak, type EngineTransport, type TimedWord, type VoiceReference } from "./engine";
+import { isOwnVoice } from "./ownVoices";
 import { NATURAL, combineSpeaking, sameSpeaking, type Speaking } from "./speaking";
 
 export interface NarrationWord {
@@ -32,6 +33,8 @@ export interface NarrationInfo {
   spoken: string;
   /** The engine voice or the owner's own (`own:…`), or null for the engine's default. */
   voice: string | null;
+  /** A voice of the engine that was picked instead of the default one. Missing on speech from before the default was settled. */
+  voicePicked?: true;
   /** The owner's speaking style (`style:…`), when the voice is their own. */
   style?: string;
   /** Pace and pauses. Missing means Natural. */
@@ -342,7 +345,7 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
       speed: 1,
       label: line.shotCode ? `${line.shotCode} (AI voice)` : "AI voice",
       payload: { media: take.media, volume: 1, fadeInMs: 0, fadeOutMs: 0 },
-      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.trained ? { trained: take.trained } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
+      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.voice && take.voice !== DEFAULT_VOICE && !isOwnVoice(take.voice) ? { voicePicked: true } : {}), ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.trained ? { trained: take.trained } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
     } as Clip<"audio">;
     scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
   });

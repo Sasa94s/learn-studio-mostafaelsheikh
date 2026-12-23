@@ -40,6 +40,9 @@ export interface OwnVoice {
   styles: VoiceStyle[];
 }
 
+/** Whether a narration clip's or a saved choice's voice is one of the owner's, and not the engine's. */
+export const isOwnVoice = (id: string): boolean => id.startsWith("own:");
+
 /** Offered while naming a style; any other name is fine. */
 export const STYLE_IDEAS = ["Explaining", "Storytelling", "Excited", "Serious", "Curious", "Summing up"];
 
