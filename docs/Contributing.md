@@ -36,7 +36,7 @@ without the other is not finished.
 | `frontend/src/lib/review/`, `frontend/src/components/review/` or the review rules | [Review and Collaboration](Review-and-Collaboration.md) |
 | `frontend/src/lib/recording/`, `frontend/src/lib/media/localStore.ts` or `frontend/src/components/recording/` | [Recording](Recording.md) |
 | `frontend/src/lib/live/`, `frontend/src/components/live/` or `desktop/src/live/` | [Live Streaming](Live-Streaming.md) |
-| `frontend/src/lib/voice/`, `frontend/src/components/voice/`, `voice-engine/` or `desktop/src/voice.js` | [Voice Engine](Voice-Engine.md); for the voice wizard, its takes or training files, [Voice Creation](Voice-Creation.md) |
+| `frontend/src/lib/voice/`, `frontend/src/components/voice/`, `voice-engine/` or `desktop/src/voice.js` | [Voice Engine](Voice-Engine.md); for the voice wizard, its takes or training files, [Voice Creation](Voice-Creation.md). Run the [end-to-end test](Testing.md#voice-end-to-end) |
 | `frontend/src/lib/audio/` (except the voice preview) or the Audio panel | [Audio Editing](Audio-Editing.md) |
 | Course, lesson or concept types and editors | [Course Authoring](Course-Authoring.md) |
 | Criteria, runners, timeouts, the grader | [Code Evaluation](Code-Evaluation.md) |

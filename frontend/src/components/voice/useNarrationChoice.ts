@@ -1,50 +1,30 @@
 "use client";
 
 /**
- * Whose voice the narrator has and how it speaks, as last chosen on this device, with what that
- * means for the open scene. The Audio panel's Narration section changes it; the timeline's voice
- * notice makes the voice with the same choice.
+ * The narrator as chosen on this device, with what that means for the open scene. The Audio panel's
+ * Narration section changes it; the timeline's voice notice makes the voice with the same choice.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
-import { AUTO_STYLE, autoStyle } from "@/lib/voice/autoStyle";
-import { engineStatus, type EngineStatus } from "@/lib/voice/engine";
+import { engineStatus, startEngine, type EngineStatus } from "@/lib/voice/engine";
 import { narrationLines, staleLines, type NarrationLine } from "@/lib/voice/narration";
-import { loadOwnVoices, styleNamed, type OwnVoice } from "@/lib/voice/ownVoices";
-import { NATURAL, parseSpeaking, type Speaking } from "@/lib/voice/speaking";
+import {
+  AUTO_KEY,
+  CHOICE_CHANGED,
+  SPEAKING_KEY,
+  STYLE_KEY,
+  VOICE_KEY,
+  autoVoiceOn,
+  keepChoice,
+  narratorOf,
+  rememberEngineVoices,
+  savedChoice,
+  savedSpeaking,
+} from "@/lib/voice/narrator";
+import { loadOwnVoices, type OwnVoice } from "@/lib/voice/ownVoices";
+import type { Speaking } from "@/lib/voice/speaking";
 import { loadTrainedChoice, saveTrainedChoice, trainedKey, type TrainedChoice } from "@/lib/voice/trainer";
 import { startNarration } from "./NarrationHost";
-
-const VOICE_KEY = "learn-studio.narration-voice.v1";
-const STYLE_KEY = "learn-studio.narration-style.v1";
-const SPEAKING_KEY = "learn-studio.narration-speaking.v1";
-/** Tells the other places that show the choice to read it again. */
-const CHANGED = "learn-studio:narration-choice";
-
-function saved(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function keep(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* the choice stays for this session */
-  }
-  window.dispatchEvent(new Event(CHANGED));
-}
-
-function savedSpeaking(): Speaking {
-  try {
-    return parseSpeaking(JSON.parse(saved(SPEAKING_KEY) ?? "null"));
-  } catch {
-    return NATURAL;
-  }
-}
 
 export const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -55,25 +35,32 @@ export function pickTrained(choice: TrainedChoice | null) {
   } catch {
     /* no room to remember it */
   }
-  window.dispatchEvent(new Event(CHANGED));
+  window.dispatchEvent(new Event(CHOICE_CHANGED));
 }
+
+const NO_VOICES: string[] = [];
 
 export function useNarrationChoice(canManageVoices: boolean) {
   const { lesson, scene } = useStudioScene();
   const [status, setStatus] = useState<EngineStatus | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(() => saved(VOICE_KEY));
-  const [pickedStyle, setPickedStyle] = useState<string | null>(() => saved(STYLE_KEY));
+  const [picked, setPicked] = useState<string | null>(() => savedChoice(VOICE_KEY));
+  const [pickedStyle, setPickedStyle] = useState<string | null>(() => savedChoice(STYLE_KEY));
   const [speaking, setSpeaking] = useState<Speaking>(savedSpeaking);
+  const [byItself, setByItself] = useState(autoVoiceOn);
   const [mine, setMine] = useState<OwnVoice[]>([]);
   const [trainedPick, setTrainedPick] = useState<TrainedChoice | null>(loadTrainedChoice);
   // It is the owner's voice, so nobody else speaks with it.
   const trained = canManageVoices ? trainedPick : null;
 
-  const check = useCallback(async () => {
+  /** `start`: also start the engine, where this app can. */
+  const check = useCallback(async (start = false) => {
     setProblem(null);
     try {
-      setStatus(await engineStatus());
+      if (start) await startEngine();
+      const now = await engineStatus();
+      if (now.state === "ready") rememberEngineVoices(now.voices);
+      setStatus(now);
     } catch (err) {
       setStatus(null);
       setProblem(errorText(err));
@@ -86,33 +73,22 @@ export function useNarrationChoice(canManageVoices: boolean) {
   useEffect(readMine, [readMine]);
   useEffect(() => {
     const read = () => {
-      setPicked((now) => saved(VOICE_KEY) ?? now);
-      setPickedStyle((now) => saved(STYLE_KEY) ?? now);
-      setSpeaking((now) => (saved(SPEAKING_KEY) ? savedSpeaking() : now));
+      setPicked((now) => savedChoice(VOICE_KEY) ?? now);
+      setPickedStyle((now) => savedChoice(STYLE_KEY) ?? now);
+      setSpeaking((now) => (savedChoice(SPEAKING_KEY) ? savedSpeaking() : now));
+      setByItself(autoVoiceOn());
       setTrainedPick(loadTrainedChoice());
       readMine();
     };
-    window.addEventListener(CHANGED, read);
-    return () => window.removeEventListener(CHANGED, read);
+    window.addEventListener(CHOICE_CHANGED, read);
+    return () => window.removeEventListener(CHOICE_CHANGED, read);
   }, [readMine]);
 
-  const voices = status?.state === "ready" ? status.voices : [];
-  const own = mine.find((v) => v.id === picked) ?? null;
-  const voice = own ? own.id : picked && voices.includes(picked) ? picked : (voices[0] ?? null);
-  /** The studio picks the style for each line. It does until the owner picks one for all of them. */
-  const auto = !!own && own.styles.length > 1 && (pickedStyle ?? AUTO_STYLE) === AUTO_STYLE;
-  const manner = own ? styleNamed(own, pickedStyle) : null;
+  const voices = status?.state === "ready" ? status.voices : NO_VOICES;
+  const narrator = useMemo(() => narratorOf({ picked, pickedStyle, speaking, voices, mine, trained }), [picked, pickedStyle, speaking, voices, mine, trained]);
+  const { own, voice, auto, manner, usualStyle } = narrator;
   const lines = useMemo(() => narrationLines(scene, lesson?.concepts ?? []), [scene, lesson]);
-  /** The style for a line that has none of its own. */
-  const usualStyle = useCallback((line: NarrationLine) => (own && auto ? autoStyle(own, line) : manner), [own, auto, manner]);
-  /** The line's own style when it has one this voice knows, else the usual one. */
-  const styleFor = useCallback(
-    (line: NarrationLine) => {
-      const asked = scene?.lineStyles?.[line.segmentId]?.toLowerCase();
-      return own?.styles.find((s) => s.name.toLowerCase() === asked) ?? usualStyle(line);
-    },
-    [scene, own, usualStyle]
-  );
+  const styleFor = useCallback((line: NarrationLine) => narrator.styleFor(scene, line), [narrator, scene]);
   const stale = useMemo(
     () => (scene ? staleLines(scene, lines, { voice, speaking, styleOf: (l) => styleFor(l)?.id, trained: trained ? trainedKey(trained) : undefined }) : []),
     [scene, lines, voice, speaking, styleFor, trained]
@@ -138,16 +114,22 @@ export function useNarrationChoice(canManageVoices: boolean) {
     styleFor,
     pickVoice: (id: string) => {
       setPicked(id);
-      keep(VOICE_KEY, id);
+      keepChoice(VOICE_KEY, id);
     },
     pickStyle: (name: string) => {
       setPickedStyle(name);
-      keep(STYLE_KEY, name);
+      keepChoice(STYLE_KEY, name);
     },
     pickTrained,
     speak: (next: Speaking) => {
       setSpeaking(next);
-      keep(SPEAKING_KEY, JSON.stringify(next));
+      keepChoice(SPEAKING_KEY, JSON.stringify(next));
+    },
+    /** Whether the studio makes the voice of every open project by itself. */
+    byItself,
+    setByItself: (on: boolean) => {
+      setByItself(on);
+      keepChoice(AUTO_KEY, on ? "on" : "off");
     },
     /** Makes these lines in the background with the current choice. */
     make: (which: NarrationLine[]) => {

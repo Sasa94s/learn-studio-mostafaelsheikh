@@ -128,18 +128,23 @@ export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaki
   });
 }
 
+/** True when the scene has a voice that is not the narrator's, such as the owner's own recording. */
+export const hasRecordedVoice = (scene: Scene): boolean =>
+  scene.tracks.some((t) => t.clips.some((c) => c.kind === "audio" && !c.narration) && trackAudioSettings(t).role === "voice");
+
 /**
  * The lines nobody says: no speech was made for them. None when the scene has another voice, such as
  * the owner's own recording, because that already says the script.
  */
 export function unvoicedLines(scene: Scene, lines: NarrationLine[]): NarrationLine[] {
-  const recorded = scene.tracks.some(
-    (t) => t.clips.some((c) => c.kind === "audio" && !c.narration) && trackAudioSettings(t).role === "voice"
-  );
-  if (recorded) return [];
+  if (hasRecordedVoice(scene)) return [];
   const said = new Set(narrationClips(scene).map((c) => c.narration.segmentId));
   return lines.filter((l) => !said.has(l.segmentId));
 }
+
+/** A spoken word shorter than this was not really timed. */
+const MIN_WORD_MS = 40;
+const LETTER_MS = 80;
 
 const plain = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
@@ -166,7 +171,7 @@ export function timeWrittenWords(words: SpokenWord[], timed: TimedWord[]): Narra
   if (!heard || onlyGuessed(timed) || heard !== words.flatMap((w) => w.spoken.map(plain)).join("")) return undefined;
   let at = 0;
   let last = 0;
-  return words.map((w) => {
+  const placed = words.map((w) => {
     const n = [...w.spoken.map(plain).join("")].length;
     // A bare symbol is not said: it gets a moment after the word before it.
     if (!n) return { text: w.text, startMs: last, endMs: last + 1 };
@@ -176,6 +181,19 @@ export function timeWrittenWords(words: SpokenWord[], timed: TimedWord[]): Narra
     last = endMs;
     return { text: w.text, startMs, endMs };
   });
+  // The aligner can give a spoken word no length, mostly an English one next to Arabic. It gets the
+  // quiet after it, or a share of the word before it, or it would never light up or move the lips.
+  placed.forEach((w, i) => {
+    const letters = words[i].spoken.map(plain).join("").length;
+    if (!letters || w.endMs - w.startMs >= MIN_WORD_MS) return;
+    w.endMs = Math.min(w.startMs + letters * LETTER_MS, placed[i + 1]?.startMs ?? Infinity);
+    const before = placed[i - 1];
+    if (w.endMs - w.startMs >= MIN_WORD_MS || !before) return;
+    const share = letters / (letters + words[i - 1].spoken.map(plain).join("").length);
+    w.startMs = Math.round(w.endMs - (w.endMs - before.startMs) * share);
+    before.endMs = w.startMs;
+  });
+  return placed;
 }
 
 export interface MakeNarrationOptions extends Manner {
@@ -328,7 +346,8 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
     } as Clip<"audio">;
     scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
   });
-  return scene;
+  const voiced = new Set([...(scene.voicedLines ?? []), ...takes.map((t) => t.segmentId)]);
+  return { ...scene, voicedLines: [...voiced] };
 }
 
 /**

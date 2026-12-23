@@ -14,7 +14,7 @@ const { measureUpload } = require("./live/uploadSpeed");
 const { checkForUpdate, stageUpdate } = require("./updater");
 const { readBuildInfo, isNewBuild } = require("./buildInfo");
 const { createMediaFolder } = require("./media");
-const { trainerRequest, voiceRequest } = require("./voice");
+const { createEngineStarter, trainerRequest, voiceRequest } = require("./voice");
 const { EMPTY: EMPTY_PROJECT_MENU, parseProjectMenu, fileMenu } = require("./projectMenu");
 const { CAPTURE_TYPES, describeSources, pickSource, displayFor, createCursorPoller } = require("./recording");
 
@@ -116,9 +116,12 @@ function createWindow() {
       sandbox: true,
       nodeIntegration: false,
       spellcheck: true,
+      // A test runs without a window on the screen, and has to draw as if it had one.
+      ...(standIns.hidden ? { backgroundThrottling: false } : {}),
     },
   });
-  mainWindow.once("ready-to-show", () => mainWindow.show());
+  if (!standIns.hidden) mainWindow.once("ready-to-show", () => mainWindow.show());
+  if (standIns.muted) mainWindow.webContents.setAudioMuted(true);
 
   // Only the app's own pages load in the window; every other link opens in the browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -390,14 +393,22 @@ ipcMain.handle("desktop:media-list", (event) => {
 });
 
 // The local voice engine: only its own loopback address and calls (voice.js).
+if (standIns.hidden) app.dock?.hide();
+const sendToEngine = standIns.voice?.fetch || fetch;
+const engineStarter = standIns.voice || createEngineStarter({ send: sendToEngine });
 ipcMain.handle("desktop:voice-request", (event, request) => {
   assertAppSender(event);
-  return voiceRequest(request, fetch);
+  return voiceRequest(request, sendToEngine);
 });
 ipcMain.handle("desktop:voice-trainer", (event, request) => {
   assertAppSender(event);
-  return trainerRequest(request, fetch);
+  return trainerRequest(request, sendToEngine);
 });
+ipcMain.handle("desktop:voice-start", (event) => {
+  assertAppSender(event);
+  return engineStarter.start();
+});
+app.on("will-quit", () => engineStarter.stop());
 
 // Social publishing (docs/Social-Publishing.md): accounts, the queue and the posting live here, so
 // tokens never reach the page and a scheduled post goes out with the window closed.

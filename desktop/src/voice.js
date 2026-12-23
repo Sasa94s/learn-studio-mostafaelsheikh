@@ -5,6 +5,11 @@
 // main process makes the call. It only ever talks to the engine's own loopback address, and only to
 // the calls below.
 
+const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
 const ENGINE_URL = "http://127.0.0.1:8178";
 const MAX_AUDIO_BYTES = 200 * 1024 * 1024;
 
@@ -78,4 +83,60 @@ async function answer({ url, init }, send) {
 const voiceRequest = async (request, send) => answer(buildRequest(request), send);
 const trainerRequest = async (request, send) => answer(buildTrainerRequest(request), send);
 
-module.exports = { ENGINE_URL, TRAINER_URL, buildRequest, buildTrainerRequest, trainerRequest, voiceRequest };
+/** Where voice-engine/setup.sh puts the engine. */
+const engineDir = () => process.env.LEARN_STUDIO_VOICE_DIR || path.join(os.homedir(), "Library", "Application Support", "Learn Studio Voice");
+
+/** The engine's program and its folder, or null when setup.sh was not run. The same as voice-engine/start.sh. */
+function installedEngine(dir) {
+  if (!fs.existsSync(path.join(dir, "server.json"))) return null;
+  const engine = path.join(dir, "engine");
+  const found = fs.existsSync(engine) && fs.readdirSync(engine, { recursive: true }).find((f) => path.basename(String(f)) === "audiocpp_server");
+  return found ? { program: path.join(engine, String(found)), dir } : null;
+}
+
+const START_MS = 20_000;
+
+/**
+ * Starts the installed engine when it is not running, and stops the one it started. The engine
+ * listens on this Mac only and loads its model at the first line, so waiting costs little memory.
+ */
+function createEngineStarter({ dir = engineDir(), send, run = spawn, wait = (ms) => new Promise((r) => setTimeout(r, ms)), startMs = START_MS }) {
+  let child = null;
+  let starting = null;
+  const answers = async () => (await voiceRequest({ method: "GET", path: "/v1/models" }, send)) !== null;
+
+  async function begin() {
+    if (await answers()) return true;
+    if (!child) {
+      const engine = installedEngine(dir);
+      if (!engine) return false;
+      const own = run(engine.program, ["--config", "server.json", "--no-ui"], { cwd: engine.dir, stdio: "ignore" });
+      child = own;
+      const ended = () => {
+        if (child === own) child = null;
+      };
+      own.on("exit", ended);
+      own.on("error", ended);
+    }
+    for (let waited = 0; child && waited < startMs; waited += 250) {
+      await wait(250);
+      if (await answers()) return true;
+    }
+    return false;
+  }
+
+  return {
+    start() {
+      starting ??= begin().finally(() => {
+        starting = null;
+      });
+      return starting;
+    },
+    stop() {
+      child?.kill();
+      child = null;
+    },
+  };
+}
+
+module.exports = { ENGINE_URL, TRAINER_URL, buildRequest, buildTrainerRequest, createEngineStarter, installedEngine, trainerRequest, voiceRequest };

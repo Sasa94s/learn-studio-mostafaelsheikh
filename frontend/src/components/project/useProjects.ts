@@ -41,6 +41,9 @@ import {
   type TabsState,
 } from "@/lib/project/tabs";
 import type { CanvasMemory } from "@/lib/project/canvasMemory";
+import { seedProjectVideo } from "@/lib/stage/scriptScenes";
+import { voicedLesson } from "@/lib/voice/autoVoice";
+import { autoVoiceOn, savedNarrator } from "@/lib/voice/narrator";
 import { recordingController } from "@/components/recording/recordingController";
 import { busyWork } from "./busyWork";
 
@@ -60,6 +63,8 @@ interface Options {
   courses: Course[];
   presets: BlueprintPreset[];
   canWrite: boolean;
+  /** May speak with the owner's own voice. */
+  canManageVoices: boolean;
   onNotice: (message: string | null) => void;
   /** A project (or the start screen) was asked for, so the canvas should be in view. */
   onShow: () => void;
@@ -72,7 +77,7 @@ interface State extends TabsState {
 const tabKey = (t: ProjectTab) => `${t.project.id}:${t.revision}`;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export function useProjects({ scope, ready, courses, presets, canWrite, onNotice, onShow }: Options) {
+export function useProjects({ scope, ready, courses, presets, canWrite, canManageVoices, onNotice, onShow }: Options) {
   const [state, setState] = useState<State>({ ...NO_TABS, loading: true });
   const [library, setLibrary] = useState<StudioProject[]>([]);
   const [dialog, setDialog] = useState<ProjectDialog | null>(null);
@@ -349,10 +354,14 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
       latest.current.onShow();
     });
 
+  /** The project's lesson with the speech it plays, also when no edit saved that speech yet. */
+  const voiced = (project: StudioProject, lesson: Lesson): Lesson =>
+    canWrite && autoVoiceOn() ? voicedLesson(lesson, seedProjectVideo(project.preset, lesson), savedNarrator(canManageVoices)) : lesson;
+
   const exportFile = async (project: StudioProject | null = current()) => {
     if (!project) return;
     try {
-      const lesson = projectLesson(project, latest.current.courses);
+      const lesson = voiced(project, projectLesson(project, latest.current.courses));
       const manifest = projectManifest({ ...project, lesson }, loadCustomTemplates());
       const files = new Map<string, Blob>();
       for (const a of manifest.assets) {
@@ -485,6 +494,7 @@ export function useProjects({ scope, ready, courses, presets, canWrite, onNotice
     openLesson,
     create,
     exportFile,
+    voiced,
     duplicate,
     remove,
     close,

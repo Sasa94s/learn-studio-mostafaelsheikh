@@ -32,6 +32,7 @@ HTML. If the session has no artifact tools, say in the reply what to change.
 ```bash
 cd frontend && npm run typecheck && npm run lint && npm test && npm run build
 cd backend && pytest
+cd desktop && npm test && npm run test:e2e   # the real Mac app; in a container: xvfb-run -a
 cd firebase && npm run test:rules && npm run test:app
 python3 scripts/docs/blueprint_reference.py --check && mkdocs build --strict
 ```

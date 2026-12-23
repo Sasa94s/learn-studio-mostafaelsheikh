@@ -5,7 +5,7 @@ sends it the script line by line, puts the speech on the [timeline](Timeline.md)
 the scene, in the lesson preview and in the [video export](Video-Export.md). No text or audio
 leaves the computer.
 
-_Last reviewed: 2026-12-22._
+_Last reviewed: 2026-12-23._
 
 ## Rules
 
@@ -38,11 +38,15 @@ engine's folder (a hard link), so it takes no more space. On Mostafa's Mac it is
 [whisper-large-v3-turbo-egyptian-code-switching](https://huggingface.co/mohammedaly22/whisper-large-v3-turbo-egyptian-code-switching)
 (MIT), which knows Egyptian and writes English words in English. Restart the engine after a change.
 
-Then keep it running while you work on audio:
+The **Learn Studio** Mac app starts the engine by itself when it needs a voice, and stops the one it
+started when the app quits. For the web preview, or Learn Studio Preview, keep it running yourself:
 
 ```bash
 voice-engine/start.sh
 ```
+
+Running it a second time is fine: when the engine is already up, from another window or the Mac app,
+it says so and ends without an error. When a different program holds the port, it says that instead.
 
 Everything goes in `~/Library/Application Support/Learn Studio Voice`; delete that folder to remove
 it. Every download is checked against a SHA-256 written in the script.
@@ -56,7 +60,34 @@ it. Every download is checked against a SHA-256 written in the script.
 Measured on the Mac mini (M4 Pro, 24 GB) on 2026-12-22 with one 8.8-second line: 6.3 seconds to make
 it, 20 seconds for the first line because the model loads, and 1.9 GB of memory at the peak.
 
+## Voice made by itself
+
+Every project open in a tab gets its voice in the background, the shown tab first, so **Play** has
+sound ready. Nothing has to be pressed. It uses the voice and the way of speaking last chosen under
+**Narration**.
+
+- Only lines without a voice, or whose script changed, are spoken. A line that you deleted from the
+  timeline stays deleted, a scene with your own recording is left alone, and so are locked tracks.
+- Changing the **Voice** or **Speaking** setting applies to lines spoken from then on. **Update the
+  voice** renews the ones already there.
+- **It is not an edit.** The speech appears on the timeline without marking the project as changed,
+  without an undo step, and without touching the lesson's review. It is saved with the project at your next save after an
+  edit, and is in every project file, export and post either way.
+- The speech is kept on this device, so another tab with the same line, or the same project after a
+  restart, has it at once without the engine.
+- With a [trained voice](Voice-Creation.md#training) chosen, every line is said again with it, so the
+  trainer has to be running too (`voice-engine/start.sh`). While a voice is being trained, nothing is
+  spoken in the background, so the training keeps the graphics chip.
+- It waits while the timeline plays and while you make a voice yourself. When the engine is off or
+  busy it tries again later.
+- Turn it off with **Make the voice of every open project by itself** in the **Narration** section.
+
+The whole path is covered by an [end-to-end test](Testing.md#voice-end-to-end) that listens to what
+the app plays.
+
 ## Make a lesson's voice
+
+This is for making it at once, or again.
 
 1. Open the lesson on the canvas and the **Audio** panel (the Audio workspace, `⌥⇧4`).
 2. Under **Narration**, pick a [**Voice** and a way of **Speaking**](#voice-and-speaking), and press **Make the voice**. The panel can be closed while it
@@ -152,8 +183,10 @@ it private.
 | The voice file | `frontend/src/lib/voice/voiceFile.ts` |
 | The owner's own voices, their ways of speaking and consent | `frontend/src/lib/voice/ownVoices.ts` |
 | Lines, placing clips, word times, preview times | `frontend/src/lib/voice/narration.ts` |
+| Voice made by itself: which lines, the kept speech | `frontend/src/lib/voice/autoVoice.ts` |
+| The last chosen voice and way of speaking | `frontend/src/lib/voice/narrator.ts` |
 | Background job and panel section | `frontend/src/components/voice/` |
-| The Mac app's bridge (its pages cannot call the engine directly) | `desktop/src/voice.js` |
+| The Mac app's bridge (its pages cannot call the engine directly), and starting the engine | `desktop/src/voice.js` |
 
 A narration clip is an ordinary audio clip with a `narration` field: the segment, the text that was
 spoken, the voice, `style` (the id of the way of speaking, for your own voice), `speaking` (pace and pauses;
@@ -178,5 +211,5 @@ The alternative for lessons that are sold is NAMAA (Chatterbox, MIT).
 
 ## Not yet
 
-- Starting the engine from the Mac app, or at login.
+- Starting the engine from the web preview, or at login, and the voice trainer from the Mac app.
 - A voice per avatar from its [persona](Avatar-Persona.md), and the avatar's lips following `words`.

@@ -96,6 +96,11 @@ function failure(what: string, res: EngineResponse): Error {
   return new Error(`${what} (${res.status})${typeof detail === "string" && detail ? `: ${detail.slice(0, 300)}` : ""}`);
 }
 
+/** Asks the Mac app to start the engine. False where it cannot: in a browser, or when it is not installed. */
+export async function startEngine(): Promise<boolean> {
+  return (await getDesktopBridge()?.voice?.start?.().catch(() => false)) ?? false;
+}
+
 export async function engineStatus(transport: EngineTransport = defaultTransport, signal?: AbortSignal): Promise<EngineStatus> {
   let models: EngineResponse;
   try {
@@ -169,7 +174,20 @@ export async function writeWords(wav: ArrayBuffer, transport: EngineTransport = 
   return typeof said === "string" ? said.trim() : "";
 }
 
-/** Gives the models' memory back once a batch is done; a failure here does not matter to the user's work. */
+let users = 0;
+
+/** Says that a batch is using the engine. Call the answer when it is done. */
+export function holdEngine(): () => void {
+  users++;
+  let held = true;
+  return () => {
+    if (held) users--;
+    held = false;
+  };
+}
+
+/** Gives the models' memory back once no batch uses them; a failure here does not matter to the user's work. */
 export async function releaseEngine(transport: EngineTransport = defaultTransport): Promise<void> {
+  if (users) return;
   await transport({ method: "POST", path: "/v1/tasks/unload_all_models", json: {} }).catch(() => undefined);
 }

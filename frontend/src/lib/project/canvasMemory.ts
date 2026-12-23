@@ -11,6 +11,8 @@ import { normalizeLessonVideo, type History } from "@/lib/timeline";
 export interface TimelineMemory {
   lessonId: string | null;
   history: History<LessonVideo>;
+  /** The video as last saved in the lesson. What is shown can have more: speech that no edit saved yet. */
+  saved?: LessonVideo;
   sceneId: string | null;
   timeMs: number;
 }
@@ -31,8 +33,9 @@ const text = (v: LessonVideo) => stableStringify(normalizeLessonVideo(v));
 export function resumeTimeline(memory: TimelineMemory | undefined, lesson: Lesson | null): TimelineMemory | null {
   if (!memory || memory.lessonId !== (lesson?.id ?? null)) return null;
   const { past, present, future } = memory.history;
+  const saved = memory.saved ?? present;
   const own = normalizeLessonVideo(lesson?.video);
   // A timeline made from the script is shown without being saved until the first edit.
   if (!own.scenes.length && !past.length && !future.length) return memory;
-  return text(own) === text(present) ? memory : null;
+  return text(own) === text(saved) ? memory : null;
 }
