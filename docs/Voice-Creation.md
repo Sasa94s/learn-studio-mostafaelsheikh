@@ -28,7 +28,7 @@ recordings, because the voice learns the manner too.
 | You record | A minute or two of talk, or one line of 3 to 15 seconds per way of speaking | 30 minutes of clean speech (10 is the least) |
 | How it works | The engine imitates the clip with every line it says | A model is trained on all of it |
 | Ready | At once | After training |
-| Now | Works | Recording works. Training from the wizard is [next](#training) |
+| Now | Works | Works, [not yet proven on a real voice](#what-is-tried-and-what-is-not) |
 
 The quick copy uses less audio than ElevenLabs because the engine's model works best with a clip of
 3 to 10 seconds. More ways of speaking come from more clips, not longer ones.
@@ -73,10 +73,12 @@ later; a name it already has gets a number, such as "Explaining 2".
    **Add recordings** takes files.
 3. Long recordings are cut into clips of 3 to 15 seconds between phrases. Clips that are distorted,
    too quiet or less than 20 dB above the room's noise are left out, and the wizard says why.
-4. From 10 minutes on, **Save training files** gives a ZIP.
+4. From 10 minutes on, [**Train my voice**](#training) starts the training, and **Save training files**
+   gives a ZIP for training elsewhere.
 
 Each clip is saved as it is made, so the set grows over many sittings. **Delete these recordings**
-removes the set, the agreement and every clip.
+removes the set, the agreement and every clip. A voice trained on
+them has to be deleted first, because Applio keeps its own pieces of the recordings with it.
 
 The wizard cannot tell one speaker from another, so a clip with someone else in it is not caught.
 Nor does it compare the agreement with the recordings yet.
@@ -92,10 +94,58 @@ Nor does it compare the agreement with the recordings yet.
 
 ## Training
 
-Next, in its own change: a trainer on this Mac, started from the wizard, and the finished model
-speaking in the narrator. The engine can already run a trained Applio (RVC) model after the speech;
-its base model is a 1.26 GB download. No method is proven yet: Applio is tried first, on
-speech only, and chosen by ear.
+Training runs on this Mac, in the background, with the [Applio](https://applio.org) that is already
+installed. The studio downloads nothing for it, and nothing leaves the computer.
+
+1. Start `voice-engine/start.sh`. When Applio is installed it also starts the **voice trainer**. Closing
+   the window or restarting the engine does not end a training.
+2. From 10 minutes of recordings on, pick a length under **Train the voice** and press **Train my
+   voice**. The wizard shows the time it expects and refuses when less than 4.5 GB is free.
+3. The wizard and the studio can be closed while it learns. The Mac has to stay on; the trainer keeps
+   it from falling asleep.
+4. A version is kept every 10 rounds. **Hear it** says one test sentence with a version, on the same
+   speech each time, also while the training goes on. **Use in the narrator** picks one.
+5. **Stop** waits for a version that is being written. **Continue the training** goes on from the last
+   one, up to more rounds.
+
+| Length | Rounds | 30 minutes of speech | 45 minutes |
+| --- | --- | --- | --- |
+| First try | 100 | about 3.5 hours | 5 |
+| Full | 200 | about 6.5 hours | 10 |
+| Long | 400 | about 13.5 hours | 20 |
+
+The times are estimates from one earlier training on the Mac mini (36 minutes of speech, 24 minutes for
+10 rounds). After two rounds the wizard uses the measured speed.
+
+Recordings added after a training make a new voice beside the old one. **Keep only this** deletes the
+other versions and everything only training needs, which frees most of the space; that voice cannot be
+trained further. The training stops by itself when less than 1.5 GB is free, and can be continued.
+
+### How the trained voice speaks
+
+It does not read text. The narrator says the line first, with the chosen voice and way of speaking, and
+the trained voice then says the same thing again: pace, pauses and tone stay, the sound of the voice
+changes. So the best base is your own quick copy, whose ways of speaking still pick themselves line by
+line. **Trained voice** in **Audio > Narration** turns it on or off, and a change marks the lines for
+**Update the voice**. With a voice of another pitch, the first line sets one shift for all lines.
+
+### What is tried and what is not
+
+The trainer was tried with Applio's current code on 25 seconds of synthetic speech on a Linux machine
+without a graphics chip: preparing, training, versions, stopping, continuing and speaking. That says
+nothing about how good a voice sounds. No voice has been trained from the wizard on the Mac yet, and no
+settings are proven: 40 kHz, HiFi-GAN, RMVPE pitch, ContentVec, batches of 4, 40% index.
+
+### The trainer
+
+`voice-engine/trainer.mjs` is a server on `127.0.0.1:8179` without dependencies. It answers only the
+studio's page (`http://localhost:3100`) and the Mac app, runs Applio's own scripts, and writes to
+Applio's `logs` folder. It lists, changes and deletes only voices it made, known by their
+`learn-studio.json`; other Applio models are never touched. Its log is
+`~/Library/Logs/learn-studio-voice-trainer.log`. After an update of the studio, stop the old trainer
+with `pkill -f voice-engine/trainer.mjs` (this ends a running training) and run `start.sh` again.
+`LEARN_STUDIO_APPLIO_DATA`, `LEARN_STUDIO_APPLIO_CODE` and `LEARN_STUDIO_APPLIO_PYTHON` point it to an
+Applio in another place.
 
 ## Where it is
 
@@ -107,9 +157,12 @@ speech only, and chosen by ear.
 | Finding, naming and writing down ways of speaking in a recording | `frontend/src/lib/voice/autoStyles.ts`, `manner.ts` |
 | The lines to read | `frontend/src/lib/voice/readingLines.ts` |
 | The training set and its files | `frontend/src/lib/voice/trainingSet.ts` |
+| Training: the step in the wizard, the calls, the server | `frontend/src/components/voice/TrainingStep.tsx`, `frontend/src/lib/voice/trainer.ts`, `voice-engine/trainer.mjs` |
 
 Recordings are in the device's [media store](Data-and-Storage.md); the list of sets is in
-`localStorage` under `learn-studio.voice-training.v1`. Nothing is uploaded.
+`localStorage` under `learn-studio.voice-training.v1`. The trainer gets a copy, and deletes it once
+Applio has cut its own pieces, which stay with the voice until **Keep only this** or **Delete**. Nothing
+is uploaded.
 
 ## Not offered
 

@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
-import { decodeWav } from "@/lib/audio/voicePreview";
+import { decodeWav, encodeWav } from "@/lib/audio/voicePreview";
 import { getMediaStore, resetMediaStoreForTests } from "@/lib/media/localStore";
 import { CONSENT_LINE, DELIVERIES, deliveryOf, lineLanguage, trainingLines } from "./readingLines";
 import { checkTake, cutClips, levelled, trimEnds, type Pcm } from "./takes";
+import { VoiceTrainerOffError, pitchShift, startTraining, trainedFinish, trainerStatus, type TrainedModel, type TrainerRequest } from "./trainer";
 import { TRAINING_SAMPLE_RATE, addTrainingAudio, createTrainingSet, exportTrainingSet, linesRead, loadTrainingSets, parseTrainingSets, removeTrainingClip, removeTrainingSet, trainingMs } from "./trainingSet";
 
 const RATE = 16000;
@@ -136,5 +137,55 @@ describe("a training set", () => {
     await removeTrainingSet(id);
     expect(loadTrainingSets()).toEqual([]);
     expect(await getMediaStore().listMedia()).toEqual([]);
+  });
+
+  it("is handed to the trainer once, and new recordings make a new voice", async () => {
+    const { id } = await createTrainingSet("صوتي My voice", agreement(), CONSENT_LINE);
+    const { set } = await addTrainingAudio(id, voice([-0.5, 4, -2, 5, -0.5], { rate, tone: 120 }), "talk");
+    let calls: TrainerRequest[] = [];
+    const transport = async (r: TrainerRequest) => (calls.push(r), { status: 200, body: new TextEncoder().encode("{}").buffer as ArrayBuffer });
+    const first = await startTraining(set, 200, [], undefined, transport);
+    expect(first).toMatch(/^My-voice-[a-z0-9]{4}-v1$/);
+    expect(calls.map((c) => `${c.method} ${c.path.replace(first, "ID")}`)).toEqual(["POST /v1/voices", "PUT /v1/voices/ID/clips/0001.wav", "PUT /v1/voices/ID/clips/0002.wav", "POST /v1/voices/ID/train"]);
+    const sent = calls[0].json as { ownVoice: boolean; fingerprint: string; medianHz: number };
+    expect(sent.ownVoice).toBe(true);
+    expect(sent.medianHz).toBeGreaterThan(110);
+    expect(sent.medianHz).toBeLessThan(130);
+
+    const made: TrainedModel = { id: first, label: "x", setId: id, fingerprint: sent.fingerprint, minutes: 1, medianHz: 120, epochs: [100], canContinue: true, prepared: true };
+    calls = [];
+    expect(await startTraining(set, 200, [made], undefined, transport)).toBe(first);
+    expect(calls.map((c) => c.path)).toEqual([`/v1/voices/${first}/train`]);
+
+    const more = await addTrainingAudio(id, voice([-0.5, 6, -0.5], { rate, tone: 130 }), "talk");
+    expect(await startTraining(more.set, 200, [made], undefined, transport)).toBe(first.replace("-v1", "-v2"));
+  });
+});
+
+describe("speaking with a trained voice", () => {
+  const choice = { id: "Me-v1", epoch: 150, label: "Me", medianHz: 120 };
+  const line = (tone: number) => {
+    const { samples, sampleRate } = voice([4], { tone });
+    return new Uint8Array(encodeWav(samples, sampleRate)).buffer;
+  };
+
+  it("moves another voice to the owner's pitch, the same for every line", async () => {
+    const paths: string[] = [];
+    const transport = async (r: TrainerRequest) => (paths.push(r.path), { status: 200, body: r.wav! });
+    const finish = trainedFinish(choice, false, transport);
+    await finish(line(240));
+    await finish(line(200));
+    await trainedFinish(choice, true, transport)(line(240));
+    expect(paths).toEqual(["/v1/voices/Me-v1/speak?epoch=150&pitch=-12", "/v1/voices/Me-v1/speak?epoch=150&pitch=-12", "/v1/voices/Me-v1/speak?epoch=150&pitch=0"]);
+    expect([pitchShift(130, 120), pitchShift(null, 120), pitchShift(120, null)]).toEqual([0, 0, 0]);
+  });
+
+  it("says when the trainer is off, and passes on why it refused", async () => {
+    const off = async () => {
+      throw new VoiceTrainerOffError();
+    };
+    expect(await trainerStatus(off)).toBeNull();
+    const refused = async () => ({ status: 409, body: new TextEncoder().encode('{"error":"Not enough free disk space."}').buffer as ArrayBuffer });
+    await expect(trainedFinish(choice, true, refused)(line(120))).rejects.toThrow("Not enough free disk space.");
   });
 });

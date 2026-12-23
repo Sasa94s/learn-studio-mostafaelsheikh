@@ -33,9 +33,10 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
     remove: (name) => ipcRenderer.invoke("desktop:media-remove", name),
     list: () => ipcRenderer.invoke("desktop:media-list"),
   },
-  // The local voice engine (frontend/src/lib/voice/engine.ts).
+  // The local voice engine (frontend/src/lib/voice/engine.ts) and voice trainer (trainer.ts).
   voice: {
     request: (request) => ipcRenderer.invoke("desktop:voice-request", request),
+    trainer: (request) => ipcRenderer.invoke("desktop:voice-trainer", request),
   },
   // Social publishing: the page plans posts; accounts, tokens and the queue stay in the main process.
   social: {

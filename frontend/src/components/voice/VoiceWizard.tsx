@@ -30,7 +30,7 @@ const WAYS = [
     title: "Trained voice",
     icon: GraduationCap,
     needs: `${GOOD_TRAINING_MS / 60_000} minutes of clean speech, over as many sittings as you like`,
-    ready: "After training. For now the wizard records and saves the training files",
+    ready: "After a training on this computer, usually overnight",
     about: "A model learns your voice from a long recording. The closest to you, and the slowest to make.",
   },
 ] as const;

@@ -109,7 +109,8 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **Voice and speaking settings:** whose voice and how it speaks are chosen apart, and the owner adds their own voice from a short recording ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
 - [x] **Ways of speaking from recordings:** a voice holds several manners, each from its own clip, picked for the lesson or for one line and tried before the voice is made ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
 - [x] **Voice wizard:** a quick copy, heard before it is saved, or a checked training recording with files ready for Applio ([Voice Creation](Voice-Creation.md)).
-- [ ] **Training from the wizard:** a trainer on the Mac started from the wizard, and the trained voice speaking in the narrator ([Voice Creation](Voice-Creation.md#training)).
+- [x] **Training from the wizard:** a trainer on the Mac started from the wizard, versions to pick by ear, and the trained voice speaking in the narrator ([Voice Creation](Voice-Creation.md#training)).
+- [ ] **First real voice from the wizard:** a training on the Mac with Mostafa's own recordings, judged by ear, and the settings it proves.
 - [x] **Silent scenes say so:** playing a scene without a voice shows why and makes it from there ([Voice Engine](Voice-Engine.md#make-a-lessons-voice)).
 - [x] **A fitting way of speaking for each line:** picked from what the line says, and changeable ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
 - [x] **Ways of speaking from any recording:** the wizard finds, names and writes down the manners in one recording ([Voice Creation](Voice-Creation.md#quick-copy)).

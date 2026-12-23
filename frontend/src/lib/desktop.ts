@@ -124,6 +124,7 @@ export interface DesktopLiveBridge {
 /**
  * The voice engine on this Mac (frontend/src/lib/voice/engine.ts). The main process only calls the
  * engine's own loopback address and a short list of paths. Null means the engine is not running.
+ * `trainer` does the same for the voice trainer; app builds from before it do not have it.
  */
 export interface DesktopVoiceBridge {
   request(request: {
@@ -132,6 +133,7 @@ export interface DesktopVoiceBridge {
     json?: unknown;
     form?: { fields: Record<string, string>; file: ArrayBuffer };
   }): Promise<{ status: number; body: ArrayBuffer } | null>;
+  trainer?(request: { method: "GET" | "POST" | "PUT" | "DELETE"; path: string; json?: unknown; wav?: ArrayBuffer }): Promise<{ status: number; body: ArrayBuffer } | null>;
 }
 
 /** What the Mac app's social service answers. Tokens and secrets are never in it. */

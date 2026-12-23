@@ -13,6 +13,7 @@ import { VoiceEngineOffError, releaseEngine, speak, type VoiceReference } from "
 import { makeNarration, placeNarration, type NarrationLine } from "@/lib/voice/narration";
 import { styleNamed, voiceReference, type OwnVoice } from "@/lib/voice/ownVoices";
 import { NATURAL, combineSpeaking, type Speaking } from "@/lib/voice/speaking";
+import { trainedFinish, trainedKey, type TrainedChoice } from "@/lib/voice/trainer";
 
 export interface NarrationJob {
   running: boolean;
@@ -28,6 +29,8 @@ interface NarrationRequest {
   /** The speaking style's name for each line, when the voice is the owner's own. */
   styleName: (line: NarrationLine) => string | null;
   speaking: Speaking;
+  /** The owner's trained voice, to say every line again with. */
+  trained: TrainedChoice | null;
   canAlign: boolean;
 }
 
@@ -76,12 +79,13 @@ const TRY_IDLE_MS = 60_000;
 let idle: ReturnType<typeof setTimeout> | undefined;
 
 /** Says one line without touching the timeline, to hear a voice and its style. */
-export async function tryLine({ text, voice, styleName, speaking }: { text: string; voice: string | OwnVoice | null; styleName: string | null; speaking: Speaking }): Promise<ArrayBuffer> {
+export async function tryLine({ text, voice, styleName, speaking, trained }: { text: string; voice: string | OwnVoice | null; styleName: string | null; speaking: Speaking; trained?: TrainedChoice | null }): Promise<ArrayBuffer> {
   clearTimeout(idle);
+  const finish = trained ? trainedFinish(trained, typeof voice === "object" && voice !== null) : async (wav: ArrayBuffer) => wav;
   try {
-    if (voice === null || typeof voice === "string") return await speak(text, { voice, speaking });
+    if (voice === null || typeof voice === "string") return await finish(await speak(text, { voice, speaking }));
     const style = styleNamed(voice, styleName);
-    return await speak(text, { voice: voice.id, speaking: combineSpeaking(speaking, style.speaking ?? NATURAL), reference: await voiceReference(voice, style.id) });
+    return await finish(await speak(text, { voice: voice.id, speaking: combineSpeaking(speaking, style.speaking ?? NATURAL), reference: await voiceReference(voice, style.id) }));
   } finally {
     clearTimeout(idle);
     idle = setTimeout(() => {
@@ -101,7 +105,7 @@ export function NarrationHost() {
   useBusyWork(running ? "Making the narration" : null);
 
   useEffect(() => {
-    runner = async ({ lines, voice, styleName, speaking, canAlign }, signal) => {
+    runner = async ({ lines, voice, styleName, speaking, trained, canAlign }, signal) => {
       const { sceneId, lesson } = latest.current;
       const own = voice !== null && typeof voice === "object" ? voice : null;
       const references = new Map<string, Promise<VoiceReference>>();
@@ -117,6 +121,8 @@ export function NarrationHost() {
           : undefined,
         speakingFor: own ? (id) => own.styles.find((s) => s.id === id)?.speaking : undefined,
         speaking,
+        trained: trained ? trainedKey(trained) : undefined,
+        finish: trained ? trainedFinish(trained, !!own) : undefined,
         canAlign,
         signal,
         save: async (wav, name) => (await importAudioFile(new File([wav], name, { type: "audio/wav" }), "ai-voice")).ref,
