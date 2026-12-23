@@ -115,7 +115,7 @@ test("a moment looks the same however the playhead got there", async () => {
 test("the presenter's right-click menu changes how it acts", async () => {
   await pictureAt(5);
   const style = cinema().getByLabel("Acting style");
-  assert.equal(await style.inputValue(), "cartoon");
+  assert.equal(await style.inputValue(), "news");
   const presenter = page.locator('[data-layer="presenter"]').first();
   // A real person's picture never strikes a pose, and the menu says so.
   await presenter.click({ button: "right" });

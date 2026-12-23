@@ -63,7 +63,7 @@ export interface PresenterPerformer {
     box: { w: number; h: number },
     /** The scene's state at this time, when the timeline draws it. */
     scene?: SceneState
-  ): { image: CanvasImageSource; width: number; height: number } | { pose: { rotateDeg: number; dx: number; dy: number; scale: number }; picture?: FrameAsset } | null;
+  ): { image: CanvasImageSource; width: number; height: number; room?: { side: number; top: number } } | { pose: { rotateDeg: number; dx: number; dy: number; scale: number }; picture?: FrameAsset } | null;
 }
 
 /** The large text box's em, in percent of the stage width per percent of box width. */
@@ -473,7 +473,9 @@ export function layerPainters(
         const act = now.act();
         if (act && "image" in act) {
           // A rigged model, drawn from the bottom of the box like a cut-out.
-          drawContained(ctx, act, g.presenter, true);
+          const { x, y, w, h } = g.presenter;
+          const { side, top } = act.room ?? { side: 0, top: 0 };
+          drawContained(ctx, act, { x: x - w * side, y: y - h * top, w: w * (1 + side * 2), h: h * (1 + top) }, true);
         } else if (assets.presenter) {
           if (act && "pose" in act) {
             const b = g.presenter;

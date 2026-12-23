@@ -16,7 +16,7 @@ stage shows the **Final picture**: the export's own drawing, over the parts you 
 | Part | What it does |
 | --- | --- |
 | **Effects** | Adds an effect at the playhead. It becomes a clip on an effects track: move it, trim it, delete it. Its settings open in the panel. |
-| **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. Lips follow the words, or the loudness when there are no word times. **Acting style** is how the character moves while it speaks: one of 14 [presets](#acting-styles), also on the presenter's right-click menu. Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
+| **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. Lips follow the words, or the loudness when there are no word times. **Acting style** is how the character moves while it speaks: one of 22 [presets](#acting-styles), also on the presenter's right-click menu. Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
 | **Subtitles** | A style for a caption track: **Studio** (the preset's own), **Clean lower third**, **Karaoke**, **Pop and bounce**, **Typewriter**, **Highlight box**. Size, weight, font, colors, outline, shadow, background, and the curve and length of the move can be changed. One caption can have its own place. |
 | **Scene change** | How this scene comes in: fade, slide, wipe, zoom, whip pan or glitch, and its length. |
 | **Video or picture at the playhead** | A round or rounded frame, a shadow, and removing a green screen, for a recorded or imported clip. |
@@ -71,7 +71,9 @@ lesson.video ── compileManifest ──► ProjectManifest ── evaluatePro
 | `lib/cinema/evaluate.ts`, `interpolate.ts`, `random.ts` | `evaluateProjectAtTime`, keyframes between points, seeded numbers and noise. |
 | `lib/motion/spring.ts`, `easing.ts` | A damped spring solved directly at any time, and CSS cubic curves. |
 | `lib/cinema/subtitles.ts` | Word times, styles, lines, safe places, word lists from transcribers. |
-| `lib/cinema/talkStyles.ts` | The acting styles: their presets, when to pose, the gestures, the snap, brows and lids, the mouth shapes. |
+| `lib/cinema/talkPresets.ts` | The acting styles themselves: each one's own resting hands, gestures, face, blinks, look, mouth and timing. |
+| `lib/cinema/talkStyles.ts` | Plays them: when to pose, the snap, the blinks, the mouth shapes. |
+| `lib/cinema/arms.ts` | Where a hand is, where the palm faces and its finger shape, turned into arm and hand turns. |
 | `lib/cinema/avatar.ts`, `audioAnalysis.ts` | Mouth shapes, blinks, breathing, gaze, moods; loudness and bands of a sound file. |
 | `lib/cinema/effects.ts`, `particles.ts`, `lut.ts` | The effects and their ranges, particles with no memory, `.cube` looks. |
 | `lib/cinema/timeline.ts` | The clip kinds `vfx` and `acting`, the `mood` marker, `captionLook` on caption tracks, and their edits. |
@@ -116,29 +118,43 @@ presenter and open **Acting style**: the pick turns the acting on and shows the 
 | Group | Style | What it looks like |
 | --- | --- | --- |
 | People | **Natural** | Small, smooth moves |
-| | **Enthusiastic** | Fists, pointing and strong nods |
-| | **Emotional** | Hand on the heart, a tilted head, a face that shows it all |
-| | **Talks with the hands** | Both hands draw every phrase |
-| | **Storyteller** | Slow, flowing hands and a gentle sway |
-| | **News presenter** | Hands together, small firm gestures |
-| | **Explainer** | One hand held out for the whole sentence while the head beats out the words |
-| | **Warm and chatty** | A big smile, one busy hand near the chest, a body that never stops |
-| | **Shy and curious** | Hands close to the face and chest, a tilted head, wide eyes |
-| | **Heavy-hearted** | Head down, heavy eyes, slow hands that give up |
-| | **Deadpan** | Almost still, half-shut eyes, one small move at a time |
-| Cartoons | **Cartoon** (new scenes) | A snappy pose for each phrase |
-| | **Cartoon, big / calm / fast** | The same, larger, quieter or quicker |
-| | **Wacky TV cartoon** | Jumps from pose to pose in a blink, a finger up, a huge grin |
-| | **Slow burn** | Holds it in with tight hands, bursts wide open, then gathers itself again |
-| | **Feature film** | The head leads, the hands follow, each move flows into the next |
-| | **Cut-out cartoon** | Still body, tilting head, wide eyes, a mouth that jumps from one drawing to the next |
-| For fun | **Retro cartoon** | Rocks to a beat all the time, with a big smile |
-| | **Puppet** | Only the jaw flaps, the head hops, and it moves in steps |
-| | **Robot** | Straight, exact moves with dead stops |
+| | **News presenter** (new scenes) | Hands together, eyes on the viewer, small firm gestures |
+| | **Enthusiastic** | Fists up high, thumbs up, beaming face |
+| | **Emotional** | Hands on the heart, reaching out, brows that plead |
+| | **Talks with the hands** | Both hands roll, weigh, stack and measure every idea |
+| | **Storyteller** | Paints the scene in the air, whispers secrets, sways |
+| | **Explainer** | Raised finger, points on the other palm, one brow up, head beats out the words |
+| | **Warm and chatty** | A wide toothy smile, loose wrists, a hand on the belly, never still |
+| | **Shy and curious** | Fiddling fingers, a hand at the mouth, looks away and back |
+| | **Heavy-hearted** | Eyes shut on long words, brows that peak, hands that give up |
+| | **Deadpan** | Folded arms, half-shut eyes, a long blink before every line |
+| Cartoons | **Cartoon** | A snappy pose for each phrase, heavy eyelids, thick brows |
+| | **Cartoon, big** | Arms thrown wide and high, hands on the hips, a huge mouth |
+| | **Cartoon, calm** | One hand in the pocket, low pats and slow shrugs, sleepy eyes |
+| | **Cartoon, fast** | Chops, finger counts and wagging fingers, a tight busy face |
+| | **Wacky TV cartoon** | Jumps between extremes with a clenched grin and huge or tight-shut eyes |
+| | **Slow burn** | Tight claws and narrow eyes, then a burst with a glare, then a forced smile |
+| | **Feature film** | The head leads, hands follow in wide curves, a lopsided mouth, eyes that shut on a hard word |
+| | **Cut-out cartoon** | Flat arms that swing like paper, tilting head, wide eyes, a mouth that swaps drawings |
+| For fun | **Retro cartoon** | Rubber arms that conduct the beat, thumbs in the braces, a big round smile |
+| | **Puppet** | Mitten hands on sticks, a face that never changes, only the jaw flaps, in steps |
+| | **Robot** | Right angles, one joint after the other, a blank face that clicks |
 
-**How much it moves** scales any of them. A new style is one more line in `TALK_PRESETS`: which
-gestures, how long a pose is held, how fast and springy the move is, and the size of arms, head,
-brows and mouth.
+**How much it moves** scales any of them. **News presenter** is the general one, and what a scene
+starts with when the acting is turned on.
+
+No two styles share a gesture or a face. Each one in `TALK_PRESETS` has its own:
+
+- **Hands:** where they rest, and 4 to 6 gestures. A gesture says where each hand is (out, up and in
+  front of the shoulder), where the palm faces, the finger shape, where the elbow points, and a small
+  move while it is held, such as a chop, a shake or a circle.
+- **Face:** the face it always wears, and what each gesture adds: brows, lids, eyes, smile, teeth.
+- **Eyes:** how often and how long it blinks, whether it shuts its eyes on a new pose, and how much it looks away.
+- **Mouth:** how far the jaw opens, how wide and round the lips go, how much the teeth show, and how crooked it is.
+- **Timing:** how long a pose is held, how fast and springy the move is, and the path of the hand.
+
+A new style is one more entry there. A test measures the distance between all styles and fails
+when two of them come too close, in the hands or in the face.
 
 #### Where the cartoon timing comes from
 
@@ -152,7 +168,7 @@ no character, picture, voice or gesture was copied into the studio.
 | The arm crosses to the new pose in about 4 frames (0.16 s); the whole move lasts about 0.35 s | A 0.36 s move that goes back a touch, snaps over in 0.16 s, goes a touch too far and settles |
 | The pose is then held, but never frozen | A slow drift of head, hands and body |
 | The head leads, tilts and turns; the feet stay | Head and brows start 40 ms before the arms, the body 50 ms after |
-| Open palms, a pointing finger, hands by the head, the other hand on the belly | Seven gestures that take turns, on either side, never the same twice in a row |
+| Open palms, a pointing finger, hands by the head, the other hand on the belly | Six gestures of its own that take turns, on either side, never the same twice in a row |
 | The mouth flaps: open, round or shut, with the upper teeth showing | Bigger open and round shapes; most consonants nearly shut the mouth |
 | Heavy eyelids, strong brows, one brow up for doubt, a slow blink as the head turns | The same, with a 0.28 s blink on about half of the poses |
 | A listener hardly moves | Hands come down after 0.65 s without a word |
@@ -165,14 +181,14 @@ more with nothing in between.
 Six more titles gave the eight newest styles. Short scenes were watched the same way, in Egyptian
 Arabic except for Recess, whose first episode in English was used for the motion:
 
-| Title | Seen | Style |
-| --- | --- | --- |
-| Timmy Turner | The pose changes within 1 or 2 frames after a small dip, then holds; a wide grin between words; big head tilts; one finger up | **Wacky TV cartoon** |
-| Hercules (Hades) | Hands drawn in and almost still for 0.7 s, arms thrown wide in 0.15 to 0.3 s, held for about 1 s, gathered back over 0.8 s | **Slow burn** |
-| Aladdin (the Genie) | A new pose about every 0.6 to 1 s, and the move takes most of that; the head arrives before the hands. In the sad scene the head hangs and the eyes shut | **Feature film**, **Heavy-hearted** |
-| Tarzan (Tarzan and Jane) | Hands by the chin and chest, tilted heads, wide eyes, long looks before a word | **Shy and curious** |
-| Monsters, Inc. | The Yeti never stops: one hand by the chest, a smile, a swaying body. Mike stands still with a half-shut eye and moves one hand a little | **Warm and chatty**, **Deadpan** |
-| Recess | One open palm held for over 2 s while the head bobs with the words; the change takes about 0.25 s | **Explainer** |
+| Title | How it moves | The face | Style |
+| --- | --- | --- | --- |
+| Timmy Turner | The pose changes within 1 or 2 frames after a small dip, then holds; big head tilts; one finger up | A clenched grin between words, eyes huge or shut tight, 3 or 4 mouth drawings | **Wacky TV cartoon** |
+| Hercules (Hades) | Hands drawn in and almost still for 0.7 s, arms thrown wide in 0.15 to 0.3 s, held for about 1 s, gathered back over 0.8 s | Narrow eyes under flat brows, then round eyes, brows in a V and bare teeth | **Slow burn** |
+| Aladdin (Aladdin, the Genie) | A new pose about every 0.6 to 1 s, and the move takes most of that; the head arrives before the hands. In the sad scene the head hangs | Eyes shut for about 0.35 s on a hard word, then one brow up; a lopsided mouth. Sad: eyes shut for over 1 s, brows that peak, the mouth turned down | **Feature film**, **Heavy-hearted** |
+| Tarzan (Tarzan and Jane) | Hands by the chin and chest, tilted heads, long looks before a word | The face changes every 0.2 to 0.4 s, uneven brows, a small round mouth | **Shy and curious** |
+| Monsters, Inc. | The Yeti never stops: one hand by the chest, a swaying body. Mike stands still and moves one hand a little | The Yeti smiles with the upper teeth all the time. Mike shuts the eye at each new phrase, opens it wide, then lets the lid drop | **Warm and chatty**, **Deadpan** |
+| Recess | One open palm held for over 2 s while the head bobs with the words; the change takes about 0.25 s | Not studied up close | **Explainer** |
 
 With no word times a pose starts about every 1.4 s, and only
 while the voice is heard. It needs an avatar with a 3D model; a kit Cartoon picture gets the mouth,

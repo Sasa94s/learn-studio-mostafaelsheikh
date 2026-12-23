@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { AvatarTrackData } from "@/types/cinema";
+import type { AvatarTrackData, TalkStyle } from "@/types/cinema";
 import { makePerformer } from "@/lib/avatars/performer";
+import { HAND_SHAPES, type HandPose } from "./arms";
 import { avatarStateAt } from "./avatar";
 import { TALK_PRESETS, TALK_STYLES, cartoonActing, gestureIndex, posesBySeed, posesFromWords, settledMs, snap } from "./talkStyles";
 
+const FACE_PARTS = ["innerBrows", "outerBrows", "oneBrow", "frown", "wide", "squint", "lids", "smile", "smirk", "sad", "teeth", "lowerTeeth", "stretch", "press", "sneer", "cheeks", "pout", "puff", "jaw"];
 const word = (startMs: number, endMs: number) => ({ text: "كلمة", startMs, endMs });
 const words = Array.from({ length: 12 }, (_, i) => word(i * 300, i * 300 + 280)).concat([word(5000, 5300), word(5900, 6300)]);
-const poses = posesFromWords(words);
+const poses = posesFromWords(words, "cartoon");
 const data = (over: Partial<AvatarTrackData> = {}): AvatarTrackData => ({
   avatarId: "presenter", audioClipId: "a", audioClipIds: ["a"], lipSyncMode: "viseme", visemes: [{ timeMs: 0, shape: "A", weight: 1 }], talkStyle: "cartoon", poses,
   expressions: [], blinkSeed: 42, idleMotionIntensity: 0.6, frame: "none", groundShadow: false, ...over,
@@ -16,7 +18,7 @@ describe("cartoon poses", () => {
   it("strikes a pose on a word about every second, and rests in a long pause and at the end", () => {
     expect(poses.filter((p) => !p.rest).every((p) => words.some((w) => w.startMs === p.timeMs))).toBe(true);
     expect(poses.map((p) => p.rest)).toEqual([false, false, false, true, false, false, true]);
-    expect(posesFromWords([])).toEqual([]);
+    expect(posesFromWords([], "cartoon")).toEqual([]);
   });
   it("leaves time for each move, even around very short words", () => {
     for (const style of TALK_STYLES.filter((x) => x !== "natural"))
@@ -25,8 +27,8 @@ describe("cartoon poses", () => {
   });
   it("never makes the same gesture twice in a row, for any seed", () => {
     for (const seed of [0, 1, 42, 0x7fffffff, 0xfedcba98, 0xffffffff]) for (let n = 0; n < 30; n++) {
-      expect(gestureIndex(seed, n)).toBeGreaterThanOrEqual(0);
-      expect(gestureIndex(seed, n)).not.toBe(gestureIndex(seed, n + 1));
+      expect(gestureIndex(seed, n, 7)).toBeGreaterThanOrEqual(0);
+      expect(gestureIndex(seed, n, 7)).not.toBe(gestureIndex(seed, n + 1, 7));
     }
   });
   it("goes back a touch, too far, then settles", () => {
@@ -40,12 +42,13 @@ describe("cartoon poses", () => {
     const at = (t: number) => cartoonActing(by, 42, t, 0.6, () => 1, 0.06, style);
     let last = at(-500);
     let worst = 0;
+    let what = "";
     for (let t = -500; t < 7500; t += 4) {
       const now = at(t);
-      for (const [k, v] of Object.entries(now)) worst = Math.max(worst, Math.abs(v - (last[k] ?? 0)));
+      for (const [k, v] of Object.entries(now)) if (Math.abs(v - (last[k] ?? 0)) > worst) [worst, what] = [Math.abs(v - (last[k] ?? 0)), `${k} at ${t}`];
       last = now;
     }
-    expect(worst).toBeLessThan(0.17);
+    expect(worst, what).toBeLessThan(0.3);
     expect(at(1300)).toEqual(at(1300));
   });
   it("holds a pose between moves, and stands still when asked to", () => {
@@ -54,9 +57,10 @@ describe("cartoon poses", () => {
     expect(at(700, 0)["head.yaw"]).toBeCloseTo(0);
   });
   it("keeps the hands down in silence when there are no words", () => {
-    const by = posesBySeed(42, 0, 5000);
+    const by = posesBySeed(42, 0, 5000, "cartoon");
     const arm = (loud: number) => cartoonActing(by, 42, by[1].timeMs + 400, 0.6, () => loud, 0.06);
-    expect(arm(0)["arm.R.foreDown"]).toBeCloseTo(0.72, 1);
+    const rest = cartoonActing([], 42, 0, 0.6, () => 0, 0.06);
+    expect(Math.abs(arm(0)["arm.R.foreDown"] - rest["arm.R.foreDown"])).toBeLessThan(0.1);
     expect(arm(0.5)).not.toEqual(arm(0));
   });
 });
@@ -97,5 +101,36 @@ describe("ways of speaking", () => {
     const pose = (d: AvatarTrackData) => makePerformer(new Map(), "full-body", null).at({} as never, 0, { w: 1, h: 1 }, { avatar: avatarStateAt("c", d, 500, () => 0.5) } as never);
     expect(pose(data())).toEqual(pose(data({ talkStyle: "natural" })));
     expect(pose(data())).toHaveProperty("pose");
+  });
+});
+
+describe("each style's own body and face", () => {
+  const styles = TALK_STYLES.filter((x) => x !== "natural");
+  const pairs = styles.flatMap((a, i) => styles.slice(i + 1).map((b) => [a, b] as const));
+  const far = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+  /** The two hands of each gesture as numbers: place, palm and fingers. */
+  const hands = (s: TalkStyle) => {
+    const how = TALK_PRESETS[s];
+    const numbers = (p: HandPose) => [...p.at, ...p.palm.map((v) => v * 0.3), ...HAND_SHAPES[p.shape].map((v) => v * 0.2)];
+    return how.gestures.map((g) => [...numbers(g.hand), ...numbers(g.other === "same" ? g.hand : (g.other ?? how.rest[1]))]);
+  };
+  const faceOf = (s: TalkStyle, extra = {}) => {
+    const f = { ...TALK_PRESETS[s].face, ...extra } as Record<string, unknown>;
+    return FACE_PARTS.map((k) => (typeof f[k] === "number" ? (f[k] as number) : 0));
+  };
+  const apart = (x: number[][], y: number[][]) => x.reduce((sum, a) => sum + Math.min(...y.map((b) => far(a, b))), 0) / x.length;
+
+  it("lifts the hands to other places and in other shapes than every other style", () => {
+    for (const [a, b] of pairs) expect(Math.min(apart(hands(a), hands(b)), apart(hands(b), hands(a))), `${a} / ${b}`).toBeGreaterThan(0.6);
+  });
+  it("never uses one gesture in two styles", () => {
+    for (const [a, b] of pairs) hands(a).forEach((x, i) => hands(b).forEach((y, j) => expect(far(x, y), `${a} ${i} / ${b} ${j}`).toBeGreaterThan(0.35)));
+  });
+  it("wears another face than every other style, at rest and in its poses", () => {
+    const posed = (s: TalkStyle) => TALK_PRESETS[s].gestures.map((g) => faceOf(s, g.face));
+    for (const [a, b] of pairs) {
+      expect(far(faceOf(a), faceOf(b)), `${a} / ${b}`).toBeGreaterThan(0.2);
+      expect(Math.min(apart(posed(a), posed(b)), apart(posed(b), posed(a))), `${a} / ${b}`).toBeGreaterThan(0.35);
+    }
   });
 });

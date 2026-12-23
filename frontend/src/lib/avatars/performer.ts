@@ -15,9 +15,12 @@ import { channelsWithMood } from "@/lib/cinema/avatar";
 import { bodyPose, onlyVisible, presenterPose, visibleFrame } from "./performance";
 
 export interface Renderer {
-  resize(width: number, height: number): void;
+  resize(width: number, height: number, room?: { side: number; top: number }): void;
   render(frame: Frame, visible: VisibleParts): CanvasImageSource & { width: number; height: number };
 }
+
+/** How far acting arms may reach outside the presenter's box, as shares of its width and height. */
+const ACTING_ROOM = { side: 0.45, top: 0.22 };
 
 /** Draws a kit Cartoon picture with the face of a frame (PictureFacePlayer). */
 export interface FaceRenderer {
@@ -44,9 +47,11 @@ export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts
       }
       else return null;
       if (rig) {
-        rig.resize(box.w, box.h);
+        // Acting arms reach past the presenter's box; a script keeps to it.
+        const room = !hit && scene?.avatar ? ACTING_ROOM : undefined;
+        rig.resize(box.w, box.h, room);
         const image = rig.render(frame, visible);
-        return { image, width: image.width, height: image.height };
+        return { image, width: image.width, height: image.height, ...(room ? { room } : {}) };
       }
       if (face) {
         const image = face.render(frame);

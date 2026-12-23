@@ -72,7 +72,7 @@ export const MOODS: { id: Mood; label: string }[] = [
   { id: "emphatic", label: "Emphatic" },
 ];
 const FRAMES: PresenterFrame[] = ["none", "circle", "rounded"];
-export const DEFAULT_ACTING: ActingClipPayload = { lipSync: "auto", style: "cartoon", idle: 0.6, frame: "none", groundShadow: false };
+export const DEFAULT_ACTING: ActingClipPayload = { lipSync: "auto", style: "news", idle: 0.6, frame: "none", groundShadow: false };
 
 /** A caption track's look. "Word highlight" in the Captions panel is the karaoke look. */
 export const captionLookOf = (track: Track): CaptionLook | undefined => track.captionLook ?? (track.captions?.style.highlightWords ? { presetId: "karaoke" } : undefined);

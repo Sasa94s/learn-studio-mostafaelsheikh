@@ -9,7 +9,7 @@ import type { AvatarState, AvatarTrackData, Mood, MoodSpan, MouthShape, Subtitle
 import type { Viseme } from "@/types/avatarMotion";
 import { visemesForWords } from "@/lib/avatars/arabicVisemes";
 import { AUTO_EMOTIONS, withEmotions } from "@/lib/avatars/emotions";
-import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing } from "./talkStyles";
+import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing, type TalkPreset } from "./talkStyles";
 import { clamp, smoothstep } from "./interpolate";
 import { drift, randomAt } from "./random";
 
@@ -155,6 +155,25 @@ function armsAt(seed: number, t: number, energy: number, live: number): Record<s
   return out;
 }
 
+/** Turns both eyes, -1 to 1: toward the character's own left, and up. */
+function lookTo(out: Record<string, number>, x: number, y: number): void {
+  const look = (name: string, v: number) => v > 0 && add(out, name, v);
+  look("eyeLookOutLeft", x);
+  look("eyeLookInRight", x);
+  look("eyeLookInLeft", -x);
+  look("eyeLookOutRight", -x);
+  look("eyeLookUpBoth", y);
+  look("eyeLookDownBoth", -y);
+}
+
+/** One part of a mouth shape, as this style's lips say it. */
+function speak(out: Record<string, number>, name: string, v: number, lips: TalkPreset["lips"]): void {
+  const size = name === "jawOpen" ? lips.jaw : /Stretch/.test(name) ? lips.spread : /Pucker|Funnel/.test(name) ? lips.round : /UpperUp|LowerDown/.test(name) ? lips.teeth : 1;
+  if (!lips.crooked || !name.endsWith("Both")) return add(out, name, v * size);
+  add(out, `${name.slice(0, -4)}Left`, v * size * (1 + lips.crooked));
+  add(out, `${name.slice(0, -4)}Right`, v * size * (1 - lips.crooked));
+}
+
 /** Below this the voice is a breath, not speech. */
 const QUIET = 0.06;
 
@@ -187,11 +206,14 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
     const top = open.reduce<(typeof open)[number] | null>((a, b) => (a && a.weight >= b.weight ? a : b), null);
     mouth = top ? [{ ...top, weight: 1 }] : [];
   }
-  for (const m of mouth) for (const [name, v] of Object.entries((how.jawOnly ? JAW_SHAPES : CARTOON_SHAPES)[m.shape])) add(channels, name, v * m.weight * how.mouth);
-  for (const [name, v] of Object.entries(natural.channels)) {
-    if (name.startsWith("face.eyeLook")) channels[name] = v;
-    else if (name.startsWith("face.eyeBlink")) channels[name] = Math.max(v, channels[name] ?? 0);
-  }
+  for (const m of mouth) for (const [name, v] of Object.entries((how.jawOnly ? JAW_SHAPES : CARTOON_SHAPES)[m.shape])) speak(channels, name, v * m.weight, how.lips);
+  // The eyes go where the pose looks, and wander as much as the style lets them.
+  const wander = gazeAt(data.blinkSeed, t);
+  const side = clamp(channels["look.side"] + wander.x * how.gaze * data.idleMotionIntensity, -1, 1);
+  const up = clamp(channels["look.up"] + wander.y * how.gaze * data.idleMotionIntensity, -1, 1);
+  delete channels["look.side"];
+  delete channels["look.up"];
+  lookTo(channels, side, up);
   return { ...natural, channels, mouth, flat: how.stepMs ? naturalStateAt(clipId, data, at, level).channels : natural.channels };
 }
 
@@ -213,13 +235,7 @@ function naturalStateAt(clipId: string, data: AvatarTrackData, t: number, level:
   if (blink > 0) add(channels, "eyeBlinkBoth", blink);
   if (live > 0) {
     const gaze = gazeAt(data.blinkSeed, t);
-    const look = (name: string, v: number) => v > 0 && add(channels, name, v * live);
-    look("eyeLookOutLeft", gaze.x);
-    look("eyeLookInRight", gaze.x);
-    look("eyeLookInLeft", -gaze.x);
-    look("eyeLookOutRight", -gaze.x);
-    look("eyeLookUpBoth", gaze.y);
-    look("eyeLookDownBoth", -gaze.y);
+    lookTo(channels, gaze.x * live, gaze.y * live);
     if (energy > 0.4) add(channels, "browInnerUp", (energy - 0.4) * 0.5 * live);
     const seed = data.blinkSeed;
     // Nods come with the stress of the voice; the rest is a slow, quiet sway.
