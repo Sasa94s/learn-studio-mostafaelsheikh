@@ -9,6 +9,7 @@ import type { AvatarFraming, AvatarKind, AvatarMotionSource, AvatarProfile, Pres
 import type { BlueprintPreset } from "@/types/blueprint";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { normalizePersona, validatePersona } from "./persona";
+import { PRIVATE_AVATAR_PREFIX, isPrivateAvatarId } from "./privateId";
 
 /** The portrait file the kit's presets name. It was never part of either uploaded zip. */
 export const KIT_PORTRAIT_FILE = "88433858-F163-4683-85C2-78B6DB00058B.png";
@@ -172,21 +173,22 @@ export function normalizeAvatar(raw: AvatarProfile): AvatarProfile {
   };
 }
 
-/** Kit originals first, then custom avatars, newest first. Stored copies of kit ids are ignored. */
+/** Kit originals first, then custom avatars, newest first. Stored copies of kit ids, and private ids, are ignored. */
 export function mergeWithKit(stored: AvatarProfile[]): AvatarProfile[] {
   const custom = stored
-    .filter((a) => !isKitAvatarId(a.id))
+    .filter((a) => !isKitAvatarId(a.id) && !isPrivateAvatarId(a.id))
     .map(normalizeAvatar)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return [...KIT_AVATARS, ...custom];
 }
 
-function newId(): string {
+/** `prefix` is what the id starts with; it decides what kind of avatar this is. */
+export function newAvatarId(prefix = "avatar_"): string {
   const rand =
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID().slice(0, 8)
       : Math.random().toString(36).slice(2, 10);
-  return `avatar_${Date.now().toString(36)}_${rand}`;
+  return `${prefix}${Date.now().toString(36)}_${rand}`;
 }
 
 /** A new, editable avatar that starts from the kit original of the same kind. */
@@ -194,7 +196,7 @@ export function createAvatar(kind: AvatarKind, now = new Date().toISOString()): 
   const base = KIT_AVATARS.find((a) => a.kind === kind)!;
   return {
     ...base,
-    id: newId(),
+    id: newAvatarId(),
     name: kind === "primary-human-3d" ? "New presenter" : "New AI avatar",
     locked: false,
     clonedFromId: undefined,
@@ -207,7 +209,8 @@ export function createAvatar(kind: AvatarKind, now = new Date().toISOString()): 
 export function cloneAvatar(source: AvatarProfile, now = new Date().toISOString()): AvatarProfile {
   return {
     ...JSON.parse(JSON.stringify(source)),
-    id: newId(),
+    // A copy of a private avatar is private too.
+    id: newAvatarId(isPrivateAvatarId(source.id) ? PRIVATE_AVATAR_PREFIX : undefined),
     name: `${source.name.replace(/ \(kit original\)$/, "")} (copy)`,
     locked: false,
     clonedFromId: source.id,

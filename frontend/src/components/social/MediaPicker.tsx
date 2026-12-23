@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Film, ImageIcon } from "lucide-react";
+import { PrivateAvatarNotice } from "@/components/avatars/PrivateAvatarNotice";
+import { PRIVATE_AVATAR_BLOCK, usesPrivateAvatar } from "@/lib/avatars/privateAvatars";
 import type { AvatarProfile } from "@/types/avatar";
 import type { Course, Lesson } from "@/types/course";
 import type { StudioProject } from "@/types/project";
@@ -44,9 +46,10 @@ export function MediaPicker({ projects, voiced, courses, avatars, themeIdOf, sta
     [content]
   );
   const canEncode = supportsVideoEncoding();
+  const blocked = !!project && usesPrivateAvatar(project.preset);
 
   useEffect(() => {
-    if (!render || !content) return;
+    if (!render || !content || blocked) return;
     let stop = false;
     const urls: string[] = [];
     setPreviews({});
@@ -75,7 +78,7 @@ export function MediaPicker({ projects, voiced, courses, avatars, themeIdOf, sta
       stop = true;
       urls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [render, content]);
+  }, [render, content, blocked]);
 
   const second = Number(at);
   const stillAt = at.trim() !== "" && Number.isFinite(second) && second >= 0 && content && second <= content.durationSec ? second : null;
@@ -113,17 +116,18 @@ export function MediaPicker({ projects, voiced, courses, avatars, themeIdOf, sta
             ))}
           </ul>
           <div className="min-w-0">
+            {project && <PrivateAvatarNotice preset={project.preset} />}
             <ul className="grid max-h-[50vh] grid-cols-2 gap-2 overflow-y-auto md:grid-cols-3">
               {content?.outputs.map((o) => {
                 const on = picked.includes(o.id);
-                const off = o.source.type === "render" && !canEncode;
+                const off = blocked || (o.source.type === "render" && !canEncode);
                 return (
                   <li key={o.id}>
                     <button
                       type="button"
                       aria-pressed={on}
                       disabled={off}
-                      title={off ? "This browser cannot make videos. Use the Mac app or Chrome." : undefined}
+                      title={blocked ? PRIVATE_AVATAR_BLOCK : off ? "This browser cannot make videos. Use the Mac app or Chrome." : undefined}
                       onClick={() => setPicked((l) => (on ? l.filter((x) => x !== o.id) : [...l, o.id]))}
                       className={`block w-full rounded-lg border p-1.5 text-start disabled:opacity-40 ${on ? "border-accent bg-raised ring-1 ring-accent" : "border-line hover:border-accent"}`}
                     >
@@ -155,7 +159,7 @@ export function MediaPicker({ projects, voiced, courses, avatars, themeIdOf, sta
         <button type="button" className={ghost} onClick={onOpenFile}>Open a project file…</button>
         <span className="ms-auto" />
         <button type="button" className={ghost} onClick={onClose}>Cancel</button>
-        <button type="button" className={primary} disabled={!count} onClick={add}>{count ? `Add ${count}` : "Add"}</button>
+        <button type="button" className={primary} disabled={!count || blocked} onClick={add}>{count ? `Add ${count}` : "Add"}</button>
       </div>
     </Modal>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, Lock, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
+import { Copy, EyeOff, Lock, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
 import type { AvatarKind, AvatarProfile } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import {
@@ -14,9 +14,11 @@ import {
   validateAvatar,
 } from "@/lib/avatars/library";
 import type { StageChange } from "@/lib/avatars/library";
+import { createPrivateAvatar, isPrivateAvatarId, splitPrivate, validatePrivateAvatar } from "@/lib/avatars/privateAvatars";
 import { ACCEPTED_PORTRAIT_TYPES, readPortraitFile } from "@/lib/avatars/portrait";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { AvatarPortraitView } from "./AvatarPortraitView";
+import { PrivateAvatarArchive } from "./PrivateAvatarArchive";
 import { PersonaEditor } from "./PersonaEditor";
 import type { VoiceModelVersion } from "@/types/persona";
 import { personaFor, validatePersona } from "@/lib/avatars/persona";
@@ -44,6 +46,10 @@ interface Props {
   onShow: (kind: AvatarKind) => void;
   onSave: (avatar: AvatarProfile) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  /** The owner's private avatars with their archive; missing for anyone else. */
+  privateAvatars?: AvatarProfile[];
+  onRestorePrivate?: (id: string) => Promise<void>;
+  onDeletePrivateForever?: (id: string) => Promise<void>;
   /** The owner's voice versions, for the persona's voice picker. */
   voiceModels?: VoiceModelVersion[];
   canSeeVoices?: boolean;
@@ -185,6 +191,9 @@ export function AvatarLibrary({
   onShow,
   onSave,
   onDelete,
+  privateAvatars,
+  onRestorePrivate,
+  onDeletePrivateForever,
   voiceModels = [],
   canSeeVoices = false,
 }: Props) {
@@ -223,7 +232,7 @@ export function AvatarLibrary({
   const save = async () => {
     if (!draft) return;
     const problems = [
-      ...validateAvatar(draft),
+      ...(isPrivateAvatarId(draft.id) ? validatePrivateAvatar(draft) : validateAvatar(draft)),
       ...(draft.persona && canSeeVoices ? validatePersona(draft.persona, voiceModels).filter((p) => p.includes("voice library")) : []),
     ];
     if (problems.length) {
@@ -258,6 +267,94 @@ export function AvatarLibrary({
   };
   const patchFraming = (key: keyof AvatarProfile["framing"], v: number) => {
     if (draft) setDraft({ ...draft, framing: { ...draft.framing, [key]: v } });
+  };
+
+  const privateLists = splitPrivate(privateAvatars ?? []);
+
+  const card = (a: AvatarProfile) => {
+    const isPrivate = isPrivateAvatarId(a.id);
+    const inSlot = a.id === stageAvatars[a.kind].id;
+    const onStage = inSlot && a.kind === stageKind;
+    const usedBy = presetsUsingAvatar(presets, a.id);
+    return (
+      <li
+        key={a.id}
+        className={`flex flex-col rounded-lg border bg-ground p-3 text-xs ${onStage ? "border-accent" : "border-line"}`}
+      >
+        <AvatarPortraitView avatar={a} className="mb-2 aspect-square w-full rounded-md" />
+        <div className="flex items-start justify-between gap-1">
+          <strong className="text-ink">{a.name}</strong>
+          {isPrivate && (
+            <span title="Private: only you see it, and it cannot be published" className="shrink-0 text-ink-muted">
+              <EyeOff className="h-3.5 w-3.5" aria-label="Private avatar" />
+            </span>
+          )}
+          {a.locked && (
+            <span title="Kit original: read-only" className="shrink-0 text-ink-muted">
+              <Lock className="h-3.5 w-3.5" aria-label="Read-only kit original" />
+            </span>
+          )}
+        </div>
+        <span className="text-ink-muted">
+          {KIND_LABEL[a.kind]} · {a.noGlassesEnforced ? "no glasses" : "glasses"} · {a.palette === "neon" ? "neon palette" : "brand palette"}
+        </span>
+        <span className="text-ink-muted">
+          Persona: {personaFor(a).teaching.dialogueRole.replace("-", " ")} · {personaFor(a).speaking.pacingWpm} wpm
+          {a.persona?.examples.length ? ` · ${a.persona.examples.length} examples` : ""}
+        </span>
+        <span className="mt-1 truncate font-mono text-[10px] text-ink-muted" title={a.portraitReferenceFile}>
+          {a.portraitReferenceFile}
+        </span>
+        {a.clonedFromId && (
+          <span className="text-[10px] text-ink-muted">
+            Cloned from {avatars.find((x) => x.id === a.clonedFromId)?.name ?? a.clonedFromId}
+          </span>
+        )}
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
+          <button
+            type="button"
+            disabled={onStage || (!inSlot && !canWrite)}
+            onClick={() => putOnStage(a)}
+            className="rounded bg-accent px-2 py-1 font-semibold text-accent-ink disabled:opacity-50"
+          >
+            {onStage ? "On stage" : inSlot ? "Show on stage" : "Put on stage"}
+          </button>
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => void clone(a)}
+              className="inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent"
+            >
+              <Copy className="h-3 w-3" /> Clone
+            </button>
+          )}
+          {canManage && !a.locked && (
+            <button
+              type="button"
+              onClick={() => startEdit(a)}
+              className="inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent"
+            >
+              <Pencil className="h-3 w-3" /> Edit
+            </button>
+          )}
+          {canManage && !a.locked && (
+            <button
+              type="button"
+              onClick={() => {
+                if (confirmDelete === a.id) {
+                  setConfirmDelete(null);
+                  void onDelete(a.id);
+                } else setConfirmDelete(a.id);
+              }}
+              title={isPrivate ? "It goes to your avatar archive, and you can bring it back." : usedBy.length ? `Used by ${usedBy.map((p) => p.name).join(", ")}; they fall back to the kit original.` : undefined}
+              className="inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-danger hover:border-danger"
+            >
+              <Trash2 className="h-3 w-3" /> {confirmDelete === a.id ? (isPrivate ? "Confirm remove" : "Confirm delete") : isPrivate ? "Remove" : "Delete"}
+            </button>
+          )}
+        </div>
+      </li>
+    );
   };
 
   return (
@@ -314,91 +411,48 @@ export function AvatarLibrary({
         <h3 className="mb-1 text-sm font-bold text-ink">{section.label}</h3>
         <p className="mb-2 text-xs text-ink-muted">{section.motionLabel}.</p>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={`${section.label} avatars`}>
-        {avatars.filter((a) => a.kind === section.kind).map((a) => {
-          const inSlot = a.id === stageAvatars[a.kind].id;
-          const onStage = inSlot && a.kind === stageKind;
-          const usedBy = presetsUsingAvatar(presets, a.id);
-          return (
-            <li
-              key={a.id}
-              className={`flex flex-col rounded-lg border bg-ground p-3 text-xs ${onStage ? "border-accent" : "border-line"}`}
-            >
-              <AvatarPortraitView avatar={a} className="mb-2 aspect-square w-full rounded-md" />
-              <div className="flex items-start justify-between gap-1">
-                <strong className="text-ink">{a.name}</strong>
-                {a.locked && (
-                  <span title="Kit original: read-only" className="shrink-0 text-ink-muted">
-                    <Lock className="h-3.5 w-3.5" aria-label="Read-only kit original" />
-                  </span>
-                )}
-              </div>
-              <span className="text-ink-muted">
-                {KIND_LABEL[a.kind]} · {a.noGlassesEnforced ? "no glasses" : "glasses"} · {a.palette === "neon" ? "neon palette" : "brand palette"}
-              </span>
-              <span className="text-ink-muted">
-                Persona: {personaFor(a).teaching.dialogueRole.replace("-", " ")} · {personaFor(a).speaking.pacingWpm} wpm
-                {a.persona?.examples.length ? ` · ${a.persona.examples.length} examples` : ""}
-              </span>
-              <span className="mt-1 truncate font-mono text-[10px] text-ink-muted" title={a.portraitReferenceFile}>
-                {a.portraitReferenceFile}
-              </span>
-              {a.clonedFromId && (
-                <span className="text-[10px] text-ink-muted">
-                  Cloned from {avatars.find((x) => x.id === a.clonedFromId)?.name ?? a.clonedFromId}
-                </span>
-              )}
-              <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
-                <button
-                  type="button"
-                  disabled={onStage || (!inSlot && !canWrite)}
-                  onClick={() => putOnStage(a)}
-                  className="rounded bg-accent px-2 py-1 font-semibold text-accent-ink disabled:opacity-50"
-                >
-                  {onStage ? "On stage" : inSlot ? "Show on stage" : "Put on stage"}
-                </button>
-                {canManage && (
-                  <button
-                    type="button"
-                    onClick={() => void clone(a)}
-                    className="inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent"
-                  >
-                    <Copy className="h-3 w-3" /> Clone
-                  </button>
-                )}
-                {canManage && !a.locked && (
-                  <button
-                    type="button"
-                    onClick={() => startEdit(a)}
-                    className="inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent"
-                  >
-                    <Pencil className="h-3 w-3" /> Edit
-                  </button>
-                )}
-                {canManage && !a.locked && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (confirmDelete === a.id) {
-                        setConfirmDelete(null);
-                        void onDelete(a.id);
-                      } else setConfirmDelete(a.id);
-                    }}
-                    title={usedBy.length ? `Used by ${usedBy.map((p) => p.name).join(", ")}; they fall back to the kit original.` : undefined}
-                    className="inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-danger hover:border-danger"
-                  >
-                    <Trash2 className="h-3 w-3" /> {confirmDelete === a.id ? "Confirm delete" : "Delete"}
-                  </button>
-                )}
-              </div>
-            </li>
-          );
-        })}
+        {avatars.filter((a) => a.kind === section.kind && !isPrivateAvatarId(a.id)).map(card)}
       </ul>
       </div>
       ))}
 
+      {canManage && privateAvatars && (
+        <div className="mb-5">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-ink">
+              <EyeOff className="h-4 w-4 text-accent" aria-hidden /> My private avatars
+            </h3>
+            <button
+              type="button"
+              onClick={() => startEdit(createPrivateAvatar())}
+              className="inline-flex items-center gap-1 rounded border border-edge bg-raised px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-accent"
+            >
+              <Plus className="h-3.5 w-3.5" /> New private cartoon
+            </button>
+          </div>
+          <p className="mb-2 text-xs text-ink-muted">
+            Only you see these. They are for previews and experiments: a project that uses one cannot be exported, published, shared
+            for review or shown live.
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Private avatars">
+            {privateLists.current.map(card)}
+          </ul>
+          {onRestorePrivate && onDeletePrivateForever && (
+            <PrivateAvatarArchive
+              archived={privateLists.archived}
+              current={privateLists.current}
+              onRestore={onRestorePrivate}
+              onDeleteForever={onDeletePrivateForever}
+            />
+          )}
+        </div>
+      )}
+
       {draft && (
         <div className="mt-5 rounded-lg border border-accent bg-ground p-4 text-xs" aria-label="Avatar editor">
+          {isPrivateAvatarId(draft.id) && (
+            <p className="mb-2 text-ink-muted">Private: only you see this avatar. Saving keeps the version before it in the archive.</p>
+          )}
           <h3 className="mb-3 text-sm font-semibold text-ink">
             {avatars.some((a) => a.id === draft.id) ? `Edit ${draft.name}` : "New avatar"}
           </h3>
@@ -448,6 +502,7 @@ export function AvatarLibrary({
                 <span className="text-ink-muted">Kind</span>
                 <select
                   value={draft.kind}
+                  disabled={isPrivateAvatarId(draft.id)}
                   onChange={(e) => patch({ kind: e.target.value as AvatarKind })}
                   className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 text-ink"
                 >

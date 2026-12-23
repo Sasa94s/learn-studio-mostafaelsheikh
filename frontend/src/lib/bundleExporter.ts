@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import type { BlueprintPreset } from "@/types/blueprint";
 import type { Lesson } from "@/types/course";
+import { assertPublishable } from "@/lib/avatars/privateAvatars";
 import {
   BundleAssets,
   BundleOptions,
@@ -75,6 +76,7 @@ export async function exportVideoGeneratorBundle(
   lesson?: Lesson | null,
   options: BundleOptions = {}
 ): Promise<{ filename: string; fileCount: number }> {
+  assertPublishable(preset);
   const assets = await loadBundleAssets(preset);
   const { bytes, files } = await buildVideoGeneratorZip(preset, lesson ?? null, assets, options);
   const filename = bundleFileName(preset, lesson ?? null, options);

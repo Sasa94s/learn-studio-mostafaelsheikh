@@ -19,6 +19,9 @@ _Last reviewed: 2026-12-21._
 - [x] **Demo auth guarded:** off in production builds unless explicitly allowlisted per host; never on the real domains.
 - [x] **Documentation:** full English wiki in `docs/`, kept in sync with every change; owner-only `/docs` pages in the studio, published to Firestore.
 - [x] **Avatar library:** read-only kit avatars, owner-only create, edit, clone and delete, portrait browse and replace, in local storage, Firestore and FastAPI.
+- [x] **Private avatars and archive:** existing cartoons for the owner's previews only, with earlier versions kept, blocked from every export and publishing path ([Private Avatars](Private-Avatars.md)).
+- [ ] **Reference voice clips in the archive:** short clips from the owner's own files next to a private avatar, to listen to and note the delivery. Never a voice to clone, speak with or train on.
+- [ ] **Original avatar looks:** drawing traits (proportions, line, eye shapes) as presets anyone may use, with no existing character copied.
 - [x] **Stage editor:** the kit's drone SVGs on stage; select, drag and resize boxes within schema ranges; parameter highlighting both ways; layers panel with order, visibility and animation styles; full screen; side panels as a tab group (now floating panels).
 - [x] **Typography panel and font library (PR B):** fonts, size, weight, line height, alignment, color and direction per text layer; pick, upload, or load fonts from a direct URL; brand fonts locked as defaults.
 - [x] **Themes and kit images:** Studio and Concept themes per track, kit presenter cut-outs and drone renders per lens, Real and Cartoon avatar sections, glasses and neon palette as settings.

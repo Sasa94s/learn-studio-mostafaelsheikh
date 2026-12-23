@@ -4,6 +4,9 @@ import { DEFAULT_COURSES, DEFAULT_PRESETS } from "./defaults";
 import { normalizePreset } from "./blueprint/schema";
 import type { StudioUser } from "@/types/auth";
 import type { AvatarProfile } from "@/types/avatar";
+import { hasPermission } from "./auth";
+import { assertPublishable, isPrivateAvatarId, splitPrivate, validatePrivateAvatar } from "./avatars/privateAvatars";
+import { devicePrivateAvatarStore } from "./avatars/privateStore";
 import { mergeWithKit, normalizeAvatar, validateAvatar } from "./avatars/library";
 import type { FontAsset } from "@/types/typography";
 import { mergeWithBuiltIns, validateFont } from "./typography/fonts";
@@ -33,6 +36,12 @@ export interface StudioRepository {
   listAvatars(): Promise<AvatarProfile[]>;
   saveAvatar(avatar: AvatarProfile): Promise<AvatarProfile[]>;
   deleteAvatar(id: string): Promise<AvatarProfile[]>;
+  /** The owner's private avatars and their archive. Owner only; others get []. */
+  listPrivateAvatars(): Promise<AvatarProfile[]>;
+  /** Writes all of them or none, so an edit never lands without its earlier version. */
+  savePrivateAvatars(avatars: AvatarProfile[]): Promise<AvatarProfile[]>;
+  /** Deletes one for good. */
+  deletePrivateAvatar(id: string): Promise<AvatarProfile[]>;
   /** Brand and catalog fonts (read-only) first, then fonts the team added. */
   listFonts(): Promise<FontAsset[]>;
   saveFont(font: FontAsset): Promise<FontAsset[]>;
@@ -55,10 +64,35 @@ export interface StudioRepository {
 
 /** Throws with the reasons an avatar can't be saved (kit original, blue/purple wardrobe, ...). */
 export function assertSavableAvatar(avatar: AvatarProfile): AvatarProfile {
+  if (isPrivateAvatarId(avatar.id)) throw new Error("A private avatar cannot go into the shared avatar library.");
   const clean = normalizeAvatar(avatar);
   const problems = validateAvatar(clean);
   if (problems.length) throw new Error(problems.join(" "));
   return { ...clean, updatedAt: new Date().toISOString() };
+}
+
+/** Throws with the reasons a private avatar can't be saved. Keeps its times, which order the archive. */
+export function assertSavablePrivateAvatar(avatar: AvatarProfile): AvatarProfile {
+  const clean = JSON.parse(JSON.stringify(normalizeAvatar(avatar))) as AvatarProfile;
+  const problems = validatePrivateAvatar(clean);
+  if (problems.length) throw new Error(problems.join(" "));
+  return clean;
+}
+
+/** The preset vault is shared with the team, so a preset that uses a private avatar stays in the owner's project. */
+export function assertSharablePreset(preset: BlueprintPreset): BlueprintPreset {
+  try {
+    assertPublishable(preset);
+  } catch {
+    throw new Error("This preset uses a private avatar, so it cannot go into the shared preset vault. It stays in your project.");
+  }
+  return preset;
+}
+
+/** Current ones first, then the archive. */
+export function sortPrivate(list: AvatarProfile[]): AvatarProfile[] {
+  const { current, archived } = splitPrivate(list.map(normalizeAvatar));
+  return [...current, ...archived];
 }
 
 /** Throws with the reasons a font can't be saved (built-in, link host not allowed, not a font file, ...). */
@@ -83,6 +117,9 @@ export function sortVoiceModels(list: VoiceModelVersion[]): VoiceModelVersion[] 
 
 class LocalStorageRepository implements StudioRepository {
   reviews: ReviewStore = new LocalReviewStore();
+  private privateAvatars = devicePrivateAvatarStore();
+
+  constructor(private user: StudioUser) {}
 
   private read<T>(key: string, fallback: T): T {
     if (typeof window === "undefined") return fallback;
@@ -109,7 +146,7 @@ class LocalStorageRepository implements StudioRepository {
   }
 
   async savePreset(input: BlueprintPreset): Promise<BlueprintPreset[]> {
-    const preset = normalizePreset(input, DEFAULT_PRESETS[0]);
+    const preset = assertSharablePreset(normalizePreset(input, DEFAULT_PRESETS[0]));
     const all = await this.listPresets();
     const idx = all.findIndex((p) => p.id === preset.id);
     const updated =
@@ -176,6 +213,26 @@ class LocalStorageRepository implements StudioRepository {
     return this.listAvatars();
   }
 
+  private ownsPrivateAvatars(): boolean {
+    return hasPermission(this.user.role, "avatar:manage");
+  }
+
+  async listPrivateAvatars(): Promise<AvatarProfile[]> {
+    return this.ownsPrivateAvatars() ? sortPrivate(await this.privateAvatars.list()) : [];
+  }
+
+  async savePrivateAvatars(avatars: AvatarProfile[]): Promise<AvatarProfile[]> {
+    if (!this.ownsPrivateAvatars()) throw new Error("Only the owner has private avatars.");
+    await this.privateAvatars.put(avatars.map(assertSavablePrivateAvatar));
+    return this.listPrivateAvatars();
+  }
+
+  async deletePrivateAvatar(id: string): Promise<AvatarProfile[]> {
+    if (!this.ownsPrivateAvatars()) throw new Error("Only the owner has private avatars.");
+    await this.privateAvatars.remove(id);
+    return this.listPrivateAvatars();
+  }
+
   async listFonts(): Promise<FontAsset[]> {
     return mergeWithBuiltIns(this.read<FontAsset[]>(FONTS_KEY, []));
   }
@@ -233,6 +290,7 @@ class LocalStorageRepository implements StudioRepository {
     return this.listMediaItems();
   }
 
+  /** The owner's private avatars and their archive are kept: they are not demo data. */
   async resetDemoData(): Promise<void> {
     if (typeof window === "undefined") return;
     window.localStorage.setItem(MEDIA_KEY, JSON.stringify([]));
@@ -272,7 +330,8 @@ export class FastApiRepository implements StudioRepository {
   listPresets() {
     return this.req<BlueprintPreset[]>("/api/presets");
   }
-  savePreset(preset: BlueprintPreset) {
+  async savePreset(preset: BlueprintPreset) {
+    assertSharablePreset(preset);
     return this.req<BlueprintPreset[]>("/api/presets", { method: "POST", body: JSON.stringify(preset) });
   }
   deletePreset(id: string) {
@@ -302,6 +361,17 @@ export class FastApiRepository implements StudioRepository {
   }
   async deleteAvatar(id: string) {
     return mergeWithKit(await this.req<AvatarProfile[]>(`/api/avatars/${encodeURIComponent(id)}`, { method: "DELETE" }));
+  }
+  async listPrivateAvatars() {
+    if (this.demoUser && !hasPermission(this.demoUser.role, "avatar:manage")) return [];
+    return sortPrivate(await this.req<AvatarProfile[]>("/api/private-avatars"));
+  }
+  async savePrivateAvatars(avatars: AvatarProfile[]) {
+    const clean = avatars.map(assertSavablePrivateAvatar);
+    return sortPrivate(await this.req<AvatarProfile[]>("/api/private-avatars", { method: "POST", body: JSON.stringify(clean) }));
+  }
+  async deletePrivateAvatar(id: string) {
+    return sortPrivate(await this.req<AvatarProfile[]>(`/api/private-avatars/${encodeURIComponent(id)}`, { method: "DELETE" }));
   }
   async listFonts() {
     return mergeWithBuiltIns(await this.req<FontAsset[]>("/api/fonts"));
@@ -344,5 +414,5 @@ export class FastApiRepository implements StudioRepository {
  */
 export function getDemoRepository(user: StudioUser): StudioRepository {
   if (process.env.NEXT_PUBLIC_STORAGE_MODE === "api") return new FastApiRepository(user);
-  return new LocalStorageRepository();
+  return new LocalStorageRepository(user);
 }

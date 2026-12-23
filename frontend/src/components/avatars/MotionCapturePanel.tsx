@@ -46,6 +46,8 @@ function useTakes(): RecordedTake[] {
 
 interface Props {
   avatars: AvatarProfile[];
+  /** Puts a private avatar as it is now in the archive, before its model changes. */
+  onKeepVersion?: (avatar: AvatarProfile) => Promise<void>;
   /** Fallback when no avatar is picked: the parts to show. */
   defaultVisible?: VisibleParts;
 }
@@ -55,7 +57,7 @@ interface Props {
  * on this device, play it on a figure or a rigged model with only the parts an avatar shows, and
  * export or import it as a file. See docs/Motion-Capture.md.
  */
-export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: Props) {
+export function MotionCapturePanel({ avatars, onKeepVersion, defaultVisible = "upper-body" }: Props) {
   const takes = useTakes();
   const recorder = React.useSyncExternalStore(recordingController.subscribe, recordingController.getSnapshot, recordingController.getServerSnapshot);
   const [entries, setEntries] = React.useState<AnimationScriptEntry[]>([]);
@@ -238,6 +240,7 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
       const p = await RigPlayer.load(file);
       setPlayer(p);
       if (avatar) {
+        if (rigFor(avatar.id)) await onKeepVersion?.(avatar);
         loadedRigId.current = (await setRig(getMediaStore(), avatar.id, file)).sha256;
         setRigStatus(`${describeRig(file.name, p)} Saved on this device as ${avatar.name}'s model, for the stage and the export.`);
       } else {
@@ -437,7 +440,13 @@ export function MotionCapturePanel({ avatars, defaultVisible = "upper-body" }: P
               <button
                 type="button"
                 className={btn}
-                onClick={() => {
+                onClick={async () => {
+                  try {
+                    await onKeepVersion?.(avatar);
+                  } catch (e) {
+                    setRigStatus(`The model was not removed: ${(e as Error).message}`);
+                    return;
+                  }
                   clearRig(avatar.id);
                   loadedRigId.current = null;
                   setPlayer(null);

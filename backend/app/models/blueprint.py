@@ -1,5 +1,7 @@
 from typing import Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.models.avatar import refuse_private_avatars
 
 RoleLensId = Literal["all", "technical-lead", "solution-architect"]
 ThemeMode = Literal["light", "dark", "dual-export"]
@@ -25,3 +27,8 @@ class BlueprintPresetModel(BaseModel):
     stageLayout: dict[str, Any] | None = None
     typography: dict[str, Any] | None = None
     effects: dict[str, Any] | None = None
+
+    @field_validator("avatars")
+    @classmethod
+    def _no_private_avatars(cls, v: dict[str, str] | None) -> dict[str, str] | None:
+        return refuse_private_avatars(v)
