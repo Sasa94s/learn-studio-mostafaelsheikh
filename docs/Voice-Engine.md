@@ -26,8 +26,17 @@ On a Mac with Apple Silicon, once:
 
 ```bash
 voice-engine/setup.sh                    # the engine, the voice model and three draft voices
-voice-engine/setup.sh --with-word-times  # the same, and Whisper to time every word (934 MB more)
+voice-engine/setup.sh --with-word-times  # the same, and Whisper (934 MB more)
+voice-engine/setup.sh --whisper <folder> # the same, with a Whisper that is already on this Mac
 ```
+
+Whisper times every word, and writes what is said in a recording for the
+[voice wizard](Voice-Creation.md#quick-copy). `--whisper` takes a Hugging Face folder of a Whisper
+model or a fine-tune of it (`model.safetensors`, `config.json`, `generation_config.json`,
+`tokenizer.json`, `tokenizer_config.json`) and downloads nothing. The model file gets a second name in the
+engine's folder (a hard link), so it takes no more space. On Mostafa's Mac it is
+[whisper-large-v3-turbo-egyptian-code-switching](https://huggingface.co/mohammedaly22/whisper-large-v3-turbo-egyptian-code-switching)
+(MIT), which knows Egyptian and writes English words in English. Restart the engine after a change.
 
 Then keep it running while you work on audio:
 
@@ -42,7 +51,7 @@ it. Every download is checked against a SHA-256 written in the script.
 | --- | --- | --- | --- |
 | [audio.cpp](https://github.com/0xShug0/audio.cpp) v0.9.9 | The engine: C++, Metal, no Python | Apache-2.0 | 47 MB |
 | [VoiceTut-TTS](https://huggingface.co/mohammedaly22/VoiceTut-TTS-GGUF) Q8 | Egyptian Arabic speech | See [licence](#licence-before-publishing) | 1.35 GB |
-| [Whisper large-v3-turbo](https://huggingface.co/amx-community/whisper-large-v3-turbo-GGUF) Q8 (optional) | When each word is said | MIT | 934 MB |
+| [Whisper large-v3-turbo](https://huggingface.co/amx-community/whisper-large-v3-turbo-GGUF) Q8 (optional) | When each word is said, and what a recording says | MIT | 934 MB |
 
 Measured on the Mac mini (M4 Pro, 24 GB) on 2026-12-22 with one 8.8-second line: 6.3 seconds to make
 it, 20 seconds for the first line because the model loads, and 1.9 GB of memory at the peak.

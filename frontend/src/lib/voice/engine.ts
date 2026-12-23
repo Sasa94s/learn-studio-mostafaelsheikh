@@ -8,9 +8,10 @@ import { getDesktopBridge } from "@/lib/desktop";
 import { withPauses, type Speaking } from "./speaking";
 
 export const VOICE_ENGINE_URL = "http://127.0.0.1:8178";
-/** Model names in the engine's config: the voice that reads the script, and the word timer. */
+/** Model names in the engine's config: the voice that reads the script, the word timer, and the writer of what is said. */
 export const NARRATOR_MODEL = "narrator";
 export const ALIGNER_MODEL = "aligner";
+export const LISTENER_MODEL = "listener";
 /** Egyptian Arabic, as the speech model names it. */
 export const NARRATION_LANGUAGE = "arz";
 /** Fixed, so the same line in the same voice gives the same take. */
@@ -37,7 +38,7 @@ export interface TimedWord {
   endMs: number;
 }
 
-export type EngineStatus = { state: "off" } | { state: "no-voice" } | { state: "ready"; voices: string[]; canAlign: boolean };
+export type EngineStatus = { state: "off" } | { state: "no-voice" } | { state: "ready"; voices: string[]; canAlign: boolean; canListen: boolean };
 
 export class VoiceEngineOffError extends Error {
   constructor() {
@@ -113,6 +114,7 @@ export async function engineStatus(transport: EngineTransport = defaultTransport
     state: "ready",
     voices: Array.isArray(list) ? list.filter((v): v is string => typeof v === "string") : [],
     canAlign: ids.includes(ALIGNER_MODEL),
+    canListen: ids.includes(LISTENER_MODEL),
   };
 }
 
@@ -157,6 +159,14 @@ export async function alignWords(wav: ArrayBuffer, input: string, transport: Eng
     if (typeof w.word !== "string" || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end < start) return [];
     return [{ text: w.word, startMs: Math.round(start * 1000), endMs: Math.round(end * 1000) }];
   });
+}
+
+/** What is said in the WAV, in Egyptian Arabic with English words. */
+export async function writeWords(wav: ArrayBuffer, transport: EngineTransport = defaultTransport, signal?: AbortSignal): Promise<string> {
+  const res = await transport({ method: "POST", path: "/v1/audio/transcriptions", form: { fields: { model: LISTENER_MODEL, language: "ar" }, file: wav } }, signal);
+  if (res.status !== 200) throw failure("The voice engine could not write the words", res);
+  const said = parse(res.body).text;
+  return typeof said === "string" ? said.trim() : "";
 }
 
 /** Gives the models' memory back once a batch is done; a failure here does not matter to the user's work. */

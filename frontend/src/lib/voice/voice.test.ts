@@ -8,7 +8,7 @@ import { base64ToBytes, decodeWav, encodeWav } from "@/lib/audio/voicePreview";
 import { resetMediaStoreForTests } from "@/lib/media/localStore";
 import { captionTracks } from "@/lib/captions/timeline";
 import { numberWords, speakableText, speakableWords } from "./egyptianText";
-import { alignWords, engineStatus, speak, VoiceEngineOffError, type EngineRequest, type EngineTransport } from "./engine";
+import { alignWords, engineStatus, speak, VoiceEngineOffError, writeWords, type EngineRequest, type EngineTransport } from "./engine";
 import { STYLE_IDEAS, addOwnVoice, addVoiceStyle, loadOwnVoices, parseOwnVoices, referenceWav, removeOwnVoice, removeVoiceStyle, styleNamed, voiceReference } from "./ownVoices";
 import { NATURAL, SPEAKING_STYLES, parseSpeaking, styleOf, withPauses } from "./speaking";
 import { LINE_GAP_MS, hasAiNarration, makeNarration, narratedTimeline, narrationClips, narrationLines, placeNarration, staleLines, timeWrittenWords, unvoicedLines, withLineStyle, type NarrationTake } from "./narration";
@@ -67,7 +67,7 @@ describe("voice engine client", () => {
     expect(await engineStatus(async () => Promise.reject(new VoiceEngineOffError()))).toEqual({ state: "off" });
     expect(await engineStatus(answer({ data: [{ id: "other" }] }))).toEqual({ state: "no-voice" });
     const ready: EngineTransport = async (r) => ({ status: 200, body: enc(r.path.startsWith("/v1/models") ? { data: [{ id: "narrator" }, { id: "aligner" }] } : { voices: ["Mostafa"] }) });
-    expect(await engineStatus(ready)).toEqual({ state: "ready", voices: ["Mostafa"], canAlign: true });
+    expect(await engineStatus(ready)).toEqual({ state: "ready", voices: ["Mostafa"], canAlign: true, canListen: false });
   });
   it("asks for Egyptian Arabic and takes only a WAV", async () => {
     let sent: EngineRequest | null = null;
@@ -80,6 +80,12 @@ describe("voice engine client", () => {
   it("reads word times and drops broken ones", async () => {
     const words = [{ word: "أهلاً", start: 0.1, end: 0.52 }, { word: "x", start: 2, end: 1 }];
     expect(await alignWords(WAV, "أهلاً", answer({ words }))).toEqual([{ text: "أهلاً", startMs: 100, endMs: 520 }]);
+  });
+  it("writes what is said in a recording", async () => {
+    let sent: EngineRequest | null = null;
+    expect(await writeWords(WAV, async (r) => ((sent = r), { status: 200, body: enc({ text: " نعمل API " }) }))).toBe("نعمل API");
+    expect(sent!.form!.fields).toEqual({ model: "listener", language: "ar" });
+    await expect(writeWords(WAV, answer({ error: { message: "no model" } }, 500))).rejects.toThrow(/500.*no model/);
   });
 });
 

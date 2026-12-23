@@ -1,7 +1,10 @@
 #!/bin/sh
 # Installs the local voice engine on an Apple Silicon Mac (docs/Voice-Engine.md):
 #   voice-engine/setup.sh                    the engine, the Egyptian voice model, draft voices
-#   voice-engine/setup.sh --with-word-times  also Whisper, which times every word (934 MB more)
+#   voice-engine/setup.sh --with-word-times  also Whisper, which times every word and writes what a
+#                                            recording says (934 MB more)
+#   voice-engine/setup.sh --whisper <folder>  the same with a Whisper that is already on this Mac: a
+#                                            Hugging Face folder with model.safetensors; no download
 # Then start it with voice-engine/start.sh. Everything goes in one folder and nothing in the repo;
 # delete the folder to remove it. Every download is checked against the SHA-256 written here.
 set -eu
@@ -14,12 +17,20 @@ HF="https://huggingface.co"
 DIR="${LEARN_STUDIO_VOICE_DIR:-$HOME/Library/Application Support/Learn Studio Voice}"
 
 WORD_TIMES=0
-for arg in "$@"; do
-  case "$arg" in
+WHISPER=""
+while [ $# -gt 0 ]; do
+  case "$1" in
     --with-word-times) WORD_TIMES=1 ;;
-    *) echo "Unknown option: $arg" >&2; exit 2 ;;
+    --whisper) WHISPER="${2:-}"; [ -n "$WHISPER" ] || { echo "--whisper needs a folder." >&2; exit 2; }; shift ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
+  shift
 done
+if [ -n "$WHISPER" ]; then
+  for f in model.safetensors config.json generation_config.json tokenizer.json tokenizer_config.json; do
+    [ -f "$WHISPER/$f" ] || { echo "$WHISPER has no $f." >&2; exit 1; }
+  done
+fi
 
 if [ "$(uname -s)-$(uname -m)" != "Darwin-arm64" ]; then
   echo "This setup is for Macs with Apple Silicon." >&2
@@ -71,16 +82,38 @@ Karim|بص، يعني انا شايف انك متستعجلش في القرار�
 Mohammed|أنا كنت رايح البيت بعد ما خلصت شغل، بس اكتشفت ان كان عندي meeting مهم بخصوص ال budget بس نسيته خالص
 TXT
 
-ALIGNER=""
 if [ "$WORD_TIMES" = 1 ]; then
   fetch "$HF/amx-community/whisper-large-v3-turbo-GGUF/resolve/f9fa6fb36f38952b8d7fcce6e2272ae7429c78ea/whisper-large-v3-turbo-q8_0.gguf" \
     "$DIR/models/whisper-large-v3-turbo-q8_0.gguf" 434011140e91986a1964ca43bbab8568db40f7d53ffe7928daca94fb651c82b3
 fi
-if [ -f "$DIR/models/whisper-large-v3-turbo-q8_0.gguf" ]; then
+if [ -n "$WHISPER" ]; then
+  mkdir -p "$DIR/models/whisper"
+  # A second name for the same file takes no space and stays when the first one goes.
+  ln -f "$WHISPER/model.safetensors" "$DIR/models/whisper/model.safetensors" 2>/dev/null || ln -sf "$WHISPER/model.safetensors" "$DIR/models/whisper/model.safetensors"
+  for f in config.json generation_config.json tokenizer.json tokenizer_config.json; do cp "$WHISPER/$f" "$DIR/models/whisper/$f"; done
+  # The engine wants the vocabulary in the two older files too; tokenizer.json holds both.
+  node -e '
+    const fs = require("fs"), dir = process.argv[1];
+    const { vocab, merges } = JSON.parse(fs.readFileSync(dir + "/tokenizer.json", "utf8")).model;
+    fs.writeFileSync(dir + "/vocab.json", JSON.stringify(vocab));
+    fs.writeFileSync(dir + "/merges.txt", "#version: 0.2\n" + merges.map((m) => (Array.isArray(m) ? m.join(" ") : m)).join("\n") + "\n");
+  ' "$DIR/models/whisper"
+fi
+
+LISTEN=""
+if [ -f "$DIR/models/whisper/model.safetensors" ]; then
+  LISTEN="models/whisper"
+elif [ -f "$DIR/models/whisper-large-v3-turbo-q8_0.gguf" ]; then
+  LISTEN="models/whisper-large-v3-turbo-q8_0.gguf"
+fi
+WHISPER_MODELS=""
+if [ -n "$LISTEN" ]; then
   # The language must be set here: the engine ignores the one in the request and would listen for English.
-  ALIGNER=',
-    { "id": "aligner", "family": "crisperwhisper", "path": "models/whisper-large-v3-turbo-q8_0.gguf", "task": "align", "mode": "offline",
-      "default_request_options": { "language": "ar" } }'
+  WHISPER_MODELS=",
+    { \"id\": \"aligner\", \"family\": \"crisperwhisper\", \"path\": \"$LISTEN\", \"task\": \"align\", \"mode\": \"offline\",
+      \"default_request_options\": { \"language\": \"ar\" } },
+    { \"id\": \"listener\", \"family\": \"crisperwhisper\", \"path\": \"$LISTEN\", \"task\": \"asr\", \"mode\": \"offline\",
+      \"default_request_options\": { \"language\": \"ar\" } }"
 fi
 
 # Loopback only, one model in memory at a time, and only the local studio may call it from a page.
@@ -94,7 +127,7 @@ cat > "$DIR/server.json" <<JSON
   "voice_dir": "voices",
   "cors_origins": ["http://localhost:3100"],
   "models": [
-    { "id": "narrator", "family": "omnivoice", "path": "models/voicetut-tts-q8_0.gguf", "task": "tts", "mode": "offline" }$ALIGNER
+    { "id": "narrator", "family": "omnivoice", "path": "models/voicetut-tts-q8_0.gguf", "task": "tts", "mode": "offline" }$WHISPER_MODELS
   ]
 }
 JSON

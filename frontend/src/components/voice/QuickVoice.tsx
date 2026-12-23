@@ -117,6 +117,8 @@ export function QuickVoice({ voice, onAdded, onUnsaved }: { voice?: OwnVoice; on
   const makeStyles = (recording: Blob) => {
     const mine = new AbortController();
     abort.current = mine;
+    // The engine may write the words, which loads a model too.
+    spoke.current = true;
     return stylesFromRecording(recording, { taken: voice?.styles.map((s) => s.name), signal: mine.signal, onProgress: (message) => !mine.signal.aborted && setBusy(message) }).then(async (drafts) => {
       const found = await Promise.all(
         drafts.map(async (d, i): Promise<[string, Take]> => {
