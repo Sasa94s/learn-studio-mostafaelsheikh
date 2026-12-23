@@ -97,7 +97,7 @@ Export) arranges them for the job. Covered in depth on
   (comments pinned to a time, review files, review links and the verdict; owner, reviewer,
   author and AI pipeline; see [Review and Collaboration](Review-and-Collaboration.md)),
   **Recording** (a screen lesson, yourself on camera or your voice only, with the lesson's script to
-  read from, a check of the sound, and the takes on this device; see [Recording](Recording.md)) and **Live stream** (go live on several
+  read from, a check of the sound, several takes of one caption to compare and join, and the takes on this device; see [Recording](Recording.md)) and **Live stream** (go live on several
   platforms at the same time, in the Mac app; see [Live Streaming](Live-Streaming.md)).
   While a take records, a red bar near the bottom shows the time with **Say it again** (fixes a
   mistake without stopping), **Pause**, **Mark** and **Stop**. The take's review opens after it.

@@ -133,6 +133,14 @@ export interface RecordingResult {
   sound?: TakeSound | null;
   /** Which script line was read when. */
   script?: ScriptTrack | null;
+  /** The caption that was said, when the take is one of its takes. */
+  caption?: TakeCaption;
+}
+
+/** The caption clip a take says, with its text at the time. */
+export interface TakeCaption {
+  id: string;
+  text: string;
 }
 
 export type SessionState = "idle" | "starting" | "recording" | "paused" | "stopping" | "done";

@@ -6,8 +6,9 @@
 import type { PartStore } from "./parts";
 import { EMPTY_EDIT, parseEdit, type TakeEdit } from "./redo";
 import { parseScriptTrack, type ScriptTrack } from "./prompter";
+import { isTakeCaption } from "./take";
 import { makeSeekable } from "./seekable";
-import type { RecordedSource, RecordingResult, SourceKind, TakeSink } from "./session";
+import type { RecordedSource, RecordingResult, SourceKind, TakeCaption, TakeSink } from "./session";
 
 const KINDS: SourceKind[] = ["screen", "camera", "mic", "system-audio"];
 const PART = /^(rec-\d{13})\.(screen|camera|mic|system-audio)\.part$/;
@@ -20,6 +21,7 @@ export interface TakeNote {
   sources: { kind: SourceKind; mimeType: string; width?: number; height?: number; label?: string }[];
   edit: TakeEdit;
   script: ScriptTrack | null;
+  caption?: TakeCaption;
 }
 
 export interface UnfinishedTake {
@@ -160,6 +162,7 @@ export async function recoverTake(parts: PartStore, key: string): Promise<Record
     warnings: ["This take was cut off when the app closed, and was put together again from what had been recorded."],
     edit: note.edit ? parseEdit(note.edit) : EMPTY_EDIT,
     script: parseScriptTrack(note.script),
+    ...(isTakeCaption(note.caption) ? { caption: note.caption } : {}),
   };
 }
 

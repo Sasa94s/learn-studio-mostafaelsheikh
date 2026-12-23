@@ -6,6 +6,7 @@
  */
 import type { Concept, Lesson } from "@/types/course";
 import type { LessonVideo, LocalMediaRef, Scene } from "@/types/timeline";
+import { recordedLines } from "@/lib/recording/captionTakes";
 import { DEFAULT_VOICE } from "./engine";
 import type { Narrator } from "./narrator";
 import { hasRecordedVoice, narrationClips, narrationLines, placeNarration, type NarrationInfo, type NarrationLine, type NarrationTake, type NarrationWord } from "./narration";
@@ -73,13 +74,15 @@ const nobodyChose = ({ voice, voicePicked }: NarrationInfo) => !voicePicked && v
 /**
  * The lines the studio gives a voice by itself: never spoken, spoken before their text changed, in a
  * voice nobody chose, or in a file that is not on this device. Not those whose speech was deleted from the timeline,
- * nor a scene with a recorded voice, which already says the script.
+ * nor a scene with a recorded voice, which already says the script, nor a line whose caption was recorded.
  */
 export function linesToVoice(scene: Scene, lines: NarrationLine[], here: MediaHere): NarrationLine[] {
   if (hasRecordedVoice(scene)) return [];
   const clips = narrationClips(scene);
   const locked = new Set(scene.tracks.filter((t) => t.locked).flatMap((t) => t.clips.map((c) => c.id)));
+  const recorded = new Set(recordedLines(scene).map((l) => l.segmentId));
   return lines.filter((l) => {
+    if (recorded.has(l.segmentId)) return false;
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
     if (!own.length) return !scene.voicedLines?.includes(l.segmentId);
     return !own.some((c) => locked.has(c.id)) && own.some((c) => c.narration.spoken !== l.spoken || nobodyChose(c.narration) || !here(c.payload.media.mediaId));

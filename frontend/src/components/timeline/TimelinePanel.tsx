@@ -20,7 +20,7 @@ import { AUTO_EMOTIONS } from "@/lib/avatars/emotions";
 import { EmotionControls } from "@/components/avatars/EmotionControls";
 import { MEDIA_DRAG_TYPE, dropItem } from "@/lib/media/timelineClips";
 import {
-  ChevronLeft, ChevronRight, Eye, EyeOff, Flag, Lock, Magnet, MousePointer2, Pause, Play, Plus, Redo2,
+  ChevronLeft, ChevronRight, Eye, EyeOff, Flag, Lock, Magnet, Mic, MousePointer2, Pause, Play, Plus, Redo2,
   Scissors, SkipBack, SkipForward, Snowflake, StepBack, StepForward, Trash2, PanelBottom, PanelLeft, PanelRight, Undo2, Unlock, Volume2, VolumeX, X,
 } from "lucide-react";
 import type { Clip, Marker, Scene, Track, TransitionType } from "@/types/timeline";
@@ -34,6 +34,8 @@ import type { BuiltinLayerId, StageAnimationStyle } from "@/types/blueprint";
 import { VoiceNotice } from "@/components/voice/VoiceNotice";
 import { TIMELINE_EDGES, type TimelineEdge } from "@/lib/workspace/panels";
 import { WindowButtons, type WindowMode } from "@/components/workspace/WindowButtons";
+import { openCaptionTakes } from "@/components/recording/captionTakesStore";
+import "@/lib/recording/captionTakes";
 import { useStudioScene } from "./useStudioScene";
 
 /** Width of the track names: at the bottom, and in the narrow column at a side. */
@@ -263,6 +265,8 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
   const freeze = () => {
     if (sel && sel.clip.kind !== "stage-layer") edit((s) => insertFreezeFrame(s, sel.clip.id, timeMs, 1000));
   };
+  /** The caption whose takes the selected clip opens: itself, or the one it was recorded for. */
+  const takesOf = sel?.clip.kind === "caption" ? sel.clip.id : (sel?.clip.captionTake?.captionId ?? null);
   const clipEmotions = sel?.clip.kind === "performance" ? (sel.clip as Clip<"performance">).payload.emotions : undefined;
   const setClipEmotions = (emotions: EmotionSettings | undefined) =>
     sel &&
@@ -511,6 +515,11 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
                   ))}
                 </select>
               </label>
+            ) : null}
+            {takesOf ? (
+              <button type="button" className={btn} disabled={!canEdit} onClick={() => openCaptionTakes(takesOf)} title="Record this caption several times, compare the takes, and use one or the best part of each">
+                <Mic className="h-3.5 w-3.5" /> Takes
+              </button>
             ) : null}
             {sel && sel.clip.kind === "performance" ? (
               <label className="inline-flex items-center gap-1 text-ink-muted" title="The emotions the presenter may show during this clip">

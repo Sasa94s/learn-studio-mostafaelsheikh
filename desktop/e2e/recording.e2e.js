@@ -161,6 +161,97 @@ test("without Screen Recording allowed, the panel says what to do", async () => 
   await page.getByRole("radio", { name: /Screen 1/ }).waitFor();
 });
 
+test("several takes of one caption are compared word for word, joined, and changed later", async () => {
+  await openPanel();
+  await page.getByRole("radio", { name: /Voice only/ }).click();
+  await page.getByRole("button", { name: /One caption at a time/ }).click();
+  const takes = page.getByRole("dialog", { name: "Takes of a caption" });
+  const caption = await takes.getByLabel("The caption").textContent().then((t) => t.replace(/\s/g, ""));
+  await takes.getByRole("button", { name: "Record take 1" }).click();
+  await takes.getByRole("timer").waitFor();
+  await wait(9500);
+  // The next take starts without going back to the start.
+  await page.keyboard.press("n");
+  await takes.getByText("Take 2", { exact: true }).waitFor();
+  await takes.getByRole("timer").waitFor({ timeout: 30_000 });
+  await wait(9500);
+  await page.keyboard.press("Space");
+  await takes.getByRole("button", { name: "Play take 2" }).waitFor({ timeout: 30_000 });
+  // The third is on camera.
+  await takes.getByRole("radio", { name: "Me on camera" }).click();
+  await takes.getByRole("button", { name: "Record take 3" }).click();
+  await takes.getByRole("timer").waitFor();
+  await wait(9500);
+  await takes.getByRole("button", { name: "Stop recording" }).click();
+  const list = takes.getByRole("list", { name: "Takes" });
+  await list.getByRole("button", { name: /^Take 3: / }).first().waitFor({ timeout: 30_000 });
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("learn-studio.recording-takes.v1")).filter((t) => t.caption));
+  assert.equal(kept.length, 3);
+  assert.equal(new Set(kept.map((t) => t.caption.id)).size, 1);
+
+  // Without a choice the newest take is used. Any two words can be split.
+  const result = takes.getByRole("group", { name: "The result" });
+  await result.getByText("Take 3, all of it").waitFor();
+  if ((await list.getByRole("button", { name: /^Take 1: / }).count()) < 2) await takes.getByRole("button", { name: /^Split before/ }).nth(1).click();
+  await list.getByRole("button", { name: /^Take 1: / }).first().click();
+  await result.getByText("2 parts: take 1 + take 3").waitFor();
+  await takes.getByRole("button", { name: "Stop take 1" }).waitFor();
+  // Another take carries on from the same word.
+  await page.keyboard.press("2");
+  await takes.getByRole("button", { name: "Stop take 2" }).waitFor();
+  await list.getByRole("button", { name: "Use all of it" }).nth(1).click();
+  await result.getByText("Take 2, all of it").waitFor();
+  await list.getByRole("button", { name: /^Take 1: / }).first().click();
+  await result.getByText("2 parts: take 1 + take 2").waitFor();
+  await result.getByRole("button", { name: "Take 2 starts later" }).click();
+  await wait(300);
+  await shot("caption-takes");
+  await takes.getByRole("button", { name: "Stop take 2" }).waitFor({ state: "detached" });
+  await result.getByRole("button", { name: "Play the result" }).click();
+  await result.getByRole("button", { name: "Stop the result" }).waitFor();
+  await result.getByRole("button", { name: "Play the result" }).waitFor({ timeout: 40_000 });
+  await result.getByRole("button", { name: "Use it in the lesson" }).click();
+  await result.getByText("In the lesson").waitFor();
+
+  await takes.getByRole("button", { name: "Close the takes" }).click();
+  const joined = await recorded("My voice, this caption");
+  assert.equal(joined.length, 2);
+  assert.ok(Math.abs(joined[0].to - joined[1].from) < 0.05, "the two parts meet");
+  await shot("caption-timeline");
+
+  // Opened again from its clip, the choice is as it was, and one whole take can replace it.
+  await page.getByRole("region", { name: "Timeline", exact: true }).getByRole("button", { name: /^My voice, this caption, / }).first().focus();
+  await page.getByRole("button", { name: "Takes", exact: true }).click();
+  assert.equal(await takes.getByLabel("The caption").textContent().then((t) => t.replace(/\s/g, "")), caption);
+  await result.getByText("2 parts: take 1 + take 2").waitFor({ timeout: 30_000 });
+  await result.getByText("In the lesson").waitFor();
+  await list.getByRole("button", { name: "Use all of it" }).nth(2).click();
+  await wait(500);
+  const seen = await takes.locator("video").last().evaluate((v) => v.videoWidth);
+  assert.ok(seen > 0, "the camera take is shown");
+  await takes.getByRole("button", { name: "Record take 4" }).click();
+  await takes.getByRole("timer").waitFor();
+  await wait(6000);
+  await takes.getByRole("button", { name: "Stop recording" }).click();
+  await list.getByRole("button", { name: /^Take 4: / }).first().waitFor({ timeout: 30_000 });
+  await takes.getByRole("checkbox", { name: /side by side/ }).check();
+  await takes.getByRole("button", { name: "Play take 3" }).click();
+  await wait(1500);
+  const moving = await takes.locator("video").evaluateAll((all) => all.map((v) => !v.paused && v.currentTime > 0.5));
+  assert.deepEqual(moving, [true, true], "both pictures play together");
+  await shot("caption-camera");
+  await result.getByRole("button", { name: "Use this instead" }).click();
+  await result.getByText("In the lesson").waitFor();
+  await takes.getByRole("button", { name: "Close the takes" }).click();
+  assert.equal((await recorded("My voice, this caption")).length, 1);
+  assert.equal((await recorded("Me, this caption")).length, 1);
+  await page.getByRole("region", { name: "Timeline", exact: true }).getByRole("button", { name: /^Me, this caption, / }).focus();
+  await page.getByRole("button", { name: "Takes", exact: true }).click();
+  await result.getByRole("button", { name: "Back to the AI voice" }).click();
+  await takes.getByRole("button", { name: "Close the takes" }).click();
+  assert.equal((await recorded("My voice, this caption")).length, 0);
+});
+
 test("a recording the app died in comes back", async () => {
   await openPanel();
   await page.getByRole("radio", { name: /Me on camera/ }).click();

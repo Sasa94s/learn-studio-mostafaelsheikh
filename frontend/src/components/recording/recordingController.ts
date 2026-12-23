@@ -11,7 +11,7 @@ import { TakeJournal, discardUnfinished, holdTake, recoverTake, unfinishedTakes,
 import { MicMonitor } from "@/lib/recording/micMonitor";
 import { getPartStore } from "@/lib/recording/parts";
 import { RedoLog, lastPhraseStart, lengthOf, type TakeEdit } from "@/lib/recording/redo";
-import { RecordingSession, SOURCE_LABELS, attachCursorRecorder, browserMediaEnv, type RecordingOptions, type SourceKind } from "@/lib/recording/session";
+import { RecordingSession, SOURCE_LABELS, attachCursorRecorder, browserMediaEnv, type RecordingOptions, type SourceKind, type TakeCaption } from "@/lib/recording/session";
 import { SoundLog, phrasesOf, type TakeRange } from "@/lib/recording/sound";
 import type { ScriptTrack } from "@/lib/recording/prompter";
 import { TAKES_STORAGE_KEY, parseTakes, saveTake, type RecordedTake } from "@/lib/recording/take";
@@ -55,7 +55,7 @@ export interface RecorderSnapshot {
   warning: string | null;
   /** Takes that were cut off when the app closed. */
   unfinished: UnfinishedTake[];
-  /** The script reader is open and shows its takes itself. */
+  /** The script reader or the takes of a caption are open, and show their takes themselves. */
   reading: boolean;
 }
 
@@ -66,6 +66,8 @@ let detachCursor: (() => void) | null = null;
 let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let desktopCursor = false;
 let script: TakeScript | null = null;
+/** The caption the running take says. */
+let caption: TakeCaption | null = null;
 let journal: TakeJournal | null = null;
 let letGo: (() => void) | null = null;
 let monitor: MicMonitor | null = null;
@@ -130,7 +132,7 @@ function watch(s: RecordingSession) {
   const tick = () => {
     if (session !== s) return;
     const now = s.elapsed();
-    if (ticks % 5 === 0) journal?.note({ startedAt, durationMs: Math.round(now), sources: s.sources(), edit: liveEdit(now), script: script?.finish(now) ?? null });
+    if (ticks % 5 === 0) journal?.note({ startedAt, durationMs: Math.round(now), sources: s.sources(), edit: liveEdit(now), script: script?.finish(now) ?? null, ...(caption ? { caption } : {}) });
     if (ticks % 15 === 0) void getPartStore().free().then((f) => (free = f), () => undefined);
     ticks++;
     let warning: string | null = null;
@@ -247,8 +249,8 @@ export const recordingController = {
     return (session?.streamFor(kind) as unknown as MediaStream | null | undefined) ?? null;
   },
 
-  /** Counts down, then starts every source at once. `takeScript` is the script reader's side of the take. */
-  async start(options: RecordingOptions, countdownSeconds = 3, takeScript: TakeScript | null = null) {
+  /** Counts down, then starts every source at once. `takeScript` is the script reader's side of the take, `says` the caption it is a take of. */
+  async start(options: RecordingOptions, countdownSeconds = 3, takeScript: TakeScript | null = null, says: TakeCaption | null = null) {
     if (snapshot.phase !== "idle" || session) return;
     lastOptions = options;
     set({ error: null, lastTake: null, cursorOn: options.cursor, redone: 0, marks: 0, warning: null, goingBack: null });
@@ -260,6 +262,7 @@ export const recordingController = {
     const s = new RecordingSession(browserMediaEnv(), options, { width: window.innerWidth, height: window.innerHeight, scale: window.devicePixelRatio || 1 }, files);
     session = s;
     script = takeScript;
+    caption = says;
     journal = files;
     sound = new SoundLog();
     redo = new RedoLog();
@@ -397,6 +400,7 @@ export const recordingController = {
     session = null;
     const takeScript = script;
     script = null;
+    const said = caption;
     const files = journal;
     journal = null;
     const cursorRuns = desktopCursor;
@@ -417,7 +421,7 @@ export const recordingController = {
       }
       const levels = hadMic ? sound.finish() : null;
       const edit = redo.finish(result.durationMs, levels ? phrasesOf(levels.db) : [], { trimEnds: !s.options.screen });
-      const take = await saveTake(getMediaStore(), { ...result, edit, sound: levels, script: takeScript?.finish(result.durationMs) ?? null });
+      const take = await saveTake(getMediaStore(), { ...result, edit, sound: levels, script: takeScript?.finish(result.durationMs) ?? null, ...(said ? { caption: said } : {}) });
       saveTakes([take, ...snapshot.takes]);
       set({ phase: "idle", lastTake: take, error: result.warnings[0] ?? null });
       await files?.discard().catch(() => undefined);

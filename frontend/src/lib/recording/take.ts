@@ -11,7 +11,7 @@ import { parseCursorTrack, type CursorTrack } from "./cursorTrack";
 import { EMPTY_EDIT, keptRanges, lengthOf, parseEdit, takeCuts, toKept, type TakeEdit } from "./redo";
 import { loadSound, phrasesOf, type TakeRange } from "./sound";
 import { LAYOUT_PRESET_IDS, defaultLayoutFor, layoutPreset, mirrorRect, type LayoutPresetId, type StageRect } from "./layouts";
-import { SOURCE_LABELS, type RecordingResult, type SourceKind } from "./session";
+import { SOURCE_LABELS, type RecordingResult, type SourceKind, type TakeCaption } from "./session";
 
 /** The schema name of the cursor track file on a `data` clip. */
 export const CURSOR_SCHEMA = "cursor-v1";
@@ -44,6 +44,8 @@ export interface RecordedTake {
   sound?: LocalMediaRef;
   /** What to leave out when the take plays or is placed. The files always hold everything. */
   edit?: TakeEdit;
+  /** The caption it says, when it is one of several takes of it (captionTakes.ts). */
+  caption?: TakeCaption;
   warnings: string[];
 }
 
@@ -117,6 +119,7 @@ export async function saveTake(store: MediaStore, result: RecordingResult, name 
     ...(script ? { script } : {}),
     ...(sound ? { sound } : {}),
     ...(result.edit ? { edit: result.edit } : {}),
+    ...(result.caption ? { caption: result.caption } : {}),
     warnings: result.warnings,
   };
 }
@@ -147,10 +150,10 @@ export interface PlaceTakeOptions {
 }
 
 /** Joins inside a take fade over this long, so a cut in the sound does not click. */
-const JOIN_FADE_MS = 10;
+export const JOIN_FADE_MS = 10;
 
 /** Cuts the presenter's clips out of a time range. Locked tracks are left alone. */
-function withoutPresenter(scene: Scene, fromMs: number, toMs: number): Scene {
+export function withoutPresenter(scene: Scene, fromMs: number, toMs: number): Scene {
   let next = scene;
   for (const track of scene.tracks) {
     if (track.locked) continue;
@@ -165,7 +168,7 @@ function withoutPresenter(scene: Scene, fromMs: number, toMs: number): Scene {
   return next;
 }
 
-function layoutFor(kind: SourceKind, id: LayoutPresetId, mirror: boolean): Clip["recordingLayout"] {
+export function layoutFor(kind: SourceKind, id: LayoutPresetId, mirror: boolean): Clip["recordingLayout"] {
   const p = layoutPreset(id);
   const rect = kind === "screen" ? p.screen : p.camera;
   return { preset: id, rect: mirror ? mirrorRect(rect) : rect, radius: kind === "camera" ? p.cameraRadius : 0 };
@@ -277,6 +280,8 @@ export function takeEnd(scene: Scene, takeId: string): number | null {
 /** Takes kept on this device, newest first. Metadata only; the files are in the media store. */
 export const TAKES_STORAGE_KEY = "learn-studio.recording-takes.v1";
 
+export const isTakeCaption = (c: unknown): c is TakeCaption => !!c && typeof (c as TakeCaption).id === "string" && typeof (c as TakeCaption).text === "string";
+
 export function parseTakes(raw: string | null): RecordedTake[] {
   if (!raw) return [];
   try {
@@ -284,7 +289,10 @@ export function parseTakes(raw: string | null): RecordedTake[] {
     if (!Array.isArray(data)) return [];
     return data
       .filter((t): t is RecordedTake => t && typeof t.id === "string" && typeof t.name === "string" && typeof t.durationMs === "number" && Array.isArray(t.media))
-      .map((t) => (t.edit ? { ...t, edit: parseEdit(t.edit) } : t));
+      .map((t) => {
+        const { caption, ...rest } = t;
+        return { ...rest, ...(t.edit ? { edit: parseEdit(t.edit) } : {}), ...(isTakeCaption(caption) ? { caption } : {}) };
+      });
   } catch {
     return [];
   }

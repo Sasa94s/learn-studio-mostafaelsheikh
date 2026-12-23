@@ -265,6 +265,58 @@ files are read from the device, so this works offline.
 *Mirror the layout for a right-to-left lesson* flips the layout left to right. `applyLayout` in
 `frontend/src/lib/recording/take.ts` changes the layout of a placed take.
 
+## Several takes of one caption
+
+Any caption on the timeline can be recorded as many times as you like, by voice or on camera. The takes are then compared, and one of
+them, or the best parts of several, says that caption in the lesson.
+
+Open it from:
+
+- the **Takes** button of the timeline, with the caption (or a recording of it) selected;
+- the microphone beside a caption in the **Captions** panel, which also shows how many takes it has;
+- **One caption at a time, several takes** in the Recording panel, for the caption at the playhead.
+
+**Record.** Pick *My voice* or *Me on camera* and press *Record take 1* (R). **Another take** (N) keeps
+this one and starts the next at once; Space stops. *Next caption* goes on to the next line. The kinds can be
+mixed: two takes by voice and one on camera, for example. Every take has the same safety as any other
+recording: it is written while you talk and comes back after a crash.
+
+**Compare.** The takes are rows and the words are columns, so the same words of every take are under each
+other, even when one was said faster. Press the number of a take (1 to 9) while another plays and it carries
+on in that take **from the same word**. With two camera takes or more, *Watch the takes side by side* plays the
+pictures together. A take that crackles, has no voice, or lost its file says so.
+
+**Choose.** *Use all of it* takes one take. To mix, press a part of a take: it plays, and it is used for those words. The
+caption is already split at commas, full stops and pauses; press between any two words of it to split or join there.
+Every join can be heard on its own, and either side of the cut moved by 40 ms a press. Takes that
+are not equally loud are brought to one level (by 8 dB at most), and each join has a 10 ms fade.
+
+**Use it in the lesson** puts the result in the caption's place as one step that can be undone:
+
+- The AI voice of that line goes, and is not made again while the recording is there. Other lines keep it. When the
+  caption is only part of a longer line, only its part of the AI voice is cut out.
+- A longer result moves the rest of the scene back. Choosing a shorter one later takes that time back.
+- The caption lasts as long as the recording, and its words light up when they are said.
+- With a camera take the avatar can leave the stage while you are on it, and it comes back whole if you change your mind.
+- *Back to the AI voice* takes the recording off the timeline. The takes stay on the device.
+
+The choice can be opened and changed at any time, exactly as it was left. All captions share one voice
+track and one camera track.
+
+### How the takes are lined up
+
+`lib/recording/lineUp.ts` matches the sound of each take to the first one (dynamic time warping over a mel
+spectrum, every 20 ms), so the same moment is found in all of them with no model and no network. Where
+each word is comes from the voice engine's Whisper when the engine is running on this computer. Otherwise it is estimated:
+the words are shared over the phrases that were heard, and commas and full stops are put on pauses. An estimate can
+be a little off inside a long phrase with no pause; hear the join and move the cut. Cuts are placed in the
+middle of a pause, or at the quietest moment near the word. A take that leaves words out, or says other words, cannot be
+matched well there. Takes longer than 80 seconds are lined up by their pauses alone.
+
+A take remembers its caption (`take.caption`: the clip's id and text). When captions are made again from the script, takes follow
+the caption with the same words. On the timeline each clip has `captionTake`: the caption, the take, the words it
+says, the stretch of the take, and on the first clip what the place was like before.
+
 ## The cursor track (`cursor-v1`)
 
 The cursor track is a JSON file in the local store, read with `loadCursorTrack`. Type
@@ -335,6 +387,10 @@ use the camera, microphone or screen.
 | `frontend/src/lib/recording/cursorTrack.ts` | The cursor track type, recorder and helpers. |
 | `frontend/src/lib/recording/layouts.ts` | The layout presets. |
 | `frontend/src/lib/recording/take.ts` | Saving a take, placing it on a scene, changing its layout. |
+| `frontend/src/lib/recording/lineUp.ts` | Finds the same words in every take of a caption. |
+| `frontend/src/lib/recording/montage.ts` | Which take says which words, the splits, the moved cuts and the level. |
+| `frontend/src/lib/recording/captionTakes.ts` | A caption's takes, and putting the choice on the timeline and taking it off. |
+| `frontend/src/components/recording/CaptionTakes.tsx` | The screen where a caption's takes are recorded, compared and joined. |
 | `frontend/src/components/recording/` | The Recording panel, the red recording bar, the review, the check of picture and sound, the recorded clips on the stage (`RecordedMediaLayer`) and the controller that keeps a recording running when the panel closes. |
 | `desktop/src/media.js` | The Mac app's media folder. |
 | `desktop/src/parts.js` | The Mac app's folder for takes being recorded. |
