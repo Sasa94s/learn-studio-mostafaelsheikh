@@ -2,8 +2,8 @@
 
 /**
  * Recording, end to end: the real Mac app (Electron, unpackaged) with its real page, recorder, files
- * on the disk and timeline. The camera and the microphone are Chromium's fake ones; the microphone
- * "says" three sentences, each a tone of its own, over and over. Nothing is heard outside the test.
+ * on the disk and timeline. The camera is Chromium's fake one; the microphone (microphone.js) "says"
+ * three sentences, each a tone of its own, over and over. Nothing is heard outside the test.
  * `npm run test:e2e` (docs/Testing.md).
  */
 
@@ -13,6 +13,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { after, before, test } = require("node:test");
 const { _electron } = require("playwright-core");
+const { useTestMicrophone } = require("./microphone");
 
 const ROOT = path.join(__dirname, "..");
 const SHOTS = process.env.LEARN_STUDIO_E2E_SHOTS;
@@ -22,33 +23,10 @@ let app;
 let page;
 const problems = [];
 
-/** Two seconds of sound and one of quiet, three times: 9 s that Chromium plays in a loop. */
-function writeVoice(file) {
-  const rate = 48000;
-  const samples = new Int16Array(rate * 9);
-  [440, 660, 880].forEach((hz, i) => {
-    for (let n = 0; n < rate * 2; n++) samples[(i * 3 + 1) * rate + n] = Math.sin((2 * Math.PI * hz * n) / rate) * 8000;
-  });
-  const head = Buffer.alloc(44);
-  head.write("RIFF", 0);
-  head.writeUInt32LE(36 + samples.byteLength, 4);
-  head.write("WAVEfmt ", 8);
-  head.writeUInt32LE(16, 16);
-  head.writeUInt16LE(1, 20);
-  head.writeUInt16LE(1, 22);
-  head.writeUInt32LE(rate, 24);
-  head.writeUInt32LE(rate * 2, 28);
-  head.writeUInt16LE(2, 32);
-  head.writeUInt16LE(16, 34);
-  head.write("data", 36);
-  head.writeUInt32LE(samples.byteLength, 40);
-  fs.writeFileSync(file, Buffer.concat([head, Buffer.from(samples.buffer)]));
-}
-
 async function launch() {
   const env = { ...process.env, LEARN_STUDIO_E2E: path.join(__dirname, "standins.js"), LEARN_STUDIO_E2E_DATA: data, LEARN_STUDIO_E2E_NO_ENGINE: "1", LEARN_STUDIO_MODE: "bundled" };
   delete env.ELECTRON_RUN_AS_NODE;
-  const flags = ["--autoplay-policy=no-user-gesture-required", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${path.join(data, "voice.wav")}`];
+  const flags = ["--autoplay-policy=no-user-gesture-required", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"];
   // A container has no user namespaces for Chromium's sandbox.
   if (process.platform === "linux") flags.push("--no-sandbox");
   app = await _electron.launch({ args: [...flags, ROOT], env });
@@ -57,6 +35,7 @@ async function launch() {
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("dialog", (d) => void d.accept());
   await page.getByRole("region", { name: "Timeline", exact: true }).waitFor({ timeout: 60_000 });
+  await useTestMicrophone(page);
 }
 
 const shot = async (name) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
@@ -80,7 +59,6 @@ async function recorded(label) {
 
 before(async () => {
   data = fs.mkdtempSync(path.join(os.tmpdir(), "learn-studio-recording-e2e-"));
-  writeVoice(path.join(data, "voice.wav"));
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   await launch();
 });

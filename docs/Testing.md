@@ -135,8 +135,8 @@ The real engine's speech itself is not tested here.
 
 ### Recording, end to end
 
-`e2e/recording.e2e.js` records with Chromium's fake camera and a microphone that "says" three
-sentences, each a tone, over and over. It takes about two minutes. It checks that:
+`e2e/recording.e2e.js` records with Chromium's fake camera and a microphone made in the page
+(`e2e/microphone.js`) that "says" three sentences, each a tone, over and over. No real device is opened. It takes about two minutes. It checks that:
 
 - the sound check says *Sounds good*, and a running take is already on the disk;
 - **Say it again** leaves the mistake out of the review, of playback and of the timeline, where the

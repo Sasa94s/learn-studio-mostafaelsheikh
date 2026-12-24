@@ -640,7 +640,8 @@ ipcMain.handle("desktop:recording-status", (event, status) => {
   recordingControls.update(status);
 });
 app.on("before-quit", (event) => {
-  if (!recordingControls.active) return;
+  // A test that failed while it recorded must not leave this question on the screen.
+  if (!recordingControls.active || standIns.hidden) return;
   const choice = dialog.showMessageBoxSync({
     type: "warning",
     message: "A recording is running",
