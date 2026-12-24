@@ -140,6 +140,7 @@ function Setting({ skit, edit, disabled }: PartProps) {
       <Check label="People laugh, gasp and sigh out loud" checked={skit.sounds !== false} disabled={disabled} onChange={(on) => set({ sounds: on ? undefined : false })} />
       <Check label="Show the information on a card while it is said" checked={skit.card} disabled={disabled} onChange={(card) => set({ card })} />
       <Range label="Pace of the explanation, against the acting" value={skit.tellPace} min={TELL_PACE.min} max={TELL_PACE.max} step={0.05} unit="×" disabled={disabled} onCommit={(tellPace) => set({ tellPace })} />
+      <Check label="Exciting ending: the information and the last words win the viewer over" checked={skit.ending === "exciting"} disabled={disabled} onChange={(on) => set({ ending: on ? "exciting" : "calm" })} />
       <Words label="The information" value={skit.point} max={240} lines={2} disabled={disabled} onCommit={(point) => set({ point })} />
     </Section>
   );

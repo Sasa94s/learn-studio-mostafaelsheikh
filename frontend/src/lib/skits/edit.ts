@@ -66,7 +66,7 @@ export function addLine(skit: Skit, after?: string): Skit {
 
 /** An empty scene with two people, to write from nothing. */
 export const ownSkit = (): Skit => ({
-  version: 1, templateId: "own", audience: "adults", layout: "together", place: "office", place2: "home", camera: "cuts", names: true, card: true, tellPace: TELL_PACE.usual, point: "",
+  version: 1, templateId: "own", audience: "adults", layout: "together", place: "office", place2: "home", camera: "cuts", names: true, card: true, tellPace: TELL_PACE.usual, ending: "exciting", point: "",
   cast: [
     { id: newId("role"), name: "سارة", look: personById("engineer").look, energy: 0.6, style: "news", voice: { ...personById("engineer").voice } },
     { id: newId("role"), name: "كريم", look: personById("developer").look, energy: 0.6, style: "news", voice: { ...personById("developer").voice } },

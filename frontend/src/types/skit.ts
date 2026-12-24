@@ -6,12 +6,12 @@
  */
 import type { AvatarTrackData, CameraState, TalkStyle, VisemePoint } from "./cinema";
 
-/** What a line does in the scene. explain and point are told slowly; the others are acted. */
+/** What a line does in the scene. explain and point are told slowly; the others are acted. point and recap close the scene. */
 export type SkitBeat = "setup" | "problem" | "joke" | "reaction" | "turn" | "explain" | "point" | "recap";
 
 export type SkitEmotion = "calm" | "happy" | "laughing" | "surprised" | "confused" | "thinking" | "annoyed" | "worried" | "sad" | "proud";
 
-export type SkitGesture = "auto" | "still" | "open" | "point" | "finger" | "shrug" | "think" | "hips" | "facepalm" | "wave" | "count" | "stop" | "crossed" | "heart";
+export type SkitGesture = "auto" | "still" | "open" | "point" | "finger" | "shrug" | "think" | "hips" | "facepalm" | "wave" | "count" | "stop" | "crossed" | "heart" | "wide";
 
 export type SkitAudience = "kids" | "teens" | "adults";
 /** together: everyone in one place. split: each half of the frame is a place of its own, as in a phone call. */
@@ -106,6 +106,8 @@ export interface Skit {
   card: boolean;
   /** The pace of the explanation and the information, against the acting: 0.8 is slower, told and not acted. */
   tellPace: number;
+  /** exciting: the information and what comes back of it are said to win the viewer over. calm: as the rest. */
+  ending: "exciting" | "calm";
   /** The information this scene is for, in one or two sentences. */
   point: string;
   /** From left to right. */

@@ -95,6 +95,8 @@ export interface SaidLine {
   speaking: Speaking;
   /** Semitones, for a person in an acted scene. */
   pitch: number;
+  /** How wide its melody is made: 1 is the voice's own. */
+  range: number;
 }
 
 export interface Narrator {
@@ -132,7 +134,7 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
     const asked = scene?.lineStyles?.[line.segmentId]?.toLowerCase();
     return own?.styles.find((s) => s.name.toLowerCase() === asked) ?? usualStyle(line);
   };
-  const usualVoice = (scene: LineSettings | null, line: NarrationLine): Omit<SaidLine, "speaking" | "pitch"> => {
+  const usualVoice = (scene: LineSettings | null, line: NarrationLine): Omit<SaidLine, "speaking" | "pitch" | "range"> => {
     const engine = line.role?.engine;
     // Another voice of the engine: the owner's styles and trained voice belong to the narrator.
     if (engine && voices.includes(engine) && engine !== voice) return { voice: engine, style: null, trained: null, sung: null };
@@ -142,7 +144,7 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
     if (line.role?.presenter && !own && !trained && mine.length && (!picked || picked === DEFAULT_VOICE)) return { voice: mine[0].id, style: autoStyle(mine[0], line), trained: null, sung: null };
     return { voice, style: styleFor(scene, line), trained, sung: null };
   };
-  const spoken = ({ role }: NarrationLine): Pick<SaidLine, "speaking" | "pitch"> => ({ speaking: role ? combineSpeaking(speaking, { pace: role.pace, pauses: role.pauses }) : speaking, pitch: role?.pitch ?? 0 });
+  const spoken = ({ role }: NarrationLine): Pick<SaidLine, "speaking" | "pitch" | "range"> => ({ speaking: role ? combineSpeaking(speaking, { pace: role.pace, pauses: role.pauses }) : speaking, pitch: role?.pitch ?? 0, range: role?.range ?? 1 });
   return {
     own,
     mine,
@@ -197,7 +199,7 @@ async function readSung(ref: LocalMediaRef): Promise<ArrayBuffer> {
 export function voiceOptions(
   narrator: Narrator,
   scene: LineSettings | null
-): Pick<MakeNarrationOptions, "voice" | "speaking" | "pitchOf" | "styleOf" | "referenceFor" | "speakingFor" | "trained" | "finish" | "sungOf" | "readSung"> {
+): Pick<MakeNarrationOptions, "voice" | "speaking" | "pitchOf" | "rangeOf" | "styleOf" | "referenceFor" | "speakingFor" | "trained" | "finish" | "sungOf" | "readSung"> {
   const how = (line: NarrationLine) => narrator.lineVoice(scene, line);
   const withStyle = (id: string) => narrator.mine.find((v) => v.styles.some((s) => s.id === id));
   const references = new Map<string, Promise<VoiceReference>>();
@@ -206,6 +208,8 @@ export function voiceOptions(
     voice: (line) => how(line).voice,
     speaking: (line) => how(line).speaking,
     pitchOf: (line) => how(line).pitch,
+    // A melody that was sung stays as it was.
+    rangeOf: (line) => (how(line).sung ? 1 : how(line).range),
     styleOf: (line) => how(line).style?.id,
     referenceFor: (id) => {
       const voice = withStyle(id);

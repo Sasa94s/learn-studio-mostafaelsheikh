@@ -11,7 +11,7 @@ import { clamp, lerp, smoothstep } from "@/lib/cinema/interpolate";
 import { drift, hashSeed, randomAt } from "@/lib/cinema/random";
 import { clampCamera, mixCamera } from "@/lib/motion/camera";
 import { ease } from "@/lib/motion/easing";
-import { isTold } from "./skit";
+import { isPitched, isTold } from "./skit";
 import { stagePlaces } from "./stagePlan";
 
 // ------------------------------------------------------------------ faces
@@ -60,6 +60,7 @@ export const HANDS: Record<Exclude<SkitGesture, "auto">, Gesture> = {
   count: { near: [22, 73, "count"], beat: 1.6 },
   stop: { near: [27, 71, "palm"], beat: 1 },
   crossed: { near: [-6, 59, "fist"], far: [-6, 61, "fist"], beat: 0.2, touches: true },
+  wide: { near: [28, 67, "open"], far: [28, 65, "open"], beat: 2.8 },
   heart: { near: [-1, 59, "palm"], beat: 0.4, touches: true },
 };
 
@@ -127,14 +128,18 @@ export function mindsOf(skit: ManifestSkit, who: number): Mind[] {
     if (l.who === me) {
       const near = [...skit.lines.slice(0, i)].reverse().find((x) => x.who !== me) ?? skit.lines.slice(i + 1).find((x) => x.who !== me);
       const at = l.to === "viewer" || !others ? null : near ? index(near.who) : (who + 1) % skit.cast.length;
-      out.push({ emotion: l.emotion, gesture: gestureOf(l), speaking: true, viewer: l.to === "viewer", at, sinceMs: l.startMs, line: l });
+      const pitched = isPitched(skit, l.beat);
+      const said: Mind = { emotion: pitched && l.emotion === "calm" ? "happy" : l.emotion, gesture: gestureOf(l), speaking: true, viewer: l.to === "viewer", at, sinceMs: l.startMs, line: l };
+      out.push(said);
+      // Winning someone over: the raised finger holds them, and the arms open on the words that matter.
+      if (pitched && l.gesture === "auto") out.push({ ...said, gesture: "wide", sinceMs: lerp(l.startMs, l.endMs, l.beat === "point" ? 0.4 : 0.15) });
       // After a joke the one who said it waits for the laugh.
       out.push({ emotion: l.beat === "joke" ? "happy" : l.emotion, gesture: "still", speaking: false, viewer: false, at, sinceMs: l.endMs + 120, line: null });
       return;
     }
     const at = index(l.who);
     const last = out[out.length - 1];
-    const listening: SkitEmotion = l.beat === "problem" || l.emotion === "sad" ? "worried" : isTold(l.beat) ? "thinking" : l.emotion === "happy" ? "happy" : "calm";
+    const listening: SkitEmotion = l.beat === "problem" || l.emotion === "sad" ? "worried" : isPitched(skit, l.beat) ? "happy" : isTold(l.beat) ? "thinking" : l.emotion === "happy" ? "happy" : "calm";
     if (!last || last.at !== at || last.emotion !== listening) out.push({ emotion: listening === "thinking" ? "calm" : listening, gesture: "still", speaking: false, viewer: false, at, sinceMs: l.startMs + 180, line: null });
     // The face already says what the mouth is about to: it starts before the other has finished.
     const mine = next?.who === me ? next.emotion : null;
@@ -293,9 +298,11 @@ function cameraAt(skit: ManifestSkit, t: number, aspect: number, card: SkitState
   let i = -1;
   while (i + 1 < skit.lines.length && skit.lines[i + 1].startMs <= t) i++;
   const line = skit.lines[i];
+  // The camera comes closer while someone wins the viewer over.
+  const closer = line && isPitched(skit, line.beat) ? ease("ease-in-out", clamp((t - line.startMs) / Math.max(1, line.endMs - line.startMs), 0, 1)) : 0;
   const cardView = (): View => {
     const p = at(card!.who);
-    const zoom = aspect < 1.2 ? 1.25 : 1.24;
+    const zoom = (aspect < 1.2 ? 1.25 : 1.24) + closer * 0.08;
     // The speaker on their own side, the card on the other.
     const want = aspect < 1.2 ? 50 : p.x <= 50 ? 27 : 73;
     return clampCamera({ x: p.x - (want - 50) / zoom, y: aspect < 1.2 ? 50 : p.headY + 14, zoom });
@@ -312,6 +319,7 @@ function cameraAt(skit: ManifestSkit, t: number, aspect: number, card: SkitState
       const p = ease("ease-out", clamp((t - lerp(line.startMs, line.endMs, 0.55)) / 260, 0, 1));
       return mixCamera(shot(line.who, 1.35 + slow), shot(line.who, 1.85 + slow), p);
     }
+    if (line.beat === "recap" && isPitched(skit, line.beat)) return mixCamera(WIDE, shot(line.who, 1.42, 0.9), closer);
     if (i === 0 || i === skit.lines.length - 1 || (i % 3 === 0 && line.beat !== "reaction")) return { ...WIDE, ...clampCamera({ x: 50, y: 50, zoom: 1 + slow }) };
     return shot(line.who, (line.beat === "reaction" || line.beat === "problem" ? 1.6 : 1.4) + slow, 0.92);
   }

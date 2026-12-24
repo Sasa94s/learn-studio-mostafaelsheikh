@@ -117,15 +117,22 @@ same and that no tip is left.
 
 ## Acting and telling
 
-A scene has two ways of speaking, so the viewer hears when the lesson starts:
+A scene has three ways of speaking, so the viewer hears when the lesson starts and what to take away:
 
-- **Acted**: setup, problem, joke, reaction, turn and recap, at the person's own pace.
-- **Told**: **Explanation** and **The information**, slower (0.8 of the acting from the start, 0.75 to 1
+- **Acted**: setup, problem, joke, reaction and turn, at the person's own pace.
+- **Told**: **Explanation**, slower (0.8 of the acting from the start, 0.75 to 1
   under *Scene*) and with stops at least 1.75 times as long. The hands get calmer and the others listen.
+- **Won over**: **The information** and the **Recap** after it promote the idea. The information stays slower
+  than the acting, with a longer stop before the words that matter; the recap runs a little faster. The
+  voice rises and falls 1.45 times as far, a raised finger opens into wide arms, the listener smiles and the
+  camera comes closer. *Scene > Exciting ending* turns it off, and then the information is told and the
+  recap is acted.
 
 After the laugh somebody asks what the viewer is asking, two to four Explanation lines answer it one step
 at a time with an example, and the information stands alone in one line. A tip says when a scene gives its
-information with no explanation. `deliveryOf` in `lib/skits/skit.ts` holds the numbers.
+information with no explanation. `deliveryOf` in `lib/skits/skit.ts` holds the numbers, and
+`lib/audio/intonation.ts` widens the melody in the finished speech without changing whose voice it is or
+when the words are said. The owner's trained voice comes after it, so it says the wider melody too.
 
 ## Voices
 
