@@ -172,8 +172,11 @@ export function poseRig(rig: RigModel, frame: Frame, visible: VisibleParts): voi
 
   if (parts.has("face")) {
     for (const [name, list] of rig.morphs) {
-      const v = val(frame, `face.${name}`);
+      let v = val(frame, `face.${name}`);
       if (v === undefined) continue;
+      // mouthClose lifts the lower lip by a whole jaw opening, to meet the upper one while the jaw is
+      // open. More of it than of the jaw pushes the lower lip up over the upper one.
+      if (name === "mouthClose") v = Math.min(v, val(frame, "face.jawOpen") ?? 0);
       for (const { mesh, index } of list) mesh.morphTargetInfluences![index] = Math.max(0, Math.min(1, v));
     }
   }

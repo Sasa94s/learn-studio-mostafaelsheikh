@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Check, LayoutDashboard, PanelsTopLeft } from "lucide-react";
-import { isPanelVisible, panelDef } from "@/lib/workspace/panels";
+import { TIMELINE_EDGES, isPanelVisible, panelDef } from "@/lib/workspace/panels";
 import { WORKSPACE_PRESETS, workspaceTitle } from "@/lib/workspace/workspaces";
 import type { Workspace } from "./useWorkspaceLayout";
 
@@ -214,6 +214,20 @@ function PanelsMenu({ workspace }: { workspace: Workspace }) {
               </button>
             );
           })}
+          <div className="my-1 border-t border-line" />
+          {TIMELINE_EDGES.map((edge) => (
+            <button
+              key={edge}
+              type="button"
+              role="menuitemradio"
+              aria-checked={layout.dock.edge === edge}
+              onClick={act(() => workspace.moveTimeline(edge, window.innerWidth))}
+              className={item}
+            >
+              <span className="w-3.5">{layout.dock.edge === edge && <Check className="h-3.5 w-3.5 text-accent" />}</span>
+              {edge === "bottom" ? "Timeline at the bottom" : `Timeline on the ${edge}`}
+            </button>
+          ))}
           <div className="my-1 border-t border-line" />
           <button type="button" role="menuitem" onClick={act(workspace.showAll)} className={item}>
             <span className="w-3.5" /> Show all panels

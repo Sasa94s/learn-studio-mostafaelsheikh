@@ -157,6 +157,31 @@ test("the script, the cast and one line change, and only what changed is said ag
   await until("the Cartoon version is back", async () => (await pictureAtLine(1)) === cartoon);
 });
 
+test("a word the sentence does not settle is asked about, and the pick is kept", async () => {
+  const script = panel().getByLabel("Whole script");
+  if (!(await script.isVisible())) await panel().getByRole("button", { name: "Whole script as text" }).click();
+  const text = await script.inputValue();
+  assert.match(text, /وأنا أوصّل\./, "the waiter's line says which reading it wants");
+  await script.fill(text.replace("وأنا أوصّل.", "وأنا أوصل."));
+  await panel().getByRole("button", { name: "Put this script in the scene" }).click();
+
+  await page.getByRole("button", { name: "Window", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: /^Audio/ }).click();
+  await page.keyboard.press("Escape");
+  const word = page.getByRole("group", { name: "Reading of أوصل", exact: true });
+  await word.waitFor();
+  await page.getByText("Words with two readings (1 to check)").waitFor();
+  await word.scrollIntoViewIfNeeded();
+  await shot("skit-two-readings");
+  await word.getByTitle("delivers", { exact: true }).click();
+  await until("the pick shows", async () => (await word.getByTitle("delivers", { exact: true }).getAttribute("aria-pressed")) === "true");
+  await page.getByText("Words with two readings", { exact: true }).waitFor();
+  await voiced(await lines().count());
+  await page.getByRole("button", { name: "Window", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: /^Audio/ }).click();
+  await page.keyboard.press("Escape");
+});
+
 test("the acted scene is exported with its picture, voices and laugh", async () => {
   // From one second before the answer to the joke: the laugh is alone there, then the voice comes.
   await pictureAtLine(7);

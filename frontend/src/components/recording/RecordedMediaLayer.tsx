@@ -86,7 +86,8 @@ export function RecordedMediaLayer() {
   return (
     <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden>
       {active.map(({ clip, track, sourceMs }) => (
-        <Synced key={clip.id} clip={clip} track={track} sourceMs={sourceMs} playing={playing} />
+        // One element per recording and track: at a join it jumps to the next part instead of loading again.
+        <Synced key={`${track.id}:${(clip.payload as { media: { mediaId: string } }).media.mediaId}`} clip={clip} track={track} sourceMs={sourceMs} playing={playing} />
       ))}
     </div>
   );

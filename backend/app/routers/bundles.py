@@ -2,9 +2,10 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from app.core.auth import Principal, require_permission
+from app.models.avatar import refuse_private_avatars
 from app.services.bundle_builder import build_video_kit_zip
 
 router = APIRouter(prefix="/api/bundles", tags=["bundles"])
@@ -14,6 +15,12 @@ class BundleCompileRequest(BaseModel):
     preset: dict[str, Any]
     lesson: dict[str, Any] | None = None
     treatments: bool = False
+
+    @field_validator("preset")
+    @classmethod
+    def _no_private_avatars(cls, v: dict[str, Any]) -> dict[str, Any]:
+        refuse_private_avatars(v.get("avatars"))
+        return v
 
 
 @router.post("/compile")

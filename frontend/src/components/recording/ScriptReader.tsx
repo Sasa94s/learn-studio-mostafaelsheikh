@@ -8,15 +8,13 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Circle, Pause, Play, Plus, RotateCcw, Square, X } from "lucide-react";
-import { requestMotionCapture } from "@/lib/avatars/captureRequest";
+import { MediaBox, mediaBoxIsBig } from "@/components/workspace/MediaBox";
+import { pointerIsTracked } from "@/components/workspace/ResizeHandles";
+import { WindowButtons } from "@/components/workspace/WindowButtons";
+import { useWindowMode } from "@/components/workspace/useWindowMode";
+import { Circle, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
-import { newCaptionTrackId, writeCaptionTrack } from "@/lib/captions/timeline";
-import { newCaptionTrack } from "@/lib/captions/track";
-import { DEFAULT_CUE_RULES } from "@/lib/captions/words";
-import { getMediaStore } from "@/lib/media/localStore";
-import { newId } from "@/lib/timeline";
 import {
   MAX_FONT_PX,
   MAX_WPM,
@@ -27,11 +25,9 @@ import {
   advance,
   clampPosition,
   clampWpm,
-  cuesFromScript,
   defaultSource,
   lineAt,
   linesFromText,
-  loadScriptTrack,
   measureScript,
   parsePrompterSettings,
   remainingMs,
@@ -44,9 +40,11 @@ import {
 } from "@/lib/recording/prompter";
 import { cameraConstraints, describeCaptureError, micConstraints } from "@/lib/recording/session";
 import type { RecordedTake } from "@/lib/recording/take";
-import type { LayoutPresetId } from "@/lib/recording/layouts";
-import { TakePreview } from "./TakePreview";
-import { requestDevicePermissions } from "./recordingController";
+import { snapToPhrase } from "@/lib/recording/redo";
+import { MicMeter, useMicMonitor } from "./MicMeter";
+import { GoingBackNotice, RecordingControls } from "./RecordingControls";
+import { TakeReview } from "./TakeReview";
+import { requestDevicePermissions, type TakeScript } from "./recordingController";
 import { formatDuration, useRecording } from "./useRecording";
 
 export type ReaderMode = "video" | "voice";
@@ -60,6 +58,7 @@ interface Props {
   mode: ReaderMode;
   cameraId?: string;
   micId?: string;
+  micCleanup?: boolean;
   devices: MediaDeviceInfo[];
   onDevices: (patch: { cameraId?: string; micId?: string }) => void;
   /** The preset's `maxCharsPerCaptionLine`. */
@@ -74,7 +73,7 @@ const isField = (target: EventTarget | null) => {
   return !!el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 };
 
-export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCharsPerLine, onClose }: Props) {
+export function ScriptReader({ mode, cameraId, micId, micCleanup, devices, onDevices, maxCharsPerLine, onClose }: Props) {
   const rec = useRecording();
   useBusyWork("The script reader");
   const { controller, phase, lastTake } = rec;
@@ -88,26 +87,24 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
   const script = useMemo(() => measureScript(source ? source.lines : linesFromText(ownText)), [source, ownText]);
   const dir = scriptDirection(script.lines);
   const [take, setTake] = useState<RecordedTake | null>(null);
-  const [layout, setLayout] = useState<LayoutPresetId>("camera-only");
-  const [hidePresenter, setHidePresenter] = useState(mode === "video");
   const [rehearsing, setRehearsing] = useState(false);
   const [current, setCurrent] = useState(0);
   const [preview, setPreview] = useState<MediaStream | null>(null);
   const [deviceError, setDeviceError] = useState<string | null>(null);
-  const [placing, setPlacing] = useState(false);
 
   const live = phase === "countdown" || phase === "recording" || phase === "paused";
   const idle = phase === "idle" && !take;
   const camera = live ? controller.stream("camera") : preview;
-  const mic = live ? controller.stream("mic") : preview;
+  const checkMonitor = useMicMonitor(live ? null : preview);
+  const monitor = live ? controller.monitor() : checkMonitor;
 
   const position = useRef(0);
   const log = useRef<ScriptLog | null>(null);
+  /** The line being said again, until the text passes it. */
+  const again = useRef(-1);
   const viewport = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const lineEls = useRef<(HTMLElement | null)[]>([]);
-  const levelBar = useRef<HTMLSpanElement>(null);
-  const analyser = useRef<AnalyserNode | null>(null);
   const video = useRef<HTMLVideoElement>(null);
 
   const setOpt = (patch: Partial<PrompterSettings>) => setSettings((s) => ({ ...s, ...patch }));
@@ -139,7 +136,7 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           video: mode === "video" ? (cameraConstraints(cameraId) as MediaTrackConstraints) : false,
-          audio: micConstraints(micId) as MediaTrackConstraints,
+          audio: micConstraints(micId, micCleanup) as MediaTrackConstraints,
         });
         if (cancelled) return stopStream(stream);
         setDeviceError(null);
@@ -153,51 +150,44 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
       stopStream(stream);
       setPreview(null);
     };
-  }, [wantsPreview, mode, cameraId, micId]);
+  }, [wantsPreview, mode, cameraId, micId, micCleanup]);
 
   useEffect(() => {
     if (video.current && video.current.srcObject !== camera) video.current.srcObject = camera;
   }, [camera]);
 
+  // The takes made here are shown here.
   useEffect(() => {
-    if (!mic || mic.getAudioTracks().length === 0) return;
-    const ctx = new AudioContext();
-    const node = ctx.createAnalyser();
-    node.fftSize = 1024;
-    ctx.createMediaStreamSource(mic).connect(node);
-    analyser.current = node;
-    return () => {
-      analyser.current = null;
-      void ctx.close();
-    };
-  }, [mic]);
+    controller.setReading(true);
+    return () => controller.setReading(false);
+  }, [controller]);
 
-  // One loop moves the text, notes the line being read and draws the mic level.
-  const moving = phase === "recording" || (idle && rehearsing);
-  const loop = useRef({ script, settings, phase, moving });
-  loop.current = { script, settings, phase, moving };
+  // One loop moves the text and notes the line being read. The text waits while going back.
+  const goingBack = rec.goingBack;
+  const moving = (phase === "recording" && !goingBack) || (idle && rehearsing);
+  const loop = useRef({ script, settings, phase, moving, monitor });
+  loop.current = { script, settings, phase, moving, monitor };
   useEffect(() => {
     const gate = new VoiceGate();
-    const samples = new Float32Array(1024);
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const { script: s, settings: o, phase: p, moving: m } = loop.current;
+      const { script: s, settings: o, phase: p, moving: m, monitor: ears } = loop.current;
       const dt = now - last;
       last = now;
-      let level = 0;
-      if (analyser.current) {
-        analyser.current.getFloatTimeDomainData(samples);
-        level = Math.sqrt(samples.reduce((n, v) => n + v * v, 0) / samples.length);
-      }
-      const speaking = gate.feed(level, now);
-      if (levelBar.current) levelBar.current.style.width = `${Math.min(100, Math.sqrt(level) * 180)}%`;
+      const speaking = gate.feed(ears?.level ?? 0, now);
       if (m && (o.follow === "steady" || (o.follow === "voice" && speaking))) {
         position.current = advance(s, position.current, dt, o.wpm);
         if (p !== "recording" && position.current >= s.total) setRehearsing(false);
       }
-      if (p === "recording") log.current?.mark(position.current, controller.elapsed());
       const { index, fraction } = lineAt(s, position.current);
+      if (p === "recording" && m) {
+        log.current?.mark(position.current, controller.elapsed());
+        if (again.current >= 0 && (index > again.current || position.current >= s.total)) {
+          again.current = -1;
+          controller.lineDone();
+        }
+      }
       setCurrent(index);
       const el = lineEls.current[index];
       if (el && viewport.current && strip.current) {
@@ -222,8 +212,26 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
     setRehearsing(false);
     setEditing(false);
     if (position.current >= script.total) position.current = 0;
-    log.current = new ScriptLog(script, { wordsPerMinute: settings.wpm, conceptId: source?.conceptId });
-    void controller.start({ screen: false, camera: mode === "video", mic: true, systemAudio: false, cursor: false, cameraId, micId }, 3, log.current);
+    again.current = -1;
+    const notes = new ScriptLog(script, { wordsPerMinute: settings.wpm, conceptId: source?.conceptId });
+    log.current = notes;
+    const takeScript: TakeScript = {
+      finish: (durationMs) => notes.finish(durationMs),
+      goBack: (further, phrases) => {
+        const { index, fraction } = lineAt(script, position.current);
+        // Barely into a line, the mistake was in the one before, unless this one is being said again.
+        const back = further || (fraction < 0.15 && again.current !== index);
+        let target = Math.max(0, back ? index - 1 : index);
+        if (notes.startOf(target) === null) target = index;
+        const startedAt = notes.startOf(target);
+        if (startedAt === null) return null;
+        position.current = script.offsets[target];
+        again.current = target;
+        return { fromMs: snapToPhrase(startedAt, phrases), label: script.lines[target].text };
+      },
+      restart: (takeMs) => notes.restart(position.current, takeMs),
+    };
+    void controller.start({ screen: false, camera: mode === "video", mic: true, systemAudio: false, cursor: false, cameraId, micId, micCleanup }, 3, takeScript);
   };
 
   const recordAgain = () => {
@@ -245,7 +253,7 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
   };
 
   const onKey = (e: KeyboardEvent) => {
-    if (take || isField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (take || mediaBoxIsBig() || (e.key === "Escape" && pointerIsTracked()) || isField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     const act: Record<string, () => void> = {
       Space: togglePlay,
       ArrowDown: () => move(1),
@@ -254,6 +262,9 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
       NumpadAdd: () => setOpt({ wpm: clampWpm(settings.wpm + 5) }),
       Minus: () => setOpt({ wpm: clampWpm(settings.wpm - 5) }),
       NumpadSubtract: () => setOpt({ wpm: clampWpm(settings.wpm - 5) }),
+      KeyR: () => controller.again(),
+      Backspace: () => controller.again(),
+      KeyM: () => controller.mark(),
       // Escape never ends a running take.
       Escape: () => (phase === "countdown" ? controller.cancel() : idle ? onClose() : undefined),
     };
@@ -261,8 +272,9 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
     e.stopImmediatePropagation();
     if (!act[e.code]) return;
     e.preventDefault();
-    if (!e.repeat || e.code !== "Space") act[e.code]();
+    if (!e.repeat || !["Space", "KeyR", "Backspace", "KeyM"].includes(e.code)) act[e.code]();
   };
+  const [screen, setScreen] = useWindowMode();
   const keyHandler = useRef(onKey);
   keyHandler.current = onKey;
   useEffect(() => {
@@ -276,27 +288,6 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
     if (!el || current < 0) return;
     const words = script.offsets[current + 1] - script.offsets[current];
     position.current = clampPosition(script, position.current + (e.deltaY * words) / Math.max(1, el.offsetHeight));
-  };
-
-  const addToTimeline = async () => {
-    if (!take) return;
-    setPlacing(true);
-    const track = settings.captions && take.script ? await loadScriptTrack(getMediaStore(), take.script) : null;
-    rec.place(take, { layout, keepLayers: true, hidePresenter }, (s, atMs) =>
-      track
-        ? writeCaptionTrack(
-            s,
-            newCaptionTrack({
-              id: newCaptionTrackId(),
-              language: track.language,
-              label: track.language.startsWith("ar") ? "العربية (script)" : "English (script)",
-              origin: "manual",
-              cues: cuesFromScript(track, atMs, { ...DEFAULT_CUE_RULES, maxCharsPerLine }, newId("cue")),
-            })
-          )
-        : s
-    );
-    onClose();
   };
 
   const cameras = devices.filter((d) => d.kind === "videoinput");
@@ -345,13 +336,11 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
         )}
         {mode === "video" && deviceMenu("Camera", cameras, cameraId, (id) => onDevices({ cameraId: id }))}
         {deviceMenu("Microphone", mics, micId, (id) => onDevices({ micId: id }))}
-        <span className="flex items-center gap-1 text-ink-muted" title="Microphone level">
-          Mic
-          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-line">
-            <span ref={levelBar} className="block h-full bg-ok" style={{ width: 0 }} />
-          </span>
+        <MicMeter monitor={monitor} advice={!live} className="w-64" />
+        <span className="ms-auto flex">
+          <WindowButtons name="the script reader" mode={screen} onMode={setScreen} minimize={false} fullOnly className="rounded p-1 text-ink hover:bg-raised" />
         </span>
-        <button type="button" aria-label="Close the script reader" title={idle ? "Close (Esc)" : "Stop the recording first"} disabled={!idle} onClick={onClose} className="ms-auto rounded p-1 text-ink hover:bg-raised disabled:opacity-40">
+        <button type="button" aria-label="Close the script reader" title={idle ? "Close (Esc)" : "Stop the recording first"} disabled={!idle} onClick={onClose} className="rounded p-1 text-ink hover:bg-raised disabled:opacity-40">
           <X className="h-4 w-4" />
         </button>
       </header>
@@ -373,7 +362,7 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
             />
           </div>
         ) : (
-          <div ref={viewport} className="absolute inset-0 overflow-hidden" onWheel={onWheel} style={{ transform: settings.mirrorText ? "scaleX(-1)" : undefined }}>
+          <div ref={viewport} className="absolute inset-0 z-[1] overflow-hidden" onWheel={onWheel} style={{ transform: settings.mirrorText ? "scaleX(-1)" : undefined }}>
             <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-between px-2 text-accent" style={{ top: `${READ_AT * 100}%` }} aria-hidden>
               <span>▶</span>
               <span>◀</span>
@@ -409,17 +398,23 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
         )}
 
         {mode === "video" && !take && (
-          <div className={`absolute left-3 top-3 overflow-hidden rounded-lg border border-edge bg-black ${settings.framing === "none" ? "w-56" : "w-80"}`}>
-            <video ref={video} autoPlay muted playsInline className="block aspect-video w-full -scale-x-100 object-cover" aria-label="Your camera" />
+          <MediaBox name="your camera" id="reader-camera" kind="float" maximize="behind" width={settings.framing === "none" ? 224 : 320}>
+            <video ref={video} autoPlay muted playsInline className="block h-full w-full -scale-x-100 object-contain" aria-label="Your camera" />
             {settings.framing !== "none" && <FramingGuide framing={settings.framing} />}
-          </div>
+          </MediaBox>
         )}
         {phase === "countdown" && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 text-9xl font-bold text-white" role="status">
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/50 text-9xl font-bold text-white" role="status">
             {rec.countdown}
           </div>
         )}
       </div>
+
+      {goingBack && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-32 z-10 flex justify-center">
+          <GoingBackNotice goingBack={goingBack} />
+        </div>
+      )}
 
       {/* Room on the left: the development preview draws its own button in that corner. */}
       <footer className="space-y-2 border-t border-line bg-surface py-2 pe-3 ps-16 text-ink">
@@ -456,17 +451,7 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
             )}
             {rec.live && (
               <>
-                <span className={`h-2 w-2 rounded-full bg-danger ${phase === "recording" ? "animate-pulse" : ""}`} aria-hidden />
-                <span className="font-semibold">{phase === "paused" ? "Paused" : "Recording"}</span>
-                <span className="font-mono" role="timer">
-                  {formatDuration(rec.elapsed)}
-                </span>
-                <button type="button" onClick={togglePlay} title="Space" className={button}>
-                  {phase === "recording" ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />} {phase === "recording" ? "Pause" : "Resume"}
-                </button>
-                <button type="button" onClick={() => void controller.stop()} className="flex items-center gap-1 rounded border border-danger px-2 py-1 text-danger">
-                  <Square className="h-3.5 w-3.5 fill-current" /> Stop
-                </button>
+                <RecordingControls rec={rec} keys />
               </>
             )}
             {phase === "saving" && <span className="text-ink-muted">Saving the take on this device…</span>}
@@ -509,67 +494,11 @@ export function ScriptReader({ mode, cameraId, micId, devices, onDevices, maxCha
           <label className="flex items-center gap-1.5" title="For a glass prompter in front of the camera">
             <input type="checkbox" checked={settings.mirrorText} onChange={(e) => setOpt({ mirrorText: e.target.checked })} /> Mirror text
           </label>
-          <span className="text-ink-muted">Space {live ? "pauses" : "rehearses"} · ↑ ↓ change line · click a line to read from it</span>
+          <span className="text-ink-muted">Space {live ? "pauses" : "rehearses"} · {live ? "R says the line again · M marks · " : ""}↑ ↓ change line · click a line to read from it</span>
         </div>
       </footer>
 
-      {take && (
-        <TakePreview
-          take={take}
-          layout={layout}
-          mirror={false}
-          onClose={recordAgain}
-          footer={
-            <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3 text-xs text-ink">
-              {mode === "video" && (
-                <label className="flex items-center gap-1.5">
-                  On the stage
-                  <select className={field} value={layout} onChange={(e) => {
-                      const next = e.target.value as LayoutPresetId;
-                      setLayout(next);
-                      setHidePresenter(next === "camera-only");
-                    }}>
-                    <option value="camera-only">Fill the stage</option>
-                    <option value="screen-focused">Small, in a corner</option>
-                  </select>
-                </label>
-              )}
-              {mode === "video" && (
-                <label className="flex items-center gap-1.5">
-                  <input type="checkbox" checked={hidePresenter} onChange={(e) => setHidePresenter(e.target.checked)} /> Hide the avatar while I am on screen
-                </label>
-              )}
-              {take.script && (
-                <label className="flex items-center gap-1.5" title="Line times come from the scrolling, so check them in the Captions panel">
-                  <input type="checkbox" checked={settings.captions} onChange={(e) => setOpt({ captions: e.target.checked })} /> Add captions from the script (estimated times)
-                </label>
-              )}
-              <div className="ms-auto flex gap-2">
-                {take.media.some((m) => m.kind === "camera") && (
-                  <button type="button" className={button} onClick={() => requestMotionCapture(take.id)}>
-                    Make animation script
-                  </button>
-                )}
-                <button type="button" className={button} onClick={recordAgain}>
-                  <RotateCcw className="h-3.5 w-3.5" /> Record again
-                </button>
-                <button type="button" className={button} title="The take stays under Takes on this device" onClick={onClose}>
-                  Keep for later
-                </button>
-                <button
-                  type="button"
-                  disabled={!rec.canPlace || placing}
-                  title={rec.canPlace ? "Add to the timeline at the playhead" : "Pick a lesson you can edit first"}
-                  onClick={() => void addToTimeline()}
-                  className="flex items-center gap-1 rounded bg-accent px-3 py-1 font-semibold text-white disabled:opacity-40"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Add to the timeline
-                </button>
-              </div>
-            </div>
-          }
-        />
-      )}
+      {take && <TakeReview take={take} maxCharsPerLine={maxCharsPerLine} onAgain={recordAgain} onClose={onClose} />}
     </div>,
     document.body
   );

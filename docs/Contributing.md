@@ -4,7 +4,8 @@
 
 1. Branch from `main` (`feature/<topic>` or similar). Do not push to `main` directly.
 2. Make the change **and** update the docs and the plan it affects (below).
-3. Run the checks for what you touched ([Testing](Testing.md)).
+3. Run the checks for what you touched ([Testing](Testing.md)), once per change: a run whose code did
+   not change is not repeated ([how](Testing.md#no-test-runs-twice)).
 4. Open a pull request into `main`. The pull request template has the docs checklist; fill it in.
 5. CI is off by default. Run the **Check** workflow by hand from the Actions tab, or rely on
    local runs and say so in the pull request ([CI Switch](CI-Switch.md)).
@@ -26,6 +27,7 @@ without the other is not finished.
 | AI providers, quotas, audio, captions, lip-sync or preview rendering | [AI Media Plan](AI-Media-Plan.md) |
 | Captions, `frontend/src/lib/captions/` or the on-device models | [Captions and Transcripts](Captions-and-Transcripts.md) |
 | Avatar personas, the voice library or the performance track | [Avatar Persona](Avatar-Persona.md) |
+| `frontend/src/lib/avatars/private*.ts`, `private_avatars` rules, or a new way to export or publish | [Private Avatars](Private-Avatars.md) |
 | `shared/blueprint-schema.json` | Run `python3 scripts/docs/blueprint_reference.py`; update [Blueprint Studio](Blueprint-Studio.md) if behavior changed |
 | Guardrails, brand assets, tokens, Role Lens timing | [Brand and Guardrails](Brand-and-Guardrails.md) |
 | `frontend/src/types/timeline.ts` or `frontend/src/lib/timeline/` | [Timeline](Timeline.md) |

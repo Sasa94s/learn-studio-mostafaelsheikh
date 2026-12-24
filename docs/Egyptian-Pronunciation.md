@@ -36,6 +36,9 @@ the same speech, and a test in `skits.test.ts` fails when any of them would chan
 | 2026-12-24 | عشرة الصبح | formal, with the ت said; then عِشرا, after our own rule: another word | عَشرا الصبح, with an open ع | عَشرا الصبح |
 | 2026-12-24 | تخيّل | تُخَيِّل, after our own rule | as it was before | تخيّل |
 | 2026-12-24 | برقمين مختلفين | مختلفِين, the plural | the dual: there are two numbers | مختلفَين |
+| 2026-12-24 | أنا خصمت | خصَّمت, a held ص | one ص: deducted | خَصَمْت |
+| 2026-12-24 | يعدّي | a heavy ع: the vowel after it far back (second formant near 900 Hz) | a light ع (near 1400 Hz), the held د as it was | يِعَدّي |
+| 2026-12-24 | النت, جهازك at the end of a phrase | the last letter pulled away from the word, heavy | said lightly, in one go | the same words; the quiet inside them is cut |
 
 ## The rules
 
@@ -70,6 +73,42 @@ With the fatha it is about 320 and 2,100 to 2,180, the same as the end of اتن
 
 A dual is known from the list of counted things in `grammar.ts` (رقم, نوع, يوم, ساعة...). When a dual is
 missed, add its word there.
+
+## The shadda comes from the meaning
+
+Many verbs are written the same and said in two ways: الطلب **يوصل** للموقع arrives, and **أوصل** طلبك delivers
+(أوَصَّل). `frontend/src/lib/voice/senses.ts` reads the words around such a verb:
+
+| What is around it | Reading | Example |
+| --- | --- | --- |
+| Nothing after it, or where, when and how | not held | لحد ما يخلص, يوصل للموقع |
+| A place after a verb of moving | not held | وصل البيت |
+| Something it acts on, and who does it is known | held | كريم خلّص الشغل, ينفّذ العملية ويرجّع رقم |
+| Something after it, but who does it is not named | unsure | وصل نفس الطلب |
+
+- A mark the author writes always wins: أوصّل is held, يوصِل is not.
+- When the sentence does not settle it, the narrator gets the word as written, and the Audio panel lists it
+  under **Words with two readings** with both meanings. The pick is kept on the scene (`readings`), so the
+  script and the captions do not change.
+- `SENSES` is the one list of these words, each with its meaning and a sentence that is enough to tell. The
+  test says every example. The Egyptian language model learns from the same list. A reading without a
+  `heard` day is a rule Mostafa has not heard yet.
+- خصم has no held reading. Measured: the ص of "أنا خصمت" lasted 120 ms, and 70 ms with the vowels written.
+  يتخصمش went from 120 to 90 ms the same way.
+
+This is a set of rules, not understanding: it looks at a few words, and asks when they are not enough.
+
+## How a phrase ends
+
+People say the last word of a phrase lightly. The narrator closes a final ت or ك for up to 200 ms before
+releasing it, and the longer pauses of an explanation took that quiet for a pause and stretched it to 340 ms
+and more, so النت and جهازك came out pulled apart. In the Egyptian dubs this quiet is 60 to 180 ms
+([Cartoon Studies](Cartoon-Studies.md)).
+
+`withLightEndings` in `frontend/src/lib/voice/speaking.ts` finds a short puff without voice after a quiet, at
+the end of a phrase, and brings it to 80 ms after its word, before the pauses are made longer. The vowel and
+the letter stay as they were spoken. An explanation is still slow through its pace and its pauses. A test
+fails when a last letter is more than 160 ms away from its word.
 
 ## Limits
 

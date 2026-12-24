@@ -1,17 +1,18 @@
 "use client";
 
 /**
- * The timeline, docked under the stage like the timeline of a video editor (Final Cut Pro,
+ * The timeline, docked under the stage (or at its side, see TimelineDock) like the timeline of a video editor (Final Cut Pro,
  * Premiere Pro, DaVinci Resolve, CapCut). The header holds the scenes and the transport; the
  * toolbar holds the editing tools; below are the timecode ruler with the playhead and the
  * tracks, with their headers on the left.
  *
  * Editing follows the editors' standards: the Select (A) and Blade (B) tools, snapping (N),
  * split at the playhead (Cmd+B), Delete leaves a gap and Shift+Delete closes it (ripple), a
- * freeze frame (Option+F), markers (M), Space / K / L to play and pause, arrow keys to step
- * by frame, Slip (Y) to move what a clip shows, Cmd+D to duplicate, and Cmd+= / Cmd+- / Shift+Z to zoom the timeline. Keys work while the timeline
- * has focus, so the same keys keep their canvas meaning elsewhere (Space pans the stage).
- * Every edit is a single undo step.
+ * freeze frame (Option+F), markers (M), K / L to pause and play, arrow keys to step by frame,
+ * Slip (Y) to move what a clip shows, Cmd+D to duplicate,
+ * and Cmd+= / Cmd+- / Shift+Z to zoom the timeline. Keys work while the timeline
+ * has focus, so the same keys keep their canvas meaning elsewhere (H is the Hand tool on the stage).
+ * Space plays and pauses from anywhere in the studio (SpacePlayback). Every edit is a single undo step.
  */
 import React, { useEffect, useRef, useState } from "react";
 import type { EmotionSettings } from "@/types/animationScript";
@@ -20,8 +21,8 @@ import { AUTO_EMOTIONS } from "@/lib/avatars/emotions";
 import { EmotionControls } from "@/components/avatars/EmotionControls";
 import { MEDIA_DRAG_TYPE, dropItem } from "@/lib/media/timelineClips";
 import {
-  ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Eye, EyeOff, Flag, Lock, Magnet, MousePointer2, Pause, Play, Plus, Redo2,
-  Scissors, SkipBack, SkipForward, Snowflake, StepBack, StepForward, Trash2, Undo2, Unlock, Volume2, VolumeX, X,
+  ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Eye, EyeOff, Flag, Lock, Magnet, Mic, MousePointer2, Pause, Play, Plus, Redo2,
+  Scissors, SkipBack, SkipForward, Snowflake, StepBack, StepForward, Trash2, PanelBottom, PanelLeft, PanelRight, Undo2, Unlock, Volume2, VolumeX, X,
 } from "lucide-react";
 import type { Clip, Marker, Scene, Track, TransitionType } from "@/types/timeline";
 import {
@@ -34,9 +35,19 @@ import type { BuiltinLayerId, StageAnimationStyle } from "@/types/blueprint";
 import { VoiceNotice } from "@/components/voice/VoiceNotice";
 import { ClipWave } from "./ClipWave";
 import { Still } from "./Still";
+import { TIMELINE_EDGES, type TimelineEdge } from "@/lib/workspace/panels";
+import { WindowButtons, type WindowMode } from "@/components/workspace/WindowButtons";
+import { openCaptionTakes } from "@/components/recording/captionTakesStore";
+import "@/lib/recording/captionTakes";
 import { useStudioScene } from "./useStudioScene";
 
-const LABEL_W = 148;
+/** Width of the track names: at the bottom, and in the narrow column at a side. */
+const LABEL_W = { wide: 148, narrow: 108 } as const;
+const EDGE_BUTTONS: Record<TimelineEdge, [string, typeof PanelLeft]> = {
+  left: ["on the left", PanelLeft],
+  bottom: ["at the bottom", PanelBottom],
+  right: ["on the right", PanelRight],
+};
 const SNAP_PX = 8;
 const TRACK_H = 40;
 const FOLLOW_STORAGE_KEY = "learn-studio.timeline.follow";
@@ -88,9 +99,12 @@ type Drag = { clipId: string; mode: "move" | "start" | "end" | "slip"; x0: numbe
 
 interface Props {
   mediaItems?: MediaItem[];
-  /** Docked: collapse the tracks to the header, and hide the dock. */
-  collapsed?: boolean;
-  onToggleCollapsed?: () => void;
+  /** The dock: the edge it is at, its size, and hiding it. */
+  edge?: TimelineEdge;
+  onEdge?: (edge: TimelineEdge) => void;
+  /** Minimized shows only the header (a thin strip at a side). */
+  mode?: WindowMode;
+  onMode?: (mode: WindowMode) => void;
   onHide?: () => void;
   /** The lesson preview is playing this scene. */
   previewing?: boolean;
@@ -98,8 +112,12 @@ interface Props {
   canManageVoices?: boolean;
 }
 
-export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleCollapsed, onHide, previewing = false, canManageVoices = false }: Props = {}) {
+export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode = "normal", onMode, onHide, previewing = false, canManageVoices = false }: Props = {}) {
   const st = useStudioScene();
+  const collapsed = mode === "min";
+  const big = mode === "max" || mode === "full";
+  const narrow = edge !== "bottom" && !big;
+  const labelW = narrow ? LABEL_W.narrow : LABEL_W.wide;
   const { scene, video, timeMs, canEdit } = st;
   const [pxPerSec, setPxPerSec] = useState(80);
   const [selected, setSelected] = useState<string | null>(null);
@@ -138,9 +156,9 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
     const el = tracksRef.current;
     if (!el || !scene) return;
     const x = (Math.min(timeMs, scene.durationMs) / 1000) * pxPerSec;
-    const next = followScroll(follow, st.playing, x, el.scrollLeft, el.clientWidth - LABEL_W);
+    const next = followScroll(follow, st.playing, x, el.scrollLeft, el.clientWidth - labelW);
     if (next !== null) el.scrollLeft = next;
-  }, [timeMs, st.playing, follow, pxPerSec, scene]);
+  }, [timeMs, st.playing, follow, pxPerSec, scene, labelW]);
 
   const msToPx = (ms: number) => (ms / 1000) * pxPerSec;
   const pxToMs = (px: number) => Math.round((px / pxPerSec) * 1000);
@@ -168,11 +186,17 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
 
   const dockControls = (
     <span className="ml-auto flex items-center gap-0.5">
-      {onToggleCollapsed ? (
-        <button type="button" className={iconBtn} onClick={onToggleCollapsed} aria-label={collapsed ? "Expand timeline" : "Collapse timeline"} title={collapsed ? "Expand" : "Collapse"}>
-          {collapsed ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-        </button>
-      ) : null}
+      {onEdge && !big
+        ? TIMELINE_EDGES.filter((e) => e !== edge).map((e) => {
+            const [where, Icon] = EDGE_BUTTONS[e];
+            return (
+              <button key={e} type="button" className={iconBtn} onClick={() => onEdge(e)} aria-label={`Dock the timeline ${where}`} title={`Dock ${where} (or drag the header there)`}>
+                <Icon className="h-3.5 w-3.5" />
+              </button>
+            );
+          })
+        : null}
+      {onMode ? <WindowButtons name="timeline" mode={mode} onMode={onMode} keys className={iconBtn} /> : null}
       {onHide ? (
         <button type="button" className={iconBtn} onClick={onHide} aria-label="Hide timeline" title="Hide (Alt+9)">
           <X className="h-3.5 w-3.5" />
@@ -181,10 +205,27 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
     </span>
   );
 
+  // At a side, minimized is a thin strip, as the panel docks fold to icons.
+  if (collapsed && narrow && onMode) {
+    return (
+      <div className="flex h-full cursor-grab touch-none flex-col items-center gap-1.5 py-1.5 text-xs" data-timeline-header>
+        <button type="button" className={iconBtn} onClick={() => onMode("normal")} aria-label="Restore timeline" title="Open the timeline">
+          {edge === "left" ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+        </button>
+        {scene ? (
+          <button type="button" className={iconBtn} onClick={() => st.setPlaying(!st.playing)} aria-label={st.playing ? "Pause" : "Play"} title="Play / Pause">
+            {st.playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+          </button>
+        ) : null}
+        <strong className="text-ink [writing-mode:vertical-rl]">Timeline</strong>
+      </div>
+    );
+  }
+
   if (!st.lesson || !scene) {
     return (
       <div className="flex h-full flex-col text-xs">
-        <div className="flex h-9 shrink-0 items-center gap-2 border-b border-edge px-2">
+        <div data-timeline-header className="flex h-9 shrink-0 cursor-grab touch-none items-center gap-2 border-b border-edge px-2">
           <strong className="text-ink">Timeline</strong>
           {dockControls}
         </div>
@@ -214,7 +255,7 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
   const edit = (fn: (s: Scene) => Scene) => st.editScene(fn);
   const snap = (ms: number, ignoreClipId?: string, noSnap = false) =>
     noSnap || !snapping ? Math.max(0, Math.round(ms)) : snapTime(scene, Math.max(0, ms), threshold, { playheadMs: playheadRef.current, ignoreClipId, gridMs });
-  const fit = () => setPxPerSec(fitZoom(scene.durationMs, (tracksRef.current?.clientWidth ?? 800) - LABEL_W - 32));
+  const fit = () => setPxPerSec(fitZoom(scene.durationMs, (tracksRef.current?.clientWidth ?? 800) - labelW - 32));
   const seek = (ms: number) => st.setTimeMs(Math.min(scene.durationMs, Math.max(0, ms)));
 
   const splitSelectedAt = (ms: number) => {
@@ -240,6 +281,8 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
   const freeze = () => {
     if (sel && sel.clip.kind !== "stage-layer") edit((s) => insertFreezeFrame(s, sel.clip.id, timeMs, 1000));
   };
+  /** The caption whose takes the selected clip opens: itself, or the one it was recorded for. */
+  const takesOf = sel?.clip.kind === "caption" ? sel.clip.id : (sel?.clip.captionTake?.captionId ?? null);
   const clipEmotions = sel?.clip.kind === "performance" ? (sel.clip as Clip<"performance">).payload.emotions : undefined;
   const setClipEmotions = (emotions: EmotionSettings | undefined) =>
     sel &&
@@ -279,8 +322,7 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
     let handled = true;
-    if (e.code === "Space" && !mod) st.setPlaying(!st.playing);
-    else if (key === "k" && !mod) st.setPlaying(false);
+    if (key === "k" && !mod) st.setPlaying(false);
     else if (key === "l" && !mod) st.setPlaying(true);
     else if (e.key === "ArrowLeft") seek(stepFrames(timeMs, -1, scene.durationMs, e.shiftKey));
     else if (e.key === "ArrowRight") seek(stepFrames(timeMs, 1, scene.durationMs, e.shiftKey));
@@ -369,9 +411,9 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
   return (
     <div className="flex h-full min-h-0 flex-col text-xs outline-none" tabIndex={-1} onKeyDown={onKeyDown} role="region" aria-label="Timeline">
       {/* Header: scenes, transport and timecode */}
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-edge px-2">
+      <div data-timeline-header title="Drag to the left, right or bottom edge to move the timeline" className={`flex shrink-0 cursor-grab touch-none items-center gap-1 border-b border-edge px-2 ${narrow ? "flex-wrap py-1" : "h-9"}`}>
         <strong className="mr-1 text-ink">Timeline</strong>
-        <div className="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist" aria-label="Scenes">
+        <div className={`flex min-w-0 items-center gap-1 overflow-x-auto ${narrow ? "order-1 w-full" : ""}`} role="tablist" aria-label="Scenes">
           {video.scenes.map((s, i) => (
             <button
               key={s.id}
@@ -391,7 +433,7 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
             </button>
           ) : null}
         </div>
-        <div className="mx-auto flex shrink-0 items-center gap-0.5" aria-label="Transport">
+        <div className={`flex shrink-0 items-center gap-0.5 ${narrow ? "order-2" : "mx-auto"}`} aria-label="Transport">
           <button type="button" className={iconBtn} onClick={() => seek(0)} aria-label="Go to start" title="Go to start (Home)">
             <SkipBack className="h-3.5 w-3.5" />
           </button>
@@ -518,6 +560,11 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
                 </select>
               </label>
             ) : null}
+            {takesOf ? (
+              <button type="button" className={btn} disabled={!canEdit} onClick={() => openCaptionTakes(takesOf)} title="Record this caption several times, compare the takes, and use one or the best part of each">
+                <Mic className="h-3.5 w-3.5" /> Takes
+              </button>
+            ) : null}
             {sel && sel.clip.kind === "performance" ? (
               <label className="inline-flex items-center gap-1 text-ink-muted" title="The emotions the presenter may show during this clip">
                 Emotions
@@ -625,9 +672,9 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
               setPxPerSec((z) => clampZoom(z * Math.exp(-e.deltaY * 0.005)));
             }}
           >
-            <div className="relative" style={{ width: LABEL_W + widthPx, minWidth: "100%" }}>
+            <div className="relative" style={{ width: labelW + widthPx, minWidth: "100%" }}>
               <div className="sticky top-0 z-20 flex h-6 border-b border-edge bg-surface">
-                <div className="sticky left-0 z-10 shrink-0 border-r border-edge bg-surface" style={{ width: LABEL_W }} />
+                <div className="sticky left-0 z-10 shrink-0 border-r border-edge bg-surface" style={{ width: labelW }} />
                 <div
                   className="relative flex-1 cursor-pointer select-none"
                   onPointerDown={(e) => {
@@ -668,7 +715,7 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
               <Still deps={[scene, pxPerSec, selected, drag, tool, bladeAt, snapping, gridMs, canEdit, mediaItems, st.setVideo]}>
               {[...scene.tracks].reverse().map((track) => (
                 <div key={track.id} className={`flex border-b border-edge ${track.hidden ? "opacity-50" : ""}`} style={{ height: TRACK_H }}>
-                  <div className="sticky left-0 z-10 flex shrink-0 items-center gap-0.5 border-r border-edge bg-surface px-1.5" style={{ width: LABEL_W }}>
+                  <div className="sticky left-0 z-10 flex shrink-0 items-center gap-0.5 border-r border-edge bg-surface px-1.5" style={{ width: labelW }}>
                     <span className="min-w-0 flex-1 truncate text-ink" title={`${trackLabel(track)} (${track.kind})`}>
                       {trackLabel(track)}
                     </span>
@@ -767,7 +814,7 @@ export function TimelinePanel({ mediaItems = [], collapsed = false, onToggleColl
               </Still>
 
               {/* Playhead line */}
-              <div className="pointer-events-none absolute top-0 bottom-0 z-30 w-0 border-l-2 border-danger" style={{ left: LABEL_W + msToPx(timeMs) }} aria-hidden />
+              <div className="pointer-events-none absolute top-0 bottom-0 z-30 w-0 border-l-2 border-danger" style={{ left: labelW + msToPx(timeMs) }} aria-hidden />
             </div>
           </div>
         </>

@@ -18,7 +18,10 @@ import { DEFAULT_COURSES, DEFAULT_PRESETS } from "@/lib/defaults";
 import {
   assertSavableAvatar,
   assertSavableFont,
+  assertSavablePrivateAvatar,
   assertSavableVoiceModel,
+  assertSharablePreset,
+  sortPrivate,
   sortVoiceModels,
   type StudioRepository,
 } from "@/lib/storage";
@@ -34,7 +37,7 @@ import type { ReviewStore } from "@/lib/review/store";
 import { FirestoreReviewStore } from "./firestoreReviewStore";
 
 /**
- * Option A storage. Collections: presets, avatars, fonts, voice_models, media_items, courses, lesson_signoffs, submissions, studio_roles,
+ * Option A storage. Collections: presets, avatars, private_avatars, fonts, voice_models, media_items, courses, lesson_signoffs, submissions, studio_roles,
  * and the review data (lesson_reviews, review_links) through FirestoreReviewStore.
  * firestore.rules enforces the same RBAC as the UI; this class only avoids requests the
  * rules would refuse.
@@ -61,7 +64,7 @@ export class FirestoreRepository implements StudioRepository {
   }
 
   async savePreset(input: BlueprintPreset): Promise<BlueprintPreset[]> {
-    const preset = { ...normalizePreset(input, DEFAULT_PRESETS[0]), updatedAt: new Date().toISOString() };
+    const preset = { ...assertSharablePreset(normalizePreset(input, DEFAULT_PRESETS[0])), updatedAt: new Date().toISOString() };
     await setDoc(doc(this.db, "presets", preset.id), preset);
     return this.listPresets();
   }
@@ -104,6 +107,25 @@ export class FirestoreRepository implements StudioRepository {
   async deleteAvatar(id: string): Promise<AvatarProfile[]> {
     await deleteDoc(doc(this.db, "avatars", id));
     return this.listAvatars();
+  }
+
+  /** A collection of their own, which the rules let nobody but the owner read. */
+  async listPrivateAvatars(): Promise<AvatarProfile[]> {
+    if (!hasPermission(this.user.role, "avatar:manage")) return [];
+    const snap = await getDocs(collection(this.db, "private_avatars"));
+    return sortPrivate(snap.docs.map((d) => d.data() as AvatarProfile));
+  }
+
+  async savePrivateAvatars(input: AvatarProfile[]): Promise<AvatarProfile[]> {
+    const batch = writeBatch(this.db);
+    for (const a of input.map(assertSavablePrivateAvatar)) batch.set(doc(this.db, "private_avatars", a.id), a);
+    await batch.commit();
+    return this.listPrivateAvatars();
+  }
+
+  async deletePrivateAvatar(id: string): Promise<AvatarProfile[]> {
+    await deleteDoc(doc(this.db, "private_avatars", id));
+    return this.listPrivateAvatars();
   }
 
   async listFonts(): Promise<FontAsset[]> {

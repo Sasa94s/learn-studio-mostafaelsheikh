@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BlueprintPreset } from "@/types/blueprint";
 import { Course, Lesson, ProjectSubmissionRecord } from "@/types/course";
 import type { StudioUser } from "@/types/auth";
@@ -22,6 +22,20 @@ import { GovernancePanel } from "@/components/governance/GovernancePanel";
 import type { AvatarProfile } from "@/types/avatar";
 import type { VoiceModelVersion } from "@/types/persona";
 import { KIT_AVATARS } from "@/lib/avatars/library";
+import {
+  PRIVATE_AVATAR_BLOCK,
+  isPrivateAvatarId,
+  removeChange,
+  restoreChange,
+  saveChange,
+  splitPrivate,
+  usesPrivateAvatar,
+  versionOf,
+  type PrivateChange,
+} from "@/lib/avatars/privateAvatars";
+import { deleteClipsOf, deviceClipStore } from "@/lib/avatars/referenceClips";
+import { copyRig, deleteRig } from "@/lib/avatars/rigStore";
+import { getMediaStore } from "@/lib/media/localStore";
 import type { FontAsset } from "@/types/typography";
 import type { MediaItem } from "@/types/media";
 import { BUILT_IN_FONTS } from "@/lib/typography/fonts";
@@ -60,7 +74,10 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   /** The lesson picked in Course & Concepts; it opens when the canvas is shown again. */
   const [pickedLesson, setPickedLesson] = useState<Lesson | null>(null);
   const [submissions, setSubmissions] = useState<ProjectSubmissionRecord[]>([]);
-  const [avatars, setAvatars] = useState<AvatarProfile[]>(KIT_AVATARS);
+  const [sharedAvatars, setAvatars] = useState<AvatarProfile[]>(KIT_AVATARS);
+  /** The owner's private avatars and their archive; always empty for anyone else. */
+  const [privateAvatars, setPrivateAvatars] = useState<AvatarProfile[]>([]);
+  const avatars = useMemo(() => [...sharedAvatars, ...splitPrivate(privateAvatars).current], [sharedAvatars, privateAvatars]);
   const [fonts, setFonts] = useState<FontAsset[]>(BUILT_IN_FONTS);
   const [voiceModels, setVoiceModels] = useState<VoiceModelVersion[]>([]);
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
@@ -99,6 +116,10 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
   /** Bound to the project this render shows, so a slow save or import cannot edit another tab's project. */
   const editProject = (patch: Parameters<typeof projects.edit>[1]) => project && projects.edit(project.id, patch);
   const selectedLesson = projects.lesson;
+  /** Lessons shown with a private avatar in a project here: they cannot be packaged or shared. */
+  const privateLessonIds = new Set(
+    [...projects.library, ...projects.tabs.map((t) => t.project)].filter((p) => usesPrivateAvatar(p.preset)).map((p) => p.lesson.id)
+  );
   const trackThemeOf = (lessonId: string | undefined) => courses.find((c) => c.lessons.some((l) => l.id === lessonId))?.themeId;
   // The project has its own copy of its preset, so the canvas list shows that copy.
   const canvasPresets = !project
@@ -113,17 +134,23 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
 
   useEffect(() => {
     (async () => {
-      const [p, c, s, a, f, v, m] = await Promise.all([
+      const [p, c, s, a, own, f, v, m] = await Promise.all([
         repo.listPresets(),
         repo.listCourses(),
         repo.listSubmissions(),
         repo.listAvatars(),
+        // Read apart, so a problem here does not keep the studio from loading.
+        repo.listPrivateAvatars().catch((e: unknown) => {
+          setNotice(`Your private avatars could not be read: ${e instanceof Error ? e.message : String(e)}`);
+          return [] as AvatarProfile[];
+        }),
         repo.listFonts(),
         hasPermission(role, "voice:manage") ? repo.listVoiceModels() : Promise.resolve([] as VoiceModelVersion[]),
         hasPermission(role, "blueprint:read") ? repo.listMediaItems() : Promise.resolve([] as MediaItem[]),
       ]);
       setMediaItems(m);
       setAvatars(a);
+      setPrivateAvatars(own);
       setFonts(f);
       setVoiceModels(v);
       if (p.length) setPresets(p);
@@ -294,10 +321,42 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
 
   /** Throws on refusal so the avatar editor can keep the owner's unsaved edits. */
   const handleSaveAvatar = async (avatar: AvatarProfile) => {
+    if (isPrivateAvatarId(avatar.id)) return changePrivate((all) => saveChange(all, avatar));
     setAvatars(await repo.saveAvatar(avatar));
   };
 
+  /** Writes a change to the private library, then moves the 3D models along with it. Throws on refusal. */
+  const changePrivate = async (plan: (all: AvatarProfile[]) => PrivateChange) => {
+    const { writes, models } = plan(await repo.listPrivateAvatars());
+    if (!writes.length) return;
+    const next = await repo.savePrivateAvatars(writes);
+    for (const m of models) copyRig(m.from, m.to);
+    setPrivateAvatars(next);
+  };
+
+  const handleRestorePrivateAvatar = (id: string) => changePrivate((all) => restoreChange(all, id));
+
+  const handleDeletePrivateAvatar = async (id: string) => {
+    if (!isPrivateAvatarId(id)) return;
+    const next = await repo.deletePrivateAvatar(id);
+    setPrivateAvatars(next);
+    await deleteRig(getMediaStore(), id);
+    await deleteClipsOf(deviceClipStore(), id);
+  };
+
+  /** Before a private avatar's 3D model is replaced: the avatar as it is now goes to the archive. */
+  const handleKeepAvatarVersion = async (avatar: AvatarProfile) => {
+    if (!isPrivateAvatarId(avatar.id)) return;
+    await changePrivate((all) => {
+      const now = all.find((a) => a.id === avatar.id && !a.archive);
+      if (!now) return { writes: [], models: [] };
+      const old = versionOf(now);
+      return { writes: [old], models: [{ from: now.id, to: old.id }] };
+    });
+  };
+
   const handleDeleteAvatar = guarded(async (id: string) => {
+    if (isPrivateAvatarId(id)) return changePrivate((all) => removeChange(all, id));
     setAvatars(await repo.deleteAvatar(id));
   });
 
@@ -464,6 +523,10 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             canManageAvatars={hasPermission(role, "avatar:manage")}
             onSaveAvatar={handleSaveAvatar}
             onDeleteAvatar={handleDeleteAvatar}
+            privateAvatars={hasPermission(role, "avatar:manage") ? privateAvatars : undefined}
+            onRestorePrivateAvatar={handleRestorePrivateAvatar}
+            onDeletePrivateAvatar={handleDeletePrivateAvatar}
+            onKeepAvatarVersion={handleKeepAvatarVersion}
             voiceModels={voiceModels}
             canManageVoices={hasPermission(role, "voice:manage")}
             onSaveVoiceModel={handleSaveVoiceModel}
@@ -490,6 +553,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
               <CanvasReviewPanel
                 user={user}
                 store={repo.reviews}
+                shareBlocked={selectedLesson && privateLessonIds.has(selectedLesson.id) ? PRIVATE_AVATAR_BLOCK : undefined}
                 onApprove={hasPermission(role, "governance:approve_human") ? handleApproveLesson : undefined}
                 onRequestChanges={hasPermission(role, "governance:approve_human") ? handleRequestChanges : undefined}
               />
@@ -514,6 +578,7 @@ function Studio({ session, user, repo }: { session: StudioSession; user: StudioU
             onSaveCourse={handleSaveCourse}
             onSaveSubmission={handleSaveSubmission}
             onSelectLessonForStudio={setPickedLesson}
+            privateLessonIds={privateLessonIds}
           />
         )}
 

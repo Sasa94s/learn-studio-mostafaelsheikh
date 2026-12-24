@@ -154,6 +154,8 @@ theme uses neon accents).
   no-glasses lock, blue or purple wardrobe is refused, and only the owner can upload a
   portrait or change an avatar (`avatar:manage`). Portraits are stored in the studio's data,
   not in `brand-kit/`, so neither `original/` nor `derived/` changes.
+- **Private avatars:** cartoons that belong to others are for the owner's previews only and never
+  leave the studio ([Private Avatars](Private-Avatars.md)). Never add one to the repository.
 - **Stage editor:** dragging boxes on the stage only changes preset fields inside their schema
   ranges, and the lockup and content-source badge stay fixed on top. The stage shows the
   production kit's drone SVGs from `derived/drone/` without editing the files.

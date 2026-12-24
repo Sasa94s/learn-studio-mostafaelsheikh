@@ -7,6 +7,9 @@
  */
 
 import { CursorRecorder, buttonName, isSensitiveField, type CursorTrack } from "./cursorTrack";
+import type { ScriptTrack } from "./prompter";
+import type { TakeEdit } from "./redo";
+import type { TakeSound } from "./sound";
 
 export type SourceKind = "screen" | "camera" | "mic" | "system-audio";
 
@@ -27,11 +30,22 @@ export interface RecordingOptions {
   cursor: boolean;
   cameraId?: string;
   micId?: string;
+  /** Let the browser clean the voice as it does in calls (echo, noise, level). Off records the voice as it is. */
+  micCleanup?: boolean;
   /** Frames per second for the screen. */
   fps?: number;
 }
 
 export const DEFAULT_OPTIONS: RecordingOptions = { screen: true, camera: false, mic: true, systemAudio: false, cursor: true, fps: 30 };
+
+/** What the take is about; the panel starts from it, and every source can still be switched. */
+export type RecordingMode = "screen" | "camera" | "voice";
+
+export const MODE_SOURCES: Record<RecordingMode, Pick<RecordingOptions, "screen" | "camera" | "mic" | "systemAudio" | "cursor">> = {
+  screen: { screen: true, camera: false, mic: true, systemAudio: false, cursor: true },
+  camera: { screen: false, camera: true, mic: true, systemAudio: false, cursor: false },
+  voice: { screen: false, camera: false, mic: true, systemAudio: false, cursor: false },
+};
 
 /** What is wrong with the options, or null when they can be recorded. */
 export function optionsProblem(o: RecordingOptions): string | null {
@@ -70,7 +84,7 @@ export interface MediaEnv {
   getUserMedia(constraints: Record<string, unknown>): Promise<StreamLike>;
   /** A stream holding just this track. */
   streamOf(track: TrackLike): StreamLike;
-  createRecorder(stream: StreamLike, mimeType: string | undefined): RecorderLike;
+  createRecorder(stream: StreamLike, mimeType: string | undefined, videoBitsPerSecond?: number): RecorderLike;
   isTypeSupported(mimeType: string): boolean;
   now(): number;
 }
@@ -99,6 +113,13 @@ export interface RecordedSource {
   label?: string;
 }
 
+/** Where the pieces of each source go as they are recorded, so they are on the disk and not in memory. */
+export interface TakeSink {
+  write(kind: SourceKind, data: Blob): void;
+  /** The whole source once its recorder has stopped, or null when nothing of it was kept. */
+  finish(kind: SourceKind, mimeType: string): Promise<Blob | null>;
+}
+
 export interface RecordingResult {
   startedAt: string;
   durationMs: number;
@@ -106,6 +127,26 @@ export interface RecordingResult {
   cursor: CursorTrack | null;
   /** Things the user should know, such as "the browser did not share system audio". */
   warnings: string[];
+  /** What to leave out: the mistakes said again while recording. */
+  edit?: TakeEdit;
+  /** The microphone's level over time. */
+  sound?: TakeSound | null;
+  /** Which script line was read when. */
+  script?: ScriptTrack | null;
+  /** The caption that was said, when the take is one of its takes. */
+  caption?: TakeCaption;
+}
+
+/** The caption clip a take says, with its text at the time. */
+export interface TakeCaption {
+  id: string;
+  text: string;
+  /** Its number among the caption's takes, by when it was made. It keeps it when others are deleted. */
+  number?: number;
+  /** Where it lies among the layers of takes, higher on top. Without one it lies where it was made: above the older ones. */
+  layer?: number;
+  /** It says only these words again, as [from, to), in place of that part of another take. */
+  replaces?: { takeId: string; words: [number, number] };
 }
 
 export type SessionState = "idle" | "starting" | "recording" | "paused" | "stopping" | "done";
@@ -122,13 +163,22 @@ interface Running {
   stopped: Promise<void>;
 }
 
-/** What to ask the camera for: 720p at 30 frames a second when it can. */
-export function cameraConstraints(deviceId?: string): Record<string, unknown> {
-  return { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+/** What to ask the camera for: 1080p at 30 frames a second when it can. */
+export function cameraConstraints(deviceId?: string, height = 1080): Record<string, unknown> {
+  return { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), width: { ideal: Math.round((height * 16) / 9) }, height: { ideal: height }, frameRate: { ideal: 30 } };
 }
 
-export function micConstraints(deviceId?: string): Record<string, unknown> {
-  return { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+/**
+ * The voice as it is, unless `cleanup` asks for call processing: that eats the ends of words and
+ * pumps the level, and cannot be undone. The Audio panel can clean the clip later and take it back.
+ */
+export function micConstraints(deviceId?: string, cleanup = false): Record<string, unknown> {
+  return { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: cleanup, noiseSuppression: cleanup, autoGainControl: cleanup };
+}
+
+/** Enough for sharp text at the recorded size: 6 Mbit/s up to 1080p, more for larger screens, 16 at most. */
+export function videoBitrate(width = 1920, height = 1080): number {
+  return Math.round(Math.min(16_000_000, Math.max(6_000_000, width * height * 2.9)));
 }
 
 /** Maps a getUserMedia/getDisplayMedia failure to a sentence for the user. */
@@ -152,13 +202,14 @@ export class RecordingSession {
   private startedAt = "";
   private warnings: string[] = [];
   readonly cursor: CursorRecorder | null;
-  /** Called when a source ends by itself (the user pressed the browser's Stop sharing). */
-  onEnded: (() => void) | null = null;
+  /** Called when a source ends by itself (Stop sharing in the browser, or a device that was unplugged). */
+  onEnded: ((kind: SourceKind) => void) | null = null;
 
   constructor(
     private readonly env: MediaEnv,
     readonly options: RecordingOptions,
-    cursorSurface: { width: number; height: number; scale?: number } | null = null
+    cursorSurface: { width: number; height: number; scale?: number } | null = null,
+    private readonly sink: TakeSink | null = null
   ) {
     this.cursor = options.cursor && cursorSurface ? new CursorRecorder(cursorSurface.width, cursorSurface.height, "window", cursorSurface.scale) : null;
   }
@@ -180,7 +231,18 @@ export class RecordingSession {
     return this.state === "recording";
   }
 
-  async start(): Promise<void> {
+  /** What each source is, once the devices are open. */
+  sources(): { kind: SourceKind; mimeType: string; width?: number; height?: number; label?: string }[] {
+    return this.running.map(({ kind, mimeType, width, height, label }) => ({ kind, mimeType, ...(width ? { width } : {}), ...(height ? { height } : {}), ...(label ? { label } : {}) }));
+  }
+
+  /** Something to tell the user with the take. */
+  warn(text: string) {
+    if (!this.warnings.includes(text)) this.warnings.push(text);
+  }
+
+  /** Opens the devices and records. With `hold` it waits for beginNow(), so a countdown is not in the take. */
+  async start({ hold = false }: { hold?: boolean } = {}): Promise<void> {
     if (this.state !== "idle") throw new Error("This session has already started.");
     const problem = optionsProblem(this.options);
     if (problem) throw new Error(problem);
@@ -208,28 +270,20 @@ export class RecordingSession {
         if (o.systemAudio && a && a.readyState !== "ended") sources.push({ kind: "system-audio", track: a });
         else if (o.systemAudio) this.warnings.push("System audio was not shared, so the take has no system audio track. In Chrome, tick Share audio; on a Mac, allow System Audio Recording for the app.");
       }
-      if (o.camera) {
+      // The camera and the microphone open together, so the wait is only the slower of the two.
+      const open = async (kind: "camera" | "mic", request: Record<string, unknown>) => {
         try {
-          const cam = await this.env.getUserMedia({ video: cameraConstraints(o.cameraId), audio: false });
-          this.streams.push(cam);
-          const v = cam.getVideoTracks()[0];
-          if (v) sources.push({ kind: "camera", track: v });
+          const stream = await this.env.getUserMedia(request);
+          this.streams.push(stream);
+          return { kind, track: kind === "camera" ? stream.getVideoTracks()[0] : stream.getAudioTracks()[0] };
         } catch (err) {
-          throw new Error(describeCaptureError(err, "Camera"));
+          throw new Error(describeCaptureError(err, SOURCE_LABELS[kind]));
         }
-      }
-      if (o.mic) {
-        try {
-          const mic = await this.env.getUserMedia({
-            audio: micConstraints(o.micId),
-            video: false,
-          });
-          this.streams.push(mic);
-          const a = mic.getAudioTracks()[0];
-          if (a) sources.push({ kind: "mic", track: a });
-        } catch (err) {
-          throw new Error(describeCaptureError(err, "Microphone"));
-        }
+      };
+      const opened = await Promise.allSettled([...(o.camera ? [open("camera", { video: cameraConstraints(o.cameraId), audio: false })] : []), ...(o.mic ? [open("mic", { audio: micConstraints(o.micId, o.micCleanup), video: false })] : [])]);
+      for (const r of opened) {
+        if (r.status === "rejected") throw r.reason;
+        if (r.value.track) sources.push(r.value);
       }
     } catch (err) {
       this.release();
@@ -243,35 +297,31 @@ export class RecordingSession {
       const isVideo = kind === "screen" || kind === "camera";
       const mimeType = (isVideo ? videoType : audioType) ?? (isVideo ? "video/webm" : "audio/webm");
       const stream = this.env.streamOf(track);
-      const recorder = this.env.createRecorder(stream, isVideo ? videoType : audioType);
+      const s = track.getSettings?.() ?? {};
+      const recorder = this.env.createRecorder(stream, isVideo ? videoType : audioType, isVideo ? videoBitrate(s.width, s.height) : undefined);
       const chunks: Blob[] = [];
       recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) chunks.push(e.data);
+        if (!e.data || e.data.size === 0) return;
+        if (this.sink) this.sink.write(kind, e.data);
+        else chunks.push(e.data);
       };
       const stopped = new Promise<void>((resolve) => {
         recorder.onstop = () => resolve();
       });
-      const s = track.getSettings?.() ?? {};
       this.running.push({ kind, stream, recorder, chunks, mimeType, width: s.width, height: s.height, label: track.label, stopped });
       track.addEventListener?.("ended", () => {
-        if (this.state === "recording" || this.state === "paused") this.onEnded?.();
+        if (this.state === "starting" || this.state === "recording" || this.state === "paused") this.onEnded?.(kind);
       });
     }
+    if (!hold) this.beginNow();
+  }
+
+  /** Starts every recorder. Called after the countdown of a start() with `hold`. */
+  beginNow() {
+    if (this.state !== "starting") return;
     this.startTime = this.env.now();
     this.startedAt = new Date().toISOString();
     for (const r of this.running) r.recorder.start(1000);
-    this.state = "recording";
-  }
-
-  /**
-   * Used after a countdown: start() was called first (so the screen picker is done) and the
-   * session paused. Resumes and counts time from now, so the countdown is not in the take.
-   */
-  beginNow() {
-    if (this.state !== "paused") return;
-    for (const r of this.running) if (r.recorder.state === "paused") r.recorder.resume();
-    this.startTime = this.env.now();
-    this.pausedTotal = 0;
     this.state = "recording";
   }
 
@@ -299,10 +349,11 @@ export class RecordingSession {
     if (this.cursor && screenCursor && screenCursor.samples.length) {
       this.cursor.useScreenSamples(screenCursor.width, screenCursor.height, screenCursor.samples, screenCursor.scale);
     }
+    const blobs = await Promise.all(this.running.map((r) => (this.sink ? this.sink.finish(r.kind, r.mimeType) : new Blob(r.chunks, { type: r.mimeType }))));
     const sources: RecordedSource[] = this.running
-      .map((r) => ({
+      .map((r, i) => ({
         kind: r.kind,
-        blob: new Blob(r.chunks, { type: r.mimeType }),
+        blob: blobs[i] ?? new Blob(),
         mimeType: r.mimeType.split(";")[0],
         durationMs,
         ...(r.width ? { width: r.width } : {}),
@@ -336,11 +387,11 @@ export function browserMediaEnv(): MediaEnv {
     getDisplayMedia: (c) => navigator.mediaDevices.getDisplayMedia(c as DisplayMediaStreamOptions) as Promise<StreamLike>,
     getUserMedia: (c) => navigator.mediaDevices.getUserMedia(c as MediaStreamConstraints) as Promise<StreamLike>,
     streamOf: (track) => new MediaStream([track as unknown as MediaStreamTrack]) as unknown as StreamLike,
-    createRecorder: (stream, mimeType) =>
+    createRecorder: (stream, mimeType, videoBitsPerSecond) =>
       new MediaRecorder(stream as unknown as MediaStream, {
         ...(mimeType ? { mimeType } : {}),
-        videoBitsPerSecond: 6_000_000,
-        audioBitsPerSecond: 128_000,
+        ...(videoBitsPerSecond ? { videoBitsPerSecond } : {}),
+        audioBitsPerSecond: 192_000,
       }) as unknown as RecorderLike,
     isTypeSupported: (t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t),
     now: () => performance.now(),
@@ -378,7 +429,8 @@ export function attachCursorRecorder(win: Window, session: RecordingSession): ()
   const onDown = (e: PointerEvent) => session.capturing && rec.press(session.elapsed(), e.clientX, e.clientY, buttonName(e.button));
   const onUp = (e: PointerEvent) => session.capturing && rec.release(session.elapsed(), buttonName(e.button));
   const onDbl = () => session.capturing && rec.markDouble();
-  const onKey = (e: KeyboardEvent) => session.capturing && rec.key(session.elapsed(), e, sensitive(e.target));
+  // The studio's own recording shortcuts (Control+Option+Command) are not part of the lesson.
+  const onKey = (e: KeyboardEvent) => session.capturing && !(e.ctrlKey && e.altKey && e.metaKey) && rec.key(session.elapsed(), e, sensitive(e.target));
   const opts = { capture: true, passive: true } as const;
   win.addEventListener("pointermove", onMove, opts);
   win.addEventListener("pointerdown", onDown, opts);

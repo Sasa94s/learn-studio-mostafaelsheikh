@@ -19,6 +19,9 @@ _Last reviewed: 2026-12-21._
 - [x] **Demo auth guarded:** off in production builds unless explicitly allowlisted per host; never on the real domains.
 - [x] **Documentation:** full English wiki in `docs/`, kept in sync with every change; owner-only `/docs` pages in the studio, published to Firestore.
 - [x] **Avatar library:** read-only kit avatars, owner-only create, edit, clone and delete, portrait browse and replace, in local storage, Firestore and FastAPI.
+- [x] **Private avatars and archive:** existing cartoons for the owner's previews only, with earlier versions kept, blocked from every export and publishing path ([Private Avatars](Private-Avatars.md)).
+- [x] **Reference voice clips in the archive:** short clips from the owner's own files next to a private avatar, to listen to and note the delivery. Never a voice to clone, speak with or train on ([Private Avatars](Private-Avatars.md#reference-voice-clips)).
+- [ ] **Original avatar looks:** drawing traits (proportions, line, eye shapes) as presets anyone may use, with no existing character copied.
 - [x] **Stage editor:** the kit's drone SVGs on stage; select, drag and resize boxes within schema ranges; parameter highlighting both ways; layers panel with order, visibility and animation styles; full screen; side panels as a tab group (now floating panels).
 - [x] **Typography panel and font library (PR B):** fonts, size, weight, line height, alignment, color and direction per text layer; pick, upload, or load fonts from a direct URL; brand fonts locked as defaults.
 - [x] **Themes and kit images:** Studio and Concept themes per track, kit presenter cut-outs and drone renders per lens, Real and Cartoon avatar sections, glasses and neon palette as settings.
@@ -37,7 +40,8 @@ _Last reviewed: 2026-12-21._
 - [x] **Docks and workspaces:** tabbed panel groups in left and right docks, drag to dock, float or regroup, collapse to icons, and workspaces per task (Edit, Design, Record, Audio, Review, Export, own) in the web app and the Mac app's Window menu.
 - [x] **Options bar:** the selection's text style and animation in one row over the stage (Photoshop's options bar, Office's Home ribbon), so Typography and Animation leave the default docks.
 - [ ] **Options bar follow-ups:** groups for the presenter, drone, imported items and effects, and styling a selected word or line of a caption.
-- [ ] **Panel layout follow-ups:** resize groups within a dock, dock panels beside the timeline, and sync workspaces across devices.
+- [x] **Window controls:** minimize, maximize, resize and full screen on every panel, the timeline and the media boxes, also while recording; the timeline at the bottom or at a side by dragging; groups resized within a dock ([Window controls](Blueprint-Studio.md#window-controls)).
+- [ ] **Panel layout follow-ups:** dock panels beside the timeline, and sync workspaces across devices.
 - [ ] **Editable themes and drone styles:** clone a theme and edit its colors, logo motion timings and badge look; add drone styles with uploaded role variants.
 - [ ] **Per-scene looks (with PR D):** glasses and other look settings per scene, shot or paragraph.
 - [ ] **Portrait image in the Video Generator Kit** (both builders and the golden fixture).
@@ -80,13 +84,16 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [x] **A study record for every cartoon:** eight titles, with their Egyptian speech and 48 reference sheets ([Cartoon Studies](Cartoon-Studies.md)).
 - [ ] **Fill the gaps in the studies:** speech in Hercules, an Egyptian episode of Recess, and doubled letters measured in a scene without music.
 - [ ] **Cinematic animation, next:** measure playback on the Mac mini; exact carry-over of chosen layers in a transition; PNG sequences as one clip; device frames, AI background removal, animated and video backgrounds, and stage video in the final picture; an editable lane for mouth shapes.
+- [x] **Space plays and pauses everywhere:** from the playhead, whatever has the focus, except while typing or in a dialog; Space and drag still pans.
 - [ ] **PR D + E, part 2:** marker editing, clip copy and paste, and keyboard trimming.
 - [x] **PR C, annotations:** callouts (emoji kept as one character), arrows, lines, rectangles, ellipses, highlights, spotlights, sketch motion, blur and pixelate, as clips on the timeline with an Annotations panel and drag editing on the stage ([Annotations](Annotations.md)).
 - [ ] **PR C follow-up:** Lottie layers with theme colors; annotations in the kit and video export (with PR M).
 - [x] **PR F, recording:** screen, camera, mic and system audio in the browser and the Mac app, each on its own track, a cursor track (positions, clicks, keys, password fields redacted), layout presets and the local media store ([Recording](Recording.md)).
 - [x] **Script reader:** read the lesson's script (or your own text) while recording on video or voice only, with steady, voice-paced or manual scrolling, rehearsal, framing guide, a review step, captions from the script and the `script-v1` track ([Recording](Recording.md#reading-the-script)).
 - [ ] **Script reader follow-ups:** a camera take inside the presenter's box; make an animation script from a take; follow the spoken words.
-- [ ] **Recording follow-ups:** write long takes to disk while recording instead of holding them in memory; region recording (crop with PR I).
+- [x] **Recording without fear of mistakes:** *Say it again* without stopping, a review with every try, takes written to the disk and recovered after a crash, a check of the sound in words, shortcuts from any app, and a simpler panel ([Recording](Recording.md#say-it-again)).
+- [x] **Several takes of one caption:** record a caption as often as wanted by voice or on camera, compare the takes word for word under one playhead, and use one or the best parts of several; record only a picked part again, or a new take in a layer above; recording starts at once ([Recording](Recording.md#several-takes-of-one-caption)).
+- [ ] **Recording follow-ups:** region recording (crop with PR I); keep the cursor track through a crash; motion capture without the parts left out.
 - [x] **Live streaming:** one live to YouTube, a Facebook Page, Instagram, X and any RTMP platform at the same time from the Mac app, with a choice of platforms, wide and upright pictures, an upload test, and separate reconnects for each platform ([Live Streaming](Live-Streaming.md)).
 - [ ] **Live streaming follow-ups:** a first private live on the real platforms; keep a local copy of the live; schedule a live; show the comments of every platform in one place; imported media layers in the live picture.
 - [x] **PR G, cursor effects:** highlight, spotlight, magnify, click effects, scaling, smoothing, jitter removal, straight moves, idle hiding, path editing, keystroke callouts, the Cursor effects panel and keystroke clips on the timeline ([Cursor Effects](Cursor-Effects.md)).
@@ -128,6 +135,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **A way of speaking from the settings:** a slider from calm to lively picks the nearest of the owner's recordings, with its own pace and pauses ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 - [x] **Voice ready in every open project:** made in the background, with the engine started by the Mac app ([Voice Engine](Voice-Engine.md#voice-made-by-itself)).
 - [x] **Voice tested end to end:** from the project tab to the sound that is heard, after every build on the Mac ([Testing](Testing.md#voice-end-to-end)).
+- [x] **No test runs twice:** the end-to-end tests on the Mac share one record and one queue, so a test that passed on the same code is not run again by a branch or after a merge ([Testing](Testing.md#no-test-runs-twice)).
 - [x] **The default voice is Mostafa's choice:** VoiceTut's speaker "Mostafa", with nothing standing in for it, and lines in a voice nobody chose made again ([Voice Engine](Voice-Engine.md#the-default-voice)).
 - [x] **Voice file:** one file with a voice and all its ways of speaking, for backup and for moving it between the preview and the Mac app ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 - [ ] **AI script drafting** with the local LLM, returning a performance track, always saved as `ai-generated`.

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FilePlus2, FolderOpen, Upload, X } from "lucide-react";
+import { WindowButtons } from "@/components/workspace/WindowButtons";
+import { useWindowMode } from "@/components/workspace/useWindowMode";
 import type { AvatarProfile } from "@/types/avatar";
 import type { BlueprintPreset, ContentSourceType } from "@/types/blueprint";
 import type { StageTheme } from "@/types/theme";
@@ -84,18 +86,22 @@ export function Modal({ title, wide, onClose, children }: { title: string; wide?
       before?.focus?.();
     };
   }, []);
+  // A big dialog is a work area (the voice wizard, a post): it can fill the window or the screen.
+  const [mode, setMode] = useWindowMode();
+  const big = mode !== "normal";
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/50 p-4" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`fixed inset-0 z-[150] flex items-center justify-center bg-black/50 ${big ? "" : "p-4"}`} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-dialog-title"
-        className={`max-h-full w-full overflow-y-auto rounded-xl border border-edge bg-surface p-4 text-xs text-ink shadow-brand outline-none ${wide ? "max-w-3xl" : "max-w-sm"}`}
+        className={`w-full overflow-y-auto border-edge bg-surface p-4 text-xs text-ink shadow-brand outline-none ${big ? "h-full" : `max-h-full rounded-xl border ${wide ? "max-w-3xl" : "max-w-sm"}`}`}
       >
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 id="project-dialog-title" className="text-sm font-bold">{title}</h2>
+          <h2 id="project-dialog-title" className="min-w-0 flex-1 text-sm font-bold">{title}</h2>
+          {wide && <WindowButtons name={title} mode={mode} onMode={setMode} minimize={false} className="rounded p-1 hover:bg-raised" />}
           <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 hover:bg-raised">
             <X className="h-4 w-4" />
           </button>

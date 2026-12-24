@@ -45,6 +45,17 @@ module.exports = (app) => {
     openExternal,
     // Not encryption: it stands in for the keychain, which would ask the person. It must only not look like plain text.
     safeStorage: { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from([...Buffer.from(s)].map((b) => b ^ 0x5a)), decryptString: (b) => Buffer.from([...b].map((x) => x ^ 0x5a)).toString("utf8") },
+    // The camera is Chromium's fake one and the microphone is made in the page (microphone.js). macOS must not be asked about them: it would ask the person
+    // at the Mac and wait, and a test would take the recording shortcuts from the studio they have open.
+    mediaAccess: () => "granted",
+    desktopCapturer: {
+      getSources: async () => {
+        // What Electron says on a Mac where Screen Recording is not allowed.
+        if (globalThis.e2e.screenRefused) throw new Error("Failed to get sources.");
+        return [{ id: "screen:1:0", name: "Screen 1" }];
+      },
+    },
+    globalShortcut: { register: () => true, unregister: () => undefined },
     social: { fetch: platforms.fetch, now, sleep: () => new Promise((r) => setTimeout(r, 5)) },
   };
 };

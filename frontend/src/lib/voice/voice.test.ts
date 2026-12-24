@@ -11,7 +11,7 @@ import { numberWords, speakableText, speakableWords } from "./egyptianText";
 import { HEARD } from "./pronunciation";
 import { alignWords, engineStatus, speak, VoiceEngineOffError, writeWords, type EngineRequest, type EngineTransport } from "./engine";
 import { STYLE_IDEAS, addOwnVoice, addVoiceStyle, loadOwnVoices, parseOwnVoices, referenceWav, removeOwnVoice, removeVoiceStyle, styleNamed, voiceReference } from "./ownVoices";
-import { NATURAL, SPEAKING_STYLES, parseSpeaking, styleOf, withPauses } from "./speaking";
+import { NATURAL, SPEAKING_STYLES, parseSpeaking, heldLetters, styleOf, withLightEndings, withPauses } from "./speaking";
 import { LINE_GAP_MS, hasAiNarration, makeNarration, narratedTimeline, narrationClips, narrationLines, placeNarration, staleLines, timeWrittenWords, unvoicedLines, withLineStyle, type NarrationTake } from "./narration";
 
 const say = (t: string) => speakableText(speakableWords(t));
@@ -59,6 +59,12 @@ describe("Egyptian text for speech", () => {
     for (const h of HEARD) expect(say(h.written), h.written).toBe(h.said);
     // The caption keeps the author's spelling, and the word times find their letters again.
     for (const h of HEARD) expect(speakableWords(h.written).map((w) => w.text).join(" ")).toBe(h.written);
+  });
+  it("says يعدّي with a light ع wherever it means passes, and leaves its neighbours alone", () => {
+    expect(say("ليلى بيعدّي على الجدول صف صف")).toContain("بيعَدّي على");
+    expect(say("الطلب بيعدي على السيرفر")).toContain("بيعَدّي على");
+    expect(say("المرض بيعدي الناس")).toContain("بيعدي الناس");
+    expect(say("ممكن يودّي الطلب ويغطّي كل الحالات")).toBe("ممكن يودّي الطلب ويغطّي كل الحالات");
   });
   it("tells two from many by what the word describes, and leaves the rest alone", () => {
     expect(say("في بلدين مختلفين، وساعتين متتاليتين ونسختين")).toContain("بلدين مختلفَين،");
@@ -233,6 +239,58 @@ describe("voice and speaking are separate settings", () => {
     s = withLineStyle(s, "s2", null);
     expect(s).not.toHaveProperty("lineStyles");
     expect(staleLines(s, lines, { voice: "own:1", styleOf }).map((l) => l.segmentId)).toEqual(["s2"]);
+  });
+});
+
+describe("how a phrase ends", () => {
+  const rate = 24000;
+  /** A piece of sound: v is a voice at 120 Hz, p a puff of breath as in ت or ك, a dot is quiet. */
+  const wavOf = (...parts: ["v" | "p" | ".", number][]) => {
+    let noise = 1;
+    const samples = parts.flatMap(([kind, ms]) =>
+      Array.from({ length: (ms / 1000) * rate }, (_, i) => {
+        noise = (noise * 16807) % 2147483647;
+        const t = (i / rate) * 2 * Math.PI * 120;
+        return kind === "v" ? 0.3 * (Math.sin(t) + 0.5 * Math.sin(2 * t) + 0.3 * Math.sin(3 * t)) : kind === "p" ? 0.06 * (noise / 1073741824 - 1) : 0;
+      }),
+    );
+    return encodeWav(Float32Array.from(samples), rate).buffer as ArrayBuffer;
+  };
+  const holds = (wav: ArrayBuffer) => {
+    const { samples, sampleRate } = decodeWav(new Uint8Array(wav));
+    return heldLetters(samples, sampleRate).map((h) => (h.to - h.from) * 10);
+  };
+  const lengthMs = (wav: ArrayBuffer) => Math.round((decodeWav(new Uint8Array(wav)).samples.length / rate) * 1000);
+
+  it("says a last ت or ك right after its word, at the end of a line and before a pause", () => {
+    // "على جهازك، مش عن النت": the narrator waited 240 and 300 ms before the last letter.
+    const line = wavOf([".", 100], ["v", 400], [".", 240], ["p", 60], [".", 500], ["v", 500], [".", 300], ["p", 60], [".", 200]);
+    expect(holds(line)).toHaveLength(2);
+    const light = withLightEndings(line);
+    expect(holds(light)).toEqual([]);
+    expect(lengthMs(line) - lengthMs(light)).toBeGreaterThan(330);
+    expect(lengthMs(line) - lengthMs(light)).toBeLessThan(420);
+  });
+  it("keeps real pauses, voiced words and letters that are already quick", () => {
+    for (const line of [
+      wavOf(["v", 400], [".", 300], ["v", 120], [".", 300], ["v", 400]),
+      wavOf(["v", 400], [".", 70], ["p", 60], [".", 300]),
+      wavOf(["v", 400], [".", 300], ["p", 60], ["v", 300], [".", 100]),
+      wavOf(["v", 400], [".", 700], ["p", 60], [".", 300]),
+    ])
+      expect(withLightEndings(line)).toBe(line);
+  });
+  it("never lets the slow pauses of an explanation pull a word apart", async () => {
+    const said = wavOf([".", 100], ["v", 500], [".", 300], ["p", 60], [".", 400], ["v", 500], [".", 200]);
+    const out = await speak("مش عن النت. تمام", { voice: null, speaking: { pace: 0.85, pauses: 2.25 } }, async () => ({ status: 200, body: said }));
+    const { samples } = decodeWav(new Uint8Array(out));
+    const loud = Array.from({ length: Math.floor(samples.length / 240) }, (_, i) => samples.subarray(i * 240, i * 240 + 240).some((v) => Math.abs(v) > 0.01));
+    const voiceEnds = loud.indexOf(false, loud.indexOf(true));
+    const letter = loud.indexOf(true, voiceEnds);
+    // The Egyptian dubs hold a last letter for 60 to 180 ms.
+    expect((letter - voiceEnds) * 10).toBeLessThanOrEqual(160);
+    const pause = loud.indexOf(true, loud.indexOf(false, letter)) - loud.indexOf(false, letter);
+    expect(pause * 10).toBeGreaterThan(800);
   });
 });
 

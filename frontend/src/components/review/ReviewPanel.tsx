@@ -43,6 +43,8 @@ interface Props {
   /** Owner and reviewer: grant بإشراف مصطفى through the normal governance path. */
   onApprove?: (lesson: Lesson, note: string) => Promise<void>;
   onRequestChanges?: (lesson: Lesson, note: string) => Promise<void>;
+  /** Why this lesson cannot be shared by link now, if it cannot. */
+  shareBlocked?: string;
 }
 
 const btn = "inline-flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1 text-[11px] text-ink hover:border-accent disabled:opacity-50";
@@ -59,7 +61,7 @@ const ROLE_LABEL: Record<ReviewComment["authorRole"], string> = {
  * Comments pinned to a time in the lesson video, with replies, resolve and reopen, review links
  * and the reviewer's verdict (docs/Review-and-Collaboration.md).
  */
-export function ReviewPanel({ user, lesson, store, link = null, playheadMs, onSeek, onApprove, onRequestChanges }: Props) {
+export function ReviewPanel({ user, lesson, store, link = null, playheadMs, onSeek, onApprove, onRequestChanges, shareBlocked }: Props) {
   const access = reviewAccess(user, link);
   const timeline = useMemo(() => lessonReviewTimeline(lesson), [lesson]);
   const [comments, setComments] = useState<ReviewComment[]>([]);
@@ -352,7 +354,7 @@ export function ReviewPanel({ user, lesson, store, link = null, playheadMs, onSe
       </div>
 
       <ReviewFile lesson={lesson} store={store} canImport={access.canComment && store.supportsImport} />
-      {access.canShare && store.supportsLinks && <ShareLinks user={user} lesson={lesson} store={store} />}
+      {access.canShare && store.supportsLinks && <ShareLinks user={user} lesson={lesson} store={store} blocked={shareBlocked} />}
       {access.canApprove && (onApprove || onRequestChanges) && (
         <Verdict lesson={lesson} store={store} open={openCount(comments)} onApprove={onApprove} onRequestChanges={onRequestChanges} />
       )}
@@ -427,7 +429,7 @@ function ReviewFile({ lesson, store, canImport }: { lesson: Lesson; store: Revie
   );
 }
 
-function ShareLinks({ user, lesson, store }: { user: StudioUser; lesson: Lesson; store: ReviewStore }) {
+function ShareLinks({ user, lesson, store, blocked }: { user: StudioUser; lesson: Lesson; store: ReviewStore; blocked?: string }) {
   const [links, setLinks] = useState<ReviewLink[]>([]);
   const [days, setDays] = useState<number>(REVIEW_LIMITS.linkDaysDefault);
   const [canComment, setCanComment] = useState(true);
@@ -448,6 +450,7 @@ function ShareLinks({ user, lesson, store }: { user: StudioUser; lesson: Lesson;
   };
 
   const create = async () => {
+    if (blocked) return;
     try {
       const l = buildReviewLink(user, lesson.id, { days, canComment });
       await store.createLink(l);
@@ -490,10 +493,11 @@ function ShareLinks({ user, lesson, store }: { user: StudioUser; lesson: Lesson;
         <label className="flex items-center gap-1 text-[11px] text-ink-muted">
           <input type="checkbox" checked={canComment} onChange={(e) => setCanComment(e.target.checked)} /> Can comment
         </label>
-        <button type="button" className={btn} onClick={create}>
+        <button type="button" className={btn} disabled={!!blocked} title={blocked} onClick={create}>
           <Copy className="h-3 w-3" /> Create and copy
         </button>
       </div>
+      {blocked && <p className="text-[11px] text-ink">{blocked}</p>}
       {msg && <p className="break-all text-[11px] text-ink-muted">{msg}</p>}
       {links.map((l) => {
         const live = isLinkActive(l);

@@ -27,6 +27,10 @@ Open **Window → Captions**. The panel works on the current scene of the select
 
 Every edit is one undoable step on the timeline (undo and redo in the studio).
 
+The microphone beside each caption opens its takes: record the caption several times by voice or on camera,
+compare the takes, and use one or the best parts of several. See
+[Recording](Recording.md#several-takes-of-one-caption).
+
 ## Content source
 
 Every track starts as `مولّد بالذكاء الاصطناعي`: Whisper output, imports, translations, the

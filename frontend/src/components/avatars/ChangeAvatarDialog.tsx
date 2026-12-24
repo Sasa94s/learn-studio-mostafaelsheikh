@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Lock, X } from "lucide-react";
+import { EyeOff, Lock, X } from "lucide-react";
 import type { AvatarKind, AvatarProfile } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import { AVATAR_SECTIONS, stageSwitchChanges } from "@/lib/avatars/library";
+import { isPrivateAvatarId } from "@/lib/avatars/privateId";
 import { AvatarPortraitView } from "./AvatarPortraitView";
 import { StageSwitchDialog } from "./AvatarLibrary";
 
@@ -120,6 +121,7 @@ export function ChangeAvatarDialog({ avatars, preset, stageKind, stageAvatars, o
                           <AvatarPortraitView avatar={a} compact className="mb-1.5 aspect-square w-full rounded-md" />
                           <span className="flex items-start justify-between gap-1">
                             <strong className="text-ink">{a.name}</strong>
+                            {isPrivateAvatarId(a.id) && <EyeOff className="mt-0.5 h-3 w-3 shrink-0 text-ink-muted" aria-label="Private: only you see it, and it cannot be published" />}
                             {a.locked && <Lock className="mt-0.5 h-3 w-3 shrink-0 text-ink-muted" aria-label="Kit original" />}
                           </span>
                           <span className="text-[10px] text-ink-muted">{onStage ? "On stage" : inSlot ? `In the ${section.label} slot` : "\u00a0"}</span>

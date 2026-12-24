@@ -6,6 +6,7 @@ import {
   clampZoom,
   fitBoxWidth,
   isTypingTarget,
+  spaceIsTaken,
   stepZoom,
   wheelZoomFactor,
   zoomAt,
@@ -87,5 +88,22 @@ describe("canvas view", () => {
     expect(isTypingTarget({ tagName: "DIV", isContentEditable: true })).toBe(true);
     expect(isTypingTarget({ tagName: "BUTTON" })).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+
+  it("gives Space to playback everywhere but text, media players, menus and open dialogs", () => {
+    const el = (over: object, at: { menu?: boolean; modal?: boolean } = {}) =>
+      ({
+        closest: () => (at.menu ? {} : null),
+        ownerDocument: { querySelector: () => (at.modal ? {} : null) },
+        ...over,
+      }) as unknown as EventTarget;
+    for (const tagName of ["BODY", "BUTTON", "SELECT", "DIV"]) expect(spaceIsTaken(el({ tagName }))).toBe(false);
+    for (const type of ["range", "checkbox", "number"]) expect(spaceIsTaken(el({ tagName: "INPUT", type }))).toBe(false);
+    for (const type of ["text", "search", "url"]) expect(spaceIsTaken(el({ tagName: "INPUT", type }))).toBe(true);
+    for (const tagName of ["TEXTAREA", "VIDEO", "AUDIO"]) expect(spaceIsTaken(el({ tagName }))).toBe(true);
+    expect(spaceIsTaken(el({ tagName: "DIV", isContentEditable: true }))).toBe(true);
+    expect(spaceIsTaken(el({ tagName: "BUTTON" }, { menu: true }))).toBe(true);
+    expect(spaceIsTaken(el({ tagName: "BODY" }, { modal: true }))).toBe(true);
+    expect(spaceIsTaken(null)).toBe(false);
   });
 });

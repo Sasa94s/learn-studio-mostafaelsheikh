@@ -12,6 +12,7 @@ import {
   drawnShare,
   fitBoxWidth,
   isTypingTarget,
+  spaceIsTaken,
   stepZoom,
   wheelZoomFactor,
   zoomAt,
@@ -120,17 +121,20 @@ export function useCanvasView({ canvasRef, aspectRatio, canvasSize, free, enable
   // Keys: Space to pan, H and V for the tools, and the zoom shortcuts.
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
-      if (!live.current.enabled || isTypingTarget(e.target as HTMLElement)) return;
+      if (!live.current.enabled) return;
+      if (e.code === "Space" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (spaceIsTaken(e.target)) return;
+        // Holding Space must not press a focused button or scroll the page. A tap plays and
+        // pauses the timeline (SpacePlayback).
+        e.preventDefault();
+        if (!e.repeat) setSpaceHeld(true);
+        return;
+      }
+      if (isTypingTarget(e.target as HTMLElement)) return;
       const cmd = canvasKeyCommand(e);
       if (cmd) {
         e.preventDefault();
         command(cmd);
-        return;
-      }
-      if (e.code === "Space" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        // Holding Space must not press a focused button or scroll the page.
-        e.preventDefault();
-        if (!e.repeat) setSpaceHeld(true);
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
@@ -139,7 +143,7 @@ export function useCanvasView({ canvasRef, aspectRatio, canvasSize, free, enable
     };
     const onUp = (e: KeyboardEvent) => {
       if (e.code === "Space") {
-        if (!isTypingTarget(e.target as HTMLElement)) e.preventDefault();
+        if (!spaceIsTaken(e.target)) e.preventDefault();
         setSpaceHeld(false);
       }
     };

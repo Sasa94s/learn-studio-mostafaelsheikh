@@ -8,11 +8,15 @@
 const { execSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { webSource } = require("./testRecord");
 
 const repo = path.resolve(__dirname, "..", "..");
 const work = path.resolve(__dirname, "..", ".web-build");
 const target = path.resolve(__dirname, "..", "web");
 const SKIP = new Set(["node_modules", ".next", ".next-static", "out", "coverage"]);
+
+// Which code this build is made from, so a test that passed on it is not run again (scripts/e2e.js).
+const source = webSource(repo, process.env);
 
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(work, { recursive: true });
@@ -42,6 +46,6 @@ try {
 } catch {
   // Not a git checkout: keep "unknown"; builtAt still changes.
 }
-fs.writeFileSync(path.join(target, "build-info.json"), JSON.stringify({ commit, builtAt: new Date().toISOString() }) + "\n");
+fs.writeFileSync(path.join(target, "build-info.json"), JSON.stringify({ commit, builtAt: new Date().toISOString(), source }) + "\n");
 fs.rmSync(work, { recursive: true, force: true });
 console.log(`Copied the static export to ${target}`);

@@ -86,7 +86,8 @@ sound ready. Nothing has to be pressed. It uses the voice and the way of speakin
 **Narration**.
 
 - Only lines without a voice, whose script changed, or in a [voice nobody chose](#the-default-voice) are spoken. A line that you deleted from the
-  timeline stays deleted, a scene with your own recording is left alone, and so are locked tracks.
+  timeline stays deleted, a scene with your own recording is left alone, and so are locked tracks. A recording
+  of [one caption](Recording.md#several-takes-of-one-caption) counts for its own line only: the AI voice still says the others.
 - Changing the **Voice** or **Speaking** setting applies to lines spoken from then on. **Update the
   voice** renews the ones already there.
 - **It is not an edit.** The speech appears on the timeline without marking the project as changed,
@@ -230,7 +231,8 @@ it private.
 | Piece | Where |
 | --- | --- |
 | Egyptian text for speech: numbers, times, prices, `pay_9481` | `frontend/src/lib/voice/egyptianText.ts` |
-| How Egyptian words are given to the narrator, and every mistake that was heard ([Egyptian Pronunciation](Egyptian-Pronunciation.md)) | `frontend/src/lib/voice/pronunciation.ts`, `frontend/src/lib/voice/grammar.ts` |
+| How Egyptian words are given to the narrator, and every mistake that was heard ([Egyptian Pronunciation](Egyptian-Pronunciation.md)) | `frontend/src/lib/voice/pronunciation.ts`, `frontend/src/lib/voice/grammar.ts`, `frontend/src/lib/voice/senses.ts` |
+| The last letter of a phrase, kept close to its word | `withLightEndings` in `frontend/src/lib/voice/speaking.ts` |
 | Calls to the engine | `frontend/src/lib/voice/engine.ts` |
 | Pace and pauses, and what they send | `frontend/src/lib/voice/speaking.ts` |
 | The way of speaking picked for a line | `frontend/src/lib/voice/autoStyle.ts` |
