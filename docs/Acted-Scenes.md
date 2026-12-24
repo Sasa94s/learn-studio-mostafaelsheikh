@@ -75,6 +75,10 @@ while it lasts. The export is the usual one, vertical 9:16 included.
   somebody's nationality, accent, religion or looks. The templates follow this and the brief asks for it.
 - The characters are the studio's own drawings. No existing cartoon character, voice or picture is copied.
 - Hands stay out of the head, the body, each other and the next person, unless the move means to touch.
+- No hand is cut by the edge of the frame in any shot: the arm bends a little more, and the person, the
+  camera and the place stay as they are ([Whole hands](Motion-Capture.md#whole-hands)). The drawn people do
+  the same (`handsIn` in `draw.ts`).
+- A person is the same avatar, in the same size, in every scene, shot and frame size.
 - A real person's face is never changed. Their Cartoon version talks and acts instead, and a photo only
   sways and breathes as a whole.
 - Colors come from a fixed list of warm tones, so no neon gets in.
@@ -156,7 +160,8 @@ people](Reaction-Sounds.md#in-an-acted-scene), placed in the quiet between the l
   whole, and its lips stay still, because a real person's face is never changed. For a Real presenter
   who talks, record a video of the lines.
 
-The choice is `asOnStage` on the cast member. `loadActor` in `lib/avatars/loadPerformer.ts` makes the
+The choice is `asOnStage` on the cast member of each scene, and nothing else picks who plays the part. The
+avatar on the stage steps in only when there is no other one to play it. `loadActor` in `lib/avatars/loadPerformer.ts` makes the
 Cartoon version ready for the final picture, the export, a live and a post.
 
 ## Sample videos
@@ -181,5 +186,5 @@ into the quiet after the joke.
 - The people stand in place. They do not walk, sit or hand things over.
 - No music comes with a template.
 
-Tests: `lib/skits/skits.test.ts`, and the real app in
+Tests: `lib/skits/skits.test.ts`, `lib/skits/sameAvatar.test.ts`, and the real app in
 [Acted scenes, end to end](Testing.md#acted-scenes-end-to-end).

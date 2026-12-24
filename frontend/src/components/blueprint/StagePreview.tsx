@@ -604,6 +604,7 @@ export function StagePreview({
   return (
     <div
       ref={stageRef}
+      data-stage-frame=""
       className="relative mx-auto w-full overflow-hidden rounded-xl border border-edge shadow-brand select-none outline-none"
       style={{
         aspectRatio: ASPECT[p.aspectRatio] ?? "16 / 9",

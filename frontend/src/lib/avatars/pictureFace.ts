@@ -29,6 +29,8 @@ export interface MovingPart {
   over: boolean;
   pivot: Point;
   swingDeg: number;
+  /** The swing is around this angle, for a hand drawn close to the edge of its picture. */
+  leanDeg?: number;
   periodMs: number;
   /** The joint is on the part that turns, for a body with no neck. */
   onHead?: boolean;
@@ -133,8 +135,8 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
     body: [[0, 372], [390, 352], [445, 378], [503, 396], [562, 378], [625, 348], [900, 372]],
     chin: [[400, 211], [401.2, 233.7], [404.5, 258.1], [411, 283.5], [420.8, 302.7], [431.5, 316.3], [445.1, 328.7], [457.1, 337.4], [469.9, 344.7], [484.7, 350], [503.7, 351.5], [522.8, 350], [538.2, 344.7], [551.4, 337.2], [563.8, 328.4], [578.1, 315.8], [589.6, 302.2], [599.8, 282.7], [606.3, 257.5], [608.9, 233], [609.2, 210]],
     moving: [
-      // The raised right hand turns at the wrist, as if it were explaining; the one on the belly rests.
-      { part: "hand-right", over: true, pivot: [165, 740], swingDeg: 5, periodMs: 2600 },
+      // The raised right hand turns at the wrist, as if it were explaining, and never past the picture's edge beside it; the one on the belly rests.
+      { part: "hand-right", over: true, pivot: [165, 740], swingDeg: 3.25, leanDeg: 1.7, periodMs: 2600 },
       { part: "hand-left", over: true, pivot: [680, 830], swingDeg: 2.5, periodMs: 3400 },
     ],
   },
@@ -700,11 +702,11 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
 
 // ------------------------------------------------------------------ drawing
 
-/** The angle of a moving part at a time of the script, in radians. It starts where it was drawn. */
-export function partAngle(part: Pick<MovingPart, "swingDeg" | "periodMs">, timeMs: number): number {
+/** The angle of a moving part at a time of the script, in radians. */
+export function partAngle(part: Pick<MovingPart, "swingDeg" | "leanDeg" | "periodMs">, timeMs: number): number {
   const a = (timeMs / part.periodMs) * 2 * Math.PI;
   // Two waves that do not repeat together, so it does not look like a pendulum.
-  return (part.swingDeg * (0.7 * Math.sin(a) + 0.3 * Math.sin(a * 2.3)) * Math.PI) / 180;
+  return ((part.swingDeg * (0.7 * Math.sin(a) + 0.3 * Math.sin(a * 2.3)) + (part.leanDeg ?? 0)) * Math.PI) / 180;
 }
 
 /** Where a point of the turning part goes, and how much it turns there. */

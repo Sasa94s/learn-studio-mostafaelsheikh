@@ -5,6 +5,8 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { keepHandsIn, type Seen } from "@/lib/avatars/handsInFrame";
+import { cameraView } from "@/lib/avatars/rigPlayer";
 import { poseRig, resetRig, rigModel } from "@/lib/avatars/rigPose";
 import { loadCharacter } from "@/lib/avatars/testCharacter";
 
@@ -28,9 +30,10 @@ const SLICES = 16;
 /** One point of a hand's skin in this many. */
 const EVERY = 43;
 
-/** How deep the hands are in the head, the body and each other; below 0 is clear. */
-function depthMeter(rig: Rig): (channels: Channels) => Depths {
+/** How deep the hands are in the head, the body and each other; below 0 is clear. `seen`: in a shot that shows this much. */
+function depthMeter(rig: Rig): (channels: Channels, seen?: Seen) => Depths {
   resetRig(rig);
+  const box = new THREE.Box3().setFromObject(rig.root, true);
   const mesh = (name: string): THREE.SkinnedMesh => {
     let found: THREE.SkinnedMesh | undefined;
     rig.root.traverse((o) => {
@@ -89,8 +92,9 @@ function depthMeter(rig: Rig): (channels: Channels) => Depths {
   }
   const thick = spread.map((l) => (l.length ? l.sort((a, b) => a - b)[l.length >> 1] : 0.02 * unit));
 
-  return (channels) => {
+  return (channels, seen) => {
     poseRig(rig, channels, "full-body");
+    if (seen) keepHandsIn(rig, cameraView(box, "upper-body", 68 / 101), seen, box.min.y, box.max.y - box.min.y);
     const [headNow, bodyNow] = [into("Head"), into("Spine2")];
     const depth: Depths = { head: -9, body: -9, hands: -9 };
     const near = place("LeftHand").distanceTo(place("RightHand")) < 1.6 * unit;
@@ -115,12 +119,12 @@ function depthMeter(rig: Rig): (channels: Channels) => Depths {
 const WORDS = Array.from({ length: 90 }, (_, i) => ({ text: "x", startMs: i * 330 + (i > 40 ? 1500 : 0), endMs: i * 330 + 280 + (i > 40 ? 1500 : 0) }));
 
 describe("hands clear of the head, the body and each other", () => {
-  let measure: (channels: Channels) => Depths;
+  let measure: (channels: Channels, seen?: Seen) => Depths;
   beforeAll(async () => {
     measure = depthMeter(await loadCharacter());
   });
 
-  const deepest = (style: (typeof TALK_STYLES)[number], sharedMoves?: true) => {
+  const deepest = (style: (typeof TALK_STYLES)[number], sharedMoves?: true, seen?: Seen) => {
     const poses = posesFromWords(WORDS, style, sharedMoves);
     const worst: Depths = { head: -9, body: -9, hands: -9 };
     for (let t = 0; t < 30_000; t += 100) {
@@ -130,7 +134,7 @@ describe("hands clear of the head, the body and each other", () => {
         t,
         () => 0.5,
       );
-      const now = measure(state.channels as Channels);
+      const now = measure(state.channels as Channels, seen);
       for (const part of ["head", "body", "hands"] as const) worst[part] = Math.max(worst[part], now[part]);
     }
     return worst;
@@ -144,6 +148,12 @@ describe("hands clear of the head, the body and each other", () => {
     for (const part of ["head", "body", "hands"] as const) expect(worst[part], part).toBeLessThan(touches ? 0.16 : 0.05);
   });
 
+  it.each(TALK_STYLES)("%s, raised into a close shot", (style) => {
+    const free = deepest(style);
+    const raised = deepest(style, undefined, { left: -0.4, right: 1.4, top: 0, bottom: 0.72 });
+    for (const part of ["head", "body", "hands"] as const) expect(raised[part], part).toBeLessThan(Math.max(0.1, free[part] + 0.05));
+  });
+
   it("the meter sees hands that go in: the version before the change has some", () => {
     expect(deepest("cartoon-big", true).body).toBeGreaterThan(0.1);
     expect(deepest("explainer", true).hands).toBeGreaterThan(0.1);
@@ -153,11 +163,11 @@ describe("hands clear of the head, the body and each other", () => {
 describe("clearHands", () => {
   const AHEAD = { pitch: 0, yaw: 0, roll: 0 };
   const at = (out: number, up: number, front: number, touch?: true) => handValues({ at: [out, up, front], palm: [0, 0, -1], shape: "soft", touch });
-  const clear = (L: HandValues, R = at(0.6, -1.2, 0.6)) => clearHands({ L, R }, AHEAD, "L");
+  const clear = (L: HandValues, R = at(0.6, -1.2, 0.6)) => clearHands({ L, R }, AHEAD, 1);
 
   it("leaves a hand alone when nothing is near", () => {
     const free = { L: at(0.7, 0.2, 1), R: at(0.6, -1, 0.9) };
-    expect(clearHands(free, AHEAD, "L")).toEqual(free);
+    expect(clearHands(free, AHEAD, 1)).toEqual(free);
   });
 
   it("moves a hand out of the belly and out of the face, and a touch stays closer", () => {

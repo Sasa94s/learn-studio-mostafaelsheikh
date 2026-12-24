@@ -12,15 +12,14 @@ import { performanceAtSec, type ExportSource } from "@/lib/export/source";
 import { parseAnimationScript, type Frame } from "./animationScript";
 import type { SceneState } from "@/types/cinema";
 import { channelsWithMood } from "@/lib/cinema/avatar";
+import type { Seen } from "./handsInFrame";
+import { roomAround, type Room } from "./rigFraming";
 import { bodyPose, onlyVisible, presenterPose, visibleFrame } from "./performance";
 
 export interface Renderer {
-  resize(width: number, height: number, room?: { side: number; top: number }): void;
-  render(frame: Frame, visible: VisibleParts): CanvasImageSource & { width: number; height: number };
+  resize(width: number, height: number, room?: Room): void;
+  render(frame: Frame, visible: VisibleParts, seen?: Seen): CanvasImageSource & { width: number; height: number };
 }
-
-/** How far acting arms may reach outside the presenter's box, as shares of its width and height. */
-const ACTING_ROOM = { side: 0.45, top: 0.22 };
 
 /** Draws a kit Cartoon picture with the face of a frame, at a time of its script or, in live acting, of the video (PictureFacePlayer). */
 export interface FaceRenderer {
@@ -33,7 +32,8 @@ export interface FaceRenderer {
  */
 export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts: VisibleParts, rig: Renderer | null, face: FaceRenderer | null = null, avatarEmotions?: EmotionSettings): PresenterPerformer {
   return {
-    at(source: ExportSource, t: number, box: { w: number; h: number }, scene?: SceneState) {
+    model: !!rig,
+    at(source: ExportSource, t: number, box: { w: number; h: number; seen?: Seen }, scene?: SceneState) {
       const sec = scene ? null : performanceAtSec(source, t);
       const hit = scene?.performance ?? (sec && { assetId: sec.performance.media.mediaId, scriptMs: sec.scriptMs, visibleParts: sec.performance.visibleParts, emotions: sec.performance.emotions });
       const script = hit ? scripts.get(hit.assetId) : undefined;
@@ -47,11 +47,12 @@ export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts
       }
       else return null;
       if (rig) {
-        // Acting arms reach past the presenter's box; a script keeps to it.
-        const room = !hit && scene?.avatar ? ACTING_ROOM : undefined;
+        // Arms reach past the presenter's box to the sides and above it. Under it nothing is drawn.
+        const room = roomAround(visible, box.w / box.h);
+        const seen = box.seen && { ...box.seen, bottom: Math.min(1, box.seen.bottom) };
         rig.resize(box.w, box.h, room);
-        const image = rig.render(frame, visible);
-        return { image, width: image.width, height: image.height, ...(room ? { room } : {}) };
+        const image = rig.render(frame, visible, seen);
+        return { image, width: image.width, height: image.height, room };
       }
       if (face) {
         const image = face.render(frame, hit && script ? hit.scriptMs : t * 1000);

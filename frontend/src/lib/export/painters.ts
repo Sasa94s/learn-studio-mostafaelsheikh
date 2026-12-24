@@ -5,6 +5,8 @@
  *
  * Geometry and motion are pure functions and are tested; the painters only draw them.
  */
+import type { Seen } from "@/lib/avatars/handsInFrame";
+import type { Room } from "@/lib/avatars/rigFraming";
 import type { BlueprintPreset, BuiltinLayerId, CaptionEdge, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
 import type { TextLayerId } from "@/types/typography";
 import { BRAND_TOKENS, wrapCaption } from "@/lib/bundle/compile";
@@ -59,13 +61,16 @@ export interface StageAssets {
 
 /** What the presenter does at a time: a rigged model's picture, or a pose for the flat picture and, for a kit Cartoon picture, the picture with its face moved. */
 export interface PresenterPerformer {
+  /** It draws a rigged model, not a picture. */
+  model?: boolean;
   at(
     source: ExportSource,
     t: number,
-    box: { w: number; h: number },
+    /** `seen`: what the frame shows of the box, for a model to keep its hands in. */
+    box: { w: number; h: number; seen?: Seen },
     /** The scene's state at this time, when the timeline draws it. */
     scene?: SceneState
-  ): { image: CanvasImageSource; width: number; height: number; room?: { side: number; top: number } } | { pose: { rotateDeg: number; dx: number; dy: number; scale: number }; picture?: FrameAsset } | null;
+  ): { image: CanvasImageSource; width: number; height: number; room?: Room } | { pose: { rotateDeg: number; dx: number; dy: number; scale: number }; picture?: FrameAsset } | null;
 }
 
 /** The large text box's em, in percent of the stage width per percent of box width. */
@@ -411,10 +416,22 @@ export function paintWall({ ctx, preset, g, assets, opts }: Paint): void {
   }
 }
 
+/** What the canvas shows of a box, through the camera and the moves it is drawn with. `within`: the part of the picture it is drawn in, such as half of a split frame. */
+export function seenOf(ctx: CanvasRenderingContext2D, box: Box, within?: Box): Seen {
+  const { width: W, height: H } = ctx.canvas;
+  const back = ctx.getTransform().inverse();
+  const at = (x: number, y: number) => ({ x: x * back.a + y * back.c + back.e, y: x * back.b + y * back.d + back.f });
+  const [tl, tr, bl, br] = [at(0, 0), at(W, 0), at(0, H), at(W, H)];
+  // Of a tilted frame, the upright part inside it.
+  const [left, right] = [Math.max(tl.x, bl.x, within?.x ?? -Infinity), Math.min(tr.x, br.x, within ? within.x + within.w : Infinity)];
+  const [top, bottom] = [Math.max(tl.y, tr.y, within?.y ?? -Infinity), Math.min(bl.y, br.y, within ? within.y + within.h : Infinity)];
+  return { left: (left - box.x) / box.w, right: (right - box.x) / box.w, top: (top - box.y) / box.h, bottom: (bottom - box.y) / box.h };
+}
+
 /** Draws each stage layer in its place. `motion` says how the layer moves now, `caption` what it says, `act` what the presenter does. */
 export function layerPainters(
   { ctx, preset, g, assets, opts }: Paint,
-  now: { caption: string | null; motion: (layer: BuiltinLayerId) => Motion; act: () => ReturnType<PresenterPerformer["at"]> }
+  now: { caption: string | null; motion: (layer: BuiltinLayerId) => Motion; act: (seen: () => Seen) => ReturnType<PresenterPerformer["at"]> }
 ): Record<BuiltinLayerId, () => void> {
   const { width: W, height: H } = g;
   const tok = BRAND_TOKENS[opts.theme];
@@ -472,7 +489,7 @@ export function layerPainters(
       }),
     presenter: () =>
       withMotion(ctx, g.presenter, motion("presenter"), "bottom", () => {
-        const act = now.act();
+        const act = now.act(() => seenOf(ctx, g.presenter));
         if (act && "image" in act) {
           // A rigged model, drawn from the bottom of the box like a cut-out.
           const { x, y, w, h } = g.presenter;

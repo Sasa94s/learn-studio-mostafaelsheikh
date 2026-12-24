@@ -15,6 +15,8 @@ import { bodyPose, performanceAt, presenterPose, visibleFrame, type PresenterPos
 import { faceMapFor } from "@/lib/avatars/pictureFace";
 import { personaFor } from "@/lib/avatars/persona";
 import { RIG_CHANGED_EVENT, rigSourceFor, type RigSource } from "@/lib/avatars/rigStore";
+import type { Seen } from "@/lib/avatars/handsInFrame";
+import { roomAround } from "@/lib/avatars/rigFraming";
 import type { RigPlayer } from "@/lib/avatars/rigPlayer";
 import { LIGHTING_CHANGED_EVENT, lightingFor, type RigLighting } from "@/lib/avatars/rigLighting";
 
@@ -125,9 +127,8 @@ export function RigView({ player, frame, visible, avatarId }: { player: RigPlaye
     const el = host.current;
     const canvas = player.canvas as HTMLCanvasElement;
     if (!el || !(canvas instanceof HTMLCanvasElement)) return;
-    canvas.style.width = "100%";
-    canvas.style.height = "100%";
-    canvas.style.objectFit = "contain";
+    canvas.style.position = "absolute";
+    canvas.style.maxWidth = "none";
     el.appendChild(canvas);
     return () => {
       if (canvas.parentElement === el) el.removeChild(canvas);
@@ -138,9 +139,17 @@ export function RigView({ player, frame, visible, avatarId }: { player: RigPlaye
     if (!el) return;
     const r = el.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (r.width > 0 && r.height > 0) player.resize(r.width * dpr, r.height * dpr);
+    let seen: Seen | undefined;
+    if (r.width > 0 && r.height > 0) {
+      const room = roomAround(visible, r.width / r.height);
+      player.resize(r.width * dpr, r.height * dpr, room);
+      const canvas = player.canvas as HTMLCanvasElement;
+      Object.assign(canvas.style, { left: `${-room.side * 100}%`, top: `${-room.top * 100}%`, width: `${(1 + room.side * 2) * 100}%`, height: `${(1 + room.top) * 100}%` });
+      const s = el.closest("[data-stage-frame]")?.getBoundingClientRect();
+      if (s) seen = { left: (s.left - r.left) / r.width, right: (s.right - r.left) / r.width, top: (s.top - r.top) / r.height, bottom: Math.min(1, (s.bottom - r.top) / r.height) };
+    }
     if (lighting) player.setLighting(lighting);
-    player.render(frame, visible);
+    player.render(frame, visible, seen);
   });
-  return <div ref={host} className="h-full w-full" aria-label="Rigged model playing the animation script" />;
+  return <div ref={host} className="relative h-full w-full" aria-label="Rigged model playing the animation script" />;
 }
