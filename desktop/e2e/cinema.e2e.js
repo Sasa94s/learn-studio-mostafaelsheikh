@@ -113,6 +113,10 @@ test("the motion model moves the presenter with the voice, and each scene can se
   const first = await moved("the voice was listened to");
   await cinema().getByRole("button", { name: "Another take" }).click();
   assert.equal(await source.inputValue(), "model", "the scene now has settings of its own");
+  if (SHOTS) {
+    await cinema().getByLabel("Blinks a minute").scrollIntoViewIfNeeded();
+    await cinema().screenshot({ path: path.join(SHOTS, "movement-settings.png") });
+  }
   const other = await moved("another take is ready");
   assert.equal(other.at, first.at);
   assert.notEqual(other.image, first.image);
@@ -200,8 +204,9 @@ test("nothing covers a menu taller than the window", async () => {
   await resize(full);
 });
 
-test("a short export has the picture and the voice", async () => {
-  await pictureAt(5);
+/** Exports a short clip from the playhead and looks at the file. */
+async function exportClip() {
+  await app.evaluate(() => (globalThis.e2e.saved = null));
   await page.getByRole("button", { name: /^Export video/ }).click();
   await page.getByRole("combobox", { name: /^Preset/ }).selectOption("mp4-720p30");
   await page.getByLabel("Only a short clip from the playhead").check();
@@ -209,7 +214,7 @@ test("a short export has the picture and the voice", async () => {
   await page.getByRole("button", { name: "Export", exact: true }).click();
   await until("the video is saved", async () => (await app.evaluate(() => globalThis.e2e.saved)) === "completed", 200_000);
 
-  const film = await page.evaluate(async (base64) => {
+  return page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const video = document.createElement("video");
     video.muted = true;
@@ -225,14 +230,41 @@ test("a short export has the picture and the voice", async () => {
     const colors = new Set();
     const { data } = ctx.getImageData(0, 0, 64, 36);
     for (let i = 0; i < data.length; i += 4) colors.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`);
+    canvas.width = 320;
+    canvas.height = 180;
+    ctx.drawImage(video, 0, 0, 320, 180);
+    const frame = Array.from(ctx.getImageData(0, 0, 320, 180).data);
     const sound = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(bytes.buffer);
     const loudest = sound.getChannelData(0).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-    return { width: video.videoWidth, height: video.videoHeight, sec: video.duration, soundSec: sound.duration, colors: colors.size, loudest };
+    return { width: video.videoWidth, height: video.videoHeight, sec: video.duration, soundSec: sound.duration, colors: colors.size, loudest, frame };
   }, fs.readFileSync(savedFile()).toString("base64"));
+}
+
+test("a short export has the picture and the voice, and moves the way the scene chose", async () => {
+  await pictureAt(5);
+  const source = cinema().getByLabel("Movement comes from");
+  assert.equal(await source.inputValue(), "avatar");
+  const film = await exportClip();
   assert.deepEqual([film.width, film.height], [1280, 720]);
   assert.ok(Math.abs(film.sec - CLIP_SEC) < 0.15, `the video lasts ${film.sec} s`);
   assert.ok(Math.abs(film.soundSec - CLIP_SEC) < 0.15, `the sound lasts ${film.soundSec} s`);
   assert.ok(film.colors > 20, `the frame has ${film.colors} colors`);
   assert.ok(film.loudest > 0.01, "the voice is in the file");
+
+  // The same moment of the same scene, exported with each choice: only the movement can differ.
+  const films = { model: film };
+  await page.keyboard.press("Escape");
+  await source.selectOption("simple");
+  films.simple = await exportClip();
+  await page.keyboard.press("Escape");
+  await source.selectOption("model");
+  await cinema().getByLabel("Strength", { exact: true }).selectOption("lively");
+  films.lively = await exportClip();
+  const moved = (a, b) => a.frame.filter((v, i) => i % 4 === 0 && Math.abs(v - b.frame[i]) > 40).length;
+  for (const [a, b] of [["model", "simple"], ["lively", "simple"], ["lively", "model"]]) {
+    const n = moved(films[a], films[b]);
+    assert.ok(n > 60, `the files of ${a} and ${b} differ in ${n} points`);
+    if (SHOTS) console.log(`${a} and ${b} differ in ${n} points`);
+  }
   assert.deepEqual(problems, []);
 });

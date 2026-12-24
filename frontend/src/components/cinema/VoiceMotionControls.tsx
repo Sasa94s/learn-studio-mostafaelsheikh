@@ -6,7 +6,7 @@ import { Shuffle } from "lucide-react";
 import type { AvatarProfile } from "@/types/avatar";
 import type { AvatarVoiceMotion, MotionSource, VoiceMotionSettings } from "@/types/voiceMotion";
 import { motionStatus } from "@/lib/voiceMotion/motions";
-import { AMOUNT_LIMITS, BLINK_LIMITS, MOTION_PARTS, avatarVoiceMotion, nextTake } from "@/lib/voiceMotion/settings";
+import { AMOUNT_LIMITS, BLINK_LIMITS, MOTION_PARTS, STRENGTHS, avatarVoiceMotion, nextTake, strengthOf } from "@/lib/voiceMotion/settings";
 import { Pick, Range, btn } from "./fields";
 
 const SOURCES: { id: MotionSource; label: string }[] = [
@@ -15,8 +15,19 @@ const SOURCES: { id: MotionSource; label: string }[] = [
 ];
 
 function Amounts<T extends AvatarVoiceMotion>({ value, disabled, onChange }: { value: T; disabled?: boolean; onChange: (v: T) => void }) {
+  const strength = strengthOf(value)?.id ?? "own";
   return (
     <>
+      <Pick
+        label="Strength"
+        value={strength}
+        options={[...STRENGTHS, ...(strength === "own" ? [{ id: "own" as const, label: "Set below" }] : [])]}
+        disabled={disabled}
+        onChange={(id) => {
+          const picked = STRENGTHS.find((s) => s.id === id);
+          if (picked) onChange({ ...value, ...picked.amounts });
+        }}
+      />
       {MOTION_PARTS.map(({ id, label }) => (
         <Range key={id} label={`${label} movement`} value={Math.round(value[id] * 100)} min={AMOUNT_LIMITS.min * 100} max={AMOUNT_LIMITS.max * 100} step={AMOUNT_LIMITS.step * 100} unit="%" disabled={disabled} onCommit={(v) => onChange({ ...value, [id]: v / 100 })} />
       ))}

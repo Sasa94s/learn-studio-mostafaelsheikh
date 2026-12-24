@@ -122,14 +122,19 @@ function lookTo(out: Record<string, number>, x: number, y: number): void {
 const USUAL_LIVE = 0.6;
 /** How much of the model's gaze a style lets through, by how far its own eyes wander. */
 const roams = (gaze: number) => Math.min(1, gaze * 3);
-/** The motion model's head, torso and brows, `size` times as large, on top of what is there. */
-function moveBy(out: Record<string, number>, m: MovesNow, size: number): void {
+/** The motion model's head and torso, `size` times as large, on top of what is there. */
+function turnBy(out: Record<string, number>, m: MovesNow, size: number): void {
   const parts = { head: m.head, body: m.body } as Record<string, Record<string, number>>;
   for (const [part, turns] of Object.entries(parts))
     for (const [name, v] of Object.entries(turns)) {
       const eased = part === "head" ? withinHead(name as keyof MovesNow["head"], v * size) : v * size;
       out[`${part}.${name}`] = (out[`${part}.${name}`] ?? 0) + eased;
     }
+}
+
+/** The same, with its brows and lids. */
+function moveBy(out: Record<string, number>, m: MovesNow, size: number): void {
+  turnBy(out, m, size);
   const face = (name: string, v: number) => v > 0 && add(out, name, v * size);
   face("browDownBoth", m.brow.down);
   face("browInnerUp", m.brow.inner);
@@ -170,11 +175,15 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
   const heard = data.lipSyncMode === "viseme" ? () => 1 : (ms: number) => level(ms, 500);
   const acts = [data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style] as const;
   const channels = data.sharedMoves ? sharedActing(...acts) : cartoonActing(...acts, moves?.lids);
+  const size = data.idleMotionIntensity / USUAL_LIVE;
+  // The style's own turns make room for the model's.
+  const giveWay = (out: Record<string, number>) => {
+    for (const name of ["head.pitch", "head.yaw", "head.roll", "look.side"]) if (name in out) out[name] *= 1 - (TALK_PRESETS[style].yields ?? 0);
+  };
   if (moves) {
-    const size = data.idleMotionIntensity / USUAL_LIVE;
     if (!data.sharedMoves) {
-      const { yields = 0, gaze } = TALK_PRESETS[style];
-      for (const name of ["head.pitch", "head.yaw", "head.roll", "look.side"]) if (name in channels) channels[name] *= 1 - yields;
+      const { gaze } = TALK_PRESETS[style];
+      giveWay(channels);
       // A style whose eyes hardly wander keeps them on the viewer while the head turns.
       if ("look.side" in channels) channels["look.side"] -= moves.head.yaw * size * 1.1 * (1 - roams(gaze));
     }
@@ -219,7 +228,12 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
   keepLetters(channels, mouth);
   let soft: Record<string, number> | undefined;
   if (!data.sharedMoves && !how.stepMs) {
-    soft = { ...channels, ...softMoves(data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style) };
+    const slow = softMoves(data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style);
+    if (moves) {
+      giveWay(slow);
+      turnBy(slow, moves, size);
+    }
+    soft = { ...channels, ...slow };
     soft["head.pitch"] += Math.max(0, level(t, 250) - level(t, 700)) * 0.2 * how.nod * data.idleMotionIntensity;
   }
   return { ...natural, channels, ...(soft ? { soft } : {}), mouth, flat: how.stepMs ? naturalStateAt(clipId, data, at, level).channels : natural.channels };
