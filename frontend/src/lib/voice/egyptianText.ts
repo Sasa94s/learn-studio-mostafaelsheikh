@@ -5,6 +5,10 @@
  * aligner's word times (which are for the spoken text) can be put back on the written words.
  */
 
+import { agree } from "./grammar";
+import { egyptianWord } from "./pronunciation";
+import { bySense, type Readings } from "./senses";
+
 export interface SpokenWord {
   /** The word as the script writes it. */
   text: string;
@@ -96,8 +100,11 @@ const PROCLITIC = /^(و|ب|ل|ف|ال|بال|وال|لل)(?=[\d$€£])/;
 const letters = (w: string) => w.replace(/[^\p{L}\p{N}]/gu, "");
 
 function countedForm(value: number, next: string | undefined): string {
-  if (!SHORT[value] || !next) return numberWords(value);
+  if (!next) return numberWords(value);
   const word = next.replace(/[^\u0621-\u064A]/g, "");
+  // مية is ميت before what it counts: ميت جنيه, تلتميت مرة.
+  if (value >= 100 && value % 100 === 0 && value % 1000 && word && word === letters(next) && !NOT_COUNTED.has(word) && !word.startsWith("ال")) return numberWords(value).replace(/مية$/, "ميت");
+  if (!SHORT[value]) return numberWords(value);
   if (!word || word !== letters(next) || NOT_COUNTED.has(word) || LONG_FORM_UNITS.has(word) || word.startsWith("ال")) return numberWords(value);
   return SHORT[value];
 }
@@ -115,7 +122,7 @@ function identifierWords(core: string): string {
     .trim();
 }
 
-function spokenFor(raw: string, next: string | undefined): string {
+function spokenFor(raw: string, next: string | undefined, before: string | undefined): string {
   const word = asciiDigits(raw);
   // Punctuation the model uses for its pauses stays on the last spoken word.
   const tail = /[.،,؛;:!؟?…]+$/.exec(word)?.[0] ?? "";
@@ -138,13 +145,18 @@ function spokenFor(raw: string, next: string | undefined): string {
   } else if (/[A-Za-z]/.test(core) && /[\d_/@:.=#-]/.test(core)) said = identifierWords(core);
   else if (/\d/.test(core)) said = core.replace(/\d+/g, (d) => ` ${numberWords(Number(d))} `).replace(/\s+/g, " ").trim();
   if (said === null) said = core;
+  // One word at a time; a number that became several only meets the next word with its last one.
+  const each = said.split(" ");
+  said = each.map((w, i) => egyptianWord(w, i ? each[i - 1] : before, tail ? undefined : (each[i + 1] ?? next))).join(" ");
   return prefix + said + ending;
 }
 
-/** A script line as written words, each with what is said for it. */
-export function speakableWords(text: string): SpokenWord[] {
+/** A script line as written words, each with what is said for it. `picked`: how the author reads a word with two readings. */
+export function speakableWords(text: string, picked?: Readings): SpokenWord[] {
   const written = text.split(/\s+/).filter(Boolean);
-  return written.map((w, i) => ({ text: w, spoken: spokenFor(w, written[i + 1]).split(/\s+/).filter(Boolean) }));
+  // The meaning first: it writes the vowels that the letters leave open.
+  const meant = written.map((_, i) => bySense(written, i, picked));
+  return written.map((w, i) => ({ text: w, spoken: spokenFor(agree(meant, i), written[i + 1], written[i - 1]).split(/\s+/).filter(Boolean) }));
 }
 
 /** The text sent to the speech model. */

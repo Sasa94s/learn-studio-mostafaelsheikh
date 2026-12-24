@@ -224,6 +224,7 @@ const STUDIO_PANELS = [
   ["mocap", "Motion capture"],
   ["captions", "Captions"],
   ["cinema", "Cinema"],
+  ["skit", "Acted scene"],
 ];
 
 // The canvas's workspaces, as in frontend/src/lib/workspace/workspaces.ts, in menu order

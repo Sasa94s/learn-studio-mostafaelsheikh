@@ -6,6 +6,7 @@
  * were tried on 2026-12-22 and did not move the tone in any steady way, so they are not offered.
  * Pauses are changed in the finished audio.
  */
+import { pitchTrack } from "@/lib/audio/intonation";
 import { decodeWav, encodeWav } from "@/lib/audio/voicePreview";
 
 export interface Speaking {
@@ -56,6 +57,88 @@ const FRAME_SEC = 0.01;
 /** Against the loudest frame: about -40 dB. */
 const QUIET = 0.01;
 
+interface Span {
+  /** Frames, `to` not included. */
+  from: number;
+  to: number;
+}
+
+/** Where there is sound in the line, frame by frame. */
+function soundsOf(samples: Float32Array, frame: number): Span[] {
+  const levels = Array.from({ length: Math.floor(samples.length / frame) }, (_, i) => {
+    let sum = 0;
+    for (let k = i * frame; k < (i + 1) * frame; k++) sum += samples[k] * samples[k];
+    return Math.sqrt(sum / frame);
+  });
+  const limit = levels.reduce((a, b) => Math.max(a, b), 0) * QUIET;
+  const spans: Span[] = [];
+  levels.forEach((l, i) => {
+    if (l <= limit) return;
+    const last = spans[spans.length - 1];
+    if (last?.to === i) last.to++;
+    else spans.push({ from: i, to: i + 1 });
+  });
+  return spans;
+}
+
+/** The hold before the last letter of a word such as النت or جهازك, in the Egyptian dubs: 60 to 180 ms. */
+export const LAST_LETTER_SEC = 0.08;
+/** A longer quiet than this is a real pause, and what follows it is not a letter of the word before. */
+const HELD_AT_MOST_SEC = 0.45;
+/** The release of a ت or ك is a short puff without voice. */
+const PUFF_AT_MOST_SEC = 0.16;
+
+/** The quiet stretches that are inside a word: before its last letter, where the narrator waits too long. */
+export function heldLetters(samples: Float32Array, sampleRate: number): Span[] {
+  const frame = Math.round(sampleRate * FRAME_SEC);
+  const spans = soundsOf(samples, frame);
+  let track: Float32Array | null = null;
+  return spans.flatMap((puff, i) => {
+    const word = spans[i - 1];
+    const next = spans[i + 1];
+    if (!word || (word.to - word.from) * FRAME_SEC < 0.1) return [];
+    const hold = (puff.from - word.to) * FRAME_SEC;
+    if (hold <= LAST_LETTER_SEC || hold > HELD_AT_MOST_SEC || (puff.to - puff.from) * FRAME_SEC > PUFF_AT_MOST_SEC) return [];
+    // Only at the end of a phrase: a letter in the middle runs on into the next sound.
+    if (next && (next.from - puff.to) * FRAME_SEC < MIN_PAUSE_SEC) return [];
+    track ??= pitchTrack(samples, sampleRate);
+    const hop = track.length / (samples.length / sampleRate);
+    const voiced = track.subarray(Math.floor(puff.from * FRAME_SEC * hop), Math.ceil(puff.to * FRAME_SEC * hop)).some((hz) => hz > 0);
+    return voiced ? [] : [{ from: word.to, to: puff.from }];
+  });
+}
+
+/**
+ * Says the last letter of a phrase right after its word. The narrator can close a final ت or ك for
+ * 300 ms, and the pauses of a slow explanation would stretch that even more, so "النت" came out heavy
+ * and pulled apart. Only the quiet is cut; the vowel and the letter stay as they were spoken.
+ */
+export function withLightEndings(wav: ArrayBuffer): ArrayBuffer {
+  const { samples, sampleRate } = decodeWav(new Uint8Array(wav));
+  const holds = heldLetters(samples, sampleRate);
+  if (!holds.length) return wav;
+  const frame = Math.round(sampleRate * FRAME_SEC);
+  const half = Math.round((LAST_LETTER_SEC * sampleRate) / 2);
+  let kept = 0;
+  const parts: Float32Array[] = [];
+  for (const { from, to } of holds) {
+    parts.push(samples.subarray(kept, from * frame + half));
+    kept = to * frame - half;
+  }
+  parts.push(samples.subarray(kept));
+  return encodeWav(joined(parts), sampleRate).buffer as ArrayBuffer;
+}
+
+function joined(parts: Float32Array[]): Float32Array {
+  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
 /**
  * Makes the pauses inside a spoken line longer or shorter. Only the middle of each pause is
  * repeated or cut, so the ends and starts of words stay as they were spoken.
@@ -91,11 +174,5 @@ export function withPauses(wav: ArrayBuffer, pauses: number): ArrayBuffer {
     from = end;
   }
   parts.push(samples.subarray(kept));
-  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return encodeWav(out, sampleRate).buffer as ArrayBuffer;
+  return encodeWav(joined(parts), sampleRate).buffer as ArrayBuffer;
 }

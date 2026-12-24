@@ -38,6 +38,7 @@ import { applyMatrix, blurInPlace, depthBlurPx, drawFixed, drawLook, drawParticl
 import { drawAnnotations, drawTitles, titleBox } from "./drawOverlays";
 import { drawSubtitle } from "./drawSubtitles";
 import { drawTransition, layerTransition } from "./drawTransition";
+import { drawCard, drawName, drawSkit, skitFaces, type DrawPresenter } from "@/lib/skits/draw";
 import { evaluateProjectAtTime } from "./evaluate";
 import type { CinemaAssets } from "./prepare";
 
@@ -104,6 +105,9 @@ export function drawCinemaFrame(ctx: Ctx, preset: BlueprintPreset, source: Expor
   paintChrome(paint, source);
 }
 
+/** How much larger a presenter's 3D model is drawn in an acted scene. */
+const MODEL_SCALE = 1.14;
+
 function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneState; tr: NonNullable<RenderGraph["transition"]> }): void {
   const { preset, assets, opts, tok } = f;
   const W = ctx.canvas.width;
@@ -121,6 +125,40 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
     ctx.translate((-cam.x / 100) * W, (-cam.y / 100) * H);
   }
   paintWall(paint);
+  const skit = s.skit;
+  const presenterPart: DrawPresenter = (c, box) => {
+    // Their Cartoon version, or the presenter as the stage draws them, in the place of their part.
+    const actor = (!skit?.of.cast.some((m) => !m.look && m.asOnStage) && assets.actor) || assets;
+    // A cut-out from the waist up is wider than a standing person: it is as tall as the others, so heads are level.
+    const cut = actor.presenterIsCutout ? actor.presenter : null;
+    // It reaches the bottom of a wide frame. In a tall one the people stand higher, so its end fades out.
+    const gap = H - (box.y + box.h);
+    const h = cut && gap > 0 && gap < H * 0.08 ? box.h + gap : box.h;
+    const w = cut ? Math.max(box.w, Math.min(box.w * 1.4, (h * cut.width) / cut.height)) : box.w;
+    const act = actor.performer?.at(f.source, f.t, { w: w * MODEL_SCALE, h: h * MODEL_SCALE }, s) ?? null;
+    // A model stands with air over its head, so it is drawn larger to be level with the others.
+    const k = act && "image" in act ? MODEL_SCALE : 1;
+    const place: Box = { x: box.x + (box.w - w * k) / 2, y: box.y - h * (k - 1), w: w * k, h: h * k };
+    const paintOn = (to: Ctx) =>
+      layerPainters({ ...paint, assets: { ...assets, ...actor }, ctx: to, g: { ...g, presenter: place } }, { caption: null, motion: () => STILL, act: () => act }).presenter();
+    if (!cut || gap < H * 0.08) return paintOn(c);
+    const own = scratch("skit-presenter", W, H);
+    own.save();
+    own.setTransform(c.getTransform());
+    paintOn(own);
+    const fade = own.createLinearGradient(0, place.y + place.h * 0.8, 0, place.y + place.h);
+    fade.addColorStop(0, "rgba(0,0,0,0)");
+    fade.addColorStop(1, "rgba(0,0,0,1)");
+    own.globalCompositeOperation = "destination-out";
+    own.fillStyle = fade;
+    own.fillRect(place.x - w, place.y + place.h * 0.8, w * 3, place.h * 0.4);
+    own.restore();
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(own.canvas, 0, 0);
+    c.restore();
+  };
+  if (skit) drawSkit(ctx, skit.of, skit.state, opts.theme, tok, presenterPart, "place");
   for (const m of s.media) drawMedia(ctx, f, m);
   const blur = depthBlurPx(s.effects, W);
   if (blur > 0.3) blurInPlace(ctx, blur);
@@ -158,6 +196,7 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
     if (change && changing(layer)) draw(change.from, layer, layerTransition(change.tr, W, H, true));
     draw(s, layer, change && changing(layer) ? layerTransition(change.tr, W, H, false) : null);
   }
+  if (skit) drawSkit(ctx, skit.of, skit.state, opts.theme, tok, presenterPart, "people");
   drawTitles(ctx, preset, s.titles, tok);
   drawAnnotations(ctx, preset, s.annotations, (s.annotations[0] ? sceneStart(s, f) : 0) + s.localMs, tok);
   drawPinned(ctx, preset, s.effects, tok);
@@ -166,6 +205,7 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
   drawLook(ctx, s.effects, assets.cinema?.luts ?? new Map());
   drawParticles(ctx, s.effects, tok);
   drawFixed(ctx, preset, s.effects, tok);
+  if (skit) drawCard(ctx, preset, skit.of, skit.state, tok);
 }
 
 /** The scene's start in the manifest: its annotations carry times from there. */
@@ -455,12 +495,19 @@ function drawWords(paint: Paint, f: Frame, s: SceneState) {
     const y = face.y + (who.y / 100) * H;
     avoid.push({ x: W / 2 + (x - (cam.x / 100) * W) * cam.zoom, y: H / 2 + (y - (cam.y / 100) * H) * cam.zoom, w: face.w * cam.zoom, h: face.h * cam.zoom });
   }
+  let named = false;
+  if (s.skit) avoid.push(...skitFaces(s.skit.of, s.skit.state, s.camera, W, H));
   for (const sub of styled) {
     if (layer && layer.opacity < 1) {
       ctx.save();
       ctx.globalAlpha *= layer.opacity;
     }
-    avoid.push(drawSubtitle(ctx, preset, g, sub, avoid, f.tok));
+    const box = drawSubtitle(ctx, preset, g, sub, avoid, f.tok);
+    avoid.push(box);
+    if (s.skit?.state.speaker && !named) {
+      named = true;
+      drawName(ctx, preset, s.skit.of, s.skit.state.speaker, box, g.captionFontPx * sub.style.sizeScale * (W / H < 0.8 ? 1.35 : 1), sub.opacity, f.tok);
+    }
     if (layer && layer.opacity < 1) ctx.restore();
   }
 }

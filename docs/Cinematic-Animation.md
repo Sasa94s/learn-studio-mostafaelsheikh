@@ -40,6 +40,8 @@ together. A key in the **Motion** panel can have a **Custom curve** or a **Sprin
 [Video Export](Video-Export.md) gained **MP4 vertical 9:16**, and **Only a short clip from the
 playhead**.
 
+A scene can also be [acted by several people](Acted-Scenes.md), each with a voice of their own.
+
 ## Rules
 
 - **One stored source.** `lesson.video` is the only thing saved, with the lesson, as before

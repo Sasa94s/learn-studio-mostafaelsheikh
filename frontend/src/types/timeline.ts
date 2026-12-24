@@ -19,6 +19,7 @@
  * }
  * ```
  */
+import type { Skit } from "./skit";
 import type { LineVoice } from "@/lib/voice/lineVoice";
 import type { StageAnimationStyle, StageLayerId } from "./blueprint";
 
@@ -165,8 +166,12 @@ export interface Scene {
   lineStyles?: Record<string, string>;
   /** Script lines with voice settings of their own (lib/voice/lineVoice.ts), by segment id. */
   lineVoices?: Record<string, LineVoice>;
+  /** How the author reads words with two readings (lib/voice/senses.ts): segment id, then the written word to whether its letter is held. */
+  readings?: Record<string, Record<string, boolean>>;
   /** Script lines (segment ids) that were given speech, so speech that was deleted is not made again by itself. */
   voicedLines?: string[];
+  /** The scene is acted: who is in it and what they say (types/skit.ts). */
+  skit?: Skit;
 }
 
 export interface LessonVideo {

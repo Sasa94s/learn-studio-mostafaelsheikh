@@ -10,11 +10,12 @@ import type { AvatarProfile } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import type { StageTheme } from "@/types/theme";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
-import { loadPerformer } from "@/lib/avatars/loadPerformer";
+import { loadActor, loadPerformer } from "@/lib/avatars/loadPerformer";
 import { graphFor } from "@/lib/cinema/compositor";
 import { cinemaKey, prepareCinema, type CinemaAssets } from "@/lib/cinema/prepare";
 import { nextPreviewScale, previewMode, subscribePreviewMode } from "@/lib/cinema/previewMode";
 import { actingClip, captionLookOf, sceneIsCinematic } from "@/lib/cinema/timeline";
+import { cartoonActs, presenterActs } from "@/lib/skits/scene";
 import { loadStageAssets } from "@/lib/export/assets";
 import { loadFonts } from "@/lib/export/encode";
 import { drawStageFrame, type PresenterPerformer, type StageAssets } from "@/lib/export/frame";
@@ -25,6 +26,8 @@ import { sceneStarts } from "@/lib/timeline";
 interface Props {
   preset: BlueprintPreset;
   avatar: AvatarProfile;
+  /** The presenter's Cartoon version, who plays their part in an acted scene. */
+  cartoon: AvatarProfile;
   stageTheme: StageTheme;
   theme: "light" | "dark";
   presenter: "primary" | "secondary";
@@ -41,7 +44,7 @@ export function FinalPicture(props: Props) {
   const { scene, playing } = useStudioScene();
   const mode = usePreviewMode();
   const cinematic = sceneIsCinematic(scene) || !!scene?.transitionIn;
-  const show = !!scene && !props.off && (mode === "on" || (mode === "auto" && (props.editing || (playing && cinematic))));
+  const show = !!scene && !props.off && (mode === "on" || (mode === "auto" && (props.editing || !!scene.skit || (playing && cinematic))));
   return show ? <Picture {...props} /> : null;
 }
 
@@ -70,7 +73,7 @@ function useLoaded<T extends { dispose?(): void }>(key: string, load: () => Prom
   return got && (got.key === key || !got.value?.dispose) ? got.value : null;
 }
 
-function Picture({ preset, avatar, stageTheme, theme, presenter, reducedMotion }: Props) {
+function Picture({ preset, avatar, cartoon, stageTheme, theme, presenter, reducedMotion }: Props) {
   const { lesson, video, scene, timeMs, playing } = useStudioScene();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,8 +92,10 @@ function Picture({ preset, avatar, stageTheme, theme, presenter, reducedMotion }
   const stage = useLoaded<StageAssets & { dispose?(): void }>(stageKey, () => loadStageAssets(preset, avatar, theme, stageTheme));
   const filesKey = source ? cinemaKey(source, preset) : "";
   const cinema = useLoaded<CinemaAssets>(filesKey, async () => (source ? prepareCinema(source, preset, { live: true }) : null));
-  const actKey = JSON.stringify([avatar.id, source?.performances?.map((p) => p.media.mediaId), video.scenes.some((s) => actingClip(s)), stage ? stageKey : ""]);
+  const actKey = JSON.stringify([avatar.id, source?.performances?.map((p) => p.media.mediaId), video.scenes.some((s) => actingClip(s)) || presenterActs(video), stage ? stageKey : ""]);
   const performer = useLoaded<PresenterPerformer & { dispose?(): void }>(actKey, async () => (source && stage ? loadPerformer(source, avatar, async () => stage.presenter) : null));
+  const actorKey = JSON.stringify([cartoon.id, cartoon.updatedAt, avatar.id, cartoonActs(video), source?.performances?.map((p) => p.media.mediaId)]);
+  const actor = useLoaded<NonNullable<StageAssets["actor"]> & { dispose?(): void }>(actorKey, async () => (source ? loadActor(source, cartoon, avatar) : null));
   const [fonts, setFonts] = useState(0);
   const fontKey = JSON.stringify([preset.dialogueTheme.arabicFont, preset.dialogueTheme.latinFont, preset.dialogueTheme.monoFont, preset.typography, video.scenes.flatMap((s) => s.tracks.map((t) => (t.kind === "caption" ? captionLookOf(t)?.fontFamily : undefined))).filter(Boolean)]);
   const presetRef = useRef(preset);
@@ -134,7 +139,7 @@ function Picture({ preset, avatar, stageTheme, theme, presenter, reducedMotion }
     const ctx = cv?.getContext("2d", { alpha: false });
     if (!cv || !ctx || !source || !stage || !boxWidth) return;
     let gone = false;
-    const assets: StageAssets = { ...stage, performer, cinema };
+    const assets: StageAssets = { ...stage, performer, actor, cinema };
     const draw = () => {
       if (cv.width !== size.width || cv.height !== size.height) Object.assign(cv, size);
       const began = performance.now();
@@ -170,7 +175,7 @@ function Picture({ preset, avatar, stageTheme, theme, presenter, reducedMotion }
     };
     // `size` follows `width` and `aspect`; `error` is only what the last drawing said.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, source, stage, performer, cinema, preset, theme, presenter, reducedMotion, width, aspect, boxWidth, playing, fonts]);
+  }, [t, source, stage, performer, actor, cinema, preset, theme, presenter, reducedMotion, width, aspect, boxWidth, playing, fonts]);
 
   return (
     <div className="pointer-events-none absolute inset-0 z-[50]" data-final-picture={error ? "error" : stage ? "ready" : "loading"}>

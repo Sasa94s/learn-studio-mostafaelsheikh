@@ -3,6 +3,8 @@ import type { AvatarProfile } from "@/types/avatar";
 import type { LocalMediaRef } from "@/types/timeline";
 import type { PresenterPerformer, StageAssets } from "@/lib/export/frame";
 import type { ExportSource } from "@/lib/export/source";
+import { loadPresenterPicture } from "@/lib/export/assets";
+import { cartoonActs, presenterActs } from "@/lib/skits/scene";
 import { actingClip } from "@/lib/cinema/timeline";
 import { getMediaStore } from "@/lib/media/localStore";
 import { loadSourceScripts, makePerformer } from "./performer";
@@ -24,7 +26,8 @@ export async function loadPerformer(
   presenter: () => Promise<StageAssets["presenter"]>,
   resolveMedia: (ref: LocalMediaRef) => Promise<Blob | null> = mediaOnDevice
 ): Promise<PresenterPerformer | null> {
-  const acts = source.cinema?.video.scenes.some((s) => actingClip(s)) ?? false;
+  const video = source.cinema?.video;
+  const acts = !!video && (video.scenes.some(actingClip) || presenterActs(video));
   if (!source.performances?.length && !acts) return null;
   const rig = rigSourceFor(avatar, getMediaStore);
   const scripts = await loadSourceScripts(source, resolveMedia);
@@ -42,4 +45,15 @@ export async function loadPerformer(
   const picture = faceMap ? await presenter() : null;
   const face = faceMap && picture ? new PictureFacePlayer(picture.image, faceMap) : null;
   return makePerformer(scripts, personaFor(avatar).delivery.visibleParts, player, face, personaFor(avatar).delivery.emotions);
+}
+
+/**
+ * The presenter's Cartoon version, ready to act, when an acted scene gives it a part and the stage
+ * shows another avatar. Null means the presenter on the stage plays the part.
+ */
+export async function loadActor(source: ExportSource, cartoon: AvatarProfile, onStage: AvatarProfile, resolveMedia = mediaOnDevice): Promise<NonNullable<StageAssets["actor"]> | null> {
+  const video = source.cinema?.video;
+  if (!video || cartoon.id === onStage.id || !cartoonActs(video)) return null;
+  const picture = await loadPresenterPicture(cartoon);
+  return { ...picture, performer: await loadPerformer(source, cartoon, async () => picture.presenter, resolveMedia) };
 }

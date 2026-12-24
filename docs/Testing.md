@@ -49,7 +49,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/avatars/liveMirror.test.ts` | Following the camera, with a fake tracker and clock: values steadied, eyelids faster than the body, a hidden part held and then let go, each picture read once with a growing time, stopping frees the tracker, a reading error stops it and is reported. |
 | `src/lib/audio/voicePreview.test.ts` | Time stretch keeps pitch; pitch shift (+3 and +12 semitones) changes pitch and keeps length; mono mix, resampling, 10-second trim and normalizing; WAV and base64 round trip within the stored size. |
 | `src/lib/audio/audioEditing.test.ts` | Fades, volume points, mute and solo, setting bounds; EQ band gains, compressor, noise gate; EBU Tech 3341 case 1 at 48 and 44.1 kHz, silence gating, true peak, levelling gain; waveform peaks, speech detection and ducking points, auto sync of two recordings at different rates, visualizer bars; RNNoise framing with a stand-in (two-frame delay, resampling, blend); the mixer's ducking, master levelling under the ceiling, missing media, WAV header. |
-| `src/lib/voice/voice.test.ts` | Numbers, times, prices and identifiers in Egyptian Arabic; the voice engine's answers with a stand-in server, the words of a recording included; one clip per line, pushing the scene back, changed lines only, word times on written words, guessed times refused, any voice with any way of speaking, own voices and each way of speaking only with consent and a suitable clip, a way of speaking per line, lines nobody says, stopping half way, the preview's times. |
+| `src/lib/voice/voice.test.ts` | Numbers, times, prices, identifiers in Egyptian Arabic; every pronunciation mistake that was heard, said right again; the voice engine's answers with a stand-in server, the words of a recording included; one clip per line, pushing the scene back, changed lines only, word times on written words, guessed times refused, any voice with any way of speaking, own voices and each way of speaking only with consent and a suitable clip, a way of speaking per line, lines nobody says, stopping half way, the preview's times. |
 | `src/lib/voice/training.test.ts` | The voice wizard's recordings: trimming, level, what is refused and why, cutting long recordings between phrases, the lines to read; a training set only with a recorded agreement, saved clip by clip, and the files it gives. |
 | `src/lib/voice/manner.test.ts` | Pitch movement, pace and pauses measured from a clip, the name suggested from them, and ways of speaking made from one recording with a stand-in for the speech model. |
 | `src/lib/voice/autoStyle.test.ts` | The manner read from a line's words, ways of speaking known by Arabic and English names, and only manners the voice has. |
@@ -88,6 +88,8 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/cinema/talkStyles.test.ts` | Acting styles: poses on words, no jumps, the same after a seek; no two styles sharing a gesture, a hand position or a face; only natural moves for a plain picture; the switch back to the shared gestures. |
 | `src/lib/cinema/clearance.test.ts` | Hands stay out of the head, the body and each other in every acting style, measured on the skin of the studio's character; no jumps on the way out. |
 | `src/lib/cinema/picture.test.ts` | Particles the same at a moment; `.cube` looks; colored code; the sound of each scene in its place; the tall stage; the preview's size; live acting; a key's own curve. |
+| `src/lib/skits/skits.test.ts` | Acted scenes: the speech Mostafa accepted stays the same; every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
+| `src/lib/audio/intonation.test.ts` | A line's melody made wider: around the same middle, with the same length and quiet, and nothing changed at 1 |
 | `src/lib/captions/captions.test.ts` | VTT and SRT import and export (tags, Windows line ends, broken blocks); Whisper words into cues by length, pause and sentence end; filler detection (يعني only between pauses); the lit word; cue text, timing, split, merge and insert; ripple times; text-based editing cutting words and the silence between deleted neighbours; right-to-left tracks; caption governance; translation keeping cue times; chapter checks; caption tracks on the timeline, and a cut rippling the audio track too; Whisper word chunks with missing ends; the model files per device; language codes; JSON pulled from a chatty model answer. The models themselves are not run in tests. |
 | `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
 | `src/lib/social/plan.test.ts`, `outputs.test.ts` | What each of the eleven platforms gets from one post (splits, limits, text counted each platform's way, titles, subtitles, files left out), X's share link, and what a project offers. |
@@ -171,6 +173,13 @@ subtitles, the acting presenter and four effects in the Cinema panel. It checks 
 moment is drawn the same, pixel for pixel, after the playhead went elsewhere and came back, and then
 exports two seconds as MP4 and plays the file: its size, length, picture and sound. It takes about a
 minute and a half.
+
+### Acted scenes, end to end
+
+`e2e/skit.e2e.js` adds an acted scene from a template in the real app and waits until every line has its
+speech from the stand-in engine. It pastes a shorter script and undoes it, gives a part to another person
+and then to the presenter, as their Cartoon version and as the picture on the stage, checks that a moment is drawn the same after going elsewhere and back, and
+exports two seconds with their sound. It takes about a minute and a half.
 
 ### Recording, end to end
 

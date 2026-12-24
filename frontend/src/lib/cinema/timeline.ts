@@ -229,5 +229,6 @@ export function moodsFromScript(scene: Scene, segments: Pick<ScriptSegment, "sta
 /** Whether a scene holds anything only the final picture shows. */
 export function sceneIsCinematic(scene: Scene | null): boolean {
   if (!scene) return false;
+  if (scene.skit) return true;
   return scene.tracks.some((t) => !t.hidden && t.clips.length > 0 && (t.kind === "vfx" || t.kind === "acting" || (t.kind === "caption" && !!captionLookOf(t))));
 }

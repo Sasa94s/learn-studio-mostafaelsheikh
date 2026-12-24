@@ -17,6 +17,8 @@ import type {
   RenderGraph,
   SceneState,
 } from "@/types/cinema";
+import { skitStateAt } from "@/lib/skits/acting";
+import type { CameraView } from "@/types/motion";
 import { clampCamera, mixCamera, sampleCamera, type CameraSpan } from "@/lib/motion/camera";
 import { ease } from "@/lib/motion/easing";
 import { sampleLayer } from "@/lib/motion/layer";
@@ -53,8 +55,8 @@ function effectState(e: EffectNode, t: number, level: (band: AudioBand) => numbe
 const n = (e: EffectState, key: string) => Number(e.params[key]);
 
 /** The camera clips' view, then the slow move, the punch-ins and the sway on top. */
-function cameraAt(spans: CameraSpan[], effects: EffectState[], t: number): CameraState {
-  let view = sampleCamera(spans, t);
+function cameraAt(spans: CameraSpan[], effects: EffectState[], t: number, shot?: CameraState): CameraState {
+  let view: CameraView = shot ?? sampleCamera(spans, t);
   let rotate = 0;
   for (const e of effects) {
     if (e.type === "ken-burns") {
@@ -111,6 +113,7 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
     avatar: null,
     performance: null,
     effects: [],
+    skit: null,
   };
   const spans: CameraSpan[] = [];
   for (const track of shown) {
@@ -163,7 +166,13 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
       }
     }
   }
-  state.camera = cameraAt(spans, state.effects, t);
+  if (scene.skit) {
+    state.skit = { of: scene.skit, state: skitStateAt(scene.skit, t, m.width / m.height) };
+    if (scene.skit.presenter) state.avatar = avatarStateAt(scene.skit.presenter.memberId, scene.skit.presenter.data, t, () => 0);
+  }
+  // A camera clip the author put there wins over the acted scene's own shots.
+  const own = !state.skit || spans.some((s) => t >= s.startMs && (t < s.startMs + s.durationMs || s.payload.outMs === 0));
+  state.camera = cameraAt(spans, state.effects, t, own ? undefined : state.skit!.state.camera);
   return state;
 }
 

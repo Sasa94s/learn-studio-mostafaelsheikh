@@ -4,7 +4,9 @@
  */
 import type { Clip, LessonVideo, Marker, Scene, Track, TrackKind, Transition, TransitionType } from "@/types/timeline";
 import { STAGE_LAYERS } from "@/lib/stage/layout";
+import { cleanSkit } from "@/lib/skits/skit";
 import { parseLineVoices } from "@/lib/voice/lineVoice";
+import { parseReadings } from "@/lib/voice/senses";
 import { clipKindSpec } from "./registry";
 
 export const MIN_CLIP_MS = 40; // one frame at 25 fps
@@ -162,8 +164,12 @@ export function normalizeScene(raw: unknown): Scene | null {
     const styles = Object.entries(r.lineStyles).filter((e): e is [string, string] => typeof e[1] === "string" && !!e[1].trim());
     if (styles.length) scene.lineStyles = Object.fromEntries(styles.map(([id, name]) => [id, name.trim().slice(0, 40)]));
   }
+  const readings = parseReadings(r.readings);
+  if (readings) scene.readings = readings;
   const lineVoices = parseLineVoices(r.lineVoices);
   if (lineVoices) scene.lineVoices = lineVoices;
+  const skit = cleanSkit(r.skit);
+  if (skit) scene.skit = skit;
   if (Array.isArray(r.voicedLines)) {
     const voiced = [...new Set(r.voicedLines.filter((id): id is string => typeof id === "string" && !!id))];
     if (voiced.length) scene.voicedLines = voiced;

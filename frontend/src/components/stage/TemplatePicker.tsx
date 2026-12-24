@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ImagePlus, LayoutTemplate, Trash2, X } from "lucide-react";
+import { Drama, ImagePlus, LayoutTemplate, Trash2, X } from "lucide-react";
 import type { BlueprintPreset, ContentSourceType } from "@/types/blueprint";
 import type { AvatarProfile } from "@/types/avatar";
 import type { StageTheme } from "@/types/theme";
@@ -42,13 +42,15 @@ interface Props {
   onBrowseBackground: (file: File) => Promise<void>;
   onDeleteBackground: (id: string) => void;
   onDeleteTemplate?: (id: string) => void;
+  /** Opens the acted scenes, which are made in their own panel. */
+  onActedScenes: () => void;
   onClose: () => void;
 }
 
 export type PickerTab = "stage" | ComponentSlot;
 
 /** File > Change Template: pick another starting stage, or a template for one part of the stage. */
-export function TemplatePicker({ preset, theme, primaryAvatar, secondaryAvatar, templates, previewTheme, previewSource, initialTab = "stage", onCreate, onApplyComponent, ownBackgrounds, onApplyBackground, onBrowseBackground, onDeleteBackground, onDeleteTemplate, onClose }: Props) {
+export function TemplatePicker({ preset, theme, primaryAvatar, secondaryAvatar, templates, previewTheme, previewSource, initialTab = "stage", onCreate, onApplyComponent, ownBackgrounds, onApplyBackground, onBrowseBackground, onDeleteBackground, onDeleteTemplate, onActedScenes, onClose }: Props) {
   const [tab, setTab] = useState<PickerTab>(initialTab);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +104,9 @@ export function TemplatePicker({ preset, theme, primaryAvatar, secondaryAvatar, 
               {s.label}
             </button>
           ))}
+          <button type="button" onClick={onActedScenes} className="ml-auto inline-flex items-center gap-1 rounded px-2.5 py-1 text-ink hover:bg-raised">
+            <Drama className="h-3.5 w-3.5 text-accent" /> Acted scenes…
+          </button>
         </div>
         {tab !== "stage" && (
           <>

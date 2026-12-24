@@ -35,6 +35,8 @@
 - [Annotations](Annotations.md)
 - [Video Export](Video-Export.md)
 - [Cinematic Animation](Cinematic-Animation.md)
+- [Acted Scenes](Acted-Scenes.md)
+- [Egyptian Pronunciation](Egyptian-Pronunciation.md)
 - [Cartoon Studies](Cartoon-Studies.md)
 - [Motion](Motion.md)
 - [Visual Effects](Visual-Effects.md)

@@ -2,7 +2,11 @@
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { resetRig, type rigModel } from "./rigPose";
+import type { Frame } from "./animationScript";
+import { avatarStateAt, visemesFromWords } from "@/lib/cinema/avatar";
+import { TALK_STYLES } from "@/lib/cinema/talkStyles";
+import { posesFromWords } from "@/lib/cinema/talkStyles";
+import { poseRig, resetRig, type rigModel } from "./rigPose";
 import { loadCharacter } from "./testCharacter";
 
 const SHAPES = ["jawOpen", "mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft", "mouthStretchLeft", "mouthUpperUpLeft", "mouthLowerDownRight", "mouthFunnel", "mouthPucker", "mouthLeft", "mouthClose"];
@@ -52,5 +56,52 @@ describe("the character's mouth", () => {
     const edge = points("MouthInside");
     expect(width(points("TeethUpper")) / width(edge)).toBeGreaterThan(0.75);
     expect(width(points("TeethLower")) / width(edge)).toBeGreaterThan(0.7);
+  });
+
+  type Point = { x: number; y: number; by: number[] };
+  /** Places along the lower lip's edge, each with the place of the upper one above it. */
+  let lips: { lower: Point; upper: Point }[];
+  let width: number;
+  beforeAll(() => {
+    const head = mesh("Head");
+    const rest = head.geometry.getAttribute("position");
+    const shapes = head.geometry.morphAttributes.position!;
+    const inside = points("MouthInside");
+    const edge: Point[] = points("Head").flatMap((p, i) => (inside.some((q) => q.distanceTo(p) < 1e-5) ? [{ x: rest.getX(i), y: rest.getY(i), by: shapes.map((m) => m.getY(i)) }] : []));
+    const xs = edge.map((p) => p.x);
+    width = Math.max(...xs) - Math.min(...xs);
+    const middle = (Math.max(...xs) + Math.min(...xs)) / 2;
+    const inner = edge.filter((p) => Math.abs(p.x - middle) < width * 0.3);
+    const jaw = head.morphTargetDictionary!.jawOpen;
+    const upper = inner.filter((p) => p.by[jaw] >= -1e-3);
+    lips = inner.filter((p) => p.by[jaw] < -1e-3).map((lower) => ({ lower, upper: upper.reduce((a, b) => (Math.abs(b.x - lower.x) < Math.abs(a.x - lower.x) ? b : a)) }));
+  });
+  /** How far the lower lip's edge is above the upper one's, in lip widths, at its worst place. 0: they touch. */
+  function crossing(channels: Record<string, number>): number {
+    poseRig(rig, channels as Frame, "face");
+    const on = mesh("Head").morphTargetInfluences!;
+    const y = (p: Point) => p.by.reduce((sum, v, k) => sum + v * on[k], p.y);
+    return Math.max(...lips.map(({ lower, upper }) => (y(lower) - y(upper)) / width));
+  }
+
+  it("shuts for م and ب without the lower lip going over the upper one", () => {
+    expect(lips.length).toBeGreaterThan(4);
+    expect(crossing({})).toBeLessThan(0.02);
+    expect(crossing({ "face.mouthClose": 1 })).toBeLessThan(0.02);
+    // With the jaw open, the same shape still brings the lips together.
+    expect(crossing({ "face.jawOpen": 0.5 })).toBeLessThan(-0.05);
+    expect(Math.abs(crossing({ "face.jawOpen": 0.5, "face.mouthClose": 1 }))).toBeLessThan(0.05);
+  });
+
+  it.each(TALK_STYLES)("keeps the lower lip under the upper one while %s talks", (style) => {
+    const words = "تعالى نمشي مع الصفحة خطوة خطوة بابا بيبعت لمامته مبلغ وبيقفل الباب فوق".split(" ").map((text, i) => ({ text, startMs: i * 380, endMs: i * 380 + 340 }));
+    const poses = posesFromWords(words, style);
+    let worst = { by: -1, at: 0 };
+    for (let t = 0; t < 6000; t += 40) {
+      const state = avatarStateAt("c", { avatarId: "p", audioClipId: "a", audioClipIds: ["a"], lipSyncMode: "viseme", visemes: visemesFromWords(words), talkStyle: style, poses, expressions: [], blinkSeed: 5, idleMotionIntensity: 0.6, frame: "none", groundShadow: false }, t, () => 0.5);
+      const by = crossing(state.channels);
+      if (by > worst.by) worst = { by, at: t };
+    }
+    expect(worst.by, `at ${worst.at} ms`).toBeLessThan(0.05);
   });
 });

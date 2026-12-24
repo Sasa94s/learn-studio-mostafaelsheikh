@@ -11,7 +11,7 @@ import type { VoiceModelKind } from "@/types/persona";
 import { isOwnVoice, loadOwnVoices, styleKind, styleNamed, voiceReference, type OwnVoice, type VoiceStyle } from "./ownVoices";
 import { lineLacks } from "./lineVoice";
 import { decodeRecording } from "./takes";
-import { NATURAL, parseSpeaking, type Speaking } from "./speaking";
+import { NATURAL, combineSpeaking, parseSpeaking, type Speaking } from "./speaking";
 import { DEFAULT_VOICE, type VoiceReference } from "./engine";
 import { loadTrainedChoice, trainedFinish, trainedKey, type TrainedChoice } from "./trainer";
 
@@ -63,7 +63,8 @@ export const autoVoiceOn = () => savedChoice(AUTO_KEY) !== "off";
 export function rememberEngineVoices(voices: string[]) {
   if (savedChoice(ENGINE_VOICES_KEY) !== JSON.stringify(voices)) keepChoice(ENGINE_VOICES_KEY, JSON.stringify(voices));
 }
-function engineVoices(): string[] {
+/** The voices the engine had when it was last seen running. */
+export function engineVoices(): string[] {
   const v = json(ENGINE_VOICES_KEY);
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 }
@@ -91,6 +92,11 @@ export interface SaidLine {
   trained: TrainedChoice | null;
   /** The recording it starts from, in place of the narrator. */
   sung: LocalMediaRef | null;
+  speaking: Speaking;
+  /** Semitones, for a person in an acted scene. */
+  pitch: number;
+  /** How wide its melody is made: 1 is the voice's own. */
+  range: number;
 }
 
 export interface Narrator {
@@ -128,6 +134,17 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
     const asked = scene?.lineStyles?.[line.segmentId]?.toLowerCase();
     return own?.styles.find((s) => s.name.toLowerCase() === asked) ?? usualStyle(line);
   };
+  const usualVoice = (scene: LineSettings | null, line: NarrationLine): Omit<SaidLine, "speaking" | "pitch" | "range"> => {
+    const engine = line.role?.engine;
+    // Another voice of the engine: the owner's styles and trained voice belong to the narrator.
+    if (engine && voices.includes(engine) && engine !== voice) return { voice: engine, style: null, trained: null, sung: null };
+    // In an acted scene the owner's own voice belongs to their part; everyone else has the studio's.
+    if (line.role && !line.role.presenter && (own || trained) && voices.includes(DEFAULT_VOICE)) return { voice: DEFAULT_VOICE, style: null, trained: null, sung: null };
+    // Their part is in their own voice, also when the lesson's narrator is another.
+    if (line.role?.presenter && !own && !trained && mine.length && (!picked || picked === DEFAULT_VOICE)) return { voice: mine[0].id, style: autoStyle(mine[0], line), trained: null, sung: null };
+    return { voice, style: styleFor(scene, line), trained, sung: null };
+  };
+  const spoken = ({ role }: NarrationLine): Pick<SaidLine, "speaking" | "pitch" | "range"> => ({ speaking: role ? combineSpeaking(speaking, { pace: role.pace, pauses: role.pauses }) : speaking, pitch: role?.pitch ?? 0, range: role?.range ?? 1 });
   return {
     own,
     mine,
@@ -140,15 +157,16 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
     usualStyle,
     styleFor,
     lineVoice: (scene, line) => {
-      const usual: SaidLine = { voice, style: styleFor(scene, line), trained, sung: null };
+      const how = spoken(line);
+      const usual: SaidLine = { ...usualVoice(scene, line), ...how };
       const set = owner ? scene?.lineVoices?.[line.segmentId] : undefined;
       if (!set || lineLacks(set)) return usual;
       const from = mine.find((v) => v.id === set.style?.voice);
       const style = from?.styles.find((s) => s.id === set.style?.id);
       const lineKind = style ? styleKind(style) : set.kind;
-      const finish = ofKind(set.trained === undefined ? pickedTrained : set.trained, lineKind);
-      if (set.sung && finish) return { voice, style: null, trained: finish, sung: set.sung };
-      return from && style ? { voice: from.id, style, trained: finish, sung: null } : { ...usual, trained: ofKind(finish, kind) };
+      const finish = ofKind(set.trained !== undefined ? set.trained : line.role && !line.role.presenter ? null : pickedTrained, lineKind);
+      if (set.sung && finish) return { voice, style: null, trained: finish, sung: set.sung, ...how };
+      return from && style ? { voice: from.id, style, trained: finish, sung: null, ...how } : { ...usual, trained: ofKind(finish, kind) };
     },
   };
 }
@@ -181,14 +199,17 @@ async function readSung(ref: LocalMediaRef): Promise<ArrayBuffer> {
 export function voiceOptions(
   narrator: Narrator,
   scene: LineSettings | null
-): Pick<MakeNarrationOptions, "voice" | "speaking" | "styleOf" | "referenceFor" | "speakingFor" | "trained" | "finish" | "sungOf" | "readSung"> {
+): Pick<MakeNarrationOptions, "voice" | "speaking" | "pitchOf" | "rangeOf" | "styleOf" | "referenceFor" | "speakingFor" | "trained" | "finish" | "sungOf" | "readSung"> {
   const how = (line: NarrationLine) => narrator.lineVoice(scene, line);
   const withStyle = (id: string) => narrator.mine.find((v) => v.styles.some((s) => s.id === id));
   const references = new Map<string, Promise<VoiceReference>>();
   const finishers = new Map<string, ReturnType<typeof trainedFinish>>();
   return {
     voice: (line) => how(line).voice,
-    speaking: narrator.speaking,
+    speaking: (line) => how(line).speaking,
+    pitchOf: (line) => how(line).pitch,
+    // A melody that was sung stays as it was.
+    rangeOf: (line) => (how(line).sung ? 1 : how(line).range),
     styleOf: (line) => how(line).style?.id,
     referenceFor: (id) => {
       const voice = withStyle(id);

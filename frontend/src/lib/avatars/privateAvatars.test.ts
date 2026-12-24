@@ -8,8 +8,10 @@ import { FastApiRepository, assertSavableAvatar, assertSavablePrivateAvatar, ass
 import { prepareOutput, type ProjectRender } from "@/lib/social/prepare";
 import type { ProjectOutput } from "@/lib/social/outputs";
 import type { AvatarPortrait, AvatarProfile } from "@/types/avatar";
-import { assignAvatar, cloneAvatar, createAvatar, mergeWithKit } from "./library";
+import { DEFAULT_AVATAR_SELECTION, assignAvatar, cloneAvatar, createAvatar, mergeWithKit } from "./library";
 import { copyRig, deleteRig, readRigs, rigFor, RIGS_STORAGE_KEY } from "./rigStore";
+import { sceneFromSkit } from "@/lib/skits/scene";
+import { skitFromTemplate, skitTemplate } from "@/lib/skits/templates";
 import type { MediaStore } from "@/lib/media/localStore";
 import {
   PrivateAvatarError,
@@ -119,6 +121,16 @@ describe("the avatar archive", () => {
 });
 
 describe("nothing with a private avatar leaves the studio", () => {
+  it("refuses an acted scene whose presenter's Cartoon version is private, also while the Real one is on stage", async () => {
+    const preset = { ...DEFAULT_PRESETS[0], avatars: { ...DEFAULT_AVATAR_SELECTION, secondaryId: createPrivateAvatar(picture("a")).id } };
+    const skit = skitFromTemplate(skitTemplate("know-it-all")!);
+    expect(skit.cast.some((m) => !m.look && !m.asOnStage)).toBe(true);
+    const source = { cinema: { video: { scenes: [sceneFromSkit(skit, { title: "Scene" })] } } };
+    for (const exportPreset of EXPORT_PRESETS) {
+      await expect(renderExport({ preset, source, exportPreset, frame: { theme: "light", presenter: "primary" } } as unknown as RenderRequest)).rejects.toThrow(PrivateAvatarError);
+    }
+  });
+
   it("is refused by every export format, the kit, social posts and the shared vault", async () => {
     expect(usesPrivateAvatar(onStage)).toBe(true);
     for (const exportPreset of EXPORT_PRESETS) {

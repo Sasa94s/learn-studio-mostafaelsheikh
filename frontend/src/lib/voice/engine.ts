@@ -5,7 +5,7 @@
  * through the app's main process, which only reaches this one address.
  */
 import { getDesktopBridge } from "@/lib/desktop";
-import { withPauses, type Speaking } from "./speaking";
+import { withLightEndings, withPauses, type Speaking } from "./speaking";
 
 export const VOICE_ENGINE_URL = "http://127.0.0.1:8178";
 /** Model names in the engine's config: the voice that reads the script, the word timer, and the writer of what is said. */
@@ -152,7 +152,7 @@ export async function speak(input: string, { voice, reference, speaking }: Speak
   const res = await transport({ method: "POST", path: "/v1/audio/speech", json }, signal);
   if (res.status !== 200) throw failure("The voice engine could not say this line", res);
   if (!isWav(res.body)) throw new Error("The voice engine answered with something that is not a WAV file.");
-  return withPauses(res.body, speaking?.pauses ?? 1);
+  return withPauses(withLightEndings(res.body), speaking?.pauses ?? 1);
 }
 
 /** When each spoken word starts and ends in the WAV. */

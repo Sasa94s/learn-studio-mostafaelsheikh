@@ -1,0 +1,180 @@
+# Acted Scenes
+
+Teach something through a short scene that people act: a father and his son, two people from two
+countries, a customer and a waiter. A situation, a misunderstanding, a joke, and the information
+right after the laugh. The studio draws the people, gives each one a voice, moves the camera and
+keeps the timing. Everything runs on the device, offline.
+
+_Last reviewed: 2026-12-23._
+
+## Make one
+
+1. Open **Window > Acted scene**, or **Change template… > Acted scenes…**.
+2. Pick a template. It comes as a new scene after the open one, with a full script in Egyptian
+   Arabic, and the lines get their voices by themselves. **Start your own** gives two people and no
+   lines.
+3. Change the lines, or paste a whole script. Press Play.
+
+Every change is one Undo step. The tips at the top of the panel say what would make the scene teach
+better: no line with the information, a joke too far from it, a line too long for the audience,
+somebody who never speaks, a scene that runs long. They never stop anything.
+
+### Templates
+
+| Template | For | Good for |
+| --- | --- | --- |
+| **Parent and child** (أب بينصح ابنه) | Children | Advice for children and the family |
+| **Two people from two countries** (اتنين من بلدين) | Adults | A misunderstanding between two places that is really a technical one |
+| **The expert and the know-it-all** (الخبير وأبو العرّيف) | Adults | Correcting a wrong idea many people have. The presenter plays the expert, as their Cartoon version. |
+| **Customer and waiter** (الزبون والجرسون) | Adults | Explaining a technical part with something from daily life |
+| **Job interview** (مقابلة شغل) | Adults | Good habits at work, and questions that come up in interviews |
+| **Detective and the bug** (المحقق والمشكلة) | Adults | Finding the cause of a problem step by step |
+| **Things that talk** (الأجهزة بتتكلم) | Teens | Showing how two parts of a system work together, as if they were people |
+| **Doctor and patient** (الدكتور والمريض) | Adults | Symptoms, diagnosis, then the treatment and its side effect |
+| **Me from tomorrow** (أنا من بكرة) | Adults | What you would tell yourself before the mistake |
+| **In court (three people)** (محكمة) | Adults | Two sides of a question, and a verdict |
+| **Wrong way, right way** (الغلط والصح) | Adults | The same moment played twice, so the difference is seen |
+| **Phone call (split screen)** (مكالمة تليفون) | Adults | Two people in two places. Good for safety and customer support. |
+| **Grandparent and grandchild** (الجد والحفيدة) | Children | Why things happen, for curious children |
+
+### Settings
+
+| Part | What can be changed |
+| --- | --- |
+| **Scene** | Who it is **for** (children get slower speech, longer pauses and bouncing subtitles), the **camera** (film cuts with a close-up on the joke, sliding to who speaks, or the whole scene), the **place** (home, office, café, classroom, street, server room, court, clinic, or the preset's own background), a **split screen** for a phone call, names over the subtitles, the card that shows **the information** while it is said, and the **pace of the explanation** against the acting. |
+| **Cast** | Up to four people, from left to right. Twenty ready people, or your own mix of age, build, hair, head cover, beard, clothes, what they hold, glasses and colors. How lively they are. **The presenter** can play one part, with any [acting style](Cinematic-Animation.md#acting-styles), as their Cartoon version or as the picture on the stage (see [The presenter's part](#the-presenters-part)). |
+| **Voice** of each person | The lesson's narrator, higher or lower and faster or slower, or another voice installed in the [Voice Engine](Voice-Engine.md). The presenter's part has the owner's own voice (see [Voices](#voices)). A child sounds higher and an elder lower from the start. |
+| **Lines** | Who says it, what it does (setup, problem, joke, reaction, turn, explanation, the information, recap), the mood, the hands, to the others or to the viewer, and the quiet after it. |
+| **Whole script as text** | Shows the script and takes a new one. |
+
+### The script as text
+
+One line each, `name: what they say`. What is in brackets is a direction and is not said:
+
+```text
+آدم: (مستغرب) هو الراوتر بيزعل؟
+الأب: [إفيه] (بيضحك) لما تقفله في نص الماتش، آه!
+الأب: [شرح] كل جهاز في البيت بيبعت للراوتر الأول، والراوتر يبعت للإنترنت.
+الأب: [معلومة] (للكاميرا) الراوتر بيوصّل أجهزة البيت بالإنترنت.
+```
+
+Names that are not in the cast take the parts nobody speaks any more. Lines that did not change keep
+their speech. **Copy the writing brief** makes a text for any writing assistant: the scene's shape,
+these people, the topic, the audience's limits, and this format. The studio sends nothing itself.
+
+### Mix it with the rest
+
+It is a normal scene on the [Timeline](Timeline.md). Add music, a laugh, titles or
+[effects](Cinematic-Animation.md); what you add moves with the line it was put on when the lines get
+longer or shorter. A zoom of your own from the [Motion](Motion.md) panel replaces the scene's camera
+while it lasts. The export is the usual one, vertical 9:16 included.
+
+## Rules
+
+- The joke comes from the topic and serves the information. The laugh is at the situation, never at
+  somebody's nationality, accent, religion or looks. The templates follow this and the brief asks for it.
+- The characters are the studio's own drawings. No existing cartoon character, voice or picture is copied.
+- Hands stay out of the head, the body, each other and the next person, unless the move means to touch.
+- A real person's face is never changed. Their Cartoon version talks and acts instead, and a photo only
+  sways and breathes as a whole.
+- Colors come from a fixed list of warm tones, so no neon gets in.
+- No voice is picked for anyone but the narrator Mostafa chose. Another one is used only when the author picks it.
+- The badge and the lockup are drawn last, as everywhere.
+
+## Why it teaches
+
+- Students who watched videos of a tutor and a learner talking learned more than those who watched the
+  same content as a lecture. They followed the learner, above all where the learner was wrong and was
+  corrected ([Chi, Kang and Yaghmourian, 2017](https://education.asu.edu/sites/default/files/lcl/why_students_learn_more_from_dialogue.pdf);
+  small groups). So the templates let somebody be wrong first, and say it back in their own words last.
+- Advice for teaching with comedy: keep it to 3 to 5 minutes, build the joke into the concept, and let
+  the laugh and the understanding come together
+  ([AACSB, 2021](https://www.aacsb.edu/insights/articles/2021/07/using-comedy-to-teach-serious-business); an opinion piece).
+
+## How it fits together
+
+`Scene.skit` holds the cast, the choices and the lines. It is the only thing saved. The captions and
+the speech on the timeline are made from it; the camera, the acting and the card are not clips but
+worked out from the lines at the time that is drawn, so they follow every change.
+
+| File | What it does |
+| --- | --- |
+| `types/skit.ts` | The scene, and what is drawn at a moment. |
+| `lib/skits/templates.ts` | The templates with their scripts. |
+| `lib/skits/skit.ts` | Checks stored scenes; reads and writes scripts; tips; the writing brief. |
+| `lib/skits/edit.ts` | Changes to the cast and the lines. |
+| `lib/skits/scene.ts` | Places the lines on the timeline and moves what the author added with them. |
+| `lib/skits/acting.ts`, `stagePlan.ts` | Faces, hands, gaze, camera and card at a time, with no memory. |
+| `lib/skits/looks.ts`, `figure.ts`, `places.ts`, `draw.ts` | The people, how they are drawn, the places, and the whole picture (Canvas 2D). |
+| `components/skits/` | The panel. |
+
+`lib/cinema/compile.ts` puts it in the project manifest and `lib/cinema/compositor.ts` draws it, for the
+stage and the export alike. `lib/voice/narration.ts` says each line in its person's voice.
+
+To add a template, add an entry to `SKIT_TEMPLATES`: the tests check that its script is read back the
+same and that no tip is left.
+
+## Acting and telling
+
+A scene has three ways of speaking, so the viewer hears when the lesson starts and what to take away:
+
+- **Acted**: setup, problem, joke, reaction and turn, at the person's own pace.
+- **Told**: **Explanation**, slower (0.8 of the acting from the start, 0.75 to 1
+  under *Scene*) and with stops at least 1.75 times as long. The hands get calmer and the others listen.
+- **Won over**: **The information** and the **Recap** after it promote the idea. The information stays slower
+  than the acting, with a longer stop before the words that matter; the recap runs a little faster. The
+  voice rises and falls 1.45 times as far, a raised finger opens into wide arms, the listener smiles and the
+  camera comes closer. *Scene > Exciting ending* turns it off, and then the information is told and the
+  recap is acted.
+
+After the laugh somebody asks what the viewer is asking, two to four Explanation lines answer it one step
+at a time with an example, and the information stands alone in one line. A tip says when a scene gives its
+information with no explanation. `deliveryOf` in `lib/skits/skit.ts` holds the numbers, and
+`lib/audio/intonation.ts` widens the melody in the finished speech without changing whose voice it is or
+when the words are said. The owner's trained voice comes after it, so it says the wider melody too.
+
+## Voices
+
+- **The presenter's part** is in the owner's own voice: the one picked for the lesson, with its trained
+  voice, or else their first own voice. With none on this device it is the default narrator.
+- **Everyone else** keeps the default narrator at their own pitch, also when the lesson is in the owner's
+  voice. A caption's own [voice settings](Voice-Engine.md) still win.
+
+The narrator copies the calm recording it was made from. Punctuation moves its tone a little; a real laugh,
+shout or whisper needs a recording that has one.
+
+## The presenter's part
+
+**Shown as**, under *Look and voice of*, says who the audience sees:
+
+- **Their Cartoon version** (from the start): the preset's Cartoon avatar, whatever the stage shows. The
+  Cartoon presenter that comes with the studio is a 3D model, so the lips follow the words, the eyes blink
+  and the head, body and hands act in the chosen style. A Cartoon avatar with only a picture moves less.
+- **The picture on the stage**: with the Real presenter this is a photo. It sways and breathes as a
+  whole, and its lips stay still, because a real person's face is never changed. For a Real presenter
+  who talks, record a video of the lines.
+
+The choice is `asOnStage` on the cast member. `loadActor` in `lib/avatars/loadPerformer.ts` makes the
+Cartoon version ready for the final picture, the export, a live and a post.
+
+## Sample videos
+
+In the Claude project's files, in `learn-studio/acted-scenes/`. Made with the studio's own export, with
+the real [Voice Engine](Voice-Engine.md): the default narrator plays everyone, each at a pitch of their own.
+The voice is for drafts, so these are not for publishing.
+
+| File | What it shows |
+| --- | --- |
+| `acted-two-countries.mp4` | Two people from two countries, time zones |
+| `acted-expert-and-know-it-all.mp4` | The presenter's Cartoon version playing the expert beside a drawn character |
+| `acted-parent-and-child-vertical.mp4` | Parent and child, 9:16, with children's subtitles |
+
+## Limits
+
+- The narrator does not act strong feelings by itself (see [Voices](#voices)).
+- One narrator with a changed pitch plays everyone until more voices are installed.
+- The people stand in place. They do not walk, sit or hand things over.
+- No sound effects or music come with a template.
+
+Tests: `lib/skits/skits.test.ts`, and the real app in
+[Acted scenes, end to end](Testing.md#acted-scenes-end-to-end).

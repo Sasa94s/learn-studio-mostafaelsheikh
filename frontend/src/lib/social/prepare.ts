@@ -8,7 +8,7 @@ import type { Lesson } from "@/types/course";
 import type { StudioProject } from "@/types/project";
 import type { DraftMedia, StoredFile } from "@/types/social";
 import { assertPublishable } from "@/lib/avatars/privateAvatars";
-import { loadPerformer, mediaOnDevice } from "@/lib/avatars/loadPerformer";
+import { loadActor, loadPerformer, mediaOnDevice } from "@/lib/avatars/loadPerformer";
 import { loadStageAssets } from "@/lib/export/assets";
 import { ExportCancelled, renderExport, type RenderOptions } from "@/lib/export/encode";
 import { exportPreset, type VideoExportPreset } from "@/lib/export/presets";
@@ -50,7 +50,8 @@ async function renderProject(r: ProjectRender, sceneId: string | null, preset: V
   const avatar = themeAvatar(r.project.preset, theme, presenter === "primary" ? "primary-human-3d" : "secondary-cartoon-3d", r.avatars);
   const assets = await loadStageAssets(r.project.preset, avatar, tone, theme);
   const performer = await loadPerformer(source, avatar, async () => assets.presenter);
-  return renderExport({ preset: r.project.preset, source, exportPreset: preset, frame: { theme: tone, presenter, reducedMotion: false }, assets: { ...assets, performer }, atSec, resolveMedia: mediaOnDevice }, opts);
+  const actor = await loadActor(source, themeAvatar(r.project.preset, theme, "secondary-cartoon-3d", r.avatars), avatar);
+  return renderExport({ preset: r.project.preset, source, exportPreset: preset, frame: { theme: tone, presenter, reducedMotion: false }, assets: { ...assets, performer, actor }, atSec, resolveMedia: mediaOnDevice }, opts);
 }
 
 /** A small picture of the stage at a time, for the picker. */

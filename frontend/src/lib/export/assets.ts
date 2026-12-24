@@ -43,6 +43,12 @@ async function imageFromUrl(url: string, fallbackSize?: { width: number; height:
   return { image: img, width, height };
 }
 
+/** An avatar's picture, and whether it is a kit cut-out. */
+export async function loadPresenterPicture(avatar: AvatarProfile): Promise<Pick<StageAssets, "presenter" | "presenterIsCutout">> {
+  const url = avatar.portrait?.dataUrl ?? avatar.imageUrl;
+  return { presenter: url ? await imageFromUrl(url).catch(() => null) : null, presenterIsCutout: !avatar.portrait && Boolean(avatar.imageUrl) };
+}
+
 export async function loadStageAssets(
   preset: BlueprintPreset,
   avatar: AvatarProfile,
@@ -51,12 +57,10 @@ export async function loadStageAssets(
   base = "/brand-kit"
 ): Promise<StageAssets> {
   const d = preset.droneDesign;
-  const presenterUrl = avatar.portrait?.dataUrl ?? avatar.imageUrl ?? null;
-  const presenterIsCutout = !avatar.portrait && Boolean(avatar.imageUrl);
   const droneStyle = stageDroneStyle(preset, stageTheme);
   const render = droneImageFor(droneStyle, d.activeLens);
 
-  const presenter = presenterUrl ? imageFromUrl(presenterUrl).catch(() => null) : Promise.resolve(null);
+  const picture = loadPresenterPicture(avatar);
   const drone = (async () => {
     if (render) return imageFromUrl(render);
     const res = await fetch(`${base}/derived/drone/${droneFileName(d.activeLens)}`);
@@ -74,5 +78,5 @@ export async function loadStageAssets(
     return url ? imageFromUrl(url, { width: 1920, height: 1080 }) : null;
   })();
 
-  return { background: await background, presenter: await presenter, presenterIsCutout, drone: await drone };
+  return { background: await background, ...(await picture), drone: await drone };
 }

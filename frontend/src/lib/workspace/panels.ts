@@ -31,7 +31,8 @@ export type PanelId =
   | "audio"
   | "mocap"
   | "captions"
-  | "cinema";
+  | "cinema"
+  | "skit";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
 export type PanelAnchor = "left" | "right";
@@ -254,6 +255,13 @@ export const PANELS: PanelDef[] = [
     hint: "Effects, moving subtitles, the presenter's acting and scene changes, with the final picture on the stage",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 360, h: null },
+  },
+  {
+    id: "skit",
+    title: "Acted scene",
+    hint: "Teach through a scene that people act: templates, cast, voices, script, places and camera",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
   },
 ];
 

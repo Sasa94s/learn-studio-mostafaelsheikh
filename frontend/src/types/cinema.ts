@@ -6,6 +6,7 @@
  *
  * All times are whole milliseconds from the start of the lesson video.
  */
+import type { ManifestSkit, SkitState } from "./skit";
 import type { StageAnimationStyle, StageLayerId } from "./blueprint";
 import type { AnnotationPayload } from "./annotation";
 import type { EmotionSettings, VisibleParts } from "./animationScript";
@@ -244,6 +245,8 @@ export interface ManifestScene {
   durationMs: number;
   /** How the scene comes in; it overlaps the end of the scene before it. */
   transition?: { type: TransitionType; durationMs: number; scope: "scene" | "layers"; layerIds: StageLayerId[]; seed: number };
+  /** The people who act it, and their lines in time. */
+  skit?: ManifestSkit;
 }
 
 export interface ProjectManifest {
@@ -381,6 +384,8 @@ export interface SceneState {
   avatar: AvatarState | null;
   performance: { clipId: string; assetId: string; scriptMs: number; visibleParts?: VisibleParts; emotions?: EmotionSettings } | null;
   effects: EffectState[];
+  /** What the people of an acted scene do; their looks are in the manifest's scene. */
+  skit: { of: ManifestSkit; state: SkitState } | null;
 }
 
 export interface RenderGraph {

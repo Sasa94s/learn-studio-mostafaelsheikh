@@ -166,6 +166,13 @@ manner instead; every other line follows **Speaking**. The list shows what **Aut
 **Try it**, and the play button on each line, say the line at once without adding it to the timeline.
 After a change, **Update the voice** makes only the lines it touches.
 
+### Voices in an acted scene
+
+In an [acted scene](Acted-Scenes.md) each person has a voice: the narrator of the lesson, or another voice of
+the engine that the author picks, with its own pitch (8 semitones down to 10 up) and pace. The pitch is
+changed on the device after the line is finished, so the words keep their times. Changing one person's voice
+makes only their lines again.
+
 ### Advanced settings for one caption
 
 Owner only. Under **Narration**, open **Advanced settings for one caption** and pick the caption. It then
@@ -224,6 +231,8 @@ it private.
 | Piece | Where |
 | --- | --- |
 | Egyptian text for speech: numbers, times, prices, `pay_9481` | `frontend/src/lib/voice/egyptianText.ts` |
+| How Egyptian words are given to the narrator, and every mistake that was heard ([Egyptian Pronunciation](Egyptian-Pronunciation.md)) | `frontend/src/lib/voice/pronunciation.ts`, `frontend/src/lib/voice/grammar.ts`, `frontend/src/lib/voice/senses.ts` |
+| The last letter of a phrase, kept close to its word | `withLightEndings` in `frontend/src/lib/voice/speaking.ts` |
 | Calls to the engine | `frontend/src/lib/voice/engine.ts` |
 | Pace and pauses, and what they send | `frontend/src/lib/voice/speaking.ts` |
 | The way of speaking picked for a line | `frontend/src/lib/voice/autoStyle.ts` |
