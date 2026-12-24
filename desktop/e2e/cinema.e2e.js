@@ -149,6 +149,31 @@ test("the presenter's right-click menu changes how it acts", async () => {
   assert.equal(await own.isChecked(), true);
 });
 
+test("nothing covers a menu taller than the window", async () => {
+  const resize = (bounds) => app.evaluate(({ BrowserWindow }, to) => BrowserWindow.getAllWindows()[0].setBounds(to), bounds);
+  const full = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
+  await resize({ ...full, height: 640 });
+  await until("the window is short", () => page.evaluate(() => innerHeight <= 640));
+  // In a short window the bars over the canvas hide the presenter, so the right-click is sent to it directly.
+  await page.locator('[data-layer="presenter"]').first().evaluate((el) => el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 500, clientY: 300 })));
+  await page.getByRole("menuitem", { name: "Acting style" }).click();
+  const menu = page.getByRole("menu", { name: "Acting style" });
+  await menu.waitFor();
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "tall-menu.png") });
+  // Scrolls each entry into view and asks the page what a click on it would hit.
+  const covered = await menu.evaluate((el) =>
+    [...el.querySelectorAll("button")].filter((b) => {
+      b.scrollIntoView({ block: "nearest" });
+      const r = b.getBoundingClientRect();
+      return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }).map((b) => b.textContent),
+  );
+  assert.equal(await menu.evaluate((el) => el.scrollHeight > el.clientHeight), true, "the menu fits, so this proves nothing");
+  assert.deepEqual(covered, []);
+  await page.keyboard.press("Escape");
+  await resize(full);
+});
+
 test("a short export has the picture and the voice", async () => {
   await pictureAt(5);
   await page.getByRole("button", { name: /^Export video/ }).click();

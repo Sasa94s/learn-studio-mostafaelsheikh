@@ -298,7 +298,8 @@ scrolls the panel. In the Mac app the **View** menu holds the zoom items with th
 
 Right-click any layer on the stage, or empty canvas, for its options
 (`frontend/src/components/workspace/ContextMenu.tsx`). Arrow keys move through a menu, Right
-opens a submenu, and Esc closes it.
+opens a submenu, and Esc closes it. A menu is drawn above the whole page, and one taller than the
+window scrolls, so nothing covers an option however long the list grows.
 
 | Right-click on | Options |
 | --- | --- |
