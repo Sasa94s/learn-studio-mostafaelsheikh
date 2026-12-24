@@ -43,7 +43,7 @@ export async function loadPerformer(
   }
   const faceMap = player ? null : faceMapFor(avatar);
   const picture = faceMap ? await presenter() : null;
-  const face = faceMap && picture ? await loadPictureFace(picture.image, avatar.imageUrl, faceMap) : null;
+  const face = faceMap && picture ? await loadPictureFace(picture.image, avatar, faceMap) : null;
   return makePerformer(scripts, personaFor(avatar).delivery.visibleParts, player, face, personaFor(avatar).delivery.emotions);
 }
 

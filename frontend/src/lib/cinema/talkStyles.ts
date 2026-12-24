@@ -123,8 +123,8 @@ function blinksAt({ everyMs, shutMs, twice }: TalkPreset["blink"], seed: number,
   return Math.max(blink(since, shutMs), twice ? blink(since - shutMs - 70, shutMs) : 0);
 }
 
-/** The move at `t`: where the hands want to be (`places`) and where they are clear (`clear`). */
-function moveAt(how: TalkPreset, poses: TalkPose[], seed: number, t: number, live: number, loudAt: (t: number) => number, quiet: number) {
+/** The head, body and face at `t`, and the two poses they are between. With `soft`, the head and body take all the time there is before the next pose. */
+function headAndBody(how: TalkPreset, poses: TalkPose[], seed: number, t: number, live: number, loudAt: (t: number) => number, quiet: number, soft = false) {
   // It starts a little before the word.
   const lead = how.moveMs / 3;
   // A move begins before its word and must be over before the next one begins, so two poses are enough.
@@ -147,7 +147,9 @@ function moveAt(how: TalkPreset, poses: TalkPose[], seed: number, t: number, liv
   const out: Channels = {};
 
   // The head goes first and the body last.
-  for (const [name, a] of Object.entries(from.body)) out[name] = (a + (to.body[name] - a) * snap(at(name.startsWith("body.") ? 50 : -40), how.spring)) * (name.startsWith("look.") ? share : more);
+  const softly = n < 0 ? 1 : smoothstep(-40, settledTime(how) - 40, since);
+  const bodyShare = (name: string) => (soft ? softly : snap(at(name.startsWith("body.") ? 50 : -40), how.spring));
+  for (const [name, a] of Object.entries(from.body)) out[name] = (a + (to.body[name] - a) * bodyShare(name)) * (name.startsWith("look.") ? share : more);
   const face = smoothstep(0.1, 0.75, at(-40));
   for (const name of new Set([...Object.keys(from.face), ...Object.keys(to.face)])) out[name] = ((from.face[name] ?? 0) * (1 - face) + (to.face[name] ?? 0) * face) * share;
 
@@ -162,6 +164,12 @@ function moveAt(how: TalkPreset, poses: TalkPose[], seed: number, t: number, liv
     out["body.side"] += beat;
     out["head.roll"] += beat * 0.8;
   }
+  return { out, from, to, at, n, since, ledRight, leadsRight, share, breathe, resting: rests(n) };
+}
+
+/** The move at `t`: where the hands want to be (`places`) and where they are clear (`clear`). */
+function moveAt(how: TalkPreset, poses: TalkPose[], seed: number, t: number, live: number, loudAt: (t: number) => number, quiet: number) {
+  const { out, from, to, at, n, since, ledRight, leadsRight, share, breathe, resting } = headAndBody(how, poses, seed, t, live, loudAt, quiet);
   // The other hand takes the lead during the move, not at once.
   const taken = smoothstep(0, 0.8, at(0));
   const places = {} as Record<"L" | "R", HandValues>;
@@ -182,7 +190,7 @@ function moveAt(how: TalkPreset, poses: TalkPose[], seed: number, t: number, liv
   const front = (ledRight ? -1 : 1) * (1 - taken) + (leadsRight ? -1 : 1) * taken;
   const turn = { pitch: out["head.pitch"], yaw: out["head.yaw"], roll: out["head.roll"] };
   const clear = clearHands(places, turn, front);
-  return { out, places, clear, turn, n, since, resting: rests(n) };
+  return { out, places, clear, turn, n, since, resting };
 }
 
 /** The moments around now, in ms, and how much each says about how far the hands go to stay clear. */
@@ -218,6 +226,15 @@ export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: 
     if (out[`face.eyeWide${side}`]) out[`face.eyeWide${side}`] *= 1 - shut;
   }
   return out;
+}
+
+/**
+ * The head and body of `cartoonActing`, going to the same poses slowly. A picture's head slides and
+ * tilts instead of turning in depth, so a quick move that suits a 3D model looks like a jerk on it.
+ */
+export function softMoves(poses: TalkPose[], seed: number, t: number, live: number, loudAt: (t: number) => number, quiet: number, style: TalkStyle): Channels {
+  const { out } = headAndBody(TALK_PRESETS[style], poses, seed, t, live, loudAt, quiet, true);
+  return Object.fromEntries(Object.entries(out).filter(([name]) => name.startsWith("head.") || name.startsWith("body.")));
 }
 
 /** Few, big mouth shapes: open, round or shut, with the upper teeth showing. Consonants nearly shut it. */

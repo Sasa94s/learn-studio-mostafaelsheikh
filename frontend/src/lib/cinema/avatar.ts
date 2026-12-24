@@ -8,7 +8,7 @@ import type { EmotionId, EmotionSettings } from "@/types/animationScript";
 import type { AvatarState, AvatarTrackData, Mood, MoodSpan, MouthShape } from "@/types/cinema";
 import { AUTO_EMOTIONS, withEmotions } from "@/lib/avatars/emotions";
 import { SHARED_PRESETS, sharedActing } from "./talkShared";
-import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing, talkPreset, type TalkPreset } from "./talkStyles";
+import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing, softMoves, talkPreset, type TalkPreset } from "./talkStyles";
 import { clamp, smoothstep } from "./interpolate";
 import { MOUTH_SHAPES, drawnMouthAt, isContact, keepLetters, mouthAt } from "./lips";
 import { drift, randomAt } from "./random";
@@ -183,7 +183,12 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
     lookTo(channels, side, up);
   }
   keepLetters(channels, mouth);
-  return { ...natural, channels, mouth, flat: how.stepMs ? naturalStateAt(clipId, data, at, level).channels : natural.channels };
+  let soft: Record<string, number> | undefined;
+  if (!data.sharedMoves && !how.stepMs) {
+    soft = { ...channels, ...softMoves(data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style) };
+    soft["head.pitch"] += Math.max(0, level(t, 250) - level(t, 700)) * 0.2 * how.nod * data.idleMotionIntensity;
+  }
+  return { ...natural, channels, ...(soft ? { soft } : {}), mouth, flat: how.stepMs ? naturalStateAt(clipId, data, at, level).channels : natural.channels };
 }
 
 function naturalStateAt(clipId: string, data: AvatarTrackData, t: number, level: (t: number, windowMs: number) => number): AvatarState {

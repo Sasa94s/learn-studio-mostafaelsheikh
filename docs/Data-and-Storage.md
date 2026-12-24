@@ -17,7 +17,7 @@ All data goes through one interface, so the UI does not know or care where it is
 | `saveSubmission(record)` | The updated list. |
 | `listAvatars()` | The two read-only kit avatars, then the custom avatars, newest first. |
 | `saveAvatar(avatar)` | The updated list. Refuses kit originals, blue or purple wardrobe and portraits over 700,000 characters. |
-| `deleteAvatar(id)` | The updated list. Avatars carry `noGlassesEnforced` and `palette` settings; blue or purple wardrobe needs `palette: "neon"`. An optional `persona` holds how the avatar speaks, teaches and performs ([Avatar Persona](Avatar-Persona.md)). |
+| `deleteAvatar(id)` | The updated list. Avatars carry `noGlassesEnforced` and `palette` settings; blue or purple wardrobe needs `palette: "neon"`. An optional `persona` holds how the avatar speaks, teaches and performs ([Avatar Persona](Avatar-Persona.md)). An optional `design` is the recipe of an avatar made in the [designer](Avatar-Designer.md). |
 | `listPrivateAvatars()`, `savePrivateAvatars(avatars)`, `deletePrivateAvatar(id)` | The owner's [private avatars](Private-Avatars.md) with their archive. Empty for anyone but the owner. A save writes all of its avatars or none. |
 | `listVoiceModels()` | Versions of the owner's own voice, newest first. Empty for anyone but the owner. |
 | `saveVoiceModel(voice)` | The updated list. Refuses a version without own-voice consent, a `.pth` file name and its SHA-256. |

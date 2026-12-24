@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, EyeOff, Lock, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
+import { Copy, EyeOff, Lock, Palette, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
 import type { AvatarKind, AvatarProfile } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import {
@@ -18,6 +18,7 @@ import { createPrivateAvatar, isPrivateAvatarId, splitPrivate, validatePrivateAv
 import { ACCEPTED_PORTRAIT_TYPES, readPortraitFile } from "@/lib/avatars/portrait";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { AvatarPortraitView } from "./AvatarPortraitView";
+import { AvatarDesigner } from "./designer/AvatarDesigner";
 import { PrivateAvatarArchive } from "./PrivateAvatarArchive";
 import { ReferenceClips } from "./ReferenceClips";
 import { PersonaEditor } from "./PersonaEditor";
@@ -203,6 +204,8 @@ export function AvatarLibrary({
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** The avatar open in the designer; null for a new one. */
+  const [designing, setDesigning] = useState<AvatarProfile | null | undefined>(undefined);
 
   /**
    * A switch between Real and Cartoon changes what the preview shows, so it asks first and
@@ -304,7 +307,7 @@ export function AvatarLibrary({
           {a.persona?.examples.length ? ` · ${a.persona.examples.length} examples` : ""}
         </span>
         <span className="mt-1 truncate font-mono text-[10px] text-ink-muted" title={a.portraitReferenceFile}>
-          {a.portraitReferenceFile}
+          {a.design ? "Made in the avatar designer" : a.portraitReferenceFile}
         </span>
         {a.clonedFromId && (
           <span className="text-[10px] text-ink-muted">
@@ -327,6 +330,15 @@ export function AvatarLibrary({
               className="inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent"
             >
               <Copy className="h-3 w-3" /> Clone
+            </button>
+          )}
+          {canManage && !a.locked && a.design && (
+            <button
+              type="button"
+              onClick={() => setDesigning(a)}
+              className="inline-flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent"
+            >
+              <Palette className="h-3 w-3" /> Design
             </button>
           )}
           {canManage && !a.locked && (
@@ -360,6 +372,14 @@ export function AvatarLibrary({
 
   return (
     <section className="rounded-xl border border-line bg-surface p-5" aria-labelledby="avatar-library-title">
+      {designing !== undefined && (
+        <AvatarDesigner
+          avatar={designing}
+          others={avatars.filter((a) => a.design && a.id !== designing?.id)}
+          onSave={onSave}
+          onClose={() => setDesigning(undefined)}
+        />
+      )}
       {pendingSwitch && (
         <StageSwitchDialog
           target={pendingSwitch}
@@ -377,7 +397,14 @@ export function AvatarLibrary({
           </h2>
         </div>
         {canManage ? (
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setDesigning(null)}
+              className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1.5 text-xs font-semibold text-accent-ink"
+            >
+              <Palette className="h-3.5 w-3.5" /> Design an avatar
+            </button>
             {(Object.keys(KIND_LABEL) as AvatarKind[]).map((kind) => (
               <button
                 key={kind}
@@ -504,7 +531,7 @@ export function AvatarLibrary({
                 <span className="text-ink-muted">Kind</span>
                 <select
                   value={draft.kind}
-                  disabled={isPrivateAvatarId(draft.id)}
+                  disabled={isPrivateAvatarId(draft.id) || Boolean(draft.design)}
                   onChange={(e) => patch({ kind: e.target.value as AvatarKind })}
                   className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 text-ink"
                 >
@@ -532,43 +559,49 @@ export function AvatarLibrary({
                   className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 text-ink"
                 />
               </label>
-              <label>
-                <span className="text-ink-muted">Wardrobe</span>
-                <input
-                  value={draft.garmentLabel}
-                  onChange={(e) => patch({ garmentLabel: e.target.value })}
-                  className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 text-ink"
-                />
-              </label>
-              <label>
-                <span className="text-ink-muted">Wardrobe color</span>
-                <span className="mt-1 flex gap-2">
-                  <input
-                    type="color"
-                    value={/^#[0-9a-fA-F]{6}$/.test(draft.garmentColorHex) ? draft.garmentColorHex : "#2f3336"}
-                    onChange={(e) => patch({ garmentColorHex: e.target.value.toUpperCase() })}
-                    className="h-8 w-10 rounded border border-edge"
-                    aria-label="Wardrobe color picker"
-                  />
-                  <input
-                    value={draft.garmentColorHex}
-                    onChange={(e) => patch({ garmentColorHex: e.target.value })}
-                    className="w-full rounded border border-edge bg-surface px-2.5 py-1.5 font-mono text-ink"
-                  />
-                </span>
-                {isBluePurple(draft.garmentColorHex) && draft.palette !== "neon" && (
-                  <span className="mt-1 block text-danger">Blue or purple needs the neon palette.</span>
-                )}
-              </label>
-              <label className="flex items-center justify-between rounded border border-line bg-surface px-3 py-2">
-                <span className="text-ink-body">Wears glasses</span>
-                <input
-                  type="checkbox"
-                  checked={!draft.noGlassesEnforced}
-                  onChange={(e) => patch({ noGlassesEnforced: !e.target.checked })}
-                  className="h-4 w-4 accent-[var(--accent)]"
-                />
-              </label>
+              {draft.design ? (
+                <p className="text-ink-muted sm:col-span-2">The clothes, their color and the glasses come from the design. Change them with Design on the avatar&apos;s card.</p>
+              ) : (
+                <>
+                  <label>
+                    <span className="text-ink-muted">Wardrobe</span>
+                    <input
+                      value={draft.garmentLabel}
+                      onChange={(e) => patch({ garmentLabel: e.target.value })}
+                      className="mt-1 w-full rounded border border-edge bg-surface px-2.5 py-1.5 text-ink"
+                    />
+                  </label>
+                  <label>
+                    <span className="text-ink-muted">Wardrobe color</span>
+                    <span className="mt-1 flex gap-2">
+                      <input
+                        type="color"
+                        value={/^#[0-9a-fA-F]{6}$/.test(draft.garmentColorHex) ? draft.garmentColorHex : "#2f3336"}
+                        onChange={(e) => patch({ garmentColorHex: e.target.value.toUpperCase() })}
+                        className="h-8 w-10 rounded border border-edge"
+                        aria-label="Wardrobe color picker"
+                      />
+                      <input
+                        value={draft.garmentColorHex}
+                        onChange={(e) => patch({ garmentColorHex: e.target.value })}
+                        className="w-full rounded border border-edge bg-surface px-2.5 py-1.5 font-mono text-ink"
+                      />
+                    </span>
+                    {isBluePurple(draft.garmentColorHex) && draft.palette !== "neon" && (
+                      <span className="mt-1 block text-danger">Blue or purple needs the neon palette.</span>
+                    )}
+                  </label>
+                  <label className="flex items-center justify-between rounded border border-line bg-surface px-3 py-2">
+                    <span className="text-ink-body">Wears glasses</span>
+                    <input
+                      type="checkbox"
+                      checked={!draft.noGlassesEnforced}
+                      onChange={(e) => patch({ noGlassesEnforced: !e.target.checked })}
+                      className="h-4 w-4 accent-[var(--accent)]"
+                    />
+                  </label>
+                </>
+              )}
               <label className="block">
                 <span className="text-ink-muted">Palette</span>
                 <select

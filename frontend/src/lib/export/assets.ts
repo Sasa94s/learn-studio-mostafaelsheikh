@@ -2,6 +2,7 @@
  * Loads the images a video export draws (presenter and drone) as decoded bitmaps, once per
  * render, on the author's device.
  */
+import { avatarPicture } from "@/lib/avatars/avatarPicture";
 import type { BlueprintPreset } from "@/types/blueprint";
 import type { AvatarProfile } from "@/types/avatar";
 import type { StageTheme } from "@/types/theme";
@@ -45,8 +46,8 @@ async function imageFromUrl(url: string, fallbackSize?: { width: number; height:
 
 /** An avatar's picture, and whether it is a kit cut-out. */
 export async function loadPresenterPicture(avatar: AvatarProfile): Promise<Pick<StageAssets, "presenter" | "presenterIsCutout">> {
-  const url = avatar.portrait?.dataUrl ?? avatar.imageUrl;
-  return { presenter: url ? await imageFromUrl(url).catch(() => null) : null, presenterIsCutout: !avatar.portrait && Boolean(avatar.imageUrl) };
+  const { src, cutout } = avatarPicture(avatar);
+  return { presenter: src ? await imageFromUrl(src).catch(() => null) : null, presenterIsCutout: cutout };
 }
 
 export async function loadStageAssets(

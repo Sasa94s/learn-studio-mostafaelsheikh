@@ -3,6 +3,7 @@
 import React from "react";
 import type { AvatarProfile } from "@/types/avatar";
 import type { Frame } from "@/lib/avatars/animationScript";
+import { avatarPicture } from "@/lib/avatars/avatarPicture";
 import { faceMapFor, loadPictureFace, type PictureFacePlayer, type PictureFaceMap } from "@/lib/avatars/pictureFace";
 
 interface Props {
@@ -43,9 +44,9 @@ export function GlassesOverlay({ anchor }: { anchor: NonNullable<AvatarProfile["
   );
 }
 
-/** Loads a kit Cartoon picture for its moving face; null while loading, or when it cannot be read (the still image shows). */
-function usePictureFace(src: string | undefined, imageUrl: string | undefined, map: PictureFaceMap | null): PictureFacePlayer | null {
-  const [loaded, setLoaded] = React.useState<{ src: string; player: PictureFacePlayer } | null>(null);
+/** Loads a kit or designed picture for its moving face; null while loading, or when it cannot be read (the still image shows). */
+function usePictureFace(src: string | undefined, { id, imageUrl, design }: AvatarProfile, map: PictureFaceMap | null): PictureFacePlayer | null {
+  const [loaded, setLoaded] = React.useState<{ src: string; id: string; player: PictureFacePlayer } | null>(null);
   React.useEffect(() => {
     if (!src || !map) return;
     let live = true;
@@ -53,14 +54,15 @@ function usePictureFace(src: string | undefined, imageUrl: string | undefined, m
     img.src = src;
     img
       .decode()
-      .then(() => loadPictureFace(img, imageUrl, map))
-      .then((player) => live && setLoaded({ src, player }))
+      .then(() => loadPictureFace(img, { imageUrl, design }, map))
+      .then((player) => live && setLoaded({ src, id, player }))
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [src, imageUrl, map]);
-  return map && loaded && loaded.src === src ? loaded.player : null;
+  }, [src, id, imageUrl, design, map]);
+  // While a design is being changed, the face before the change goes on until the next one is ready.
+  return map && loaded && (loaded.src === src || (design && loaded.id === id)) ? loaded.player : null;
 }
 
 function PictureFaceCanvas({ player, frame, timeMs, label, className, style }: { player: PictureFacePlayer; frame: Frame; timeMs?: number; label: string; className: string; style: React.CSSProperties }) {
@@ -82,10 +84,10 @@ function PictureFaceCanvas({ player, frame, timeMs, label, className, style }: {
  */
 export function AvatarPortraitView({ avatar, filter, className = "", style, compact = false, srcOverride, faceFrame, faceTimeMs }: Props) {
   const { zoom, offsetXPercent, offsetYPercent } = avatar.framing;
-  const src = srcOverride ?? avatar.portrait?.dataUrl ?? avatar.imageUrl;
-  const cutout = !avatar.portrait && Boolean(avatar.imageUrl);
+  const { src: picture, cutout } = avatarPicture(avatar);
+  const src = srcOverride ?? picture;
   const faceMap = faceFrame ? faceMapFor(avatar) : null;
-  const player = usePictureFace(src, avatar.imageUrl, faceMap);
+  const player = usePictureFace(src, avatar, faceMap);
   const fit = `pointer-events-none h-full w-full select-none ${cutout ? "object-contain object-bottom" : "object-cover"}`;
   return (
     <div className={`relative overflow-hidden ${className}`} style={style}>
@@ -95,10 +97,10 @@ export function AvatarPortraitView({ avatar, filter, className = "", style, comp
           style={{ transform: `translate(${offsetXPercent}%, ${offsetYPercent}%) scale(${zoom})`, transformOrigin: "50% 30%" }}
         >
           {player && faceFrame ? (
-            <PictureFaceCanvas player={player} frame={faceFrame} timeMs={faceTimeMs} label={`Kit image for ${avatar.name}, speaking`} className={fit} style={{ filter }} />
+            <PictureFaceCanvas player={player} frame={faceFrame} timeMs={faceTimeMs} label={`${avatar.design ? "Designed avatar" : "Kit image for"} ${avatar.name}, speaking`} className={fit} style={{ filter }} />
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element -- data URL or brand-kit image */
-            <img src={src} alt={`${cutout ? "Kit image" : "Portrait"} for ${avatar.name}`} draggable={false} className={fit} style={{ filter }} />
+            <img src={src} alt={cutout && avatar.design ? `Designed avatar ${avatar.name}` : `${cutout ? "Kit image" : "Portrait"} for ${avatar.name}`} draggable={false} className={fit} style={{ filter }} />
           )}
         </div>
       ) : (

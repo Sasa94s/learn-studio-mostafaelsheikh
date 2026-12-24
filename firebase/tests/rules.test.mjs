@@ -88,6 +88,18 @@ describe("avatar library", () => {
     await assertFails(setDoc(doc(as(OWNER), "avatars", "a3b"), avatar("a3b", { imageUrl: "https://evil.example.test/x.webp" })));
     await assertFails(setDoc(doc(as(OWNER), "avatars", "a4"), avatar("a4", { locked: true })));
   });
+  it("a design is a small recipe of the drawn base", async () => {
+    const designed = (id, over = {}) => {
+      const a = avatar(id, { kind: "secondary-cartoon-3d", design: { version: 1, base: "drawn", values: { face: "oval", hairVolume: 20 }, ...over } });
+      delete a.portrait;
+      return a;
+    };
+    await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "d1"), designed("d1")));
+    await assertFails(setDoc(doc(as("author@example.test"), "avatars", "d2"), designed("d2")));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "d3"), designed("d3", { base: "photo" })));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "d4"), designed("d4", { svg: "<svg/>" })));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "d5"), designed("d5", { values: Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`s${i}`, 1])) })));
+  });
   it("portraits must be image data URLs", async () => {
     const bad = avatar("a5");
     bad.portrait.dataUrl = "data:text/html;base64,PHNjcmlwdD4=";

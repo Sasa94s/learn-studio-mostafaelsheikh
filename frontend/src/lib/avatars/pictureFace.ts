@@ -8,6 +8,7 @@
  * (performance.ts). See docs/Motion-Capture.md#the-kit-pictures.
  */
 import type { AvatarProfile } from "@/types/avatar";
+import { designUrls } from "./designer/draw";
 import type { Frame } from "./animationScript";
 import peopleFaces from "./peopleFaces.json";
 
@@ -37,6 +38,17 @@ export interface MovingPart {
   onHead?: boolean;
 }
 
+/** One eyelash. It grows from the upper lid's edge, goes down with it and points down when the eye is shut. */
+export interface Lash {
+  eye: "eyeRight" | "eyeLeft";
+  x: number;
+  /** How far the tip goes up and to the side with the eye open, and how far the middle bends to the side. */
+  up: number;
+  across: number;
+  bend: number;
+  width: number;
+}
+
 /** Where the face is in a picture, in its own pixels. Left to right means as seen on the picture. */
 export interface PictureFaceMap {
   width: number;
@@ -63,6 +75,10 @@ export interface PictureFaceMap {
    * corners, so the brows and skin above stay as they are.
    */
   photo?: boolean;
+  /** The body goes down to the picture's lower edge, so it leans and breathes without tilting away from it. */
+  planted?: boolean;
+  /** Eyelashes drawn over the picture, which must not have them itself. */
+  lashes?: { color: string; strokes: readonly Lash[] };
   /** For a drawing with its own lines and flat colors. Left out, the face is shaded like a 3D render. */
   drawn?: {
     /** A flat lid that covers the eye from its upper edge. Without it, the skin above the eye is pulled down. */
@@ -284,8 +300,10 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
 };
 
 /** The face map of the picture an avatar shows, or null when its face must not move. */
-export function faceMapFor(avatar: Pick<AvatarProfile, "kind" | "portrait" | "imageUrl">): PictureFaceMap | null {
-  if (avatar.portrait || !avatar.imageUrl) return null;
+export function faceMapFor(avatar: Pick<AvatarProfile, "kind" | "portrait" | "imageUrl" | "design">): PictureFaceMap | null {
+  if (avatar.portrait) return null;
+  if (avatar.design) return designUrls(avatar.design).map;
+  if (!avatar.imageUrl) return null;
   return Object.hasOwn(FACE_MAPS, avatar.imageUrl) ? FACE_MAPS[avatar.imageUrl] : null;
 }
 
@@ -726,6 +744,17 @@ function headMove(map: PictureFaceMap, m: FaceMotion, [x, y]: Point): { dx: numb
   };
 }
 
+/** An eyelash with its lid `shut` from 0 to 1: one side of its root, a curve's control point, the tip, the way back. */
+export function lashShape(map: PictureFaceMap, lash: Lash, shut: number): [Point, Point, Point, Point, Point] {
+  const eye = map[lash.eye];
+  const { x, width } = lash;
+  const y = mix(lineAt(eye.upper, x), lineAt(eye.lower, x), shut);
+  const up = lash.up * mix(1, -0.75, shut);
+  const [tx, ty] = [x + lash.across, y - up];
+  const [cx, cy] = [x + lash.across * 0.35 + lash.bend, y - up * 0.45];
+  return [[x - width / 2, y], [cx - width / 3, cy], [tx, ty], [cx + width / 3, cy], [x + width / 2, y]];
+}
+
 interface LoadedPart extends MovingPart {
   image: CanvasImageSource;
 }
@@ -741,9 +770,11 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
  * The player of an avatar's picture. A look with an arm of its own loads the body and the arm
  * apart; if they cannot be read, the whole picture is used and the arm stays part of it.
  */
-export async function loadPictureFace(whole: CanvasImageSource, imageUrl: string | undefined, map: PictureFaceMap): Promise<PictureFacePlayer> {
-  if (map.moving && imageUrl) {
-    const file = (part: string) => imageUrl.replace(/\.webp$/, `-${part}.webp`);
+export async function loadPictureFace(whole: CanvasImageSource, avatar: Pick<AvatarProfile, "imageUrl" | "design">, map: PictureFaceMap): Promise<PictureFacePlayer> {
+  const { imageUrl, design } = avatar;
+  if (map.moving && (imageUrl || design)) {
+    const drawn = design && designUrls(design);
+    const file = (part: string) => (drawn ? (part === "body" ? drawn.body : drawn.parts[part]) : imageUrl!.replace(/\.webp$/, `-${part}.webp`));
     try {
       const [body, ...images] = await Promise.all(["body", ...map.moving.map((p) => p.part)].map((p) => loadImage(file(p))));
       return new PictureFacePlayer(body, map, map.moving.map((p, i) => ({ ...p, image: images[i] })));
@@ -764,7 +795,7 @@ export class PictureFacePlayer {
 
   constructor(
     image: CanvasImageSource,
-    private readonly map: PictureFaceMap,
+    readonly map: PictureFaceMap,
     private readonly parts: readonly LoadedPart[] = []
   ) {
     this.canvas = document.createElement("canvas");
@@ -785,8 +816,25 @@ export class PictureFacePlayer {
     warpFace(this.pixels, this.map, motion, this.patch.data);
     if (this.parts.length) this.ctx.putImageData(this.pixels, 0, 0); // clears the arms of the last frame
     this.ctx.putImageData(this.patch, this.box.x, this.box.y);
+    if (this.map.lashes) this.drawLashes(motion);
     for (const part of this.parts) this.drawPart(part, motion, timeMs);
     return this.canvas;
+  }
+
+  private drawLashes(motion: FaceMotion) {
+    const { ctx, map } = this;
+    ctx.fillStyle = map.lashes!.color;
+    for (const lash of map.lashes!.strokes) {
+      const [a, c, tip, d, b] = lashShape(map, lash, lash.eye === "eyeRight" ? motion.blinkRight : motion.blinkLeft).map((p): Point => {
+        const { dx, dy } = headMove(map, motion, p);
+        return [p[0] + dx, p[1] + dy];
+      });
+      ctx.beginPath();
+      ctx.moveTo(...a);
+      ctx.quadraticCurveTo(...c, ...tip);
+      ctx.quadraticCurveTo(...d, ...b);
+      ctx.fill();
+    }
   }
 
   private drawPart(part: LoadedPart, motion: FaceMotion, timeMs: number) {

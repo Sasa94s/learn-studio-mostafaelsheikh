@@ -71,7 +71,7 @@ Export) arranges them for the job. Covered in depth on
   Secondary), **Animation** (style of the selected layer, with **Apply**, **Revert** and
   **Replay**; also in the options bar), **Typography** (the font library and every text setting), **Effects** (color, filters, background removal, device frames,
   shadows and the animated background of the selected layer and its timeline clip; see
-  [Visual Effects](Visual-Effects.md)), **Avatars** (**New real avatar**, **New cartoon avatar**, the owner's [private avatars](Private-Avatars.md),
+  [Visual Effects](Visual-Effects.md)), **Avatars** (**[Design an avatar](Avatar-Designer.md)**, **New real avatar**, **New cartoon avatar**, the owner's [private avatars](Private-Avatars.md),
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),
   **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer),
   **Timeline** (the lesson video's scenes and clips, docked under the stage; see below), **Video export** (**One file** or

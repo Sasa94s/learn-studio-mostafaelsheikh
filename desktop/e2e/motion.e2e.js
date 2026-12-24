@@ -217,6 +217,29 @@ test("the original looks move smoothly while they act", async (t) => {
   assert.deepEqual(problems, []);
 });
 
+// It is then one of the library's avatars, so the test after this one checks that it moves.
+test("an avatar made in the designer goes to the library with the parts that were picked", async () => {
+  await button("Design an avatar").click();
+  const designer = page.getByRole("dialog", { name: "Design an avatar" });
+  await designer.getByRole("button", { name: "Student" }).click();
+  await designer.getByRole("tab", { name: "Lashes" }).click();
+  await designer.getByRole("radio", { name: "Wispy extensions" }).check({ force: true });
+  await designer.getByRole("button", { name: "Undo" }).click();
+  assert.equal(await designer.getByRole("radio", { name: "Wispy extensions" }).isChecked(), false);
+  await designer.getByRole("button", { name: "Redo" }).click();
+  await designer.getByLabel("Name").fill("Designed student");
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "designer.png") });
+  await designer.getByRole("button", { name: "Save avatar" }).click();
+  await designer.waitFor({ state: "hidden" });
+  const card = section("Cartoon").getByRole("listitem").filter({ hasText: "Designed student" });
+  await card.getByRole("button", { name: "Design", exact: true }).click();
+  const again = page.getByRole("dialog", { name: "Design Designed student" });
+  await again.getByRole("tab", { name: "Lashes" }).click();
+  assert.equal(await again.getByRole("radio", { name: "Wispy extensions" }).isChecked(), true);
+  await again.getByRole("button", { name: "Close", exact: true }).click();
+  await again.waitFor({ state: "hidden" });
+});
+
 // Mostafa (24 Dec): the studio's job is to move whichever avatar is picked. So every avatar in the
 // library, Real and Cartoon, must move its face (or its 3D model) while it talks; none may stay still.
 test("every avatar in the library moves while it talks", async (t) => {

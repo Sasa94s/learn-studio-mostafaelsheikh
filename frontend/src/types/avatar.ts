@@ -1,3 +1,4 @@
+import type { AvatarDesign } from "@/lib/avatars/designer/settings";
 import type { AvatarPersona } from "./persona";
 
 /**
@@ -61,6 +62,8 @@ export interface AvatarProfile {
   palette?: AvatarPalette;
   /** Cut-out kit image under /brand-kit/derived/presenters/, drawn on the stage. Kit avatars and their clones. */
   imageUrl?: string;
+  /** Made in the avatar designer: drawn from this recipe wherever it shows. An uploaded portrait goes before it. */
+  design?: AvatarDesign;
   /** Where the eyes are in imageUrl (percent of the image), for the stage's glasses overlay. */
   glassesAnchor?: { xPercent: number; yPercent: number; widthPercent: number };
   /** Theme this avatar came with, if any. */

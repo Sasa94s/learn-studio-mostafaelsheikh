@@ -2042,7 +2042,7 @@ function PortraitStrip({
       <div className="min-w-0 flex-1">
         <div className="font-semibold text-ink">{avatar.name}</div>
         <div className="truncate font-mono text-[10px] text-ink-muted" title={avatar.portraitReferenceFile}>
-          {avatar.portraitReferenceFile} {avatar.portrait || isOriginalLookFile(avatar.portraitReferenceFile) ? "" : "(not uploaded yet)"}
+          {avatar.portraitReferenceFile} {avatar.portrait || avatar.design || isOriginalLookFile(avatar.portraitReferenceFile) ? "" : "(not uploaded yet)"}
         </div>
         {avatar.locked && canManage && (
           <div className="text-[10px] text-ink-muted">Kit original: a new portrait goes on a clone, and the original stays as it is.</div>

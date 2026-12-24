@@ -98,5 +98,5 @@ export function turnHead(state: AvatarState, side: number, share: number, eyeSid
     }
     return out;
   };
-  return { ...state, channels: turned(state.channels), ...(state.flat ? { flat: turned(state.flat) } : {}) };
+  return { ...state, channels: turned(state.channels), ...(state.flat ? { flat: turned(state.flat) } : {}), ...(state.soft ? { soft: turned(state.soft) } : {}) };
 }

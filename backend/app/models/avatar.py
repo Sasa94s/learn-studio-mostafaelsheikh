@@ -1,7 +1,7 @@
 import re
-from typing import ClassVar, Literal
+from typing import Annotated, ClassVar, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator, model_validator
 
 from app.models.persona import AvatarPersonaModel
 
@@ -55,6 +55,19 @@ class AvatarFramingModel(BaseModel):
     offsetYPercent: float = Field(0, ge=-50, le=50)
 
 
+class AvatarDesignModel(BaseModel):
+    """A recipe of the avatar designer (docs/Avatar-Designer.md). The app knows the settings; this bounds them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: Literal[1]
+    base: Literal["drawn"]
+    values: dict[
+        Annotated[str, Field(pattern=r"^[A-Za-z]{1,40}$")],
+        StrictBool | StrictInt | Annotated[str, Field(max_length=40)],
+    ] = Field(max_length=200)
+
+
 PRIVATE_PREFIX = "private-"
 
 
@@ -83,6 +96,7 @@ class AvatarProfileModel(BaseModel):
     noGlassesEnforced: bool = True
     palette: Literal["brand", "neon"] = "brand"
     imageUrl: str | None = Field(None, pattern=r"^/brand-kit/derived/presenters/[a-z0-9-]+\.webp$")
+    design: AvatarDesignModel | None = None
     themeId: str | None = Field(None, max_length=80)
     persona: AvatarPersonaModel | None = None
     updatedAt: str = Field("", max_length=40)

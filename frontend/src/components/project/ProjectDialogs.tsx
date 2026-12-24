@@ -61,7 +61,7 @@ function Thumb({ preset, theme, avatars, templates, tone = "light", source = "hu
   );
 }
 
-export function Modal({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose: () => void; children: React.ReactNode }) {
+export function Modal({ title, wide, huge, onClose, children }: { title: string; wide?: boolean; /** Wider still, for a work area with a preview beside its settings. */ huge?: boolean; onClose: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -97,11 +97,11 @@ export function Modal({ title, wide, onClose, children }: { title: string; wide?
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-dialog-title"
-        className={`w-full overflow-y-auto border-edge bg-surface p-4 text-xs text-ink shadow-brand outline-none ${big ? "h-full" : `max-h-full rounded-xl border ${wide ? "max-w-3xl" : "max-w-sm"}`}`}
+        className={`w-full overflow-y-auto border-edge bg-surface p-4 text-xs text-ink shadow-brand outline-none ${big ? "h-full" : `max-h-full rounded-xl border ${huge ? "h-full max-w-6xl" : wide ? "max-w-3xl" : "max-w-sm"}`}`}
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 id="project-dialog-title" className="min-w-0 flex-1 text-sm font-bold">{title}</h2>
-          {wide && <WindowButtons name={title} mode={mode} onMode={setMode} minimize={false} className="rounded p-1 hover:bg-raised" />}
+          {(wide || huge) && <WindowButtons name={title} mode={mode} onMode={setMode} minimize={false} className="rounded p-1 hover:bg-raised" />}
           <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 hover:bg-raised">
             <X className="h-4 w-4" />
           </button>

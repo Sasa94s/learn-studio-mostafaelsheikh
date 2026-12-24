@@ -23,6 +23,7 @@ export interface Renderer {
 
 /** Draws a kit Cartoon picture with the face of a frame, at a time of its script or, in live acting, of the video (PictureFacePlayer). */
 export interface FaceRenderer {
+  readonly map?: { planted?: boolean };
   render(frame: Frame, timeMs: number): CanvasImageSource & { width: number; height: number };
 }
 
@@ -41,8 +42,9 @@ export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts
       let frame: Frame;
       if (hit && script) frame = visibleFrame(script, hit.scriptMs, visible, hit.emotions ?? avatarEmotions);
       else if (scene?.avatar) {
-        // A plain picture cannot strike a pose, so it keeps the small natural moves.
-        const live = rig || face || !scene.avatar.flat ? scene.avatar : { ...scene.avatar, channels: scene.avatar.flat };
+        // A plain picture cannot strike a pose, so it keeps the small natural moves. A designed one poses, softly.
+        const own = rig ? undefined : face ? (face.map?.planted ? scene.avatar.soft : undefined) : scene.avatar.flat;
+        const live = own ? { ...scene.avatar, channels: own } : scene.avatar;
         frame = onlyVisible(channelsWithMood(live, avatarEmotions), visible);
       }
       else return null;
@@ -56,7 +58,7 @@ export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts
       }
       if (face) {
         const image = face.render(frame, hit && script ? hit.scriptMs : t * 1000);
-        return { pose: bodyPose(frame), picture: { image, width: image.width, height: image.height } };
+        return { pose: bodyPose(frame, face.map?.planted), picture: { image, width: image.width, height: image.height } };
       }
       return { pose: presenterPose(frame) };
     },

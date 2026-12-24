@@ -56,13 +56,13 @@ export interface RigSource {
 
 /** The avatar's own model on this device, or the one its kit picture comes with. */
 export function rigSourceFor(
-  avatar: Pick<AvatarProfile, "id" | "kind" | "portrait" | "imageUrl">,
+  avatar: Pick<AvatarProfile, "id" | "kind" | "portrait" | "imageUrl" | "design">,
   store: () => MediaStore,
   storage: Pick<Storage, "getItem"> = localStorage
 ): RigSource | null {
   const own = rigFor(avatar.id, storage);
   if (own) return { key: own.sha256, name: own.name, load: async () => (await store().getMedia(own.mediaId))?.blob ?? null };
-  if (avatar.kind !== "secondary-cartoon-3d" || avatar.portrait || !avatar.imageUrl || !Object.hasOwn(KIT_MODELS, avatar.imageUrl)) return null;
+  if (avatar.kind !== "secondary-cartoon-3d" || avatar.portrait || avatar.design || !avatar.imageUrl || !Object.hasOwn(KIT_MODELS, avatar.imageUrl)) return null;
   const url = KIT_MODELS[avatar.imageUrl];
   return {
     key: url,
