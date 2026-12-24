@@ -54,7 +54,7 @@ not show when the mouth is shut.
 `mouthClose` brings the lips together while the jaw is open: it lifts the lower lip by a whole jaw opening. With
 the jaw shut it pushed that lip up over the upper one on every م and ب, by about 30% of the mouth's width.
 `poseRig` now gives a model no more of it than of `jawOpen`, whatever the shapes come from (words, a recorded
-performance or a live camera). The same test talks in all 22 acting styles and allows 5%.
+performance or a live camera). The same test talks in all 23 acting styles and allows 5%.
 
 The lips have to make letters, so four shapes are drawn for that. `mouthPress` thins both lips (ب),
 `mouthRollLower` takes the lower lip in under the teeth (ف), and `mouthPucker` and `mouthFunnel` level the

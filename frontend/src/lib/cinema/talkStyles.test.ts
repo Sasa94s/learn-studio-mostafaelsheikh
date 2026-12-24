@@ -88,6 +88,18 @@ describe("ways of speaking", () => {
     const heard = (loud: number) => avatarStateAt("c", data({ talkStyle: "cutout", lipSyncMode: "amplitude" }), 500, () => loud).mouth.length;
     expect([heard(0), heard(0.8)]).toEqual([0, 1]);
   });
+  it("turns to the slide with the hand beside it, then back to the viewer, and lets the hand down in a pause", () => {
+    const by = [0, 3000, 6000, 9000].map((timeMs, i) => ({ timeMs, rest: i === 3 }));
+    for (const seed of [1, 42, 977]) {
+      const at = (t: number) => cartoonActing(by, seed, t, 0.6, () => 1, 0.06, "slides");
+      const [before, slide, viewer, point, pause] = [-800, 1500, 4500, 7500, 10_500].map(at);
+      // The slide is on the viewer's left, the character's right: a negative turn, and the right arm out.
+      for (const s of [slide, point]) expect(s["head.yaw"]).toBeLessThan(-0.2);
+      for (const s of [before, viewer, pause]) expect(Math.abs(s["head.yaw"])).toBeLessThan(0.15);
+      expect(slide["arm.L.foreDown"]).toBeCloseTo(before["arm.L.foreDown"], 1);
+      expect(Math.abs(point["arm.R.foreDown"] - pause["arm.R.foreDown"])).toBeGreaterThan(0.3);
+    }
+  });
   it("moves a puppet in steps and opens only its jaw", () => {
     const at = (t: number) => avatarStateAt("c", data({ talkStyle: "puppet" }), t, () => 0.5).channels;
     expect(at(1000)).toEqual(at(1070));
