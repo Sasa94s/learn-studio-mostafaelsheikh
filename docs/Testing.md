@@ -111,6 +111,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `social.test.js` | Social publishing against a scripted network: Facebook, Instagram and YouTube, scheduling, late, dropped and part-failed posts, cancelling, token refresh, lending a picture, old posts, and refused input from the page. |
 | `connectors.test.js` | The other connectors, each: connecting, the exact requests for text, pictures, videos and documents, its own limits and failures, old posts, comments and likes; YouTube's subtitles and playlists. |
 | `voice.test.js` | The voice engine bridge: its own address and paths only; starting the installed engine once and stopping only that one; `start.sh` run twice, or with its port taken. |
+| `testRecord.test.js` | The record of end-to-end results: the same code in two copies, what counts as a change, failures adding up, and the lock, also after a killed run. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
 | `live.test.js` | Live streaming: the RTMP handshake, chunks and FLV packets; stream keys never returned to the page or sent to another server; a refused or lost platform leaving the others alone; making and ending YouTube and Facebook lives (fake servers). One test sends to a local `ffmpeg` and is skipped without it. |
 
@@ -118,8 +119,30 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 
 `npm run test:e2e` in `desktop/` builds the page and drives the **real Mac app** the way a person
 does, with no window on the screen and no sound (`LEARN_STUDIO_E2E_SHOW=1` shows it).
-`npm run test:e2e:only` skips the build when the page did not change, and `npm run check` is the unit
+`npm run test:e2e:only` never builds, and `npm run check` is the unit
 tests and then those. They are in no workflow, so they use no GitHub Actions minutes.
+
+#### No test runs twice
+
+`desktop/scripts/e2e.js` runs the files, and every copy of the repository on the computer shares one
+record of the results (`~/Library/Application Support/Learn Studio Build/tests` on the Mac,
+`~/.cache/learn-studio-tests` on Linux, or `LEARN_STUDIO_TEST_RECORD`):
+
+- **Once per code.** A file that already passed on the same code is not run again, whoever ran it: a
+  branch in a temporary copy, or the check after a build. The code is compared by its content
+  (`frontend/`, `shared/`, `desktop/src/`, the stand-ins, the test itself and the build settings),
+  not by its commit, so a rebase or a change to the docs repeats nothing.
+- **Only what is needed.** `npm run test:e2e -- windows space` runs those two files. After a failure
+  only the failed files run again.
+- **Two tries.** A file that failed twice on the same code is not run a third time until the code
+  changes.
+- **One at a time.** One file runs at a time on the computer; another run waits and says for what. A
+  run that was killed does not hold the others.
+- The page is not built again when its code did not change.
+- `npm run test:e2e -- windows --again` runs whatever is recorded, for a test that passes and fails by
+  turns. `LEARN_STUDIO_E2E_SHOW` and `LEARN_STUDIO_E2E_SHOTS` do the same.
+
+Start these tests only this way: `node --test e2e/…` by hand is neither recorded nor waits its turn.
 
 ### Voice, end to end
 

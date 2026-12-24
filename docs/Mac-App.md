@@ -211,6 +211,10 @@ test failed, and a test that hangs is stopped, so the check always ends. They ru
 - The result is in `~/Library/Application Support/Learn Studio Build/last-check` (`passed` or
   `failed`, the commit and the time) and the details in `~/Library/Logs/learn-studio-check.log`.
 - A failure shows a macOS notification. The new apps stay installed.
+- An end-to-end test that already passed on the same code, such as on the branch before it merged, is
+  not run again ([how](Testing.md#no-test-runs-twice)).
+- When `main` has a newer commit by the end of the build, the check is left to that commit
+  (`last-check` says `skipped`), so several merges in a row are checked once, on the last one.
 
 ## Build and run
 
