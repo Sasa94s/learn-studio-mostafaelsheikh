@@ -118,6 +118,9 @@ way of speaking in the Audio panel, and from an avatar's [motion style](Avatar-M
 which shapes generated animation scripts. Pick one in **Window > Cinema**, or right-click the
 presenter and open **Acting style**: the pick turns the acting on and shows the final picture.
 **Use in every scene** gives it to the whole lesson. It is kept on the scene, so a lesson can change style.
+The styles play on a 3D model and on every kit picture with a speaking face, Real and Cartoon
+([The kit pictures](Motion-Capture.md#the-kit-pictures)). A picture without one, such as an uploaded
+portrait, only moves naturally, and the menu says so.
 
 | Group | Style | What it looks like |
 | --- | --- | --- |

@@ -117,10 +117,11 @@ test("the presenter's right-click menu changes how it acts", async () => {
   const style = cinema().getByLabel("Acting style");
   assert.equal(await style.inputValue(), "news");
   const presenter = page.locator('[data-layer="presenter"]').first();
-  // A real person's picture never strikes a pose, and the menu says so.
+  // The Real presenter's picture has a speaking face, so its menu offers the styles too.
   await presenter.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Acting style" }).click();
-  await page.getByRole("menuitem", { name: "This picture only moves naturally" }).waitFor();
+  await page.getByRole("menuitemcheckbox", { name: "Enthusiastic", exact: true }).waitFor();
+  assert.equal(await page.getByRole("menuitem", { name: "This picture only moves naturally" }).count(), 0);
   await page.keyboard.press("Escape");
   await presenter.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Preview the Cartoon avatar" }).click();
