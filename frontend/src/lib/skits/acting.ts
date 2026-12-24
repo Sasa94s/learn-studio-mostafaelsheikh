@@ -212,7 +212,7 @@ const MOVE_MS = 380;
 /** Mouth shapes as an opening, a roundness, and what some letters add to them. */
 const MOUTH: Record<MouthShape, Partial<Pick<FacePose, "open" | "round" | "press" | "bite" | "teeth">>> = {
   rest: {}, A: { open: 0.95, round: 0.1 }, E: { open: 0.55 }, I: { open: 0.3 }, O: { open: 0.7, round: 0.85 }, U: { open: 0.35, round: 1 },
-  MBP: { press: 1 }, FV: { open: 0.22, bite: 1 }, L: { open: 0.4 }, TH: { open: 0.35 }, WQ: { open: 0.3, round: 0.9 },
+  MBP: { press: 1 }, FV: { open: 0.22, bite: 1 }, L: { open: 0.4 }, N: { open: 0.3 }, TH: { open: 0.35 }, WQ: { open: 0.3, round: 0.9 },
   CH: { open: 0.4, round: 0.5, teeth: 1 }, S: { open: 0.32, teeth: 1 }, K: { open: 0.42 }, H: { open: 0.65, round: 0.25 },
 };
 /** Louder people open wider, but a letter made by the lips is made in full. */

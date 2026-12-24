@@ -12,7 +12,7 @@ import { clamp, smoothstep } from "./interpolate";
 
 const SAYS: Record<LipSound, [MouthShape, number]> = {
   sil: ["rest", 1], aa: ["A", 1], E: ["E", 1], I: ["I", 1], O: ["O", 1], U: ["U", 1], PP: ["MBP", 1], FF: ["FV", 1],
-  TH: ["TH", 1], DD: ["L", 0.8], nn: ["L", 1], RR: ["L", 0.7], kk: ["K", 1], HH: ["H", 1], CH: ["CH", 1], SS: ["S", 1],
+  TH: ["TH", 1], DD: ["N", 1], nn: ["N", 1], LL: ["L", 1], RR: ["K", 0.8], kk: ["K", 1], HH: ["H", 1], CH: ["CH", 1], SS: ["S", 1],
 };
 
 /** Shapes where the lips touch each other or the teeth. Nothing else on the face may open them. */
@@ -165,7 +165,8 @@ export const MOUTH_SHAPES: Record<MouthShape, Record<string, number>> = {
   U: { jawOpen: 0.14, mouthPucker: 0.95 },
   MBP: { mouthClose: 1, mouthPressBoth: 0.9 },
   FV: { jawOpen: 0.12, mouthRollLower: 1, mouthUpperUpBoth: 0.75 },
-  L: { jawOpen: 0.3, tongueUp: 1, mouthLowerDownBoth: 0.6, mouthUpperUpBoth: 0.15 },
+  L: { jawOpen: 0.3, tongueUp: 1, mouthLowerDownBoth: 0.2, mouthUpperUpBoth: 0.15 },
+  N: { jawOpen: 0.2, tongueUp: 0.75, mouthLowerDownBoth: 0.15, mouthUpperUpBoth: 0.15 },
   TH: { jawOpen: 0.24, tongueOut: 0.45, tongueUp: 0.5, mouthUpperUpBoth: 0.25 },
   WQ: { jawOpen: 0.12, mouthPucker: 0.7 },
   CH: { mouthPucker: 0.45, mouthFunnel: 0.1, mouthUpperUpBoth: 0.75, mouthLowerDownBoth: 0.7 },
@@ -180,6 +181,9 @@ const PARTS = ["mouthUpperUpLeft", "mouthUpperUpRight", "mouthLowerDownLeft", "m
 /** A smile and round lips pull against each other: a smiling "oo" is still round. */
 const SPREADS = ["mouthSmileLeft", "mouthSmileRight", "mouthStretchLeft", "mouthStretchRight", "mouthDimpleLeft", "mouthDimpleRight"];
 const ROUND: Partial<Record<MouthShape, number>> = { U: 0.85, WQ: 0.7, O: 0.6, CH: 0.8 };
+
+/** The tongue is quicker than the jaw: it is down before the next vowel has opened the mouth, so it is not seen in a letter it does not make. */
+export const shapeShare = (name: string, weight: number): number => (name.startsWith("tongue") ? smoothstep(0.4, 1, weight) : weight);
 
 /** Keeps the letters made by the lips as they are, whatever else the face is doing. Changes `channels`. */
 export function keepLetters(channels: Record<string, number>, mouth: Said[]): void {

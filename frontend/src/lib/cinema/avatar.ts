@@ -10,7 +10,7 @@ import { AUTO_EMOTIONS, withEmotions } from "@/lib/avatars/emotions";
 import { SHARED_PRESETS, sharedActing } from "./talkShared";
 import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing, talkPreset, type TalkPreset } from "./talkStyles";
 import { clamp, smoothstep } from "./interpolate";
-import { MOUTH_SHAPES, drawnMouthAt, isContact, keepLetters, mouthAt } from "./lips";
+import { MOUTH_SHAPES, drawnMouthAt, isContact, keepLetters, mouthAt, shapeShare } from "./lips";
 import { drift, randomAt } from "./random";
 
 function add(out: Record<string, number>, name: string, v: number) {
@@ -166,14 +166,14 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
   }
   const shapes = how.jawOnly ? JAW_SHAPES : CARTOON_SHAPES;
   if (data.sharedMoves) {
-    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) add(channels, name, v * m.weight * (isContact(m.shape) ? 1 : SHARED_PRESETS[style].mouth));
+    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) add(channels, name, v * shapeShare(name, m.weight) * (isContact(m.shape) ? 1 : SHARED_PRESETS[style].mouth));
     for (const [name, v] of Object.entries(natural.channels)) {
       if (name.startsWith("face.eyeLook")) channels[name] = v;
       else if (name.startsWith("face.eyeBlink")) channels[name] = Math.max(v, channels[name] ?? 0);
     }
   } else {
     const { lips, gaze } = TALK_PRESETS[style];
-    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) speak(channels, name, v * m.weight, letterLips(m.shape, lips));
+    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) speak(channels, name, v * shapeShare(name, m.weight), letterLips(m.shape, lips));
     // The eyes go where the pose looks, and wander as much as the style lets them.
     const wander = gazeAt(data.blinkSeed, t);
     const side = clamp(channels["look.side"] + wander.x * gaze * data.idleMotionIntensity, -1, 1);
@@ -197,7 +197,7 @@ function naturalStateAt(clipId: string, data: AvatarTrackData, t: number, level:
     const round = 0.5 + 0.5 * drift(data.blinkSeed ^ 0x9d, t / 170);
     mouth = open > 0.01 ? [{ shape: "A", weight: open * (1 - 0.6 * round) }, { shape: "O", weight: open * 0.6 * round }] : [];
   }
-  for (const m of mouth) for (const [name, v] of Object.entries(MOUTH_SHAPES[m.shape])) add(channels, name, v * m.weight);
+  for (const m of mouth) for (const [name, v] of Object.entries(MOUTH_SHAPES[m.shape])) add(channels, name, v * shapeShare(name, m.weight));
 
   const live = data.idleMotionIntensity;
   const blink = blinkAt(data.blinkSeed, t);

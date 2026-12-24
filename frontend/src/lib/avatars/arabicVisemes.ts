@@ -12,8 +12,8 @@ import type { MotionStyleSettings, VisemeKey, Viseme, WordTiming } from "@/types
 
 type Dialect = "egyptian" | "msa";
 
-/** What the lips say: a viseme, or the open breath of ه and ح, which Oculus counts as the back of the tongue. */
-export type LipSound = Viseme | "HH";
+/** What the lips say: a viseme, or two that Oculus has no name for: the open breath of ه and ح, and ل, whose tongue is seen. */
+export type LipSound = Viseme | "HH" | "LL";
 
 const ARABIC_CONSONANTS: Record<string, LipSound> = {
   "ب": "PP",
@@ -27,7 +27,7 @@ const ARABIC_CONSONANTS: Record<string, LipSound> = {
   "ط": "DD",
   "ض": "DD",
   "ن": "nn",
-  "ل": "nn",
+  "ل": "LL",
   "س": "SS",
   "ص": "SS",
   "ز": "SS",
@@ -117,7 +117,7 @@ const ENGLISH_LETTERS: Record<string, LipSound> = {
   s: "SS",
   z: "SS",
   n: "nn",
-  l: "nn",
+  l: "LL",
   r: "RR",
   w: "U",
 };
@@ -253,7 +253,7 @@ function englishWordVisemes(word: string): LipSound[] {
   return out;
 }
 
-const oculus = (sound: LipSound): Viseme => (sound === "HH" ? "kk" : sound);
+const oculus = (sound: LipSound): Viseme => (sound === "HH" ? "kk" : sound === "LL" ? "nn" : sound);
 
 /** Mouth shapes for one word, Arabic or English, in the names TalkingHead knows. */
 export function wordToVisemes(word: string, dialect: Dialect = "egyptian"): Viseme[] {

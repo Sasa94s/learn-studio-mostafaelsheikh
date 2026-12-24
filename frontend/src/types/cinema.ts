@@ -115,7 +115,7 @@ export interface SubtitleSegment {
   positionOverride?: { x: number; y: number };
 }
 
-export type MouthShape = "rest" | "A" | "E" | "I" | "O" | "U" | "MBP" | "FV" | "L" | "TH" | "WQ" | "CH" | "S" | "K" | "H";
+export type MouthShape = "rest" | "A" | "E" | "I" | "O" | "U" | "MBP" | "FV" | "L" | "N" | "TH" | "WQ" | "CH" | "S" | "K" | "H";
 
 export interface VisemePoint {
   timeMs: number;

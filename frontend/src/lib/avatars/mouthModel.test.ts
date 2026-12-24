@@ -213,7 +213,8 @@ describe("the character's mouth", () => {
     ["خ", "نخله", "K", (n) => n.gap > 0.08],
     ["ك", "شكل", "K", (n) => n.gap > 0.08],
     ["ل", "قلم", "L", () => tongueSeen() > 3],
-    ["ت", "كتير", "L", () => tongueSeen() > 3],
+    ["ت", "كتير", "N", (n) => n.teeth > 0.05 && n.gap > 0.08],
+    ["ن", "كنز", "N", (n) => n.teeth > 0.05 && n.gap > 0.08],
   ];
   const JAW_ONLY = ["puppet", "robot"];
   const speech = (style: (typeof TALK_STYLES)[number], word: string, sharedMoves: boolean) => {
@@ -246,6 +247,26 @@ describe("the character's mouth", () => {
         }
       }
   });
+
+  it.each(["natural", "news", "cartoon", "enthusiastic"] as const)("shows the tongue for ل, a little for ن ت د, and not for the other letters while %s talks", (style) => {
+    const said = "the left join is returning all the rows of the left table شكرا خبر قهوة نهار فوق كباب مكتب قلم كتير نحل".split(" ").map((text, i) => ({ text, startMs: i * 420, endMs: i * 420 + 400 }));
+    const visemes = visemesFromWords(said);
+    const data = { avatarId: "p", audioClipId: "a", audioClipIds: ["a"], lipSyncMode: "viseme" as const, visemes, ...(style === "natural" ? {} : { talkStyle: style, poses: posesFromWords(said, style) }), expressions: [], blinkSeed: 5, idleMotionIntensity: 0.6, frame: "none" as const, groundShadow: false };
+    const most: Record<string, number> = {};
+    for (let t = 0; t < said.length * 420; t += 1000 / 30) {
+      const state = avatarStateAt("c", data, t, () => 0.5);
+      // The letter of this picture: the shape that has most of the mouth.
+      const top = state.mouth.reduce((a, b) => (b.weight > a.weight ? b : a), { shape: "rest" as string, weight: 0 }).shape;
+      poseRig(rig, channelsWithMood(state) as Frame, "face");
+      most[top] = Math.max(most[top] ?? 0, tongueSeen());
+    }
+    const { L, N, TH, ...others } = most;
+    expect(L, "ل").toBeGreaterThan(25);
+    expect(N, "ن ت د").toBeLessThan(L / 2);
+    expect(TH, "th").toBeGreaterThan(3);
+    // An open "a" may show it lying low in the mouth.
+    for (const [shape, places] of Object.entries(others)) expect(places, shape).toBeLessThan(shape === "A" ? 18 : 15);
+  }, 20_000);
 
   describe("when the face is turned", () => {
     const TURNS = [-45, -30, -15, 0, 15, 30, 45];

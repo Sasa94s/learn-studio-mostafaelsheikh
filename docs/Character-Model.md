@@ -67,7 +67,9 @@ behind the lower lip in every letter; and the inside of the lips gets dark right
 band of skin colour. In round letters (و, O) the upper teeth go up behind the lip, as in Mostafa's own
 recordings, where none of the round mouths shows them. `mouthModel.test.ts` looks at every mouth shape from
 seven sides, up to 45° to the left and right, and fails if a gap opens beside the teeth, if the upper teeth
-show in a round letter, or if the tongue lies over the lip. The model before this fails it.
+show in a round letter, or if the tongue lies over the lip. The model before this fails it. It also
+counts how much of the tongue is seen while the character talks: clearly in ل, less than half of that in ن ت د,
+and almost none in the rest.
 
 The picture shows the face from the front only, so `bake` paints the sides. Each row carries on the colour just
 inside the picture's edge, evened out and without the brow, into skin above and beard below, and the beard climbs

@@ -269,6 +269,7 @@ class Character:
         # Not an ARKit name: the tip against the upper teeth, for L, N, T and D.
         s["tongueUp"] = np.stack([0 * tip, -14 * tip, -4 * tip], 1)
         s["mouthPucker"] = np.stack([-0.4 * (p[:, 0] - 505), 0 * tip + 3, 0 * tip + 8], 1)
+        s["mouthFunnel"] = np.stack([0 * tip, 0 * tip + 6, 0 * tip + 10], 1)  # low and back, so an "o" is dark inside
         s["tongueOut"] = np.stack([0 * tip, -10 * tip, -30 * tip], 1)
         self.px_mesh("Tongue", p, tri, {"Head": 1.0}, flat, s, color=np.tile(lin((186, 92, 90)), (len(p), 1)))
 
