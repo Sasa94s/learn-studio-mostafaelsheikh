@@ -26,8 +26,9 @@ MIN_GAP = 0.5
 # Degrees a face made from one photo holds before its unseen side breaks (measured on Primary presenter).
 HEAD_RANGE = {"yaw": 15, "pitch": 12, "roll": 8}
 
-# How lively the studio's presenter is against the average person: Mostafa chose a calmer head and torso.
-USUAL = {"head": 0.7, "body": 0.6}
+# How lively the studio's presenter is against the average person. At 1 Mostafa asked for calmer; at 0.7 and 0.6
+# they saw no difference from the simple movement, so it is between the two.
+USUAL = {"head": 0.85, "body": 0.8}
 
 
 def read_voice(path: Path) -> np.ndarray:

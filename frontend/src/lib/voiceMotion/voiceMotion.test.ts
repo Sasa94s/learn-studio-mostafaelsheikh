@@ -137,7 +137,9 @@ describe("the presenter with the motion model", () => {
   it("goes on top of a style's poses, and leaves its hands alone", () => {
     const news = { talkStyle: "news" as const, poses: [] };
     const [plain, moved] = [at(1500, { ...news, motion: undefined }), at(1500, news)];
-    expect(moved["head.yaw"] - plain["head.yaw"]).toBeCloseTo(movesAt(motion, 1500).head.yaw * 0.7, 6);
+    // The newsreader's own head turns give way, or the model would hardly show.
+    const poseYaw = plain["head.yaw"];
+    expect(moved["head.yaw"] - plain["head.yaw"]).toBeCloseTo(withinHead("yaw", movesAt(motion, 1500).head.yaw) - 0.7 * poseYaw, 6);
     for (const name of Object.keys(plain)) if (name.startsWith("arm.")) expect(moved[name]).toBe(plain[name]);
     expect(at(2000, news)["face.eyeBlinkLeft"]).toBeCloseTo(1, 6);
   });

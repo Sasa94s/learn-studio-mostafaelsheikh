@@ -17,7 +17,7 @@ from a video. This one makes movement where there is no video.
 | --- | --- |
 | In | The voice, 30 times a second: sound bands, loudness against the last second, pitch, voiced or not. All measured against the speaker's own usual, so it works with any voice and does not read words, so also with Arabic. |
 | In | A style: how much the head, torso, brows and eyes move, and blinks a minute. |
-| | The studio's presenter is calmer than the average person: 0.7 of the head and 0.6 of the torso. Mostafa chose this on 2026-12-24 after the first video. |
+| | The studio's presenter is calmer than the average person: 0.85 of the head and 0.8 of the torso. On 2026-12-24 Mostafa asked for calmer than 1, then saw no difference at 0.7 and 0.6, so it is between the two. |
 | In | An emotion, neutral in the studio, because the studio adds [emotions](Motion-Capture.md#emotions) on top when it plays. |
 | In | A take number. Another number is another performance of the same line; the same number is always the same one. |
 | Out | An ordinary anim-v1 [animation script](Motion-Capture.md), 30 values a second, angles in radians: `head.*`, `body.*`, brows, `eyeBlink*`, `eyeLook*`, `eyeSquint*` and `cheekSquint*`. |
@@ -35,7 +35,7 @@ photo holds (measured on Primary presenter). The limit is applied to the script,
 | Choice | What moves the head, torso, brows and eyes |
 | --- | --- |
 | The avatar's settings | What the avatar brings (Avatars → persona → **Movement with the voice**). Every scene whose acting is turned on from now on starts with this. |
-| Learn Studio's motion model | This scene's own settings: head, torso, eyebrows and eyes from 0 to 200%, and blinks a minute. 100% is the calm presenter Mostafa chose; 0% is still. |
+| Learn Studio's motion model | This scene's own settings: head, torso, eyebrows and eyes from 0 to 200%, and blinks a minute. 100% is the usual presenter, calmer than the average person; 0% is still. |
 | Simple movement | The quiet sway and timed blinks from before the model. |
 
 - **Another take** moves the same voice another way. Each take is always the same one, in the preview and in the file.
@@ -44,8 +44,9 @@ photo holds (measured on Primary presenter). The limit is applied to the script,
 - A recording of your own face on the timeline (a Performance clip) plays instead of all three.
 - **How much it moves** makes all of it larger or smaller; at 0 the presenter is still.
 - In the **Natural** style the model moves everything but the lips and the hands. The other
-  [acting styles](Cinematic-Animation.md#acting-styles) keep their own hands, poses and faces: 70% of
-  the model's movement goes on top, with its blinks and as much of its gaze as the style lets the eyes wander.
+  [acting styles](Cinematic-Animation.md#acting-styles) keep their own hands, poses and faces, and the model's
+  movement goes on top, with its blinks and as much of its gaze as the style lets the eyes wander. In
+  **News presenter**, the usual style, 70% of the poses' own head turns give way to it (`yields`), and the eyes stay on the viewer.
 
 The movement is worked out for a whole scene at once, from every voice clip on it, so it goes on
 through the pauses. It is kept until the studio is closed, and made again when a voice clip, its place or a
