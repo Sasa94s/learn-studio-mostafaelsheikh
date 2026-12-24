@@ -8,6 +8,7 @@ import {
   advance,
   countWords,
   cuesFromScript,
+  cutScript,
   defaultSource,
   lineAt,
   linesFromText,
@@ -89,10 +90,26 @@ describe("script reader", () => {
     const log = new ScriptLog(script, { wordsPerMinute: 100 });
     log.mark(0, 0);
     const result = { startedAt: "2026-12-22T08:00:00.000Z", durationMs: 2000, sources: [], cursor: null, warnings: [] };
-    const take = await saveTake(store, result, "Take", log.finish(2000));
+    const take = await saveTake(store, { ...result, script: log.finish(2000) }, "Take");
     expect((await loadScriptTrack(store, take.script!))?.lines).toHaveLength(1);
     expect((await saveTake(store, result, "Take")).script).toBeUndefined();
     expect(parseScriptTrack({ version: 2, lines: [] })).toBeNull();
+  });
+
+  it("lists a line said again once, at the try that is used", () => {
+    const script = measureScript(linesFromText("one two three\nfour five six"));
+    const log = new ScriptLog(script, { wordsPerMinute: 120 });
+    log.mark(0, 0);
+    log.mark(3, 2000);
+    expect(log.startOf(1)).toBe(2000);
+    log.restart(3, 5000);
+    expect(log.startOf(1)).toBe(5000);
+    const track = log.finish(8000)!;
+    expect(track.lines).toHaveLength(3);
+    expect(cutScript(track, [{ startMs: 0, endMs: 2000 }, { startMs: 5000, endMs: 8000 }]).lines).toMatchObject([
+      { text: "one two three", startMs: 0, endMs: 2000 },
+      { text: "four five six", startMs: 2000, endMs: 5000 },
+    ]);
   });
 
   it("makes readable caption cues inside each line's time, moved to the playhead", () => {

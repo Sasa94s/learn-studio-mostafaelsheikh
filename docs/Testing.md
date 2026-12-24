@@ -133,6 +133,19 @@ most of it listening. It checks that:
 
 The real engine's speech itself is not tested here.
 
+### Recording, end to end
+
+`e2e/recording.e2e.js` records with Chromium's fake camera and a microphone that "says" three
+sentences, each a tone, over and over. It takes about two minutes. It checks that:
+
+- the sound check says *Sounds good*, and a running take is already on the disk;
+- **Say it again** leaves the mistake out of the review, of playback and of the timeline, where the
+  two parts meet, and the saved file has its length;
+- in the script reader, **R** goes back to the line and the review names it;
+- after the app is killed in the middle of a take, the next start offers it and brings it back.
+
+The menu bar item, the shortcuts from other apps and macOS's permission questions need a try on a Mac.
+
 ### Space to play and pause, end to end
 
 `e2e/space.e2e.js` presses Space with the focus on the stage, a button, a list, a slider and a dock

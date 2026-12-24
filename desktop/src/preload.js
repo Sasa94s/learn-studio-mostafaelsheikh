@@ -32,6 +32,10 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
     read: (name) => ipcRenderer.invoke("desktop:media-read", name),
     remove: (name) => ipcRenderer.invoke("desktop:media-remove", name),
     list: () => ipcRenderer.invoke("desktop:media-list"),
+    // Files being written, and files too big for one message (src/parts.js).
+    parts: Object.fromEntries(
+      ["write", "put", "read", "remove", "list", "keep", "mediaSize", "readMedia", "free"].map((method) => [method, (...args) => ipcRenderer.invoke("desktop:media-parts", method, ...args)])
+    ),
   },
   // The local voice engine (frontend/src/lib/voice/engine.ts) and voice trainer (trainer.ts).
   voice: {
@@ -67,5 +71,12 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
     cursorPause: () => ipcRenderer.invoke("desktop:cursor-pause"),
     cursorResume: () => ipcRenderer.invoke("desktop:cursor-resume"),
     cursorStop: () => ipcRenderer.invoke("desktop:cursor-stop"),
+    // The menu bar item and the shortcuts in every app while a take runs (src/recordingControls.js).
+    status: (status) => ipcRenderer.invoke("desktop:recording-status", status),
+    onCommand: (listener) => {
+      const handler = (_event, command) => listener(command);
+      ipcRenderer.on("studio:recording-command", handler);
+      return () => ipcRenderer.removeListener("studio:recording-command", handler);
+    },
   },
 });

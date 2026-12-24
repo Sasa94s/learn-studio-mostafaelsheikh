@@ -1,35 +1,21 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Camera, Circle, FileText, Monitor, MousePointer2, Mic, Pause, Play, Square, Trash2, Volume2, Plus, Eye, ScanFace } from "lucide-react";
+import { Camera, Circle, FileText, Monitor, MousePointer2, Mic, Trash2, Volume2, Plus, Eye, ScanFace } from "lucide-react";
 import { requestMotionCapture } from "@/lib/avatars/captureRequest";
 import { getDesktopBridge, type DesktopCaptureSource } from "@/lib/desktop";
 import { getMediaStore } from "@/lib/media/localStore";
-import { DEFAULT_OPTIONS, SOURCE_LABELS, canRecord, canRecordSelf, optionsProblem, type RecordingOptions, type SourceKind } from "@/lib/recording/session";
-import { LAYOUT_PRESETS, type LayoutPresetId } from "@/lib/recording/layouts";
-import type { RecordedTake } from "@/lib/recording/take";
-import { formatDuration, useRecording } from "./useRecording";
+import { LAYOUT_PRESETS } from "@/lib/recording/layouts";
+import { getPartStore } from "@/lib/recording/parts";
+import { lengthOf } from "@/lib/recording/redo";
+import { SOURCE_LABELS, canRecord, canRecordSelf, videoBitrate, type RecordingMode, type RecordingOptions, type SourceKind } from "@/lib/recording/session";
+import { takeKept, type RecordedTake } from "@/lib/recording/take";
 import { ScriptReader, type ReaderMode } from "./ScriptReader";
-import { TakePreview } from "./TakePreview";
-
-const OPTIONS_KEY = "learn-studio.recording-options.v1";
-
-function loadOptions(): { options: RecordingOptions; layout: LayoutPresetId; mirror: boolean; autoPlace: boolean } {
-  const base = { options: DEFAULT_OPTIONS, layout: "screen-focused" as LayoutPresetId, mirror: false, autoPlace: true };
-  if (typeof window === "undefined") return base;
-  try {
-    const raw = JSON.parse(window.localStorage.getItem(OPTIONS_KEY) ?? "null");
-    if (!raw || typeof raw !== "object") return base;
-    return {
-      options: { ...DEFAULT_OPTIONS, ...(raw.options ?? {}) },
-      layout: LAYOUT_PRESETS.some((p) => p.id === raw.layout) ? raw.layout : base.layout,
-      mirror: raw.mirror === true,
-      autoPlace: raw.autoPlace !== false,
-    };
-  } catch {
-    return base;
-  }
-}
+import { SourceCheck } from "./SourceCheck";
+import { TakeReview } from "./TakeReview";
+import { hearsBefore, setHearsBefore } from "./recordingController";
+import { changeRecordingSettings, optionsFor, useRecordingSettings } from "./recordingSettings";
+import { formatDuration, useRecording } from "./useRecording";
 
 const ICONS: Record<SourceKind, React.ReactNode> = {
   screen: <Monitor className="h-3.5 w-3.5" />,
@@ -38,10 +24,24 @@ const ICONS: Record<SourceKind, React.ReactNode> = {
   "system-audio": <Volume2 className="h-3.5 w-3.5" />,
 };
 
-/** The Recording panel: sources, devices, layout, the record button and this device's takes. */
+const MODES: { id: RecordingMode; label: string; hint: string; Icon: typeof Monitor }[] = [
+  { id: "screen", label: "Screen lesson", hint: "Show and explain", Icon: Monitor },
+  { id: "camera", label: "Me on camera", hint: "Talk to them", Icon: Camera },
+  { id: "voice", label: "Voice only", hint: "Narration", Icon: Mic },
+];
+
+/** How long there is room for on the disk, in words. */
+function roomFor(bytes: number, options: RecordingOptions): string {
+  const bits = (options.screen ? videoBitrate() : 0) + (options.camera ? videoBitrate() : 0) + 192_000;
+  const hours = (bytes * 8) / bits / 3600;
+  if (hours >= 48) return "Plenty of room on this device";
+  return hours >= 1 ? `Room for about ${Math.floor(hours)} h on this device` : `Room for about ${Math.floor(hours * 60)} min on this device`;
+}
+
+/** The Recording panel: what to record, a check of the sound and picture, the record button and this device's takes. */
 export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxCharsPerCaptionLine`, for captions made from the script. */ maxCharsPerLine: number }) {
   const rec = useRecording();
-  const [settings, setSettings] = useState(loadOptions);
+  const settings = useRecordingSettings();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [desktopSources, setDesktopSources] = useState<DesktopCaptureSource[] | null>(null);
   const [desktopSystemAudio, setDesktopSystemAudio] = useState(true);
@@ -49,13 +49,17 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
   const [preview, setPreview] = useState<RecordedTake | null>(null);
   const [reader, setReader] = useState<ReaderMode | null>(null);
   const [storeKind, setStoreKind] = useState<string>("");
+  const [checking, setChecking] = useState(false);
+  const [hearBefore, setHearBefore] = useState(hearsBefore);
+  const [free, setFree] = useState<number | null>(null);
   const bridge = getDesktopBridge()?.recording;
-  const { options, layout, mirror, autoPlace } = settings;
+  const { layout, mirror, readScript, skipReview } = settings;
+  const screenOk = canRecord();
+  const mode: RecordingMode = settings.mode === "screen" && !screenOk ? "camera" : settings.mode;
+  const options = optionsFor({ ...settings, mode });
   const busy = rec.phase !== "idle";
-
-  useEffect(() => {
-    window.localStorage.setItem(OPTIONS_KEY, JSON.stringify(settings));
-  }, [settings]);
+  const withScript = mode !== "screen" && readScript;
+  const setOpt = (patch: Partial<RecordingOptions>) => changeRecordingSettings({ options: { ...settings.options, ...patch } });
 
   useEffect(() => {
     setStoreKind(getMediaStore().kind);
@@ -64,6 +68,11 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
     navigator.mediaDevices?.addEventListener?.("devicechange", list);
     return () => navigator.mediaDevices?.removeEventListener?.("devicechange", list);
   }, []);
+
+  useEffect(() => {
+    if (busy) return;
+    void getPartStore().free().then(setFree, () => undefined);
+  }, [busy]);
 
   useEffect(() => {
     if (!bridge || !options.screen) return;
@@ -79,142 +88,97 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
     };
   }, [bridge, options.screen]);
 
-  // A finished take goes on the timeline at the playhead, if that is switched on. The script
-  // reader shows its takes first and places them itself.
-  const { lastTake, place, controller } = rec;
-  useEffect(() => {
-    if (!lastTake || reader) return;
-    if (autoPlace) place(lastTake, { layout, mirror });
-    controller.clearLastTake();
-  }, [lastTake, reader, autoPlace, layout, mirror, place, controller]);
-
-  const setOpt = (patch: Partial<RecordingOptions>) => setSettings((s) => ({ ...s, options: { ...s.options, ...patch } }));
-  const problem = optionsProblem(options);
   const cameras = devices.filter((d) => d.kind === "videoinput");
   const mics = devices.filter((d) => d.kind === "audioinput");
 
   const start = async () => {
+    setChecking(false);
+    rec.controller.clearError();
+    if (withScript) return setReader(mode === "camera" ? "video" : "voice");
     if (bridge && options.screen && chosen) await bridge.choose(chosen, { systemAudio: options.systemAudio });
     await rec.controller.start(options);
   };
 
-  const toggle = (label: string, icon: React.ReactNode, on: boolean, onChange: (v: boolean) => void, disabled = false, note?: string) => (
-    <label className={`flex items-start gap-2 rounded-lg border px-2 py-1.5 ${on ? "border-accent bg-raised" : "border-line bg-ground"} ${disabled ? "opacity-40" : ""}`}>
+  if (!canRecordSelf()) return <p className="text-xs text-ink-muted">This browser cannot record. Use the Mac app, or a current Chrome, Edge, Firefox or Safari.</p>;
+
+  const check = (label: React.ReactNode, on: boolean, onChange: (v: boolean) => void, note?: string, disabled = false) => (
+    <label className={`flex items-start gap-2 text-ink ${disabled ? "opacity-40" : ""}`}>
       <input type="checkbox" className="mt-0.5" checked={on} disabled={disabled || busy} onChange={(e) => onChange(e.target.checked)} />
       <span className="min-w-0">
-        <span className="flex items-center gap-1 font-medium text-ink">
-          {icon}
-          {label}
-        </span>
-        {note ? <span className="block text-[10px] text-ink-muted">{note}</span> : null}
+        <span className="flex items-center gap-1">{label}</span>
+        {note && <span className="block text-[10px] text-ink-muted">{note}</span>}
       </span>
     </label>
   );
 
-  const readerButton = (mode: ReaderMode, icon: React.ReactNode, label: string, hint: string) => (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={() => {
-        rec.controller.clearError();
-        setReader(mode);
-      }}
-      className="rounded-lg border border-edge bg-ground px-2 py-1.5 text-left hover:border-accent disabled:opacity-40"
-    >
-      <span className="flex items-center gap-1 font-medium text-ink">
-        {icon}
-        {label}
-      </span>
-      <span className="block text-[10px] text-ink-muted">{hint}</span>
-    </button>
-  );
-  const scriptSection = (
-    <div>
-      <div className="mb-1 flex items-center gap-1 font-semibold text-ink">
-        <FileText className="h-3.5 w-3.5 text-accent" /> Read the script and record
-      </div>
-      <div className="grid grid-cols-2 gap-1.5">
-        {readerButton("video", ICONS.camera, "Me on video", "Camera and microphone")}
-        {readerButton("voice", ICONS.mic, "Voice only", "Microphone")}
-      </div>
-      {reader && (
-        <ScriptReader
-          mode={reader}
-          cameraId={options.cameraId}
-          micId={options.micId}
-          onDevices={setOpt}
-          devices={devices}
-          maxCharsPerLine={maxCharsPerLine}
-          onClose={() => setReader(null)}
-        />
-      )}
-    </div>
-  );
-
-  if (!canRecord()) {
-    return (
-      <div className="space-y-3 text-xs">
-        {canRecordSelf() && scriptSection}
-        <p className="text-ink-muted">This browser cannot record the screen. Use the Mac app, or a current Chrome, Edge, Firefox or Safari on a computer.</p>
-      </div>
+  const deviceMenu = (label: string, list: MediaDeviceInfo[], value: string | undefined, onChange: (id: string | undefined) => void) =>
+    list.length > 1 && (
+      <label className="block">
+        <span className="text-ink-muted">{label}</span>
+        <select className="mt-0.5 w-full rounded border border-edge bg-ground px-2 py-1 text-ink" value={value ?? ""} disabled={busy} onChange={(e) => onChange(e.target.value || undefined)}>
+          <option value="">Default {label.toLowerCase()}</option>
+          {list.map((d, i) => (
+            <option key={d.deviceId || i} value={d.deviceId}>
+              {d.label || `${label} ${i + 1}`}
+            </option>
+          ))}
+        </select>
+      </label>
     );
-  }
 
   return (
     <div className="space-y-3 text-xs">
-      {scriptSection}
-      <div className="border-t border-line pt-2 font-semibold text-ink">Screen, camera and sound</div>
-      <div className="grid grid-cols-2 gap-1.5">
-        {toggle("Screen", ICONS.screen, options.screen, (v) => setOpt({ screen: v, ...(v ? {} : { systemAudio: false }) }))}
-        {toggle("Camera", ICONS.camera, options.camera, (v) => setOpt({ camera: v }))}
-        {toggle("Microphone", ICONS.mic, options.mic, (v) => setOpt({ mic: v }))}
-        {toggle(
-          "System audio",
-          ICONS["system-audio"],
-          options.systemAudio,
-          (v) => setOpt({ systemAudio: v }),
-          !options.screen || (!!bridge && !desktopSystemAudio),
-          bridge ? (desktopSystemAudio ? "macOS 14.2 or later" : "Needs macOS 14.2 or later") : "Tick Share audio in the browser's picker"
-        )}
-        <div className="col-span-2">
-          {toggle(
-            "Cursor track",
-            <MousePointer2 className="h-3.5 w-3.5" />,
-            options.cursor,
-            (v) => setOpt({ cursor: v }),
-            false,
-            bridge
-              ? "Pointer over the whole screen; clicks and keys inside the studio window. Password fields are never recorded."
-              : "Pointer, clicks and keys inside the studio window. Password fields are never recorded."
-          )}
+      {rec.unfinished.map((u) => (
+        <div key={u.key} className="flex flex-wrap items-center gap-2 rounded-lg border border-accent bg-ground px-2 py-1.5 text-ink">
+          <span className="min-w-0 flex-1">Cut off on {new Date(u.startedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>
+          <button type="button" disabled={busy} onClick={() => void rec.controller.recover(u.key)} className="rounded bg-accent px-2 py-0.5 font-semibold text-white disabled:opacity-40">
+            Recover it
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-label="Delete the cut-off take"
+            onClick={() => window.confirm("Delete this cut-off recording? It cannot be brought back.") && void rec.controller.discardUnfinished(u.key)}
+            className="rounded p-1 text-danger hover:bg-raised disabled:opacity-40"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
         </div>
+      ))}
+
+      <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="What to record">
+        {MODES.map(({ id, label, hint, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={mode === id}
+            disabled={busy || (id === "screen" && !screenOk)}
+            title={id === "screen" && !screenOk ? "This browser cannot record the screen. Use the Mac app or a browser on a computer." : undefined}
+            onClick={() => changeRecordingSettings({ mode: id })}
+            className={`flex flex-col items-center gap-0.5 rounded-lg border px-1 py-2 text-center disabled:opacity-40 ${mode === id ? "border-accent bg-raised" : "border-line bg-ground hover:border-accent"}`}
+          >
+            <Icon className={`h-5 w-5 ${mode === id ? "text-accent" : "text-ink-muted"}`} />
+            <span className="font-semibold text-ink">{label}</span>
+            <span className="text-[10px] text-ink-muted">{hint}</span>
+          </button>
+        ))}
       </div>
 
-      {options.camera && cameras.length > 1 && (
-        <label className="block">
-          <span className="text-ink-muted">Camera</span>
-          <select className="mt-0.5 w-full rounded border border-edge bg-ground px-2 py-1 text-ink" value={options.cameraId ?? ""} disabled={busy} onChange={(e) => setOpt({ cameraId: e.target.value || undefined })}>
-            <option value="">Default camera</option>
-            {cameras.map((d, i) => (
-              <option key={d.deviceId || i} value={d.deviceId}>
-                {d.label || `Camera ${i + 1}`}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {options.mic && mics.length > 1 && (
-        <label className="block">
-          <span className="text-ink-muted">Microphone</span>
-          <select className="mt-0.5 w-full rounded border border-edge bg-ground px-2 py-1 text-ink" value={options.micId ?? ""} disabled={busy} onChange={(e) => setOpt({ micId: e.target.value || undefined })}>
-            <option value="">Default microphone</option>
-            {mics.map((d, i) => (
-              <option key={d.deviceId || i} value={d.deviceId}>
-                {d.label || `Microphone ${i + 1}`}
-              </option>
-            ))}
-          </select>
-        </label>
+      {mode === "screen" ? (
+        <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
+          {check(<>{ICONS.camera} My camera too</>, options.camera, (v) => setOpt({ camera: v }))}
+          {check(<>{ICONS.mic} Microphone</>, options.mic, (v) => setOpt({ mic: v }))}
+          {check(
+            <>{ICONS["system-audio"]} System audio</>,
+            options.systemAudio,
+            (v) => setOpt({ systemAudio: v }),
+            bridge ? (desktopSystemAudio ? undefined : "Needs macOS 14.2 or later") : "Tick Share audio in the browser's picker",
+            !!bridge && !desktopSystemAudio
+          )}
+        </div>
+      ) : (
+        check(<><FileText className="h-3.5 w-3.5 text-accent" /> Read the script while I record</>, readScript, (v) => changeRecordingSettings({ readScript: v }), "The script moves on the screen beside the camera")
       )}
 
       {bridge && options.screen && desktopSources && (
@@ -241,73 +205,80 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
         </div>
       )}
 
-      <div>
-        <div className="mb-1 text-ink-muted">Layout on the stage</div>
-        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Layout of screen and camera">
-          {LAYOUT_PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="radio"
-              aria-checked={layout === p.id}
-              title={p.hint}
-              onClick={() => setSettings((s) => ({ ...s, layout: p.id }))}
-              className={`rounded border px-2 py-1 ${layout === p.id ? "border-accent font-semibold text-accent" : "border-edge text-ink hover:border-accent"}`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        <label className="mt-1.5 flex items-center gap-1.5 text-ink-muted">
-          <input type="checkbox" checked={mirror} onChange={(e) => setSettings((s) => ({ ...s, mirror: e.target.checked }))} />
-          Mirror for an Arabic (right-to-left) lesson
+      {mode === "screen" && options.camera && (
+        <label className="flex items-center gap-2 text-ink-muted">
+          Layout
+          <select className="flex-1 rounded border border-edge bg-ground px-2 py-1 text-ink" value={layout} onChange={(e) => changeRecordingSettings({ layout: e.target.value as typeof layout })}>
+            {LAYOUT_PRESETS.map((p) => (
+              <option key={p.id} value={p.id} title={p.hint}>
+                {p.label}
+              </option>
+            ))}
+          </select>
         </label>
-        <label className="mt-1 flex items-center gap-1.5 text-ink-muted">
-          <input type="checkbox" checked={autoPlace} onChange={(e) => setSettings((s) => ({ ...s, autoPlace: e.target.checked }))} />
-          Add each take to the timeline at the playhead
-        </label>
-      </div>
+      )}
+
+      {options.camera && deviceMenu("Camera", cameras, options.cameraId, (id) => setOpt({ cameraId: id }))}
+      {options.mic && deviceMenu("Microphone", mics, options.micId, (id) => setOpt({ micId: id }))}
+
+      {/* The reader shows the camera and the level itself. */}
+      {!withScript && (options.camera || options.mic) && (
+        <>
+          {checking && !busy && <SourceCheck options={options} />}
+          <button type="button" aria-expanded={checking} disabled={busy} onClick={() => setChecking((c) => !c)} className="text-accent underline-offset-2 hover:underline disabled:opacity-40">
+            {checking ? "Close the check" : options.camera ? "Check my picture and sound" : "Check my sound"}
+          </button>
+        </>
+      )}
 
       <div className="flex items-center gap-2">
-        {rec.phase === "idle" && (
-          <button
-            type="button"
-            onClick={start}
-            disabled={!!problem}
-            title={problem ?? "Start after a 3 second countdown"}
-            className="flex items-center gap-1.5 rounded-full bg-danger px-3 py-1.5 font-semibold text-white disabled:opacity-40"
-          >
-            <Circle className="h-3.5 w-3.5 fill-current" /> Record
-          </button>
-        )}
-        {rec.phase === "countdown" && (
+        {rec.phase === "countdown" ? (
           <button type="button" onClick={() => rec.controller.cancel()} className="rounded-full border border-edge px-3 py-1.5 text-ink">
             Starting in {rec.countdown}… Cancel
           </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void start()}
+            disabled={busy}
+            title={withScript ? "Opens the script; recording starts when you press Record there" : "Starts after a 3 second countdown"}
+            className="flex items-center gap-1.5 rounded-full bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+          >
+            <Circle className="h-3.5 w-3.5 fill-current" /> {rec.live ? "Recording…" : rec.phase === "saving" ? "Saving…" : withScript ? "Open the script" : "Record"}
+          </button>
         )}
-        {rec.live && (
-          <>
-            <span className="font-mono text-sm text-danger" role="timer">
-              ● {formatDuration(rec.elapsed)}
-            </span>
-            {rec.phase === "recording" ? (
-              <button type="button" onClick={() => rec.controller.pause()} className="flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent">
-                <Pause className="h-3.5 w-3.5" /> Pause
-              </button>
-            ) : (
-              <button type="button" onClick={() => rec.controller.resume()} className="flex items-center gap-1 rounded border border-edge px-2 py-1 text-ink hover:border-accent">
-                <Play className="h-3.5 w-3.5" /> Resume
-              </button>
-            )}
-            <button type="button" onClick={() => void rec.controller.stop()} className="flex items-center gap-1 rounded border border-danger px-2 py-1 text-danger">
-              <Square className="h-3.5 w-3.5 fill-current" /> Stop
-            </button>
-          </>
-        )}
-        {rec.phase === "saving" && <span className="text-ink-muted">Saving the take on this device…</span>}
+        {free !== null && !busy && <span className="text-[10px] text-ink-muted">{roomFor(free, options)}</span>}
       </div>
-      {problem && rec.phase === "idle" && <p className="text-ink-muted">{problem}</p>}
       {rec.error && <p className="rounded border border-danger px-2 py-1 text-danger" role="alert">{rec.error}</p>}
+      <p className="text-ink-muted">
+        Made a mistake? Press <b className="text-ink">Say it again</b> and carry on. The recording goes back to the start of the sentence by itself, and it is saved to this device as you talk.
+      </p>
+
+      <details className="rounded-lg border border-line px-2 py-1.5">
+        <summary className="cursor-pointer text-ink">More options</summary>
+        <div className="mt-2 space-y-2">
+          {check(
+            "Play the words before it when I say it again",
+            hearBefore,
+            (v) => {
+              setHearsBefore(v);
+              setHearBefore(v);
+            },
+            "Helps you carry on in the same tone. It never gets into the take."
+          )}
+          {check("Clean up my voice while recording", !!options.micCleanup, (v) => setOpt({ micCleanup: v }), "For a noisy room or loudspeakers. Off keeps your natural voice; noise can be removed later in Audio.")}
+          {check("Add each take to the timeline without a review", skipReview, (v) => changeRecordingSettings({ skipReview: v }))}
+          {mode === "screen" &&
+            check(
+              <><MousePointer2 className="h-3.5 w-3.5" /> Cursor track</>,
+              options.cursor,
+              (v) => setOpt({ cursor: v }),
+              `${bridge ? "Pointer over the whole screen; clicks" : "Pointer, clicks"} and keys inside the studio window. Password fields are never recorded.`
+            )}
+          {mode === "screen" && options.camera && check("Mirror the layout for a right-to-left lesson", mirror, (v) => changeRecordingSettings({ mirror: v }))}
+          {bridge && <p className="text-ink-muted">From any app while recording: ⌃⌥⌘P pause, ⌃⌥⌘R say it again, ⌃⌥⌘M mark, ⌃⌥⌘S stop. The same is in the menu bar.</p>}
+        </div>
+      </details>
 
       <div>
         <div className="mb-1 flex items-baseline justify-between">
@@ -315,7 +286,7 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
           <span className="text-[10px] text-ink-muted">{storeKind === "desktop" ? "Saved in the Mac app's folder" : storeKind === "opfs" ? "Saved in this browser" : "Not saved: this browser has no file storage"}</span>
         </div>
         {rec.takes.length === 0 ? (
-          <p className="text-ink-muted">No takes yet. Each source of a take becomes its own track on the timeline.</p>
+          <p className="text-ink-muted">No takes yet.</p>
         ) : (
           <ul className="divide-y divide-line rounded-lg border border-line bg-ground">
             {rec.takes.map((t) => (
@@ -323,7 +294,7 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium text-ink">{t.name}</div>
                   <div className="flex items-center gap-1 text-[10px] text-ink-muted">
-                    {formatDuration(t.durationMs)}
+                    {formatDuration(lengthOf(takeKept(t)))}
                     {t.media.map((m) => (
                       <span key={m.kind} title={SOURCE_LABELS[m.kind]}>
                         {ICONS[m.kind]}
@@ -332,7 +303,7 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
                     {t.cursor ? <MousePointer2 className="h-3 w-3" aria-label="Cursor track" /> : null}
                   </div>
                 </div>
-                <button type="button" title="Preview" aria-label={`Preview ${t.name}`} onClick={() => setPreview(t)} className="rounded p-1 text-ink hover:bg-raised">
+                <button type="button" title="Watch it, and choose what stays in" aria-label={`Review ${t.name}`} onClick={() => setPreview(t)} className="rounded p-1 text-ink hover:bg-raised">
                   <Eye className="h-3.5 w-3.5" />
                 </button>
                 {t.media.some((m) => m.kind === "camera") && (
@@ -351,7 +322,7 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
                   title={rec.canPlace ? "Add to the timeline at the playhead" : "Pick a lesson you can edit first"}
                   aria-label={`Add ${t.name} to the timeline`}
                   disabled={!rec.canPlace}
-                  onClick={() => rec.place(t, { layout, mirror })}
+                  onClick={() => void rec.addTake(t, maxCharsPerLine)}
                   className="rounded p-1 text-ink hover:bg-raised disabled:opacity-30"
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -370,7 +341,19 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
           </ul>
         )}
       </div>
-      {preview && <TakePreview take={preview} layout={layout} mirror={mirror} onClose={() => setPreview(null)} />}
+      {preview && <TakeReview take={preview} maxCharsPerLine={maxCharsPerLine} onClose={() => setPreview(null)} />}
+      {reader && (
+        <ScriptReader
+          mode={reader}
+          cameraId={options.cameraId}
+          micId={options.micId}
+          micCleanup={options.micCleanup}
+          onDevices={setOpt}
+          devices={devices}
+          maxCharsPerLine={maxCharsPerLine}
+          onClose={() => setReader(null)}
+        />
+      )}
     </div>
   );
 }

@@ -116,8 +116,9 @@ describe("recording session", () => {
   it("leaves a countdown out of the take", async () => {
     const f = fakeEnv();
     const s = new RecordingSession(f.env, { screen: true, camera: false, mic: false, systemAudio: false, cursor: false });
-    await s.start();
-    s.pause();
+    await s.start({ hold: true });
+    expect(f.recorders.every((r) => r.state === "inactive")).toBe(true);
+    expect(s.elapsed()).toBe(0);
     f.tick(3000);
     s.beginNow();
     f.tick(250);

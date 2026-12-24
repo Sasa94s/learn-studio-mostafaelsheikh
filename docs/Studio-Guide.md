@@ -96,12 +96,11 @@ Export) arranges them for the job. Covered in depth on
   recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), **Review**
   (comments pinned to a time, review files, review links and the verdict; owner, reviewer,
   author and AI pipeline; see [Review and Collaboration](Review-and-Collaboration.md)),
-  **Recording** (screen, camera, microphone, system audio and the cursor track, layouts,
-  **Record**, **Pause**, **Stop** and the takes on this device, and a script reader for recording
-  yourself on video or voice only while reading the lesson; see [Recording](Recording.md)) and **Live stream** (go live on several
+  **Recording** (a screen lesson, yourself on camera or your voice only, with the lesson's script to
+  read from, a check of the sound, and the takes on this device; see [Recording](Recording.md)) and **Live stream** (go live on several
   platforms at the same time, in the Mac app; see [Live Streaming](Live-Streaming.md)).
-  While a take records, a red bar near the bottom shows the time with **Pause**, **Resume** and
-  **Stop**.
+  While a take records, a red bar near the bottom shows the time with **Say it again** (fixes a
+  mistake without stopping), **Pause**, **Mark** and **Stop**. The take's review opens after it.
 
   The Edit workspace is open the first time.
 - **Docks and tabs:** panels sit as tabs in groups in the left and right docks. Click a tab to
