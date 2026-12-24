@@ -88,6 +88,8 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/cinema/talkStyles.test.ts` | Acting styles: poses on words, no jumps, the same after a seek; no two styles sharing a gesture, a hand position or a face; only natural moves for a plain picture; the switch back to the shared gestures. |
 | `src/lib/cinema/clearance.test.ts` | Hands stay out of the head, the body and each other in every acting style, measured on the skin of the studio's character; no jumps on the way out. |
 | `src/lib/cinema/picture.test.ts` | Particles the same at a moment; `.cube` looks; colored code; the sound of each scene in its place; the tall stage; the preview's size; live acting; a key's own curve. |
+| `src/lib/skits/skits.test.ts` | Acted scenes: every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
+| `src/lib/reactions/reactions.test.ts` | Reaction sounds: every file is there, is the one in the list and says where it is from; added at the playhead; found by the media store; in every acted scene the joke is laughed at, never over words; two people never have the same laugh, and a repeated recording never sounds the same twice; no face laughs without a sound, in every template and with every line said laughing; picked, silent and switched-off sounds; the author's own clips and a locked track stay. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: the speech Mostafa accepted stays the same; every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
 | `src/lib/audio/intonation.test.ts` | A line's melody made wider: around the same middle, with the same length and quiet, and nothing changed at 1 |
 | `src/lib/captions/captions.test.ts` | VTT and SRT import and export (tags, Windows line ends, broken blocks); Whisper words into cues by length, pause and sentence end; filler detection (يعني only between pauses); the lit word; cue text, timing, split, merge and insert; ripple times; text-based editing cutting words and the silence between deleted neighbours; right-to-left tracks; caption governance; translation keeping cue times; chapter checks; caption tracks on the timeline, and a cut rippling the audio track too; Whisper word chunks with missing ends; the model files per device; language codes; JSON pulled from a chatty model answer. The models themselves are not run in tests. |
@@ -177,9 +179,10 @@ minute and a half.
 ### Acted scenes, end to end
 
 `e2e/skit.e2e.js` adds an acted scene from a template in the real app and waits until every line has its
-speech from the stand-in engine. It pastes a shorter script and undoes it, gives a part to another person
+speech from the stand-in engine. It checks that the listener's laugh is on the timeline after the joke, turns the
+laughs off and on, and adds applause from the Reaction sounds panel. It pastes a shorter script and undoes it, gives a part to another person
 and then to the presenter, as their Cartoon version and as the picture on the stage, checks that a moment is drawn the same after going elsewhere and back, and
-exports two seconds with their sound. It takes about a minute and a half.
+exports two seconds around the laugh: the laugh is heard before the voice. It takes about two and a half minutes.
 
 ### Recording, end to end
 

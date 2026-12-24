@@ -34,6 +34,7 @@ without the other is not finished.
 | `frontend/src/lib/annotations/`, `frontend/src/components/annotations/` or `frontend/src/types/annotation.ts` | [Annotations](Annotations.md) |
 | `frontend/src/lib/cinema/`, `frontend/src/components/cinema/` or `frontend/src/types/cinema.ts` | [Cinematic Animation](Cinematic-Animation.md). Run the [end-to-end test](Testing.md#cinematic-animation-end-to-end) |
 | `frontend/src/lib/skits/`, `frontend/src/components/skits/` or `frontend/src/types/skit.ts` | [Acted Scenes](Acted-Scenes.md). Run the [end-to-end test](Testing.md#acted-scenes-end-to-end) |
+| `frontend/src/lib/reactions/`, `frontend/src/components/reactions/`, `frontend/public/reactions/` or `scripts/reactions/` | [Reaction Sounds](Reaction-Sounds.md). Run the [end-to-end test](Testing.md#acted-scenes-end-to-end) |
 | `frontend/src/lib/export/` or the Video export panel | [Video Export](Video-Export.md) |
 | `frontend/src/lib/effects/` or the Effects panel | [Visual Effects](Visual-Effects.md) |
 | `frontend/src/lib/media/` (bin, titles, packages), `components/media/`, `/api/media`, `media_items` rules | [Media Bin and Asset Library](Media-Library.md) |

@@ -36,6 +36,7 @@
 - [Video Export](Video-Export.md)
 - [Cinematic Animation](Cinematic-Animation.md)
 - [Acted Scenes](Acted-Scenes.md)
+- [Reaction Sounds](Reaction-Sounds.md)
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md)
 - [Cartoon Studies](Cartoon-Studies.md)
 - [Motion](Motion.md)

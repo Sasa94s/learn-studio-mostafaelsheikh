@@ -94,7 +94,8 @@ Export) arranges them for the job. Covered in depth on
   behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)), **Cinema** (the
   final picture on the stage, effects, the acting presenter, subtitle styles and scene changes; see
   [Cinematic Animation](Cinematic-Animation.md)), **Acted scene** (teach through a scene that people
-  act: templates, cast, voices, script, places and camera; see [Acted Scenes](Acted-Scenes.md)), **Cursor effects**
+  act: templates, cast, voices, script, places and camera; see [Acted Scenes](Acted-Scenes.md)), **Reaction sounds** (hear a laugh, a gasp, a sigh or applause
+  and add it at the playhead; see [Reaction Sounds](Reaction-Sounds.md)), **Cursor effects**
   (cursor look, smoothing, highlight, click effects and keystroke callouts of the scene's screen
   recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), **Review**
   (comments pinned to a time, review files, review links and the verdict; owner, reviewer,

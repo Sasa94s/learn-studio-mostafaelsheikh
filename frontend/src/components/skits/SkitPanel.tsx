@@ -18,6 +18,7 @@ import { AUDIENCES, BEATS, CAMERAS, EMOTIONS, GESTURES, MAX_CAST, MAX_LINES, PAC
 import { OWN_SHAPE, SKIT_TEMPLATES, skitFromTemplate, skitTemplate } from "@/lib/skits/templates";
 import { addScene, newId } from "@/lib/timeline";
 import { engineVoices } from "@/lib/voice/narrator";
+import { ReactionPick } from "@/components/reactions/ReactionPick";
 import { PersonThumb, SkitThumb } from "./thumbs";
 
 type Edit = (fn: (skit: Skit) => Skit) => void;
@@ -136,6 +137,7 @@ function Setting({ skit, edit, disabled }: PartProps) {
       </div>
       <Check label="Each in a place of their own, on the phone" checked={split} disabled={disabled || skit.cast.length !== 2} onChange={(on) => set({ layout: on ? "split" : "together" })} />
       <Check label="Names over the subtitles" checked={skit.names} disabled={disabled} onChange={(names) => set({ names })} />
+      <Check label="People laugh, gasp and sigh out loud" checked={skit.sounds !== false} disabled={disabled} onChange={(on) => set({ sounds: on ? undefined : false })} />
       <Check label="Show the information on a card while it is said" checked={skit.card} disabled={disabled} onChange={(card) => set({ card })} />
       <Range label="Pace of the explanation, against the acting" value={skit.tellPace} min={TELL_PACE.min} max={TELL_PACE.max} step={0.05} unit="×" disabled={disabled} onCommit={(tellPace) => set({ tellPace })} />
       <Check label="Exciting ending: the information and the last words win the viewer over" checked={skit.ending === "exciting"} disabled={disabled} onChange={(on) => set({ ending: on ? "exciting" : "calm" })} />
@@ -314,6 +316,7 @@ function Lines({ skit, edit, disabled }: PartProps) {
                 <Pick label="Hands" value={l.gesture} options={GESTURES} disabled={disabled} onChange={(gesture) => set({ gesture })} />
                 <Pick label="Said to" value={l.to} options={[{ id: "partner", label: "The others" }, { id: "viewer", label: "The viewer" }]} disabled={disabled} onChange={(to) => set({ to })} />
                 <Range label="Quiet after it" value={l.pauseMs / 1000} min={0} max={5} step={0.1} unit=" s" disabled={disabled} onCommit={(s) => set({ pauseMs: Math.round(s * 1000) })} />
+                {skit.sounds === false ? null : <ReactionPick label="Sound after it" value={l.sound} disabled={disabled} onChange={(sound) => set({ sound })} />}
               </div>
             ) : null}
           </div>

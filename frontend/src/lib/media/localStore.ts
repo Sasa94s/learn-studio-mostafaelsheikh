@@ -9,6 +9,7 @@
  */
 
 import { getDesktopBridge, type DesktopMediaBridge } from "@/lib/desktop";
+import { loadReaction } from "@/lib/reactions/library";
 import { Sha256 } from "./sha256";
 
 export type MediaSource = "recording" | "upload" | "step-capture" | "ai-image" | "ai-voice";
@@ -321,6 +322,24 @@ export function desktopBackend(bridge: DesktopMediaBridge): FileBackend {
   };
 }
 
+/**
+ * Also finds the reaction sounds that come with the studio (lib/reactions), which are in no store:
+ * a project that uses one plays on any device.
+ */
+export function withReactions(store: MediaStore): MediaStore {
+  return {
+    ...store,
+    async getMedia(id) {
+      const own = await store.getMedia(id);
+      if (own) return own;
+      const got = await loadReaction(id);
+      if (!got) return null;
+      const { sound, blob } = got;
+      return { blob, record: { id, sha256: sound.sha256, bytes: blob.size, mime: blob.type, durationMs: sound.durationMs, width: null, height: null, createdAt: "2026-12-24T00:00:00.000Z", name: sound.file, source: "upload" } };
+    },
+  };
+}
+
 let shared: MediaStore | null = null;
 
 /** The store for this device: the Mac app's disk, else OPFS, else memory. */
@@ -328,13 +347,13 @@ export function getMediaStore(): MediaStore {
   if (shared) return shared;
   const media = getDesktopBridge()?.media;
   if (media) {
-    shared = createMediaStore(desktopBackend(media));
+    shared = withReactions(createMediaStore(desktopBackend(media)));
   } else if (typeof navigator !== "undefined" && navigator.storage && typeof navigator.storage.getDirectory === "function") {
     // Ask the browser not to evict recordings when the disk is low; it may say no.
     void navigator.storage.persist?.().catch(() => false);
-    shared = createMediaStore(opfsBackend(() => navigator.storage.getDirectory()));
+    shared = withReactions(createMediaStore(opfsBackend(() => navigator.storage.getDirectory())));
   } else {
-    shared = createMediaStore(memoryBackend());
+    shared = withReactions(createMediaStore(memoryBackend()));
   }
   return shared;
 }

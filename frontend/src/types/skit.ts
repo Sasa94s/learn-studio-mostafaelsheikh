@@ -85,6 +85,8 @@ export interface SkitLine {
   to: "partner" | "viewer";
   /** Quiet after the line. */
   pauseMs: number;
+  /** The sound people make in that quiet: an id from lib/reactions, or none. Missing: it follows the script. */
+  sound?: string;
 }
 
 export interface Skit {
@@ -98,6 +100,8 @@ export interface Skit {
   camera: SkitCamera;
   /** Names over the captions. */
   names: boolean;
+  /** Missing: people laugh, gasp and sigh out loud. */
+  sounds?: false;
   /** Shows the information on a card while it is said. */
   card: boolean;
   /** The pace of the explanation and the information, against the acting: 0.8 is slower, told and not acted. */

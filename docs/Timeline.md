@@ -64,6 +64,8 @@ Added by features: `vfx` clips on `vfx` tracks, `acting` clips on an `acting` tr
 
 Added by features: `Scene.skit`, `skitLines` on its caption track and `skitLine` on each of its captions ([Acted Scenes](Acted-Scenes.md)). The lines are placed from the script, so moving one of these captions by hand lasts until the script changes.
 
+Added by features: `skitSounds` on an acted scene's *Reactions* track and `skitSound` on each of its sounds ([Reaction Sounds](Reaction-Sounds.md#in-an-acted-scene)).
+
 Added by features: `keystroke` clips on a `keystroke` track and the `cursorEffects` clip setting ([Cursor Effects](Cursor-Effects.md)).
 
 Kinds added by other features:
