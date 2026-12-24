@@ -47,10 +47,10 @@ describe("Egyptian text for speech", () => {
     ]);
   });
   it("says ث as Egyptians do: the unit of time with س, the order and the everyday words with ت", () => {
-    expect(say("ودخلت تلاتة بالثانية.")).toBe("ودخلت تلاتة بالسانية.");
+    expect(say("ودخلت تلاتة بالثانية.")).toBe("ودخلت تلاتة بِالسَّنْيَة.");
     expect(say("ثانية واحدة، بعدها ثانيتين وثواني")).toBe("سانية واحدة، بعدها سانيتين وسواني");
     expect(say("المرة الثانية")).toBe("المرة التانية");
-    expect(say("في الثانية الواحدة")).toBe("في السانية الواحدة");
+    expect(say("في الثانية الواحدة")).toBe("في السَّنْيَة الواحدة");
     expect(say("ثابت مثلا، بس كثير وأكثر من ثلاثة")).toBe("سابت مسلا، بس كتير وأكتر من تلاتة");
     // The caption keeps the author's spelling.
     expect(speakableWords("بالثانية").map((w) => w.text)).toEqual(["بالثانية"]);
@@ -64,7 +64,7 @@ describe("Egyptian text for speech", () => {
     expect(say("بيخزن ويسجل وهنغيرها ومابيفكرش")).toBe("بيخَزِّن ويسَجِّل وهنغَيَّرها ومابيفَكَّرش");
     expect(say("خزّن بيحوّلها نزّلي بيدوّر")).toBe("خَزِّن بيحَوِّلها نَزِّلي بيدَوَّر");
     // Goes down, faster, clearer, sugar, all of them, and what the author already wrote out.
-    for (const same of ["بينزل", "أسرع", "أوضح", "سكّر", "كلّهم", "تخزين", "بيخُزّن", "بيدخل"]) expect(say(same)).toBe(same);
+    for (const same of ["بينزل", "أسرع", "أوضح", "سكّر", "كلّهم", "تخزين", "تخيّل", "اتغيّر", "بيخُزّن", "بيدخل"]) expect(say(same)).toBe(same);
   });
   it("says an hour of the day the Egyptian way, from digits too", () => {
     expect(say("الساعة 10 الصبح، أو سبعة المغرب")).toBe("الساعة عشرا الصبح، أو سبعا المغرب");

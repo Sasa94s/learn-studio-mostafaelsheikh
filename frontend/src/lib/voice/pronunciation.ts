@@ -20,15 +20,19 @@ export interface HeardMistake {
 }
 
 export const HEARD: HeardMistake[] = [
-  { on: "2026-12-24", written: "ودخلت تلاتة بالثانية.", wrong: "بالتانية", right: "بالسانية", said: "ودخلت تلاتة بالسانية." },
+  { on: "2026-12-24", written: "ودخلت تلاتة بالثانية.", wrong: "بالتانية", right: "بالسانية, with its weight on the first part: SAN-ya", said: "ودخلت تلاتة بِالسَّنْيَة." },
   { on: "2026-12-24", written: "السيستم بيخزن اللحظة", wrong: "بيخزن, one z", right: "بيخزّن, a held z", said: "السيستم بيخَزِّن اللحظة" },
   { on: "2026-12-24", written: "هي نفسها عشرة الصبح في البرازيل", wrong: "عشرةُ الصبح, formal, with the ت said", right: "عشرا الصبح", said: "هي نفسها عشرا الصبح في البرازيل" },
+  { on: "2026-12-24", written: "تخيّل! لحظة واحدة", wrong: "تُخَيِّل, after a rule for doubled verbs changed it", right: "تخيّل, as it was", said: "تخيّل! لحظة واحدة" },
 ];
 
 /** Words with ث that Egyptians say with ت: numbers, "many", "second in order" and a few everyday ones. */
 const THA_AS_TA = /ثلاث|ثلث|ثمان|اثن|كثير|كثر|ثقيل|ثلج|ثلاج|ثعل|ثعب|ثوم|ثاني(?![ةهات])/;
 
 const letters = (w: string) => w.replace(/[^\p{L}\p{N}]/gu, "");
+
+/** The unit of time with its article. */
+const UNIT = /^([وف]?)(ال|بال|لل|كال)ثانية$/;
 
 /**
  * Egyptian has no ث: a borrowed or formal word says it as س (ثانية is "سانية", مثلا is "مسلا"), and an
@@ -38,6 +42,8 @@ const letters = (w: string) => w.replace(/[^\p{L}\p{N}]/gu, "");
 function tha(word: string, before: string | undefined): string {
   if (!word.includes("ث")) return word;
   const second = /^[وفبل]?الثانية$/.test(letters(word)) && !!before && /^[وفبلك]?ال?\p{L}+ة$/u.test(letters(before));
+  // Written plainly after ال, the narrator puts the weight on "ni" as formal Arabic does.
+  if (!second && UNIT.test(word)) return word.replace(UNIT, (_, and: string, to: string) => `${and}${to === "بال" ? "بِال" : to}سَّنْيَة`);
   return word.replace(/ث/g, second || THA_AS_TA.test(word) ? "ت" : "س");
 }
 
@@ -55,7 +61,7 @@ function hour(word: string, next: string | undefined): string {
  * mean nothing else after ي ت ن أ: "بينزل" can be "goes down" too, so it is held only when marked.
  */
 const HELD =
-  "خزن حول غير سجل حمل شغل كلم فكر قرر كرر صلح عدل فعل حدد رتب ركز وضح قدم صمم طور حسن كمل وفر سلم علم فهم جرب جهز حضر حقق حلل خطط خفض دمج ذكر رجع رحب شجع شخص صدق صدر صور ضيع طبق عبر علق غلف فتش فرق فسر فضل قلل قلب كبر كسر لخص لون مثل مول ميز نبه نسق نضف نظف نظم نفذ نور وثق وزع وصف وقع وقف برر بلغ بسط حذر حرك خبط خمن دعم رقم سرع سهل صغر ظبط عطل قيم لمع مرر نقح ودع وسع ولد نزل خلص دور دخل خرج بطل عرف وصل طلع كتر فرح خوف";
+  "خزن حول غير سجل حمل شغل كلم فكر قرر كرر صلح عدل فعل حدد رتب ركز وضح قدم صمم طور حسن كمل وفر سلم علم فهم جهز حضر حقق حلل خطط خفض دمج ذكر رجع رحب شجع شخص صدق صدر صور ضيع طبق عبر علق غلف فتش فرق فسر فضل قلل قلب كبر كسر لخص لون مثل مول ميز نبه نسق نضف نظف نظم نفذ نور وثق وزع وصف وقع وقف برر بلغ بسط حذر حرك خبط خمن دعم رقم سرع سهل صغر ظبط عطل قيم لمع مرر نقح ودع وسع ولد نزل خلص دور دخل خرج بطل عرف وصل طلع كتر فرح خوف";
 /** Held or not depending on the meaning: only the script's own mark decides. */
 const EITHER = new Set("رجع دعم فهم وصف خبط دمج شخص صدر صدق علم فضل فرق قلب كبر كسر مثل وقع وقف نور ودع ولد عبر ذكر رقم حسن حضر حمل سلم قدم حرك وسع حلل سهل صغر ضيع نزل خلص دور دخل خرج بطل عرف وصل طلع كتر فرح خوف".split(" "));
 const held = new Set(HELD.split(" ").filter((r) => !EITHER.has(r)));
@@ -78,14 +84,17 @@ function doubled(word: string): string {
   if (Array.from(word).some((c) => c !== SHADDA && MARKS.test(c))) return word;
   if (!marked) {
     const m = VERB.exec(word);
-    // "أسرع" and "أوضح" are "faster" and "clearer" unless the mark says otherwise.
-    return m && !/^[وف]?[أا]$/.test(m[1]) && held.has(m[2] + m[3] + m[4]) ? `${m[1]}${m[2]}${FATHA}${m[3]}${OPEN.includes(m[4]) ? FATHA : KASRA}${SHADDA}${m[4]}${m[5] ?? ""}` : word;
+    // "أسرع" and "أوضح" are "faster" and "clearer", and "تغير" is also "it changed".
+    return m && !/^[وف]?[أات]$/.test(m[1]) && held.has(m[2] + m[3] + m[4]) ? `${m[1]}${m[2]}${FATHA}${m[3]}${OPEN.includes(m[4]) ? FATHA : KASRA}${SHADDA}${m[4]}${m[5] ?? ""}` : word;
   }
   const at = word.indexOf(SHADDA);
   const [first, second, third] = [word[at - 2], word[at - 1], word[at + 1]];
   if (!first || !second || !third || LONG.includes(first) || LONG.replace(/[وي]/g, "").includes(second) || LONG.includes(third)) return word;
+  const start = word.slice(0, at - 2);
+  // "تخيّل" and "اتغيّر" are another verb shape with vowels of its own, and the narrator says it right by itself.
+  if (/[تأا]$/.test(start) && !/^[وف]?(?:ما)?[بهح][تا]$/.test(start)) return word;
   const root = first + second + third;
-  const verb = /^[وف]?(?:ما)?[بهح]?[يتنأا]$/.test(word.slice(0, at - 2));
+  const verb = /^[وف]?(?:ما)?[بهح]?[يتنأا]$/.test(start);
   // A noun can have another vowel (سُكَّر), so only verbs and known roots are written out.
   if (!verb && !HELD.split(" ").includes(root)) return word;
   return `${word.slice(0, at - 1)}${FATHA}${second}${OPEN.includes(third) ? FATHA : KASRA}${SHADDA}${word.slice(at + 1)}`;

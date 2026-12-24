@@ -15,13 +15,25 @@ Each mistake Mostafa hears is handled the same way:
 4. The test in `voice.test.ts` says every line in `HEARD` again on each run and fails when one is lost.
 5. Speech already made with the old spelling is made again by itself.
 
+## What was right must stay right
+
+A rule can also spoil a word that was fine: on 2026-12-24 the rule for doubled verbs turned تخيّل into
+تُخَيِّل. So the lines Mostafa has heard and accepted are kept in `frontend/src/lib/voice/approvedSpeech.ts`
+as the narrator gets them, with their pace, pauses and pitch, the voice and the seed. The same input gives
+the same speech, and a test in `skits.test.ts` fails when any of them would change. Before a rule goes in:
+
+- run that test, and add each newly accepted scene to the list;
+- only make a rule for words that were heard or measured wrong, and leave out shapes it was not measured on;
+- when a scene is made again, only the lines that were complained about may be new.
+
 ## What was heard
 
 | Day | Written | Heard | Right | What the narrator is given |
 | --- | --- | --- | --- | --- |
-| 2026-12-24 | بالثانية | بالتانية | بالسانية | بالسانية |
+| 2026-12-24 | بالثانية | بالتانية, then formal: the weight on "ni" | SAN-ya, the weight on the first part | بِالسَّنْيَة |
 | 2026-12-24 | بيخزن | a short ز | بيخزّن | بيخَزِّن |
 | 2026-12-24 | عشرة الصبح | formal, with the ت said | عشرا الصبح | عشرا الصبح |
+| 2026-12-24 | تخيّل | تُخَيِّل, after our own rule | as it was before | تخيّل |
 
 ## The rules
 
@@ -29,13 +41,14 @@ Each mistake Mostafa hears is handled the same way:
 | --- | --- | --- |
 | ث is س in learned words and ت in everyday ones | مثلا is مسلا, كثير is كتير, المرة الثانية is المرة التانية | The narrator picks ت by itself. The hiss of مثلا and the stop of الثلج and ثلاث were measured in an Egyptian dub |
 | A doubled letter is written with its شدة and the vowels around it | بيخَزِّن, بيفَكَّر, هنغَيَّرها | The شدة alone is ignored: the ز of بيخزّن lasted 80 ms, and 160 ms with the vowels. The stop in بيفكّر went from 60 to 120 ms |
+| ثانية with ال is written with its vowels | السَّنْيَة | In بالسانية the loudest part was "ni"; with the vowels it is "san", as in the سانية of the accepted father and son scene |
 | عشرة and سبعة before a part of the day end open | عشرا الصبح | The stop of the ت before الصبح went away. One, three, five, eight and nine were measured too and had no ت |
 | مية before what it counts is ميت | 100 جنيه is ميت جنيه, 300 مرة is تلتميت مرة | Known rule, not heard yet |
 | Three to ten أيام take a ت | 5 أيام is خمس تيام | Measured in an Egyptian dub |
 
 A verb is doubled without its sign only when it can mean nothing else. بينزل can be "goes down", so write
 بينزّل when it should be held; أسرع and أوضح stay "faster" and "clearer". Vowels you write yourself are
-never changed.
+never changed. A verb that starts with ت or ا (تخيّل, اتغيّر) is another shape and is left alone.
 
 ## Limits
 
