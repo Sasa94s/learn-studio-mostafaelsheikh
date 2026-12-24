@@ -44,7 +44,7 @@ export function addMember(skit: Skit, personId: string, name: string): Skit {
 
 /** Takes a person out with what they say. The last one stays. */
 export const removeMember = (skit: Skit, id: string): Skit =>
-  skit.cast.length < 2 ? skit : { ...skit, layout: skit.cast.length === 3 ? skit.layout : "together", cast: skit.cast.filter((m) => m.id !== id), lines: skit.lines.filter((l) => l.who !== id) };
+  skit.cast.length < 2 ? skit : { ...skit, ...(skit.lookAtZoom ? { lookAtZoom: skit.lookAtZoom.filter((x) => x !== id) } : {}), ...(skit.listen ? { listen: { ...skit.listen, who: skit.listen.who.filter((x) => x !== id) } } : {}), layout: skit.cast.length === 3 ? skit.layout : "together", cast: skit.cast.filter((m) => m.id !== id), lines: skit.lines.filter((l) => l.who !== id) };
 
 /** A line that changes its beat gets that beat's pause: a joke needs room for the laugh. */
 export const setLine = (skit: Skit, id: string, patch: Partial<SkitLine>): Skit => ({

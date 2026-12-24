@@ -124,7 +124,7 @@ export function layoutSkit(scene: Scene, skit: Skit): Scene {
               const place = places.get(c.id);
               // The words' times come with the speech.
               const words = speech.get(lineOf.get(c.id)!)?.narration.words;
-              const payload = words ? { ...(c as Clip<"caption">).payload, words: words.map((w, i) => ({ id: `w${i}`, ...w })) } : c.payload;
+              const payload = words ? { ...(c as Clip<"caption">).payload, words: words.map(({ text, startMs, endMs }, i) => ({ id: `w${i}`, text, startMs, endMs })) } : c.payload;
               return { ...c, payload, skitLine: lineOf.get(c.id), ...(place ? { captionPlace: place } : {}) } as Clip;
             }),
           }

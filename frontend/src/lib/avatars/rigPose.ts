@@ -47,6 +47,9 @@ export function morphKey(name: string): string {
   return name.replace(/_L$/, "Left").replace(/_R$/, "Right").toLowerCase();
 }
 
+/** Shapes a script or the lips may use beside the ones MediaPipe reports: the tongue, which it does not see. */
+export const TONGUE_SHAPES = ["tongueOut", "tongueUp"];
+
 /** Finds the bones and blend shapes a model has, and keeps its rest pose. */
 export function rigModel(root: THREE.Object3D, arkitNames: readonly string[]): RigModel {
   const bones = new Map<string, THREE.Bone>();

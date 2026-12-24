@@ -84,6 +84,13 @@ Templates:
 
 ## Zoom and pan
 
+**Focus on a character**, in an [acted scene](Acted-Scenes.md), is a zoom that goes to a person: the camera
+goes in until the frame itself has left the others outside, holds, and comes back. The clip starts on whoever
+speaks at the playhead. **Look at the zoomed character** is an option on it, off until it is turned on: the
+people picked under it turn their heads and eyes to that person first, and the camera sets off 0.34 s later.
+The clip follows the person if the cast or the frame's shape changes (`focus` on the camera clip,
+`lib/skits/focus.ts`). A split screen has no camera to move, so it is not offered there.
+
 A camera clip eases the camera to look at a point with a zoom over its **In** time, holds, then
 eases back to the whole stage over its **Out** time. **Out** set to 0 holds the zoom until the
 next camera clip, which then pans straight from there. Zoom is eased in log space, so zooming in

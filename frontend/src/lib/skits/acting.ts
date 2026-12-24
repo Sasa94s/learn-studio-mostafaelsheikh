@@ -6,18 +6,21 @@
  */
 import type { CameraState } from "@/types/cinema";
 import type { FacePose, FigurePose, HandPlace, ManifestSkit, SkitEmotion, SkitGesture, SkitHand, SkitMember, SkitState, TimedSkitLine } from "@/types/skit";
-import { blinkAt, gazeAt, mouthAt } from "@/lib/cinema/avatar";
+import { blinkAt, gazeAt } from "@/lib/cinema/avatar";
+import { mouthAt } from "@/lib/cinema/lips";
 import { clamp, lerp, smoothstep } from "@/lib/cinema/interpolate";
 import { drift, hashSeed, randomAt } from "@/lib/cinema/random";
 import { clampCamera, mixCamera } from "@/lib/motion/camera";
+import type { MouthShape } from "@/types/cinema";
 import { ease } from "@/lib/motion/easing";
 import { laughersAfter } from "./laughs";
+import { listenAt } from "./listen";
 import { isPitched, isTold } from "./skit";
 import { stagePlaces } from "./stagePlan";
 
 // ------------------------------------------------------------------ faces
 
-const PLAIN: FacePose = { eyes: 1, lookX: 0, lookY: 0, brow: 0, browIn: 0, browSkew: 0, smile: 0.25, open: 0, round: 0, squint: 0, blush: 0, sweat: 0 };
+const PLAIN: FacePose = { eyes: 1, lookX: 0, lookY: 0, brow: 0, browIn: 0, browSkew: 0, smile: 0.25, open: 0, round: 0, squint: 0, press: 0, bite: 0, teeth: 0, blush: 0, sweat: 0 };
 /** The whole face of each mood, not only its mouth. */
 export const FACES: Record<SkitEmotion, Partial<FacePose> & { tilt?: number; chin?: number; shoulders?: number }> = {
   calm: {},
@@ -206,12 +209,30 @@ function mixBones(a: Bones, b: Bones, p: number): Bones {
 }
 
 const MOVE_MS = 380;
-/** Mouth shapes as an opening, a width and a roundness. */
-const MOUTH: Record<string, [open: number, round: number]> = {
-  rest: [0, 0], A: [0.95, 0.1], E: [0.55, 0], I: [0.3, 0], O: [0.7, 0.85], U: [0.35, 1], MBP: [0, 0.1], FV: [0.12, 0], L: [0.4, 0], TH: [0.35, 0], WQ: [0.3, 0.9], CH: [0.25, 0.5],
+/** Mouth shapes as an opening, a roundness, and what some letters add to them. */
+const MOUTH: Record<MouthShape, Partial<Pick<FacePose, "open" | "round" | "press" | "bite" | "teeth">>> = {
+  rest: {}, A: { open: 0.95, round: 0.1 }, E: { open: 0.55 }, I: { open: 0.3 }, O: { open: 0.7, round: 0.85 }, U: { open: 0.35, round: 1 },
+  MBP: { press: 1 }, FV: { open: 0.22, bite: 1 }, L: { open: 0.4 }, TH: { open: 0.35 }, WQ: { open: 0.3, round: 0.9 },
+  CH: { open: 0.4, round: 0.5, teeth: 1 }, S: { open: 0.32, teeth: 1 }, K: { open: 0.42 }, H: { open: 0.65, round: 0.25 },
 };
+/** Louder people open wider, but a letter made by the lips is made in full. */
+const LETTERS = ["press", "bite", "teeth"] as const;
 
-export function memberPose(skit: ManifestSkit, who: number, t: number): FigurePose {
+/** Somebody the camera goes to, and those who turn to them. `share` is how far the heads have turned, 0 to 1. */
+export interface Attention {
+  on: string;
+  lookers: string[];
+  share: number;
+}
+
+/** Which way a looker turns: -1 to the left of the frame, 1 to the right, 0 when they do not look. */
+export function lookSide(skit: Pick<ManifestSkit, "cast">, who: number, to: Attention | null): number {
+  if (!to || !to.lookers.includes(skit.cast[who].id)) return 0;
+  const on = skit.cast.findIndex((m) => m.id === to.on);
+  return on < 0 ? 0 : Math.sign(on - who);
+}
+
+export function memberPose(skit: ManifestSkit, who: number, t: number, attention: Attention | null = null): FigurePose {
   let all = minds.get(skit);
   if (!all) minds.set(skit, (all = skit.cast.map((_, i) => mindsOf(skit, i))));
   const mine = all[who];
@@ -226,31 +247,43 @@ export function memberPose(skit: ManifestSkit, who: number, t: number): FigurePo
   for (let k = Math.max(0, i - 2); k <= i; k++) bones = mixBones(bones, poseOf(mine[k], skit, who), ease("ease-in-out", clamp((t - mine[k].sinceMs) / MOVE_MS, 0, 1)));
 
   const { face } = bones;
+  const hears = listenAt(skit, who, t);
+  if (hears.share) {
+    bones.turn = lerp(bones.turn, hears.turn * 0.85, hears.share);
+    face.lookX = lerp(face.lookX, hears.eyes * 0.6, hears.share);
+  }
+  const looks = lookSide(skit, who, attention);
+  if (looks) {
+    const p = attention!.share;
+    bones.turn = lerp(bones.turn, looks * 0.95, p);
+    face.lookX = lerp(face.lookX, looks * 0.95, p);
+    face.lookY = lerp(face.lookY, 0, p);
+    face.brow += 0.25 * p;
+  }
   const line = now.line && t < now.line.endMs ? now.line : null;
   if (line) {
     const said = mouthAt(line.visemes, t);
-    let open = 0;
-    let round = 0;
-    for (const m of said) {
-      open += MOUTH[m.shape][0] * m.weight;
-      round += MOUTH[m.shape][1] * m.weight;
-    }
-    face.open = open * (0.75 + 0.35 * member.energy);
-    face.round = round;
+    const sum = (k: keyof (typeof MOUTH)[MouthShape]) => said.reduce((s, m) => s + (MOUTH[m.shape][k] ?? 0) * m.weight, 0);
+    face.open = sum("open") * (0.75 + 0.35 * member.energy);
+    face.round = sum("round");
+    for (const k of LETTERS) face[k] = sum(k);
     face.smile *= 0.8;
   } else if (now.line) face.open *= 0.3;
   const blink = blinkAt(seed, t);
   face.eyes *= 1 - blink;
   const gaze = gazeAt(seed, t);
-  face.lookX = clamp(face.lookX + gaze.x * 0.3, -1, 1);
-  face.lookY = clamp(face.lookY + gaze.y * 0.3, -1, 1);
+  // Eyes that wander would take the viewer's with them.
+  const wander = looks ? 0.3 * (1 - attention!.share) : 0.3;
+  face.lookX = clamp(face.lookX + gaze.x * wander, -1, 1);
+  face.lookY = clamp(face.lookY + gaze.y * wander, -1, 1);
 
   // The body lives: breath, small sways, a nod on the stress of the words, and the shake of a laugh.
   const breath = Math.sin((2 * Math.PI * t) / 3700 + (seed % 7));
   const laugh = clamp(face.squint, 0, 1) * (line ? 0.35 : 1);
   const shake = Math.sin((2 * Math.PI * t) / 165) * laugh;
   const beatAt = line ? Math.sin((2 * Math.PI * (t - line.startMs)) / 620) * smoothstep(0, 300, t - line.startMs) : 0;
-  const listening = !line && now.at !== null ? Math.max(0, Math.sin((2 * Math.PI * t) / 900 + seed)) * smoothstep(0.62, 0.9, randomAt(seed, Math.floor(t / 1800))) : 0;
+  // Those who listen have nods of their own.
+  const listening = !skit.listen?.who.includes(member.id) && !line && now.at !== null ? Math.max(0, Math.sin((2 * Math.PI * t) / 900 + seed)) * smoothstep(0.62, 0.9, randomAt(seed, Math.floor(t / 1800))) : 0;
   const sway = drift(seed ^ 0xd4, t / 2300);
   const beat = beatAt * bones.beat * live;
   const waving = bones.wave * Math.sin((2 * Math.PI * t) / 420) * 3.4;
@@ -263,7 +296,7 @@ export function memberPose(skit: ManifestSkit, who: number, t: number): FigurePo
     face,
     turn: clamp(bones.turn + sway * 0.06 * live, -1, 1),
     tilt: bones.tilt * side + drift(seed ^ 0xc3, t / 1700) * 0.035 * live + shake * 0.012,
-    nod: bones.nod + beatAt * 0.07 * live + listening * 0.16,
+    nod: bones.nod + beatAt * 0.07 * live + listening * 0.16 + hears.nod * 0.2,
     lean: bones.lean + sway * 0.012 * live - laugh * 0.03 * side,
     bob: breath * 0.35 + shake * 0.55 + Math.max(0, beatAt) * 0.3 * live,
     shoulders: bones.shoulders + breath * 0.08 + Math.abs(shake) * 0.3,
@@ -292,15 +325,46 @@ export const CARD_MS = 420;
 type View = { x: number; y: number; zoom: number };
 const WIDE: View = { x: 50, y: 50, zoom: 1 };
 
+/**
+ * What is filmed at a time. `alone`: the only person in it. The others are left out, so such a shot
+ * starts and ends with a cut. While the camera moves, only the edge of the frame takes people away.
+ */
+interface Shot {
+  view: View;
+  alone: string | null;
+}
+
+/** The room a person takes to each side, in hundredths of an adult's height, with the elbows. */
+const SIDE = 34;
+/** Closer than this, the hands of the one who speaks are out of the frame too. */
+const CLOSEST = 2.2;
+
+/** One person close enough that the frame itself leaves the others out, where they stand far enough apart. */
+export function closeUpOn(skit: Pick<ManifestSkit, "cast">, who: string, aspect: number): View | null {
+  const plan = stagePlaces(skit.cast.map(bodyOf), aspect);
+  const p = plan[skit.cast.findIndex((m) => m.id === who)];
+  if (!p) return null;
+  const side = (SIDE * p.height) / aspect;
+  const left = Math.max(0, ...plan.filter((o) => o.x < p.x).map((o) => o.x + side));
+  const right = Math.min(100, ...plan.filter((o) => o.x > p.x).map((o) => o.x - side));
+  const zoom = clamp(100 / Math.max(1, right - left), 1.42, CLOSEST);
+  const half = 50 / zoom;
+  // As near the middle as the others allow.
+  const x = right - left >= 2 * half - 0.01 ? clamp(p.x, left + half, right - half) : p.x;
+  return clampCamera({ x, y: p.headY + 17 / zoom, zoom });
+}
+
 /** The camera's shot at a time. Together scenes only; a split screen moves its divider instead. */
-function cameraAt(skit: ManifestSkit, t: number, aspect: number, card: SkitState["card"]): View {
-  if (skit.layout === "split") return WIDE;
+function shotAt(skit: ManifestSkit, t: number, aspect: number, card: SkitState["card"]): Shot {
+  const everyone = (view: View): Shot => ({ view, alone: null });
+  if (skit.layout === "split") return everyone(WIDE);
   const plan = stagePlaces(skit.cast.map(bodyOf), aspect);
   const at = (who: string) => plan[skit.cast.findIndex((m) => m.id === who)];
   const shot = (who: string, zoom: number, pull = 1): View => {
     const p = at(who);
     return clampCamera({ x: lerp(50, p.x, pull), y: p.headY + 17 / zoom, zoom });
   };
+  const single = (who: string, zoom: number, pull?: number): Shot => ({ view: shot(who, zoom, pull), alone: who });
   let i = -1;
   while (i + 1 < skit.lines.length && skit.lines[i + 1].startMs <= t) i++;
   const line = skit.lines[i];
@@ -308,60 +372,48 @@ function cameraAt(skit: ManifestSkit, t: number, aspect: number, card: SkitState
   const closer = line && isPitched(skit, line.beat) ? ease("ease-in-out", clamp((t - line.startMs) / Math.max(1, line.endMs - line.startMs), 0, 1)) : 0;
   const cardView = (): View => {
     const p = at(card!.who);
-    const zoom = (aspect < 1.2 ? 1.25 : 1.24) + closer * 0.08;
+    // The camera that follows is already near: the cut to the card has to be seen as one.
+    const zoom = (skit.camera === "follow" ? 1.45 : aspect < 1.2 ? 1.25 : 1.24) + closer * 0.08;
     // The speaker on their own side, the card on the other.
     const want = aspect < 1.2 ? 50 : p.x <= 50 ? 27 : 73;
     return clampCamera({ x: p.x - (want - 50) / zoom, y: aspect < 1.2 ? 50 : p.headY + 14, zoom });
   };
+  // The card needs the other side of the frame, so its shot is a cut with every camera.
+  if (card) return { view: cardView(), alone: card.who };
   if (skit.camera === "cuts") {
-    if (!line) return WIDE;
-    if (card) return cardView();
+    if (!line) return everyone(WIDE);
     const slow = clamp((t - line.startMs) / 6000, 0, 1) * 0.05;
     // The laugh: after the joke, the face of whoever hears it.
     const next = skit.lines[i + 1];
     if (line.beat === "joke") {
-      if (t >= line.endMs + 80 && next && next.who !== line.who) return shot(next.who, 1.75 + slow);
+      if (t >= line.endMs + 80 && next && next.who !== line.who) return single(next.who, 1.75 + slow);
       // It goes in on the last words, where the joke is.
       const p = ease("ease-out", clamp((t - lerp(line.startMs, line.endMs, 0.55)) / 260, 0, 1));
-      return mixCamera(shot(line.who, 1.35 + slow), shot(line.who, 1.85 + slow), p);
+      return { view: mixCamera(shot(line.who, 1.35 + slow), shot(line.who, 1.85 + slow), p), alone: line.who };
     }
     // Somebody laughs before they answer: the cut to them comes with the laugh.
-    if (next && next.who !== line.who && t >= line.endMs + 80 && laughersAfter(skit, i).includes(next.who)) return shot(next.who, next.beat === "joke" ? 1.35 : 1.6);
-    if (line.beat === "recap" && isPitched(skit, line.beat)) return mixCamera(WIDE, shot(line.who, 1.42, 0.9), closer);
-    if (i === 0 || i === skit.lines.length - 1 || (i % 3 === 0 && line.beat !== "reaction")) return { ...WIDE, ...clampCamera({ x: 50, y: 50, zoom: 1 + slow }) };
-    return shot(line.who, (line.beat === "reaction" || line.beat === "problem" ? 1.6 : 1.4) + slow, 0.92);
+    if (next && next.who !== line.who && t >= line.endMs + 80 && laughersAfter(skit, i).includes(next.who)) return single(next.who, next.beat === "joke" ? 1.35 : 1.6);
+    if (line.beat === "recap" && isPitched(skit, line.beat)) return everyone(mixCamera(WIDE, closeUpOn(skit, line.who, aspect)!, closer));
+    if (i === 0 || i === skit.lines.length - 1 || (i % 3 === 0 && line.beat !== "reaction")) return everyone(clampCamera({ x: 50, y: 50, zoom: 1 + slow }));
+    return single(line.who, (line.beat === "reaction" || line.beat === "problem" ? 1.6 : 1.4) + slow, 0.92);
   }
   const target = (n: number): View => {
     const l = skit.lines[n];
     if (skit.camera === "wide" || !l) return WIDE;
     return shot(l.who, l.beat === "joke" ? 1.4 : 1.22, 0.75);
   };
-  let view = mixCamera(target(i - 1), target(i), line ? ease("ease-in-out", clamp((t - line.startMs) / 700, 0, 1)) : 1);
-  if (card) view = mixCamera(view, cardView(), card.show);
-  return view;
+  return everyone(mixCamera(target(i - 1), target(i), line ? ease("ease-in-out", clamp((t - line.startMs) / 700, 0, 1)) : 1));
 }
 
-/** From this zoom on, a cut shows one person. */
-const SINGLE = 1.3;
-
-/** Who the camera is on. */
-function nearest(skit: ManifestSkit, x: number, aspect: number): string {
-  const places = stagePlaces(skit.cast.map(bodyOf), aspect);
-  return skit.cast.reduce((best, m, i) => (Math.abs(places[i].x - x) < Math.abs(places[skit.cast.indexOf(best)].x - x) ? m : best)).id;
-}
-
-export function skitStateAt(skit: ManifestSkit, t: number, aspect: number): SkitState {
+/** `ownCamera`: the author moves the camera themselves, so the scene's own cuts are not seen and nobody is left out. */
+export function skitStateAt(skit: ManifestSkit, t: number, aspect: number, ownCamera = false, attention: Attention | null = null): SkitState {
   const card = cardAt(skit, t);
   const line = skit.lines.find((l) => t >= l.startMs && t < l.endMs);
-  const camera = cameraAt(skit, t, aspect, card);
-  // A shot of one person has nobody's elbow at its edge. Moving shots fade the others out for the card.
-  const cuts = skit.camera === "cuts" && skit.layout !== "split";
-  const alone = cuts && camera.zoom >= SINGLE ? 1 : card ? (cuts ? 1 : card.show) : 0;
-  const shown = card?.who ?? nearest(skit, camera.x, aspect);
+  const { view, alone } = shotAt(skit, t, aspect, card);
   return {
-    members: skit.cast.map((m, i) => ({ id: m.id, pose: memberPose(skit, i, t), opacity: m.id === shown ? 1 : 1 - alone })),
+    members: skit.cast.map((m, i) => ({ id: m.id, pose: memberPose(skit, i, t, attention), opacity: ownCamera || alone === null || m.id === alone ? 1 : 0 })),
     speaker: line?.who ?? null,
     card,
-    camera: { ...camera, rotate: 0 } as CameraState,
+    camera: { ...view, rotate: 0 } as CameraState,
   };
 }

@@ -132,7 +132,7 @@ Phase 1 uses ready-made libraries and plain code, with no generative model:
   and `م` close the lips, `ف` touches them, long vowels open the mouth, written short vowels and
   shadda are used when present, and a short neutral vowel is put between two consonants when
   they are not, so the mouth does not stay shut through undiacritized text. `ج` is read as /g/
-  in Egyptian Arabic and /j/ in MSA. English tech terms use simple letter rules, and digits are
+  in Egyptian Arabic and /j/ in MSA, and `ث` `ذ` `ظ` as /s/ and /z/ in Egyptian Arabic. English tech terms use simple letter rules, and digits are
   spoken as Egyptian number words. Word shapes share the word's time by TalkingHead's measured
   viseme lengths.
 - **Motion planner** (`lib/avatars/motionPlanner.ts`): from the track, word timings and the

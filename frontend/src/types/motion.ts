@@ -82,6 +82,15 @@ export interface CameraClipPayload {
   easing: MotionEasing;
   /** "smartfocus" for clips SmartFocus made; making them again replaces only those. */
   source: "manual" | "smartfocus";
+  /** In an acted scene: the zoom goes to a person of the cast, wherever they stand. */
+  focus?: CameraFocus;
+}
+
+export interface CameraFocus {
+  /** The person the camera goes to (a cast member's id). */
+  on: string;
+  /** Those who turn their heads to that person first, which leads the viewer's eye there. */
+  lookers: string[];
 }
 
 /** A layer's motion at one moment, applied on top of its stage position. */

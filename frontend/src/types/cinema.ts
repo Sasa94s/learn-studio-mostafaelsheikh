@@ -99,6 +99,8 @@ export interface SubtitleWord {
   startMs: number;
   endMs: number;
   confidence?: number;
+  /** Silences inside the word, when it is said in parts. */
+  gaps?: [from: number, to: number][];
 }
 
 export interface SubtitleSegment {
@@ -113,7 +115,7 @@ export interface SubtitleSegment {
   positionOverride?: { x: number; y: number };
 }
 
-export type MouthShape = "rest" | "A" | "E" | "I" | "O" | "U" | "MBP" | "FV" | "L" | "TH" | "WQ" | "CH";
+export type MouthShape = "rest" | "A" | "E" | "I" | "O" | "U" | "MBP" | "FV" | "L" | "TH" | "WQ" | "CH" | "S" | "K" | "H";
 
 export interface VisemePoint {
   timeMs: number;

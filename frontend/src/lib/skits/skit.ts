@@ -50,6 +50,8 @@ export const BEAT_PAUSE: Record<SkitBeat, number> = { setup: 300, problem: 400, 
 
 /** How slow the information may be told, against the acting. */
 export const TELL_PACE = { min: 0.75, max: 1, usual: 0.8 };
+/** How somebody listens when "Listen to the speaker" is turned on. */
+export const LISTENING = { camera: 0.5, nods: 0.5 };
 /** The lines that teach. They are told like a story, slower and with longer stops than what is acted. */
 export const isTold = (beat: SkitBeat) => beat === "explain" || beat === "point";
 
@@ -118,6 +120,10 @@ export function cleanSkit(raw: unknown): Skit | undefined {
     .map((m) => (m.look || !presenter ? ((presenter ||= !m.look), m) : { ...m, asOnStage: undefined, look: cleanLook(null) }))
     .slice(0, MAX_CAST);
   if (!cast.length) return undefined;
+  const listed = (v: unknown) => cast.map((m) => m.id).filter((id) => Array.isArray(v) && v.includes(id));
+  const lookers = listed(o.lookAtZoom);
+  const heard = (o.listen ?? {}) as Record<string, unknown>;
+  const listeners = listed(heard.who);
   return {
     version: 1,
     templateId: words(o.templateId, 60) || "own",
@@ -128,6 +134,8 @@ export function cleanSkit(raw: unknown): Skit | undefined {
     camera: has(CAMERAS, o.camera) ? o.camera : "cuts",
     names: o.names !== false,
     ...(o.sounds === false ? { sounds: false as const } : {}),
+    ...(lookers.length ? { lookAtZoom: lookers } : {}),
+    ...(listeners.length ? { listen: { who: listeners, camera: within(heard.camera, { min: 0, max: 1 }, LISTENING.camera), nods: within(heard.nods, { min: 0, max: 1 }, LISTENING.nods) } } : {}),
     card: o.card !== false,
     tellPace: within(o.tellPace, TELL_PACE, TELL_PACE.usual),
     ending: o.ending === "calm" ? "calm" : "exciting",

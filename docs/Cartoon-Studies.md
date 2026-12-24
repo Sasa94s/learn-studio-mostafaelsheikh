@@ -18,7 +18,7 @@ _Last reviewed: 2026-12-24._
 - Watch only, in the browser. No video or sound is downloaded. No character, picture, voice, line or gesture is
   copied, and no actor's voice is kept, used as a clip or trained on.
 - **Every sheet of frames that was captured is kept and listed** under its title as a reference, with
-  its video, its seconds and what it shows. The 48 sheets are in the private project files, in
+  its video, its seconds and what it shows. The 52 sheets are in the private project files, in
   `learn-studio/cartoon-studies/<title>/`. They are for study only: never in this repository, the app,
   a lesson, a template or an export, because the pictures belong to their owners.
 - What was measured, what was read and what is a guess are kept apart (see [How sure](#how-sure)).
@@ -35,6 +35,7 @@ _Last reviewed: 2026-12-24._
 | [Tarzan](#tarzan) | Yes | Yes | Yes | Yes | Text of 1 scene | Shy and curious |
 | [Monsters, Inc.](#monsters-inc) | Yes | Yes | Yes | Yes | Text of 1 scene, 4 sounds measured | Warm and chatty, Deadpan |
 | [Recess](#recess) | Yes | **No** | **No** | Yes | **No** | Explainer |
+| [Two anchors in a newscast](#two-anchors-in-a-newscast) | Yes | Yes | Not needed | Not needed | Not needed | *Listen to the speaker* |
 
 The styles are described in [Acting styles](Cinematic-Animation.md#acting-styles).
 
@@ -341,6 +342,45 @@ The Yeti, Mike and Sulley, Egyptian dub. Studied 2026-12-23, text and sound 2026
 | `overview-90-1105s.jpg` | [first episode, English](https://www.youtube.com/watch?v=-UtUuT8AJjQ) | 1:30 to 18:25, every 35 s | Drawing, cast |
 | `543-548s.jpg` | [first episode, English](https://www.youtube.com/watch?v=-UtUuT8AJjQ) | 9:03 to 9:08, every 0.12 s | Motion: the head bobs |
 | `open-palm-298-303s.jpg` | [first episode, English](https://www.youtube.com/watch?v=-UtUuT8AJjQ) | 4:58 to 5:03, every 0.12 s | Motion: the held open palm |
+
+### How a face turns
+
+Compared across the sheets already here, 2026-12-24, for the presenter's turns to look or listen:
+
+| Seen in | What the face does |
+| --- | --- |
+| Tarzan 1:58 to 1:59 | The eyes are at the new place first; the lids are shut in the frame where the head swings |
+| Tarzan 2:07 to 2:08 (Jane) | Eyes shut through the middle of the turn, the chin down, then up on the other side |
+| Krombo | A slow blink as the head turns |
+| News On 6 | About 0.4 s, the head and hardly the shoulders |
+
+`turnHead` (`lib/skits/focus.ts`) does the same: eyes first, lids shut in the middle, a small dip, a slight tilt at
+the end. The head stops at about 29 degrees, so the far eye stays inside the face, and the eyes settle back
+as it arrives. No drawing or look is taken.
+
+### Two anchors in a newscast
+
+Real people, not a cartoon: Mostafa asked that a silent presenter listens as news anchors do. Studied 2026-12-24.
+
+- **Watched:** [News On 6 at 5p](https://www.youtube.com/watch?v=tqwghbVOEK0), 0:29 to 0:47 (two at a desk who
+  speak in turns) and 18:07 to 18:17 (three who chat). Read from frames, without the sound.
+- **Motion:** the silent one turns the head, hardly the shoulders, to the speaker 0.5 to 1 s after they begin. The
+  turn takes about 0.4 s. She looks at him, then at the camera for about 2.5 s, then at him again, and faces the
+  camera about half a second before her own words. He holds the look for 6 s without a break. The hands stay still.
+- **Face:** calm, lips shut, no smile for serious news. The eyes stay on the speaker. In the chat all three smile.
+- **Not seen:** a nod. The slow nods in the studio are our own choice, with a setting of their own.
+- **Not taken:** the people, their looks, their set or their words.
+- **Still missing:** the training videos of AWS that Mostafa named. The ones found show people in separate windows.
+- **Next time:** ask Mostafa for a link to one of them.
+
+**References**, in `newscast/`:
+
+| Sheet | From | Seconds | Shows |
+| --- | --- | --- | --- |
+| `overview-2-107s.jpg` | [News On 6](https://www.youtube.com/watch?v=tqwghbVOEK0) | 0:02 to 1:47, every 3 s | Where the two are together |
+| `two-anchors-29-47s.jpg` | [News On 6](https://www.youtube.com/watch?v=tqwghbVOEK0) | 0:29 to 0:47, every 0.5 s | Who looks where, and when |
+| `listener-turns-30-35s.jpg` | [News On 6](https://www.youtube.com/watch?v=tqwghbVOEK0) | 0:30 to 0:35, every 0.12 s | Motion: how fast the head turns |
+| `three-at-the-desk-1087-1097s.jpg` | [News On 6](https://www.youtube.com/watch?v=tqwghbVOEK0) | 17:55 to 18:36, every 1 s | Three people who chat |
 
 ## How a title is studied
 

@@ -17,8 +17,8 @@ from their picture.
 
 | Part | Detail |
 | --- | --- |
-| Face | The 51 ARKit blend shapes the studio reads, plus `tongueOut`. Brows, lids, cheeks, lips and jaw are strong on purpose, so a feeling can be read at stage size. |
-| Eyes | Separate eyeballs that turn; the lids ride on them. |
+| Face | The 51 ARKit blend shapes the studio reads, plus `tongueOut` and `tongueUp` (the tip behind the upper teeth, which ARKit does not have). Brows, lids, cheeks, lips and jaw are strong on purpose, so a feeling can be read at stage size. |
+| Eyes | Separate eyeballs that turn; the lids ride on them. A shut lid is the few pixels above the open eye drawn out over the ball, so `clean_lids` in `head.py` paints them as plain lid skin with one even lash line: no pale streaks in a blink. |
 | Mouth | Two rows of teeth on a curved arch almost as wide as the lips, with gums, a tongue and a dark inside. The lower teeth and tongue follow the jaw. The inside hangs on the back edge of the lips and moves with them in every shape, so a wide grin opens no gap in the corners. |
 | Head | Hair, ears and neck; the neck and head bones share each turn. |
 | Hands | Five fingers with three joints each, and a wrist that turns the palm. |
@@ -55,6 +55,17 @@ not show when the mouth is shut.
 the jaw shut it pushed that lip up over the upper one on every م and ب, by about 30% of the mouth's width.
 `poseRig` now gives a model no more of it than of `jawOpen`, whatever the shapes come from (words, a recorded
 performance or a live camera). The same test talks in all 22 acting styles and allows 5%.
+
+The lips have to make letters, so four shapes are drawn for that. `mouthPress` thins both lips (ب),
+`mouthRollLower` takes the lower lip in under the teeth (ف), and `mouthPucker` and `mouthFunnel` level the
+corners and take the teeth back with them (و), which used to come out through the lips. Before 2026-12-24 the
+first two moved almost nothing, so ب looked like a mouth at rest and ف was hardly there. The resting face did not change.
+
+The picture shows the face from the front only, so `bake` paints the sides. Each row carries on the colour just
+inside the picture's edge, evened out and without the brow, into skin above and beard below, and the beard climbs
+to the sideburn. Before, the edge itself was stretched, which left pale and speckled patches on a turned head.
+The dark lining that `rigPlayer.ts` draws inside the head lies a little behind the skin, or it shows as a dotted
+line along the nose. Seen from the front the face is the same.
 
 ## Limits
 

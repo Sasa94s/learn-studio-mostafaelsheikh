@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import "@/lib/timeline/kinds";
+import type { AvatarState } from "@/types/cinema";
 import type { ManifestSkit, Skit, SkitGesture } from "@/types/skit";
 import type { Clip, LessonVideo, LocalMediaRef, Scene } from "@/types/timeline";
 import { compileManifest, skitData } from "@/lib/cinema/compile";
 import { evaluateProjectAtTime } from "@/lib/cinema/evaluate";
+import { visemesFromWords } from "@/lib/cinema/lips";
 import { parseManifest, serializeManifest } from "@/lib/cinema/manifest";
 import { DEFAULT_VOICE, NARRATION_SEED } from "@/lib/voice/engine";
 import { APPROVED, APPROVED_WITH } from "@/lib/voice/approvedSpeech";
@@ -12,6 +14,8 @@ import { narratorOf, voiceOptions, type NarratorPicks } from "@/lib/voice/narrat
 import type { OwnVoice } from "@/lib/voice/ownVoices";
 import { NATURAL } from "@/lib/voice/speaking";
 import { clipEnd, createScene, createTrack } from "@/lib/timeline";
+import type { CameraSpan } from "@/lib/motion/camera";
+import { cleanCameraPayload } from "@/lib/motion/timeline";
 import { normalizeScene } from "@/lib/timeline/model";
 import { HANDS, bodyOf, memberPose, skitStateAt } from "./acting";
 import { addLine, addMember, castAs, ownSkit, removeMember, setLine, setMember } from "./edit";
@@ -19,6 +23,7 @@ import { HAND_R, bodyShape } from "./figure";
 import { HAIR_COLORS, LOOK_COLORS, PEOPLE } from "./looks";
 import { cartoonActs, editSkit, lineSpans, presenterActs, sceneFromSkit } from "./scene";
 import { BEAT_PAUSE, MAX_CAST, adviceFor, cleanSkit, isPitched, isTold, parseScript, scriptText, withScript, writingBrief } from "./skit";
+import { focusFor, turnHead } from "./focus";
 import { stagePlaces } from "./stagePlan";
 import { SKIT_TEMPLATES, skitFromTemplate, skitTemplate } from "./templates";
 
@@ -351,6 +356,226 @@ describe("acting", () => {
   });
 });
 
+describe("who is in the frame", () => {
+  const LAYOUTS = (["cuts", "follow", "wide"] as const).flatMap((camera) => [16 / 9, 1, 9 / 16].map((aspect) => ({ camera, aspect })));
+
+  it.each(SKIT_TEMPLATES.map((t) => [t.id]))("%s: nobody disappears or comes back while the camera moves, only on a cut", (id) => {
+    const whole = drawn(made(id));
+    for (const layout of ["together", "split"] as const)
+      for (const { camera, aspect } of layout === "split" ? LAYOUTS.slice(0, 3) : LAYOUTS) {
+        const skit = { ...whole, camera, layout };
+        const seen = (t: number) => skitStateAt(skit, t, aspect);
+        const who = (t: number) => seen(t).members.map((m) => m.opacity).join();
+        for (let t = 0; t < skit.endMs; t += 50) {
+          expect(who(t)).toMatch(/^[01](,[01])*$/);
+          if (layout === "split") expect(who(t)).not.toMatch(/0/);
+          if (who(t) === who(t + 50)) continue;
+          let [from, to] = [t, t + 50];
+          while (to - from > 1) {
+            const mid = (from + to) / 2;
+            if (who(mid) === who(from)) from = mid;
+            else to = mid;
+          }
+          const [a, b] = [seen(from).camera, seen(to).camera];
+          expect(Math.abs(Math.log(a.zoom / b.zoom)) + Math.abs(a.x - b.x) / 50, `${camera} ${aspect.toFixed(2)} at ${Math.round(to)} ms`).toBeGreaterThan(0.1);
+        }
+      }
+  }, 60_000);
+
+  it("the exciting ending closes in until the frame itself has left the other person out", () => {
+    for (const aspect of [16 / 9, 1, 9 / 16]) {
+      const skit = drawn(made("know-it-all"));
+      const recap = skit.lines.find((l) => l.beat === "recap")!;
+      const { camera, members } = skitStateAt(skit, recap.endMs, aspect);
+      expect(members.every((m) => m.opacity === 1)).toBe(true);
+      const places = stagePlaces(skit.cast.map(bodyOf), aspect);
+      const side = (34 * places[0].height) / aspect;
+      skit.cast.forEach((m, i) => {
+        const gap = Math.abs(places[i].x - camera.x) - 50 / camera.zoom;
+        if (m.id === recap.who) expect(gap).toBeLessThan(-side * 0.7);
+        else expect(gap).toBeGreaterThan(side - 0.1);
+      });
+    }
+  });
+});
+
+describe("focus on a character", () => {
+  const clip = (over: object = {}) => ({ startMs: 1000, durationMs: 3500, payload: { x: 50, y: 50, zoom: 2, inMs: 1100, outMs: 700, easing: "ease-in-out", source: "manual", focus: { on: "", lookers: [] as string[] }, ...over } }) as CameraSpan;
+  const filmed = (id: string, on: number, lookers: number[], aspect = 16 / 9) => {
+    const skit = made(id);
+    const scene = sceneOf(skit);
+    const span = clip({ focus: { on: skit.cast[on].id, lookers: lookers.map((i) => skit.cast[i].id) } });
+    const move = { id: "move", kind: "camera", sourceInMs: 0, speed: 1, ...span } as unknown as Clip;
+    const manifest = compileManifest({ version: 1, scenes: [normalizeScene({ ...scene, tracks: [...scene.tracks, { ...createTrack("camera", "Camera"), clips: [move] }] })] } as unknown as LessonVideo, { id: "lesson-1", fps: 25, width: Math.round(1080 * aspect), height: 1080 });
+    expect(parseManifest(serializeManifest(manifest))).toEqual(manifest);
+    return { skit, at: (t: number) => evaluateProjectAtTime(manifest, t).scenes[0] };
+  };
+
+  it.each(SKIT_TEMPLATES.filter((t) => made(t.id).layout !== "split").map((t) => [t.id]))("%s: heads turn first, then the frame leaves the others outside, and nobody vanishes", (id) => {
+    for (const aspect of [16 / 9, 1, 9 / 16]) {
+      const n = made(id).cast.length;
+      for (const on of [0, n - 1]) {
+        const others = Array.from({ length: n }, (_, i) => i).filter((i) => i !== on);
+        const { skit, at } = filmed(id, on, others, aspect);
+        // The heads have begun to turn while the camera still shows everyone.
+        const early = at(1300);
+        expect(early.camera.zoom).toBeCloseTo(1, 2);
+        const turned = at(1500);
+        for (const i of others) {
+          const side = Math.sign(on - i);
+          if (skit.cast[i].look) expect(turned.skit!.state.members[i].pose.turn * side).toBeGreaterThan(0.85);
+          // The presenter's own left is the right of the frame.
+          else expect(turned.avatar!.channels["head.yaw"] * side).toBeGreaterThan(0.45);
+        }
+        const held = at(3000);
+        const places = stagePlaces(skit.cast.map(bodyOf), aspect);
+        expect(Math.abs(places[on].x - held.camera.x)).toBeLessThan(50 / held.camera.zoom);
+        if (n === 2) for (const i of others) expect(Math.abs(places[i].x - held.camera.x)).toBeGreaterThan(50 / held.camera.zoom);
+        for (let t = 1000; t < 4500; t += 40) expect(at(t).skit!.state.members.every((m) => m.opacity === 1)).toBe(true);
+      }
+    }
+  });
+
+  it("only those who were picked turn, and a zoom with no person stays as it was", () => {
+    const { at } = filmed("know-it-all", 0, []);
+    const { at: looked } = filmed("know-it-all", 0, [1]);
+    const turn = (s: ReturnType<typeof at>) => (made("know-it-all").cast[1].look ? s.skit!.state.members[1].pose.turn : s.avatar!.channels["head.yaw"]);
+    expect(turn(looked(2500))).not.toBeCloseTo(turn(at(2500)), 1);
+    expect(cleanCameraPayload({ x: 30, y: 40, zoom: 2, focus: { on: 3 } })).not.toHaveProperty("focus");
+    expect(cleanCameraPayload({ focus: { on: "a", lookers: ["b", "a", "b", 4] } })!.focus).toEqual({ on: "a", lookers: ["b"] });
+  });
+
+  it("the closing zoom: they look only when it is on, while the frame still has them, and never vanish", () => {
+    const skit = made("know-it-all");
+    const me = skit.cast.findIndex((m) => !m.look);
+    const film = (look: boolean) => compileManifest({ version: 1, scenes: [sceneOf({ ...skit, ...(look ? { lookAtZoom: [skit.cast[me].id] } : {}) })] } as unknown as LessonVideo, { id: "lesson-1", fps: 25, width: 1920, height: 1080 });
+    const [off, on] = [film(false), film(true)];
+    expect(parseManifest(serializeManifest(on))).toEqual(on);
+    const recap = on.scenes[0].skit!.lines.find((l) => l.beat === "recap")!;
+    const yaw = (m: typeof on, t: number) => evaluateProjectAtTime(m, t).scenes[0].avatar!.channels["head.yaw"];
+    const place = stagePlaces(skit.cast.map(bodyOf), 16 / 9)[me].x;
+    const side = Math.sign(skit.cast.findIndex((m) => m.id === recap.who) - me);
+    const looked = recap.startMs + 500;
+    const { camera } = evaluateProjectAtTime(on, looked).scenes[0];
+    expect(Math.abs(place - camera.x)).toBeLessThan(50 / camera.zoom);
+    expect(yaw(on, looked) * side).toBeGreaterThan(0.45);
+    expect(Math.abs(yaw(off, looked))).toBeLessThan(0.3);
+    expect(yaw(on, recap.startMs - 500)).toBe(yaw(off, recap.startMs - 500));
+    let last = yaw(on, recap.startMs);
+    for (let t = recap.startMs; t < recap.endMs; t += 20) {
+      for (const m of [off, on]) expect(evaluateProjectAtTime(m, t).scenes[0].skit!.state.members.every((x) => x.opacity === 1)).toBe(true);
+      const now = yaw(on, t);
+      expect(Math.abs(now - last)).toBeLessThan(0.08);
+      last = now;
+    }
+  });
+
+  it("starts on whoever speaks at the playhead, with nobody looking yet", () => {
+    const scene = sceneOf(made("know-it-all"));
+    const second = lineSpans(scene)[1];
+    const who = scene.skit!.lines.find((l) => l.id === second.id)!.who;
+    expect(focusFor(scene, second.startMs + 10)!.focus).toEqual({ on: who, lookers: [] });
+  });
+});
+
+describe("listen to the speaker", () => {
+  const on = (skit: Skit, how: object = {}): Skit => ({ ...skit, listen: { who: skit.cast.map((m) => m.id), camera: 0.5, nods: 0.5, ...how } });
+  const film = (skit: Skit) => {
+    const manifest = compileManifest({ version: 1, scenes: [sceneOf(skit)] } as unknown as LessonVideo, { id: "lesson-1", fps: 25, width: 1920, height: 1080 });
+    expect(parseManifest(serializeManifest(manifest))).toEqual(manifest);
+    const at = (t: number) => evaluateProjectAtTime(manifest, t).scenes[0];
+    /** Where somebody's head is: 1 is turned to the right of the frame. */
+    const turn = (i: number, t: number) => (skit.cast[i].look ? at(t).skit!.state.members[i].pose.turn / 0.85 : at(t).avatar!.channels["head.yaw"] / 0.5);
+    return { lines: manifest.scenes[0].skit!.lines, endMs: manifest.scenes[0].skit!.endMs, at, turn };
+  };
+
+  it("is off until somebody turns it on, and survives saving", () => {
+    const skit = made("co-presenters");
+    expect(skit.listen).toBeUndefined();
+    expect(cleanSkit({ ...skit, listen: { who: ["nobody"], camera: 1, nods: 1 } })!.listen).toBeUndefined();
+    expect(cleanSkit({ ...on(skit), listen: { who: [skit.cast[1].id, "x"], camera: 7 } })!.listen).toEqual({ who: [skit.cast[1].id], camera: 1, nods: 0.5 });
+    expect(removeMember(on(skit), skit.cast[0].id).listen!.who).toEqual([skit.cast[1].id]);
+  });
+
+  it("the silent one turns to the speaker a moment after they begin, and faces the camera before their own words", () => {
+    const skit = on(made("co-presenters"), { camera: 0 });
+    const { lines, turn, at } = film(skit);
+    lines.forEach((l, n) => {
+      const me = skit.cast.findIndex((m) => m.id !== l.who);
+      const side = Math.sign(skit.cast.findIndex((m) => m.id === l.who) - me);
+      expect(Math.abs(turn(me, l.startMs + 300))).toBeLessThan(0.35);
+      expect(turn(me, l.startMs + 1000) * side).toBeGreaterThan(0.8);
+      if (skit.cast[me].look) expect(at(l.startMs + 1000).skit!.state.members[me].pose.face.open).toBeLessThan(0.05);
+      else expect(at(l.startMs + 1000).avatar!.mouth.filter((m) => m.shape !== "rest")).toEqual([]);
+      const next = lines[n + 1];
+      if (next) expect(Math.abs(turn(me, next.startMs))).toBeLessThan(0.35);
+    });
+  });
+
+  it("looks back at the camera and nods as often as it is set to, and only then", () => {
+    const { lines, turn, at } = film(on(made("co-presenters"), { camera: 1, nods: 1 }));
+    const still = film(on(made("co-presenters"), { camera: 0, nods: 0 }));
+    const drawnOne = made("co-presenters").cast.findIndex((m) => m.look);
+    const long = lines.filter((l) => l.who !== lines[1].who && l.endMs - l.startMs > 4000);
+    expect(long.length).toBeGreaterThan(0);
+    const mid = (l: (typeof lines)[number]) => Array.from({ length: Math.floor((l.endMs - l.startMs - 1000) / 40) }, (_, i) => l.startMs + 1000 + i * 40);
+    expect(long.some((l) => mid(l).some((t) => Math.abs(turn(drawnOne, t)) < 0.2))).toBe(true);
+    const nods = (f: typeof still) => Math.max(...long.flatMap((l) => mid(l).map((t) => f.at(t).skit!.state.members[drawnOne].pose.nod)));
+    expect(nods({ ...still, at })).toBeGreaterThan(nods(still) + 0.1);
+    for (const l of still.lines.filter((x) => x.who !== still.lines[1].who)) for (const t of mid(l).filter((x) => x < l.endMs - 700)) expect(Math.abs(still.turn(drawnOne, t))).toBeGreaterThan(0.75);
+  });
+
+  it.each(SKIT_TEMPLATES.filter((t) => made(t.id).layout !== "split").map((t) => [t.id]))("%s: no head jumps", (id) => {
+    const skit = on(made(id), { camera: 1, nods: 1 });
+    const { endMs, turn } = film(skit);
+    skit.cast.forEach((_, i) => {
+      let last = turn(i, 0);
+      for (let t = 20; t < endMs; t += 20) {
+        const now = turn(i, t);
+        expect(Math.abs(now - last), `${i} at ${t}`).toBeLessThan(0.17);
+        last = now;
+      }
+    });
+  }, 60_000);
+});
+
+describe("how the presenter's face turns", () => {
+  const rest = { clipId: "c", channels: { "head.yaw": 0, "head.pitch": 0, "head.roll": 0, "body.twist": 0 }, moods: [], mouth: [], frame: "none", groundShadow: false } as unknown as AvatarState;
+  const at = (share: number, side = 1) => turnHead(rest, side, share).channels;
+
+  it("the eyes go first, the lids close in the middle and the head dips, and it ends level", () => {
+    expect(at(0.15)["face.eyeLookOutLeft"]).toBeGreaterThan(at(1)["face.eyeLookOutLeft"] * 0.45);
+    expect(at(0.15)["head.yaw"]).toBeLessThan(at(1)["head.yaw"] * 0.2);
+    expect(at(0.5)["face.eyeBlinkLeft"]).toBe(1);
+    expect(at(0.5)["head.pitch"]).toBeGreaterThan(0.05);
+    for (const share of [0, 1]) {
+      expect(at(share)["face.eyeBlinkLeft"]).toBe(0);
+      expect(at(share)["head.pitch"]).toBeCloseTo(0, 5);
+    }
+  });
+
+  it("is the same to both sides, and never so far that the far eye leaves the face", () => {
+    for (const share of [0.3, 1]) {
+      expect(at(share, -1)["head.yaw"]).toBeCloseTo(-at(share)["head.yaw"], 5);
+      expect(at(share, -1)["face.eyeLookOutRight"]).toBeCloseTo(at(share)["face.eyeLookOutLeft"], 5);
+    }
+    expect(at(1)["head.yaw"]).toBeLessThanOrEqual(0.52);
+  });
+});
+
+describe("the lips of a drawn character", () => {
+  it.each([["ب", "كباب", "press"], ["م", "سمك", "press"], ["ف", "تفاح", "bite"], ["س", "رسمه", "teeth"], ["ش", "رشه", "teeth"], ["و", "صوره", "round"], ["ه", "نهار", "open"], ["ح", "نحل", "open"], ["خ", "نخله", "open"]] as const)("shows %s in %s", (_, word, part) => {
+    const skit = drawn(made("know-it-all"));
+    const who = skit.cast.findIndex((m) => m.look);
+    const line = { ...skit.lines[0], who: skit.cast[who].id, startMs: 0, endMs: 1300, visemes: visemesFromWords([{ text: "يا", startMs: 0, endMs: 400 }, { text: word, startMs: 420, endMs: 820 }]) };
+    const alone = { ...skit, lines: [line] };
+    for (const phase of [0, 11, 22]) {
+      const seen = Array.from({ length: 14 }, (_, i) => memberPose(alone, who, 400 + phase + i * (1000 / 30)).face[part]);
+      expect(Math.max(...seen)).toBeGreaterThan(part === "open" ? 0.3 : 0.8);
+    }
+  });
+});
+
 describe("in the project manifest", () => {
   const compile = (scene: Scene) => compileManifest({ version: 1, scenes: [scene] } as unknown as LessonVideo, { id: "lesson-1", fps: 25, width: 1920, height: 1080 });
 
@@ -368,6 +593,8 @@ describe("in the project manifest", () => {
     const move = { id: "move", kind: "camera", startMs: 0, durationMs: scene.durationMs, sourceInMs: 0, speed: 1, payload: { x: 50, y: 50, zoom: 1.1, inMs: 0, outMs: 0, easing: "linear", source: "manual" } } as unknown as Clip;
     const own = compile({ ...scene, tracks: [...scene.tracks, { ...createTrack("camera", "Camera"), clips: [move] }] });
     expect(evaluateProjectAtTime(own, t).scenes[0].camera.zoom).toBeCloseTo(1.1, 1);
+    // Their camera has none of the scene's cuts, so nobody is left out of any shot.
+    for (let at = 0; at < scene.durationMs; at += 250) expect(evaluateProjectAtTime(own, at).scenes[0].skit!.state.members.every((m) => m.opacity === 1)).toBe(true);
   });
 
   it("other scenes have none", () => {

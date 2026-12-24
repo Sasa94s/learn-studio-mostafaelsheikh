@@ -48,7 +48,7 @@ look different. The panel says how much of the picture was ready.
   used, the size, the frame rate, the bitrate and the theme. Any visible change encodes its part again.
 - **Another version of a trained voice keeps the whole picture**, because every version says a line
   in exactly the same time. Only the sound is mixed again. Loudness that only leans the presenter's head
-  does not count as a change; an effect that reacts to the sound does.
+  does not count as a change (it does for speech made before 2026-12-24, whose lips are fitted to the sound when drawn); an effect that reacts to the sound does.
 - Measured on 2026-12-24 on a cloud machine without a graphics chip, with a 55-second acted scene at 720p and the presenter's 3D
   Cartoon: 470 s the first time, 7 s after changing the version of the voice. A Mac's first export is faster; it was not measured.
 - GIF and PNG are always made in full, and so is the first export after the studio is opened.

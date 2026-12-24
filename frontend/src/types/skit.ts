@@ -89,6 +89,14 @@ export interface SkitLine {
   sound?: string;
 }
 
+export interface SkitListening {
+  /** Who listens while somebody else speaks. */
+  who: string[];
+  /** How often they look back at the camera, and how often they nod: 0 never, 1 whenever there is time. */
+  camera: number;
+  nods: number;
+}
+
 export interface Skit {
   version: 1;
   templateId: string;
@@ -108,6 +116,10 @@ export interface Skit {
   tellPace: number;
   /** exciting: the information and what comes back of it are said to win the viewer over. calm: as the rest. */
   ending: "exciting" | "calm";
+  /** "Look at the zoomed character": these people turn their heads to whoever the camera goes to. Missing: off. */
+  lookAtZoom?: string[];
+  /** "Listen to the speaker": how those who are silent listen. Missing: off. */
+  listen?: SkitListening;
   /** The information this scene is for, in one or two sentences. */
   point: string;
   /** From left to right. */
@@ -148,6 +160,10 @@ export interface FacePose {
   /** The mouth: how open, and how round. */
   open: number;
   round: number;
+  /** Letters that need more than an opening, 0 to 1: lips pressed (ب), teeth on the lower lip (ف), teeth together (س). */
+  press: number;
+  bite: number;
+  teeth: number;
   /** Eyes squeezed by a laugh. */
   squint: number;
   blush: number;

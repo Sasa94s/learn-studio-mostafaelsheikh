@@ -70,7 +70,7 @@ const avatar = shape({
   audioClipId: is((v) => v === null || typeof v === "string", "must be a clip or null"),
   audioClipIds: list(id),
   lipSyncMode: oneOf("viseme", "amplitude"),
-  visemes: list(shape({ timeMs: num(), shape: oneOf("rest", "A", "E", "I", "O", "U", "MBP", "FV", "L", "TH", "WQ", "CH"), weight: num(0, 1) })),
+  visemes: list(shape({ timeMs: num(), shape: oneOf("rest", "A", "E", "I", "O", "U", "MBP", "FV", "L", "TH", "WQ", "CH", "S", "K", "H"), weight: num(0, 1) })),
   talkStyle: opt(oneOf(...TALK_STYLES)),
   sharedMoves: opt(flag),
   poses: opt(list(shape({ timeMs: num(), rest: flag }))),
@@ -93,7 +93,7 @@ const BY_TYPE: Record<string, Record<string, Check>> = {
   avatar: { speed: num(0), avatar: opt(avatar), performance: opt(shape({ script: media })) },
   subtitle: { segments: list(segment) },
   overlay: { overlay },
-  vfx: { camera: opt(shape({ x: num(), y: num(), zoom: num(1), inMs: whole, outMs: whole, easing: id })) },
+  vfx: { camera: opt(shape({ x: num(), y: num(), zoom: num(1), inMs: whole, outMs: whole, easing: id, focus: opt(shape({ on: id, lookers: list(id) })) })) },
 };
 const clip = shape(
   {
@@ -121,6 +121,8 @@ const skit = shape({
   endMs: whole,
   layout: oneOf("together", "split"),
   camera: oneOf("wide", "follow", "cuts"),
+  lookAtZoom: opt(list(id)),
+  listen: opt(shape({ who: list(id), camera: num(0, 1), nods: num(0, 1) })),
   cast: list(shape({ id, name: text, look: opt(object), energy: num(0, 1) })),
   lines: list(timed({ id, who: id, text, emotion: id, gesture: id, visemes: list(object) })),
 });

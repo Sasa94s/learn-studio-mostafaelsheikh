@@ -22,11 +22,14 @@ const REST_AFTER_MS = 650;
 /** Two poses are never closer than this, so a move is over before the next begins. */
 export const settledTime = (how: PoseTiming) => how.moveMs + (how.trailMs ?? 0) + (how.staggerMs ?? 0) + 90;
 
+/** A gesture is held this long after its last word: hands that drop at once start a move that the cut to the next speaker breaks off. */
+const REST_HOLD_MS = 450;
+
 /** A pose for each phrase of timed words, and a rest after the last word before a long pause. */
 export function wordPoses(words: SubtitleWord[], how: PoseTiming): TalkPose[] {
   const { holdMs, afterPauseMs } = how;
   const settled = settledTime(how);
-  const restAt = () => Math.max(end + 200, last + afterPauseMs);
+  const restAt = () => Math.max(end + REST_HOLD_MS, last + afterPauseMs);
   const out: TalkPose[] = [];
   let last = -Infinity;
   let end = -Infinity;
