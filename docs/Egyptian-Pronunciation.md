@@ -93,6 +93,7 @@ Many verbs are written the same and said in two ways: الطلب **يوصل** ل
   test says every example. The Egyptian language model learns from the same list. A reading without a
   `heard` day is a rule Mostafa has not heard yet.
 - خصم has no held reading. Measured: the ص of "أنا خصمت" lasted 120 ms, and 70 ms with the vowels written.
+  يتخصمش went from 120 to 90 ms the same way.
 
 This is a set of rules, not understanding: it looks at a few words, and asks when they are not enough.
 

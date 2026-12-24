@@ -79,7 +79,7 @@ const ALSO_NOUNS = new Set("درس علم قدم دور حمل دخل كبر ع�
 
 /** Words that cannot be what a verb acts on: where, when, how, and joining words. */
 const NOT_OBJECT = new Set(
-  "من في على عن لحد لغاية مع عند قبل بعد قدام ورا تحت فوق بين حوالين حول جوه بره برا هنا هناك تاني تانية كتير قليل شوية بسرعة بشكل بنفس بدري متأخر بكرة النهارده النهاردة امبارح دلوقتي لسه لسة كمان بس برضو برضه خالص أوي قوي جدا مرة مرتين لوحده لوحدها سوا الأول الآخر عادة دايما ساعات حافي ساكن فاضي واقف جاهز يعني إزاي ازاي ليه امتى إمتى فين إيه ايه كام لو لما عشان علشان إن ان إلا الا غير أو او ولا زي هو هي هم إنت انت أنا انا إحنا احنا وهو وهي كده فجأة فعلا أكيد طبعا مباشرة لي لك له لها لنا لهم بيه بيها بيهم فيه فيها منه منها عليه عليها ليه ليها ده دي دول".split(" "),
+  "من في على عن لحد لغاية مع عند قبل بعد قدام ورا تحت فوق بين حوالين حول جوه بره برا هنا هناك تاني تانية كتير قليل شوية بسرعة بشكل بنفس بدري متأخر بكرة النهارده النهاردة امبارح دلوقتي لسه لسة كمان بس برضو برضه خالص أوي قوي جدا مرة مرتين لوحده لوحدها سوا الأول الآخر عادة دايما ساعات حافي ساكن فاضي واقف جاهز يعني إزاي ازاي ليه امتى إمتى فين إيه ايه كام لو لما عشان علشان إن ان إلا الا غير أو او ولا زي هو هي هم إنت انت أنا انا إحنا احنا وهو وهي كده فجأة فعلا أكيد طبعا أبدا ابدا مباشرة لي لك له لها لنا لهم بيه بيها بيهم فيه فيها منه منها عليه عليها ليه ليها ده دي دول".split(" "),
 );
 /** Places are where you arrive, not what you deliver: وصل البيت, نزل الشغل. */
 const PLACES = new Set("البيت الشغل المكتب المدرسة الجامعة الشارع المحطة المطار المطعم المستشفى المدينة القاهرة مصر السوق النادي السطح السلم الدور المطبخ الأوضة الفصل الموقع السيستم الاجتماع".split(" "));
@@ -136,7 +136,7 @@ export function readingOf(words: string[], i: number): Reading | null {
   if (root === "دور") return say(!/^حوالين|^حول/.test(bare(words[i + 1] ?? "")));
   if (root === "قدم") return say(true);
   if (root === "علم") return say(person ? true : object ? null : false);
-  if (root === "فهم" || root === "عرف") return say(!!object && /^(?:ني|ك|كم|نا)$/.test(object) && thing);
+  if (root === "فهم" || root === "عرف") return say(!!object && ((thing && /^(?:ني|ك|كم|نا)$/.test(object)) || (root === "عرف" && bare(words[i + 1] ?? "") === "على")));
   if (root === "درس") return say(!!to || /^(?:لي|لنا|لك|لهم|لل\p{L}+)$/u.test(bare(words[i + 1] ?? "")));
   if (root === "حمل") return say(LOADED.test(bare(words[i + 1] ?? "")) ? true : thing && next === "definite" ? false : null);
 
@@ -174,6 +174,8 @@ export function bySense(words: string[], i: number, picked?: Readings): string {
   const deducted = /^([^\p{L}]*[وف]?(?:ما)?)خصم(ت|نا|وا)(?=\P{L}*$|ها|ه|هم|لك|له|ش)/u.exec(word);
   // خصم is never held; the narrator held it after أنا.
   if (deducted) return word.replace("خصمت", `خ${FATHA}ص${FATHA}م${/^(?:أنا|انا|وأنا|إنت|انت|وإنت)$/.test(bare(words[i - 1] ?? "")) ? "\u0652" : ""}ت`).replace(/خصم(?=نا|وا)/, `خ${FATHA}ص${FATHA}م`);
+  // يتخصم is "gets deducted": one ص too, and it was held as well.
+  if (/(?:^|[^\p{L}])[وف]?(?:ما)?[بهح]?[يتن]تخصم/u.test(word)) return word.replace("خصم", `خ${KASRA}ص${KASRA}م`);
   const reading = readingOf(words, i);
   if (!reading) return word;
   const held = picked?.[bare(word)] ?? reading.held;
