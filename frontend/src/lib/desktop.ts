@@ -221,6 +221,8 @@ export interface DesktopBridge {
    * a function that stops listening. Older app builds do not have it.
    */
   onPanelCommand?(listener: (command: unknown) => void): () => void;
+  /** Answers when the window has finished moving in or out of full screen. Older app builds do not have it. */
+  fullScreenSettled?(on: boolean): Promise<void>;
   /** Fills File > Open Recent and turns the project items on or off. Older app builds do not have it. */
   setProjectMenu?(state: DesktopProjectMenu): Promise<void>;
   /** Cloud storage sign-in in the system browser (loopback, PKCE). Older app builds do not have it. */

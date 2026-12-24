@@ -113,6 +113,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `projectMenu.test.js` | The File menu: malformed state from the page dropped, recent projects sent by id, project items off with no project open, Next and Previous only with another tab. |
 | `social.test.js` | Social publishing against a scripted network: Facebook, Instagram and YouTube, scheduling, late, dropped and part-failed posts, cancelling, token refresh, lending a picture, old posts, and refused input from the page. |
 | `connectors.test.js` | The other connectors, each: connecting, the exact requests for text, pictures, videos and documents, its own limits and failures, old posts, comments and likes; YouTube's subtitles and playlists. |
+| `fullScreen.test.js` | Waiting for the window in and out of full screen as macOS and Linux report it, and a window that was already full screen. |
 | `voice.test.js` | The voice engine bridge: its own address and paths only; starting the installed engine once and stopping only that one; `start.sh` run twice, or with its port taken. |
 | `testRecord.test.js` | The record of end-to-end results: the same code in two copies, what counts as a change, failures adding up, and the lock, also after a killed run. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
@@ -220,7 +221,7 @@ that text fields and dialogs keep the key.
 
 `e2e/windows.e2e.js` takes about a minute. It drags the timeline to a side and back, resizes it and
 opens the app again; resizes docked groups and a floating panel; maximizes panels and takes them
-full screen with the buttons and the keys; and, with the fake camera, moves and resizes the self
+full screen with the buttons and the keys, also leaving at once and going back in; and, with the fake camera, moves and resizes the self
 view during a take and puts it behind the script, then resizes, maximizes and minimizes the review.
 `LEARN_STUDIO_E2E_SHOTS=<folder>` keeps screenshots. A real camera and macOS's own full screen
 need a try on a Mac.

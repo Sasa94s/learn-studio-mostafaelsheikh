@@ -35,6 +35,7 @@ before(async () => {
   page.on("pageerror", (e) => problems.push(e.message));
   await timeline().waitFor({ timeout: 60_000 });
   await useTestMicrophone(page);
+  size = await windowSize();
 });
 
 after(async () => {
@@ -48,6 +49,14 @@ const canvas = () => timeline().locator("xpath=..");
 const button = (name, within = page) => within.getByRole("button", { name, exact: true });
 const near = (a, b, by = 3) => Math.abs(a - b) <= by;
 const fullScreen = () => page.evaluate(() => !!document.fullscreenElement);
+const windowFull = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
+let size;
+/** Out of full screen, with the window at its own size again: macOS takes most of a second to get there. */
+const windowIsBack = async () => {
+  if ((await fullScreen()) || (await windowFull())) return false;
+  const now = await windowSize();
+  return now.width === size.width && now.height === size.height;
+};
 async function openPanel(title) {
   await page.getByRole("button", { name: "Window", exact: true }).click();
   await page.getByRole("menuitemcheckbox", { name: new RegExp(`^${title}`) }).click();
@@ -130,7 +139,40 @@ test("the timeline fills the canvas and the screen", async () => {
   await until("it fills the screen", async () => (await fullScreen()) && (await fillsWindow(timeline())));
   await shot("timeline-full");
   await button("Exit full screen: timeline").click();
-  await until("it is back", async () => !(await fullScreen()) && (await timeline().boundingBox()).height < 400);
+  await until("it is back", async () => (await windowIsBack()) && (await timeline().boundingBox()).height < 400);
+});
+
+test("full screen can be left at once, entered again and called off with Esc", async () => {
+  const back = async () => (await windowIsBack()) && (await timeline().boundingBox()).height < 400;
+  await button("Full screen: timeline").click();
+  await button("Exit full screen: timeline").click();
+  await until("it is back", back);
+
+  await button("Full screen: timeline").click();
+  await button("Exit full screen: timeline").click();
+  await button("Full screen: timeline").click();
+  // Nothing is asked of the page meanwhile, and it is long enough for macOS to have thrown it out again.
+  await new Promise((r) => setTimeout(r, 3000));
+  assert.ok((await fullScreen()) && (await windowFull()) && (await fillsWindow(timeline())), "it stays full screen");
+  await button("Exit full screen: timeline").click();
+  // Pressed again while the window is still on its way out.
+  await button("Full screen: timeline").click();
+  await new Promise((r) => setTimeout(r, 3000));
+  assert.ok((await fullScreen()) && (await windowFull()) && (await fillsWindow(timeline())), "it went back in");
+  await button("Exit full screen: timeline").click();
+  await until("it is back", back);
+
+  // Esc as the keyboard sends it, through the app and not straight to the page: at once after the
+  // way out, while the way in still waits its turn; and later, while the window is on its way in.
+  for (const [rest, wait] of [[0, 0], [2000, 0], [2000, 300]]) {
+    await new Promise((r) => setTimeout(r, rest));
+    await button("Full screen: timeline").click();
+    await new Promise((r) => setTimeout(r, wait));
+    await app.evaluate(({ BrowserWindow }) => {
+      for (const type of ["keyDown", "keyUp"]) BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({ type, keyCode: "Escape" });
+    });
+    await until(`Esc ${wait} ms after the press brought it back`, back);
+  }
 });
 
 test("docked panels: resize two groups, maximize with the key, and full screen", async () => {
@@ -156,7 +198,7 @@ test("docked panels: resize two groups, maximize with the key, and full screen",
   await groups.nth(0).getByRole("button", { name: /^Full screen: / }).click();
   await until("it fills the screen", async () => (await fullScreen()) && (await fillsWindow(left)));
   await groups.nth(0).getByRole("button", { name: /^Exit full screen: / }).click();
-  await until("it is back", async () => !(await fullScreen()) && (await left.boundingBox()).width < 700);
+  await until("it is back", async () => (await windowIsBack()) && (await left.boundingBox()).width < 700);
   assert.equal(await groups.nth(1).isVisible(), true);
 });
 
@@ -230,6 +272,12 @@ test("the camera box and the take's window while recording", async () => {
   await until("the take fills the screen", () => page.evaluate(() => document.fullscreenElement?.getAttribute("aria-label") === "the take"));
   await button("Exit full screen: the take", take).click();
   await until("the take is back", async () => !(await fillsWindow(take)));
+  await until("the review stands still", async () => {
+    const was = await frame.boundingBox();
+    await new Promise((r) => setTimeout(r, 300));
+    const now = await frame.boundingBox();
+    return was.x === now.x && was.y === now.y && was.width === now.width && was.height === now.height;
+  });
 
   const size = await frame.boundingBox();
   await drag({ x: size.x + size.width - 5, y: size.y + size.height - 5 }, { x: size.x + size.width - 125, y: size.y + size.height - 65 });

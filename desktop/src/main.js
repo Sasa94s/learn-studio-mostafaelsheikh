@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { app, BrowserWindow, Menu, Tray, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require("electron");
 const { resolveConfig, isAppUrl } = require("./config");
+const { watchFullScreen } = require("./fullScreen");
 const { resolveStaticPath, mimeType } = require("./staticFiles");
 const { signInWithBrowser } = require("./googleAuth");
 const { cloudSignIn, cloudRefresh } = require("./cloudAuth");
@@ -47,6 +48,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 let mainWindow = null;
+let fullScreen = null;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -149,6 +151,7 @@ function createWindow() {
   mainWindow.webContents.on("did-start-loading", () => recordingControls.end());
   mainWindow.webContents.on("render-process-gone", () => recordingControls.end());
 
+  fullScreen = watchFullScreen(mainWindow);
   mainWindow.loadURL(config.startUrl);
   mainWindow.on("closed", () => {
     recordingControls.end();
@@ -324,6 +327,11 @@ function buildMenu() {
 ipcMain.handle("desktop:info", (event) => {
   assertAppSender(event);
   return { version: app.getVersion(), mode: config.mode, platform: process.platform };
+});
+
+ipcMain.handle("desktop:full-screen-settled", (event, on) => {
+  assertAppSender(event);
+  return fullScreen.settled(on === true);
 });
 
 ipcMain.handle("desktop:project-menu", (event, state) => {

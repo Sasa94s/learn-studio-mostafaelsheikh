@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keepInside, resizeBox } from "@/lib/workspace/windows";
+import { enterElement, fullScreenElement, leaveElement } from "./fullScreen";
 import { WindowButtons, type WindowMode } from "./WindowButtons";
 import { trackPointer } from "./ResizeHandles";
 import { recallWindow, rememberWindow } from "./remember";
@@ -83,10 +84,10 @@ export function MediaBox({ name, id, aspect = 16 / 9, kind = "inline", width, ma
       el?.removeAttribute("popover");
       // Where full screen is refused, the box still fills the window.
       if (!el?.requestFullscreen) return setMode("max");
-      void el.requestFullscreen().then(() => setMode("full"), () => setMode("max"));
+      void enterElement(el).then((taken) => taken && setMode("full"), () => setMode("max"));
       return;
     }
-    if (full && document.fullscreenElement === root.current) void document.exitFullscreen().catch(() => {});
+    if (full && root.current && fullScreenElement() === root.current) void leaveElement(root.current).catch(() => {});
     setMode(next);
   };
 
