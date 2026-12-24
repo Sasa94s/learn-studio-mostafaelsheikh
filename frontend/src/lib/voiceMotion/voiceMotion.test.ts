@@ -10,7 +10,7 @@ import { RATE, addVoice, hear } from "./hear";
 import { movesAt, withinHead } from "./moves";
 import network from "./network.json";
 import { lidsFrom, perform, type Run } from "./perform";
-import { avatarVoiceMotion, cleanVoiceMotion, nextTake } from "./settings";
+import { avatarVoiceMotion, cleanVoiceMotion, nextTake, STRENGTHS, strengthOf } from "./settings";
 
 /** Two notes with a gap: the same sound as sound_example() in ml/motion-model/motion_model/export.py. */
 function notes(rate = RATE): Float32Array {
@@ -140,6 +140,9 @@ describe("the presenter with the motion model", () => {
     // The newsreader's own head turns give way, or the model would hardly show.
     const poseYaw = plain["head.yaw"];
     expect(moved["head.yaw"] - plain["head.yaw"]).toBeCloseTo(withinHead("yaw", movesAt(motion, 1500).head.yaw) - 0.7 * poseYaw, 6);
+    // A drawn picture poses softly, and gets the same movement.
+    const soft = (m: typeof motion | undefined) => avatarStateAt("a", data({ ...news, motion: m }), 1500, () => 0.3).soft!;
+    expect(soft(motion)["head.yaw"] - 0.3 * soft(undefined)["head.yaw"]).toBeCloseTo(withinHead("yaw", movesAt(motion, 1500).head.yaw), 6);
     for (const name of Object.keys(plain)) if (name.startsWith("arm.")) expect(moved[name]).toBe(plain[name]);
     expect(at(2000, news)["face.eyeBlinkLeft"]).toBeCloseTo(1, 6);
   });
@@ -160,6 +163,11 @@ describe("motion settings", () => {
     expect(cleanVoiceMotion(undefined)).toBeNull();
     expect(cleanVoiceMotion({ source: "x", head: 9, body: -1, blinks: 500, take: 2.4 })).toEqual({ source: "model", head: 2, body: 0, brow: 1, eyes: 1, blinks: 40, take: 2 });
     expect(nextTake(SETTINGS).take).toBe(1);
+  });
+
+  it("knows its strengths, and when a part was set by hand", () => {
+    for (const s of STRENGTHS) expect(strengthOf({ ...SETTINGS, ...s.amounts })?.id).toBe(s.id);
+    expect(strengthOf({ ...SETTINGS, ...STRENGTHS[1].amounts, head: 1.75 })).toBeUndefined();
   });
 
   it("uses the model for an avatar that never chose, with its own blinks", () => {

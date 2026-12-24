@@ -9,10 +9,18 @@ export const MOTION_PARTS: { id: keyof MotionAmounts; label: string }[] = [
   { id: "eyes", label: "Eyes" },
 ];
 export const AMOUNT_LIMITS = { min: 0, max: 2, step: 0.05 };
+/** One press for all the parts. The numbers stay the owner's to change. */
+export const STRENGTHS = [
+  { id: "usual", label: "Usual", amounts: { head: 1, body: 1, brow: 1, eyes: 1 } },
+  { id: "lively", label: "Lively", amounts: { head: 1.8, body: 1.8, brow: 1.6, eyes: 1 } },
+] as const;
 export const BLINK_LIMITS = { min: 4, max: 40 };
 const MAX_TAKE = 9999;
 
 export const AVATAR_VOICE_MOTION: AvatarVoiceMotion = { source: "model", head: 1, body: 1, brow: 1, eyes: 1 };
+
+/** The strength these amounts are, or nothing when a part was set by hand. */
+export const strengthOf = (s: MotionAmounts) => STRENGTHS.find(({ amounts }) => MOTION_PARTS.every(({ id }) => s[id] === amounts[id]));
 
 const num = (v: unknown, min: number, max: number, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback);
 const obj = (raw: unknown) => (raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null);

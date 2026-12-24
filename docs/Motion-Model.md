@@ -38,6 +38,8 @@ photo holds (measured on Primary presenter). The limit is applied to the script,
 | Learn Studio's motion model | This scene's own settings: head, torso, eyebrows and eyes from 0 to 200%, and blinks a minute. 100% is the usual presenter, calmer than the average person; 0% is still. |
 | Simple movement | The quiet sway and timed blinks from before the model. |
 
+- **Strength** sets every part in one press: **Usual** (100%), or **Lively** (head and torso 180%, eyebrows 160%). The parts can still be set one by one.
+- The choice is part of the scene: the preview and the exported file both move by it.
 - **Another take** moves the same voice another way. Each take is always the same one, in the preview and in the file.
 - An avatar that was never set uses the model at 100%, with the blinks a minute of its motion style.
 - Scenes saved before this choice keep the simple movement until somebody picks another.
@@ -46,7 +48,7 @@ photo holds (measured on Primary presenter). The limit is applied to the script,
 - In the **Natural** style the model moves everything but the lips and the hands. The other
   [acting styles](Cinematic-Animation.md#acting-styles) keep their own hands, poses and faces, and the model's
   movement goes on top, with its blinks and as much of its gaze as the style lets the eyes wander. In
-  **News presenter**, the usual style, 70% of the poses' own head turns give way to it (`yields`), and the eyes stay on the viewer.
+  **News presenter**, the usual style, 70% of the poses' own head turns give way to it (`yields`), and the eyes stay on the viewer. Drawn pictures get the same movement on top of their softer poses.
 
 The movement is worked out for a whole scene at once, from every voice clip on it, so it goes on
 through the pauses. It is kept until the studio is closed, and made again when a voice clip, its place or a
