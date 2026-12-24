@@ -275,6 +275,11 @@ recognise the words, audio.cpp shares the time out by spelling instead of saying
 notices that pattern and keeps no times for that line. The engine also ignores the language in the
 request, so `server.json` sets Arabic for the aligner.
 
+The engine keeps one model in memory. While one window's request uses it, a request that needs another
+model is refused at once with a 503 of type `server_busy`, for example when the Mac app reads a line as
+the preview asks for word times. The studio asks again every second for up to two minutes, so no line
+loses its word times to another window. Any other refusal is reported straight away.
+
 ## Licence before publishing
 
 VoiceTut's page says Apache-2.0, but [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice), the

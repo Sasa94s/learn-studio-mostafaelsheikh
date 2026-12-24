@@ -123,6 +123,30 @@ describe("voice engine client", () => {
     const words = [{ word: "أهلاً", start: 0.1, end: 0.52 }, { word: "x", start: 2, end: 1 }];
     expect(await alignWords(WAV, "أهلاً", answer({ words }))).toEqual([{ text: "أهلاً", startMs: 100, endMs: 520 }]);
   });
+  it("asks again while another window keeps the engine busy, until it answers, stops or takes too long", async () => {
+    vi.useFakeTimers();
+    try {
+      const busy = { status: 503, body: enc({ error: { message: "every loaded model is busy; retry later", type: "server_busy" } }) };
+      let asked = 0;
+      const after = (refusals: number): EngineTransport => async () => (++asked <= refusals ? busy : { status: 200, body: enc({ words: [{ word: "أهلاً", start: 0, end: 0.5 }] }) });
+      const timed = alignWords(WAV, "أهلاً", after(3));
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await timed).toHaveLength(1);
+      expect(asked).toBe(4);
+
+      const stop = new AbortController();
+      const stopped = expect(alignWords(WAV, "أهلاً", async () => busy, stop.signal)).rejects.toThrow();
+      stop.abort();
+      await vi.advanceTimersByTimeAsync(1000);
+      await stopped;
+
+      const never = expect(alignWords(WAV, "أهلاً", async () => busy)).rejects.toThrow(/503.*busy/);
+      await vi.advanceTimersByTimeAsync(121_000);
+      await never;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("writes what is said in a recording", async () => {
     let sent: EngineRequest | null = null;
     expect(await writeWords(WAV, async (r) => ((sent = r), { status: 200, body: enc({ text: " نعمل API " }) }))).toBe("نعمل API");

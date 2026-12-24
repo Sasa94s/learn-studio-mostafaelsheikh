@@ -96,6 +96,28 @@ function failure(what: string, res: EngineResponse): Error {
   return new Error(`${what} (${res.status})${typeof detail === "string" && detail ? `: ${detail.slice(0, 300)}` : ""}`);
 }
 
+const BUSY_RETRY_MS = 1000;
+/** Another window's whole lesson fits in this; after it the refusal is passed on. */
+const BUSY_LIMIT_MS = 120_000;
+
+/** True when the engine refused only because another request holds the one model it keeps in memory. */
+const isBusy = (res: EngineResponse) => res.status === 503 && (parse(res.body).error as { type?: unknown } | undefined)?.type === "server_busy";
+
+/**
+ * Sends work to the engine, and sends it again while the engine is busy. The engine holds one model at
+ * a time and refuses at once to change it while another window's request is using it, for example when
+ * the Mac app reads a line as this page asks for word times.
+ */
+async function ask(transport: EngineTransport, request: EngineRequest, signal?: AbortSignal): Promise<EngineResponse> {
+  const until = Date.now() + BUSY_LIMIT_MS;
+  for (;;) {
+    const res = await transport(request, signal);
+    if (!isBusy(res) || Date.now() >= until) return res;
+    await new Promise((done) => setTimeout(done, BUSY_RETRY_MS));
+    signal?.throwIfAborted();
+  }
+}
+
 /** Asks the Mac app to start the engine. False where it cannot: in a browser, or when it is not installed. */
 export async function startEngine(): Promise<boolean> {
   return (await getDesktopBridge()?.voice?.start?.().catch(() => false)) ?? false;
@@ -149,7 +171,7 @@ const isWav = (b: ArrayBuffer) => b.byteLength > 44 && text(b.slice(0, 4)) === "
 export async function speak(input: string, { voice, reference, speaking }: SpeakOptions, transport: EngineTransport = defaultTransport, signal?: AbortSignal): Promise<ArrayBuffer> {
   const who = reference ? { voice_ref: { type: "base64", data: reference.wavBase64 }, reference_text: reference.text } : voice ? { voice } : {};
   const json = { model: NARRATOR_MODEL, input, language: NARRATION_LANGUAGE, seed: NARRATION_SEED, ...who, ...(speaking && speaking.pace !== 1 ? { speed: speaking.pace } : {}) };
-  const res = await transport({ method: "POST", path: "/v1/audio/speech", json }, signal);
+  const res = await ask(transport, { method: "POST", path: "/v1/audio/speech", json }, signal);
   if (res.status !== 200) throw failure("The voice engine could not say this line", res);
   if (!isWav(res.body)) throw new Error("The voice engine answered with something that is not a WAV file.");
   return withPauses(withLightEndings(res.body), speaking?.pauses ?? 1);
@@ -157,7 +179,8 @@ export async function speak(input: string, { voice, reference, speaking }: Speak
 
 /** When each spoken word starts and ends in the WAV. */
 export async function alignWords(wav: ArrayBuffer, input: string, transport: EngineTransport = defaultTransport, signal?: AbortSignal): Promise<TimedWord[]> {
-  const res = await transport(
+  const res = await ask(
+    transport,
     { method: "POST", path: "/v1/audio/alignments", form: { fields: { model: ALIGNER_MODEL, text: input, language: "ar" }, file: wav } },
     signal
   );
@@ -175,7 +198,7 @@ export async function alignWords(wav: ArrayBuffer, input: string, transport: Eng
 
 /** What is said in the WAV, in Egyptian Arabic with English words. */
 export async function writeWords(wav: ArrayBuffer, transport: EngineTransport = defaultTransport, signal?: AbortSignal): Promise<string> {
-  const res = await transport({ method: "POST", path: "/v1/audio/transcriptions", form: { fields: { model: LISTENER_MODEL, language: "ar" }, file: wav } }, signal);
+  const res = await ask(transport, { method: "POST", path: "/v1/audio/transcriptions", form: { fields: { model: LISTENER_MODEL, language: "ar" }, file: wav } }, signal);
   if (res.status !== 200) throw failure("The voice engine could not write the words", res);
   const said = parse(res.body).text;
   return typeof said === "string" ? said.trim() : "";
