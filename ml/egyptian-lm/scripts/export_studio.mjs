@@ -32,6 +32,8 @@ const files = {
   approved: join(src, "lib/voice/approvedSpeech.ts"),
   templates: join(src, "lib/skits/templates.ts"),
 };
+/** Words read two ways by meaning. Optional: it comes after the rest. */
+const sensesFile = join(src, "lib/voice/senses.ts");
 
 const pad = (n) => String(n).padStart(2, "0");
 const jsonl = (rows) => rows.map((r) => JSON.stringify(r)).join("\n") + (rows.length ? "\n" : "");
@@ -59,7 +61,7 @@ function scriptLine(row) {
 }
 
 async function build() {
-  const rows = { "heard.jsonl": [], "scenes.jsonl": [] };
+  const rows = { "heard.jsonl": [], "scenes.jsonl": [], "senses.jsonl": [] };
   const missing = Object.entries(files).filter(([, f]) => !existsSync(f)).map(([k]) => k);
   if (missing.length) return { rows, missing };
 
@@ -77,6 +79,27 @@ async function build() {
       certainty: { spoken: h.certainty ?? "heard" },
     }),
   );
+
+  if (existsSync(sensesFile)) {
+    const mod = await import(pathToFileURL(sensesFile).href);
+    // The list is the exported array whose entries carry an example sentence.
+    const list = Object.values(mod).find((v) => Array.isArray(v) && v.length && v.every((e) => e && typeof e.example === "string" && typeof e.word === "string"));
+    if (!list) throw new Error("senses.ts has no list of { word, spoken, example }");
+    const seen = {};
+    for (const e of list) {
+      const n = (seen[e.word] = (seen[e.word] ?? 0) + 1);
+      if (!e.example.includes(e.word)) throw new Error(`senses.ts: "${e.example}" does not hold "${e.word}"`);
+      rows["senses.jsonl"].push({
+        id: `sense/${e.word}/${pad(n)}`,
+        written: e.example,
+        spoken: e.example.replace(e.word, e.spoken),
+        target: { word: e.word, spoken: e.spoken, held: !!e.held },
+        meaning: e.meaning ?? null,
+        source: { kind: "sense", ref: "frontend/src/lib/voice/senses.ts", licence: "own" },
+        certainty: { spoken: e.heard ? "heard" : e.certainty ?? "rule" },
+      });
+    }
+  }
 
   for (const t of templates(readFileSync(files.templates, "utf8"))) {
     const lines = t.script.split(/\r?\n/).map(scriptLine).filter(Boolean);

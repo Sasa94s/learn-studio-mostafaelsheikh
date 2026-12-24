@@ -111,3 +111,36 @@ def test_tokenizer_learns_and_gives_the_text_back():
     line = "عشان كده السيستم بيخزن اللحظة بتوقيت واحد"
     assert tok.decode(tok.encode(line)) == line
     assert len(tok.encode(line)) < len(line.replace(" ", ""))
+
+
+# ---------------------------------------------------------------- reading a word by its meaning
+
+from egyptian_lm import senses  # noqa: E402
+
+SENSES = corpus.read(ROOT / "tests" / "fixtures" / "senses.jsonl")
+
+
+def test_always_or_never_holding_gets_no_word_right():
+    never = senses.score(senses.as_written, SENSES)
+    always = senses.score(lambda lines: [l.replace(r["target"]["word"], r["target"]["word"][0] + r["target"]["word"][1] + "\u0651" + r["target"]["word"][2:], 1) for l, r in zip(lines, SENSES)], SENSES)
+    assert never["per_word"] == 0 and always["per_word"] == 0
+    assert never["single_kept"] == 2, "خصمت and خصم keep no shadda"
+
+
+def test_the_right_readings_score_everything():
+    perfect = senses.score(lambda lines: [r["spoken"] for r in SENSES], SENSES)
+    assert perfect["per_word"] == 1 and perfect["per_sentence"] == 1 and perfect["wrong"] == []
+
+
+def test_a_held_word_with_the_wrong_vowels_is_wrong():
+    target = {"word": "نزل", "spoken": "نَزِّل", "held": True}
+    assert senses.right("نَزِّل البرنامج", target)
+    assert senses.right("نزّل البرنامج", target)
+    assert not senses.right("نُزِّل البرنامج", target)
+    assert not senses.right("نزل البرنامج", target)
+
+
+@pytest.mark.skipif(not (FRONTEND / "lib" / "voice" / "pronunciation.ts").exists() or not shutil.which("node"), reason="needs node and the studio's rules")
+def test_the_studio_rules_can_be_scored():
+    s = senses.score(senses.studio_rules, SENSES)
+    assert s["sentences"] == len(SENSES)

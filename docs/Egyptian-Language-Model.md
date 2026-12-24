@@ -157,13 +157,37 @@ today, on lines it never saw.
 | Model | Input and output | Size | Passes when |
 | --- | --- | --- | --- |
 | Tokenizer (built) | Our own byte-pair pieces, learned from our lines, so بـ هـ حـ and ها ش become pieces of their own | 2,000 to 16,000 pieces | Shared by the three models |
-| M1, spoken form | Written line to spoken form with marks, and its sounds | About 10 M weights, encoder and decoder | Every heard mistake right, every accepted line exactly the same, and fewer mistakes than the rules on a set Mostafa checked |
+| M1, spoken form | Written line to spoken form with marks, and its sounds; decides from the sentence whether a letter is held ([by meaning](#reading-a-word-by-its-meaning)) | About 10 M weights, encoder and decoder | Every heard mistake right, every accepted line exactly the same, every word read two ways right, and fewer mistakes than the rules on a set Mostafa checked |
 | M2, analysis | A line, the two before it, the speaker and the scene's point, to every analysis layer | About 20 M weights, one encoder with a head per layer | Agrees with Mostafa's labels more often than the stage-word reader and `autoStyle` |
 | M3, Egyptian language model | Predicts the next piece; ranks the recogniser's guesses | 30 to 120 M weights, decoder | Fewer word errors than the Egyptian Whisper alone, on FLEURS Egyptian and on Mostafa's recordings |
 
 M1 also learns from open text that the studio's own rules rewrite, so it sees far more than the
 lines we corrected by hand; the hand-corrected lines are weighted up and always tested. Later, M1
 and M2 can move onto M3 as their shared base.
+
+## Reading a word by its meaning
+
+Arabic writes many words the same whatever they mean, and the narrator guesses. On 2026-12-24 it read
+خصمت with a held ص; it means "deducted" there, خَصَمْت, with nothing held. The same spelling نزل is
+نِزِل (went down) in "نزل من العربية" and نَزِّل (installed) in "نزّل البرنامج"; علم, فهم, درس, وصل, رجع,
+كبر and the other roots the studio's rules leave alone because they can go either way are the same.
+The rules cannot decide them, because only the sentence says which one is meant. **This is a task of
+its own for M1:** from the whole sentence, decide whether the letter is held, and write the word's
+vowels so the narrator cannot guess wrong.
+
+- **One list:** the words and their readings are kept in the studio, in `frontend/src/lib/voice/senses.ts`
+  (with the acted scenes): each reading has its spoken form, whether it is held, its meaning in
+  Arabic and English and an example sentence. A mistake Mostafa hears still goes into `HEARD`. The
+  export brings both here (`data/studio/senses.jsonl`). A reading Mostafa has not heard is marked as
+  a rule until he does.
+- **The test:** `egyptian_lm/senses.py` gives a reader each example as written and checks the word it
+  gives back. It counts sentences, and words whose readings all come out right. Always holding or
+  never holding gets about half the sentences and none of the words, so the second number is the one
+  that counts. A word with one reading only (خصمت) must come out with nothing held.
+- **Passes when:** every word with two readings is right in every example, more words are right than
+  with the studio's rules, and no word with one reading gets a shadda.
+- **Limit:** whether the narrator holds a letter by itself, as with خصمت, is heard by Mostafa or
+  measured on the engine; the test checks what the narrator is given.
 
 ## Where it trains
 
@@ -185,6 +209,8 @@ models are small enough to train slowly on a CPU.
 
 - [x] Labels, rule base, record format, export from the studio, checks, sounds by rule, our tokenizer
 - [x] Analysis of the two accepted scenes (23 lines), as a guess
+- [x] The test for reading a word by its meaning, and its export
+- [ ] The words read two ways come into `senses.ts`, starting with خصمت, نزل, علم, فهم, درس, وصل, خلص, رجع, طلع, كبر, حمل, قدم, عرف
 - [ ] After the acted scenes merge: run the export on `main` and keep the check green
 - [ ] Mostafa checks the 23 guessed lines
 - [ ] Analyse the other eleven scenes, then the lessons
@@ -201,6 +227,7 @@ cd ml/egyptian-lm
 python3 -m pytest -q tests
 node scripts/export_studio.mjs           # after a change to HEARD, APPROVED or the scenes
 python3 -m egyptian_lm.corpus            # what the dataset holds, and any problem
+python3 -m egyptian_lm.senses             # words read two ways: the baselines' scores
 python3 -m egyptian_lm.phonemes "تلاتة بِالسَّنْيَة"
 python3 -m egyptian_lm.tokenizer data/tokenizer.json --size 2000
 ```

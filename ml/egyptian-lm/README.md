@@ -22,8 +22,10 @@ python3 -m egyptian_lm.tokenizer data/tokenizer.json --size 2000
 | `data/annotated/*.jsonl` | Analysis added on top, by record id: one file per annotator and day |
 | `egyptian_lm/corpus.py` | Reads, merges and checks the dataset |
 | `egyptian_lm/phonemes.py` | Sounds from letters by rule: the baseline the spoken-form model must beat |
+| `egyptian_lm/senses.py` | The test of reading a word by its meaning (held or not), with its baselines |
+| `scripts/studio_rules.mjs` | Runs the studio's word rules on lines, as a baseline |
 | `egyptian_lm/tokenizer.py` | Our own byte-pair tokenizer, learned from our lines |
-| `scripts/export_studio.mjs` | Brings `HEARD`, `APPROVED` and the acted scene templates in from `frontend/src` |
+| `scripts/export_studio.mjs` | Brings `HEARD`, `APPROVED`, the acted scene templates and `senses.ts` in from `frontend/src` |
 
 Corrections are written only in the studio (`frontend/src/lib/voice/pronunciation.ts` and
 `approvedSpeech.ts`). The export brings them here; the test fails when it is out of date.

@@ -25,7 +25,7 @@ ANALYSIS = {
     "to": "to", "manner": "manner", "tension": "tension",
 }
 CONTEXT = {"audience": "audience", "setting": "setting", "relation": "relation", "register": "register"}
-SOURCES = {"heard", "scene", "lesson", "recording", "dataset"}
+SOURCES = {"heard", "scene", "sense", "lesson", "recording", "dataset"}
 #: Text that may be trained on. Anything else stays out of the model's weights.
 OPEN_LICENCES = {"own", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "Apache-2.0", "MIT"}
 

@@ -199,7 +199,8 @@ the real-test page has its own tests: `npm install && npm test` in `realtest/`.
 labels, that every heard mistake and accepted line is in the dataset with how it was said, that a guess
 never replaces a surer value, that non-commercial text is never trained on, that the labels match the
 studio's `SkitEmotion`, `SkitBeat` and `SkitGesture`, that the export from the studio is up to date (with
-node), the sounds by rule, and the tokenizer. See [Egyptian Language Model](Egyptian-Language-Model.md#running-it).
+node), the sounds by rule, the tokenizer, and that the test of reading a word by its meaning gives no
+word to a reader that always or never holds the letter. See [Egyptian Language Model](Egyptian-Language-Model.md#running-it).
 
 ## Firestore (`firebase/`)
 
