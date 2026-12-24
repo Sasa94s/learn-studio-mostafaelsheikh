@@ -78,8 +78,11 @@ describe("hands", () => {
     for (const name of ["arm.L.foreDown", "arm.R.foreDown"]) {
       const at = degrees(name);
       const steps = at.slice(1).map((v, i) => Math.abs(v - at[i]));
-      expect(Math.max(...at) - Math.min(...at)).toBeGreaterThan(15);
-      expect(Math.max(...steps)).toBeLessThan(3);
+      expect(Math.max(...at) - Math.min(...at)).toBeGreaterThan(10);
+      expect(Math.max(...steps)).toBeLessThan(1.6);
+      // It also gathers speed and slows down little by little, so it neither shakes nor stops dead.
+      const changes = steps.slice(1).map((v, i) => Math.abs(v - steps[i]));
+      expect(Math.max(...changes)).toBeLessThan(0.6);
     }
   });
 });

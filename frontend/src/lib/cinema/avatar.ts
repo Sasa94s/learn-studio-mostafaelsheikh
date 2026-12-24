@@ -136,8 +136,10 @@ export function moodsAt(spans: MoodSpan[], t: number): { mood: Mood; weight: num
 }
 
 /** Half the time a hand listens over before it moves, in ms. */
-const ARM_WINDOW_MS = 600;
-const ARM_STEP_MS = 50;
+const ARM_WINDOW_MS = 1500;
+const ARM_STEP_MS = 100;
+/** The forearm and the hand come this long after the upper arm, as in a real arm. */
+const FOREARM_LATE_MS = 130;
 
 /**
  * How strong the voice is, for the arms. A plain average still jumps from one frame to the next as
@@ -149,7 +151,7 @@ function armEnergy(t: number, level: (t: number, windowMs: number) => number): n
   let all = 0;
   for (let d = -ARM_WINDOW_MS + ARM_STEP_MS; d < ARM_WINDOW_MS; d += ARM_STEP_MS) {
     const w = 1 + Math.cos((Math.PI * d) / ARM_WINDOW_MS);
-    sum += w * level(t + d, ARM_STEP_MS * 2);
+    sum += w * level(t + d, ARM_STEP_MS * 0.8); // five even readings a step, none twice
     all += w;
   }
   return sum / all;
@@ -159,18 +161,22 @@ function armEnergy(t: number, level: (t: number, windowMs: number) => number): n
  * Arms at rest by the body with the forearms bent, as a teacher stands. A model has to be told:
  * it is built with its arms spread. While the voice is strong, one hand or the other rises a little.
  */
-function armsAt(seed: number, t: number, energy: number, live: number): Record<string, number> {
+function armsAt(seed: number, t: number, energyAt: (t: number) => number, live: number): Record<string, number> {
   const out: Record<string, number> = {};
+  const now = energyAt(t);
+  const before = energyAt(t - FOREARM_LATE_MS);
   for (const [side, salt] of [["L", 0x1f], ["R", 0x2e]] as const) {
-    const lift = clamp(0.5 + drift(seed ^ salt, t / 1300) * 0.8, 0, 1) * smoothstep(0.1, 0.7, energy) * live;
-    const sway = drift(seed ^ (salt << 4), t / 2400) * 0.06 * live;
+    const liftAt = (at: number, energy: number) => clamp(0.5 + drift(seed ^ salt, at / 2600) * 0.8, 0, 1) * smoothstep(0.05, 0.5, energy) * live;
+    const lift = liftAt(t, now);
+    const late = liftAt(t - FOREARM_LATE_MS, before);
+    const sway = drift(seed ^ (salt << 4), t / 3200) * 0.06 * live;
     Object.assign(out, {
       [`arm.${side}.raise`]: 0.3 + lift * 0.12,
       [`arm.${side}.forward`]: 0.08 + lift * 0.12,
       [`arm.${side}.out`]: 0.27,
-      [`arm.${side}.foreDown`]: 0.72 - lift * 0.8,
-      [`arm.${side}.foreForward`]: 0.62 + lift * 0.1,
-      [`arm.${side}.foreOut`]: -0.22 + lift * 0.3 + sway,
+      [`arm.${side}.foreDown`]: 0.72 - late * 0.8,
+      [`arm.${side}.foreForward`]: 0.62 + late * 0.1,
+      [`arm.${side}.foreOut`]: -0.22 + late * 0.3 + sway,
     });
   }
   return out;
@@ -279,7 +285,7 @@ function naturalStateAt(clipId: string, data: AvatarTrackData, t: number, level:
     channels["body.side"] = drift(seed ^ 0xd4, t / 4200) * 0.03 * live;
     channels["body.twist"] = drift(seed ^ 0xe5, t / 5200) * 0.05 * live;
   }
-  Object.assign(channels, armsAt(data.blinkSeed, t, armEnergy(t, level), live));
+  Object.assign(channels, armsAt(data.blinkSeed, t, (at) => armEnergy(at, level), live));
   return { clipId, channels, moods: moodsAt(data.expressions, t), mouth, frame: data.frame, groundShadow: data.groundShadow };
 }
 
