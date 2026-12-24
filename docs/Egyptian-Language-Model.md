@@ -73,7 +73,7 @@ Each value carries how sure it is. When two sources give a different value, the 
 `ml/egyptian-lm/rules/phonology.json` writes down the sounds of Cairo Arabic in IPA: the consonants
 and which letters make them, the vowels (including eː and oː, which the script cannot show), the sun
 letters, and each rule with an example, how sure it is and where the studio uses it. Today it holds
-15 rules: 6 heard or measured on our narrator, 9 known rules not yet checked on our material.
+16 rules: 7 heard or measured on our narrator, 9 known rules not yet checked on our material.
 
 | Rule | Example | How sure |
 | --- | --- | --- |
@@ -82,6 +82,7 @@ letters, and each rule with an example, how sure it is and where the studio uses
 | The middle letter of a فعّل verb is held | بيخزّن | heard |
 | عشرة and سبعة before a part of the day end open | عشرا الصبح | heard |
 | Three to ten أيام take a t | خمس تيام | measured |
+| A word describing two things takes the dual's vowel (grammar, not dialect) | برقمين مختلفَين | heard |
 | ق is a glottal stop in everyday words | قلت is ʔult | rule |
 | ج is g | جميل is gamiːl | rule |
 | Stress falls near the end on a heavy syllable | مدرسة is mad-RA-sa | rule |
@@ -132,7 +133,7 @@ file per annotator and day.
 
 | Source | What | Licence | Trained on |
 | --- | --- | --- | --- |
-| Mistakes Mostafa heard | 4 lines with their cure | Own | Yes, and tested forever |
+| Mistakes Mostafa heard | 5 lines with their cure | Own | Yes, and tested forever |
 | Accepted acted scenes | 23 lines as the narrator said them | Own | Yes, and tested forever |
 | The 13 ready acted scenes | 127 lines with mood, beat and gesture written by the author | Own | Yes |
 | Mostafa's lessons and scripts | Next | Own | Yes |

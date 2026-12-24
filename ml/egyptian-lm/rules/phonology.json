@@ -375,6 +375,18 @@
         "babna"
       ],
       "certainty": "rule"
+    },
+    {
+      "id": "dual-agreement",
+      "kind": "grammar",
+      "says": "A word that describes two things takes the dual's vowel, which the script writes the same as the plural: برقمين مختلفَين",
+      "example": [
+        "برقمين مختلفين",
+        "bi-raʔameːn muxtalifeːn"
+      ],
+      "certainty": "heard",
+      "note": "Grammar, not dialect (Mostafa). Everyday describing words after a dual stay plural (يومين حلوين): our choice, not yet heard",
+      "studio": "frontend/src/lib/voice/grammar.ts#agree"
     }
   ],
   "open": [

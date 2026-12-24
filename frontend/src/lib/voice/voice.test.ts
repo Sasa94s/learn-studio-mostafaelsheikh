@@ -60,6 +60,12 @@ describe("Egyptian text for speech", () => {
     // The caption keeps the author's spelling, and the word times find their letters again.
     for (const h of HEARD) expect(speakableWords(h.written).map((w) => w.text).join(" ")).toBe(h.written);
   });
+  it("tells two from many by what the word describes, and leaves the rest alone", () => {
+    expect(say("في بلدين مختلفين، وساعتين متتاليتين ونسختين")).toContain("بلدين مختلفَين،");
+    expect(say("على نوعين تخزين مختلفين، والملفين المفتوحين")).toBe("على نوعين تخزين مختلفَين، والملفين المفتوحَين");
+    // Many people, everyday words, a new sentence and a vowel the author wrote stay as they are.
+    for (const t of ["المهندسين المصريين مختلفين", "إحنا الاتنين مختلفين", "اتنين مستخدمين", "يومين حلوين", "بعد يومين. مختلفين في الرأي", "رقمين مختلفِين", "ناس كتير مختلفين"]) expect(say(t), t).toBe(t);
+  });
   it("holds a doubled letter with the vowels around it, marked or not, and only where it is one", () => {
     expect(say("بيخزن ويسجل وهنغيرها ومابيفكرش")).toBe("بيخَزِّن ويسَجِّل وهنغَيَّرها ومابيفَكَّرش");
     expect(say("خزّن بيحوّلها نزّلي بيدوّر")).toBe("خَزِّن بيحَوِّلها نَزِّلي بيدَوَّر");
@@ -67,7 +73,7 @@ describe("Egyptian text for speech", () => {
     for (const same of ["بينزل", "أسرع", "أوضح", "سكّر", "كلّهم", "تخزين", "تخيّل", "اتغيّر", "بيخُزّن", "بيدخل"]) expect(say(same)).toBe(same);
   });
   it("says an hour of the day the Egyptian way, from digits too", () => {
-    expect(say("الساعة 10 الصبح، أو سبعة المغرب")).toBe("الساعة عشرا الصبح، أو سبعا المغرب");
+    expect(say("الساعة 10 الصبح، أو سبعة المغرب")).toBe("الساعة عَشرا الصبح، أو سَبعا المغرب");
     expect(say("عشرة، الصبح. تلاتة العصر. عشرة في المية")).toBe("عشرة، الصبح. تلاتة العصر. عشرة في المية");
   });
   it("counts hundreds and days as Egyptians do", () => {

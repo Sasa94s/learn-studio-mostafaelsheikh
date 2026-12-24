@@ -5,6 +5,7 @@
  * aligner's word times (which are for the spoken text) can be put back on the written words.
  */
 
+import { agree } from "./grammar";
 import { egyptianWord } from "./pronunciation";
 
 export interface SpokenWord {
@@ -152,7 +153,7 @@ function spokenFor(raw: string, next: string | undefined, before: string | undef
 /** A script line as written words, each with what is said for it. */
 export function speakableWords(text: string): SpokenWord[] {
   const written = text.split(/\s+/).filter(Boolean);
-  return written.map((w, i) => ({ text: w, spoken: spokenFor(w, written[i + 1], written[i - 1]).split(/\s+/).filter(Boolean) }));
+  return written.map((w, i) => ({ text: w, spoken: spokenFor(agree(written, i), written[i + 1], written[i - 1]).split(/\s+/).filter(Boolean) }));
 }
 
 /** The text sent to the speech model. */
