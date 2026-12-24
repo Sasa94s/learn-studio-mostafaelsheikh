@@ -26,6 +26,9 @@ MIN_GAP = 0.5
 # Degrees a face made from one photo holds before its unseen side breaks (measured on Primary presenter).
 HEAD_RANGE = {"yaw": 15, "pitch": 12, "roll": 8}
 
+# How lively the studio's presenter is against the average person: Mostafa chose a calmer head and torso.
+USUAL = {"head": 0.7, "body": 0.6}
+
 
 def read_voice(path: Path) -> np.ndarray:
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(audio.RATE), "-f", "f32le", "-"], check=True, capture_output=True).stdout
@@ -127,7 +130,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0, help="another number is another take")
     p.add_argument("--blinks", type=float, default=15, help="a minute")
     for g in GROUPS:
-        p.add_argument(f"--{g}", type=float, default=1, help="how much it moves; 1 is the average person")
+        p.add_argument(f"--{g}", type=float, default=USUAL.get(g, 1), help="how much it moves; 1 is the average person")
     a = p.parse_args()
     model, _ = load(a.model)
     style = style_of(model, {g: getattr(a, g) for g in GROUPS}, a.blinks)

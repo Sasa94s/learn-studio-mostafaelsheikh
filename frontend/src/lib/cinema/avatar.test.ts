@@ -64,6 +64,26 @@ describe("small life", () => {
   });
 });
 
+describe("hands", () => {
+  it("travel from one place to another, and never seem to skip frames, while the voice comes and goes", () => {
+    // Syllables of uneven strength five times a second, with a pause every few seconds.
+    const voice = Float32Array.from({ length: 16000 * 20 }, (_, i) => {
+      const t = i / 16000;
+      const loud = t % 4 > 3.4 ? 0 : Math.abs(Math.sin(2 * Math.PI * 2.5 * t)) * (0.6 + 0.4 * Math.abs(Math.sin(t * 2.3)));
+      return Math.sin(2 * Math.PI * 180 * t) * loud * 0.5;
+    });
+    const analysis = analyzeAudio([voice], 16000);
+    const level = (t: number, windowMs: number) => smoothLevelAt(analysis, "rms", t, windowMs);
+    const degrees = (name: string) => Array.from({ length: 600 }, (_, i) => ((avatarStateAt("c", data({ lipSyncMode: "amplitude" }), (i * 1000) / 30, level).channels[name] ?? 0) * 180) / Math.PI);
+    for (const name of ["arm.L.foreDown", "arm.R.foreDown"]) {
+      const at = degrees(name);
+      const steps = at.slice(1).map((v, i) => Math.abs(v - at[i]));
+      expect(Math.max(...at) - Math.min(...at)).toBeGreaterThan(15);
+      expect(Math.max(...steps)).toBeLessThan(3);
+    }
+  });
+});
+
 describe("moods", () => {
   const spans = [{ startMs: 0, endMs: 3000, mood: "happy" as const, intensity: 1 }, { startMs: 3000, endMs: 6000, mood: "surprised" as const, intensity: 0.5 }];
   it("eases one mood into the next", () => {

@@ -15,7 +15,7 @@ python -m motion_model.train data/train.npz data/base.pt --minutes 60
 python -m motion_model.evaluate data/train.npz data/base.pt --clips-dir data/beat
 python -m motion_model.export data/base.pt data/motion     # motion.onnx and motion-blinks.onnx
 
-python -m motion_model.take data/base.pt voice.wav motion.json --seed 1 --head 1.2 --blinks 14
+python -m motion_model.take data/base.pt voice.wav motion.json --seed 1 --head 0.7 --blinks 14
 ```
 
 `motion.json` is an ordinary animation script: import it in the Motion Capture panel. `--from data/base.pt`

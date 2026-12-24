@@ -135,6 +135,26 @@ export function moodsAt(spans: MoodSpan[], t: number): { mood: Mood; weight: num
   return out;
 }
 
+/** Half the time a hand listens over before it moves, in ms. */
+const ARM_WINDOW_MS = 600;
+const ARM_STEP_MS = 50;
+
+/**
+ * How strong the voice is, for the arms. A plain average still jumps from one frame to the next as
+ * syllables enter and leave it, so a hand would seem to skip frames. Here each moment fades in and
+ * out of the average, so the hand is seen travelling.
+ */
+function armEnergy(t: number, level: (t: number, windowMs: number) => number): number {
+  let sum = 0;
+  let all = 0;
+  for (let d = -ARM_WINDOW_MS + ARM_STEP_MS; d < ARM_WINDOW_MS; d += ARM_STEP_MS) {
+    const w = 1 + Math.cos((Math.PI * d) / ARM_WINDOW_MS);
+    sum += w * level(t + d, ARM_STEP_MS * 2);
+    all += w;
+  }
+  return sum / all;
+}
+
 /**
  * Arms at rest by the body with the forearms bent, as a teacher stands. A model has to be told:
  * it is built with its arms spread. While the voice is strong, one hand or the other rises a little.
@@ -259,7 +279,7 @@ function naturalStateAt(clipId: string, data: AvatarTrackData, t: number, level:
     channels["body.side"] = drift(seed ^ 0xd4, t / 4200) * 0.03 * live;
     channels["body.twist"] = drift(seed ^ 0xe5, t / 5200) * 0.05 * live;
   }
-  Object.assign(channels, armsAt(data.blinkSeed, t, energy, live));
+  Object.assign(channels, armsAt(data.blinkSeed, t, armEnergy(t, level), live));
   return { clipId, channels, moods: moodsAt(data.expressions, t), mouth, frame: data.frame, groundShadow: data.groundShadow };
 }
 
