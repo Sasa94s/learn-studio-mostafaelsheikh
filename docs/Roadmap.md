@@ -136,6 +136,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **Ways of speaking from any recording:** the wizard finds, names and writes down the manners in one recording ([Voice Creation](Voice-Creation.md#quick-copy)).
 - [x] **A way of speaking from the settings:** a slider from calm to lively picks the nearest of the owner's recordings, with its own pace and pauses ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 - [x] **Voice ready in every open project:** made in the background, with the engine started by the Mac app ([Voice Engine](Voice-Engine.md#voice-made-by-itself)).
+- [x] **Word times with two windows open:** the studio asks the engine again while another window keeps it busy ([Voice Engine](Voice-Engine.md#how-it-works)).
 - [x] **Voice tested end to end:** from the project tab to the sound that is heard, after every build on the Mac ([Testing](Testing.md#voice-end-to-end)).
 - [x] **No test runs twice:** the end-to-end tests on the Mac share one record and one queue, so a test that passed on the same code is not run again by a branch or after a merge ([Testing](Testing.md#no-test-runs-twice)).
 - [x] **The default voice is Mostafa's choice:** VoiceTut's speaker "Mostafa", with nothing standing in for it, and lines in a voice nobody chose made again ([Voice Engine](Voice-Engine.md#the-default-voice)).
