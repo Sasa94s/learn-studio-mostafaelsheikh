@@ -809,6 +809,7 @@ export function StagePreview({
             avatar={avatar}
             srcOverride={removedSrc ?? undefined}
             faceFrame={presenterPerformance?.face}
+            faceTimeMs={presenterPerformance?.timeMs}
             filter={cutout ? undefined : avatarFilter}
             className="h-full w-full"
             style={

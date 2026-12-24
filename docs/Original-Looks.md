@@ -25,7 +25,9 @@ glasses and use the brand palette, so no neon.
 
 The lips, eyelids and head follow an animation script, as on the other Cartoon pictures
 ([Motion Capture](Motion-Capture.md#the-cartoon-pictures)). The neck meets shoulders that stay still while the
-character talks; the Soft creature has no neck, so its body sways with its head. They have no 3D model, so the hands stay as drawn.
+character talks; the Soft creature has no neck, so its body sways with its head. A raised
+arm or hand is a picture of its own: it never follows the face, and sways a little by itself while a
+script plays. It makes no gestures, which need a 3D model.
 
 ## The rule
 
@@ -39,13 +41,17 @@ character talks; the Soft creature has no neck, so its body sways with its head.
 
 1. Draw `scripts/looks/look-<name>.svg`, 900 x 930, on a transparent background. Close the lips, and leave
    plain skin between the brow and the eye for the lid.
-2. `node scripts/looks/render.mjs` writes `look-<name>.webp` in `frontend/public/brand-kit/derived/presenters/`. It
-   needs Playwright with Chromium, and draws every look again.
+   Put a raised arm in a group whose id starts with `move-`, clear of the head, with its joint hidden
+   behind the body.
+2. `node scripts/looks/render.mjs` writes `look-<name>.webp` in `frontend/public/brand-kit/derived/presenters/`, with
+   `look-<name>-body.webp` (no raised arm) and one picture for each `move-` group. It needs Playwright with
+   Chromium, and draws every look again.
 3. Add it to `ORIGINAL_LOOKS` in `frontend/src/lib/avatars/library.ts`. Keep it after the themes'
    avatars, because the first of each kind is the fallback.
 4. Add where its lips, eyes and head are to `FACE_MAPS` in `frontend/src/lib/avatars/pictureFace.ts`, with `drawn` for
    its colors: the lid, the line along it, its thickness, and the inside of the mouth. `chin` is the lower edge of the
-   face, so the jaw moves over the neck, and `body` is the line under which nothing follows the head.
+   face, so the jaw moves over the neck, `body` is the line under which nothing follows the head, and `moving` lists
+   each arm with its joint, how far it sways and how fast.
 5. Look at it talking and blinking before you show it. The tests check that the mouth opens and shuts
    and that the eyes close, not that it looks right.
 
