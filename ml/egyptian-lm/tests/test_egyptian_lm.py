@@ -144,3 +144,11 @@ def test_a_held_word_with_the_wrong_vowels_is_wrong():
 def test_the_studio_rules_can_be_scored():
     s = senses.score(senses.studio_rules, SENSES)
     assert s["sentences"] == len(SENSES)
+
+
+def test_test_sentences_are_never_trained_on_and_not_in_the_studio_list():
+    test = senses.held_out()
+    assert test and all(r["split"] == "test" and not corpus.trainable(r) for r in test)
+    studio = {r["written"] for r in senses.examples()}
+    assert not studio & {r["written"] for r in test}, "a test sentence was put in senses.ts: write a new one in its place"
+    assert all(corpus.problems(r) == [] for r in test)

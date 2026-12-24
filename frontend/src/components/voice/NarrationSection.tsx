@@ -9,6 +9,7 @@ import { narrationClips, withLineStyle, type NarrationLine } from "@/lib/voice/n
 import { DEFAULT_VOICE } from "@/lib/voice/engine";
 import { withLineVoice } from "@/lib/voice/lineVoice";
 import { narratorOf } from "@/lib/voice/narrator";
+import { withReading } from "@/lib/voice/senses";
 import { downloadBlob } from "@/lib/export/encode";
 import { saveVoiceFile, voiceFileName } from "@/lib/voice/voiceFile";
 import { removeOwnVoice, removeVoiceStyle, styleKind, type OwnVoice } from "@/lib/voice/ownVoices";
@@ -21,6 +22,7 @@ import { StyleTuner } from "./StyleTuner";
 import { VoiceFileForm } from "./VoiceFileForm";
 import { errorText, useNarrationChoice } from "./useNarrationChoice";
 import { VoiceWizard } from "./VoiceWizard";
+import { WordReadings } from "./WordReadings";
 
 const btn = "inline-flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1 text-[11px] font-semibold text-ink hover:border-accent disabled:opacity-40";
 const row = "flex items-center justify-between gap-2 text-[11px] text-ink-muted";
@@ -376,6 +378,15 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                 stopTrying();
                 choice.make([l]);
               }}
+            />
+          )}
+          {scene && (
+            <WordReadings
+              scene={scene}
+              lines={lines}
+              disabled={busy || !canEdit}
+              onPick={(segmentId, word, held) => setVideo({ ...video, scenes: video.scenes.map((s) => (s.id === scene.id ? withReading(s, segmentId, word, held) : s)) })}
+              tryButton={tryButton}
             />
           )}
           <div className="flex flex-wrap items-center gap-1.5">

@@ -108,22 +108,22 @@ export function hasAiNarration(lesson: Pick<Lesson, "video"> | null | undefined,
 
 /** The lines the scene's script has to say. Empty when the scene was not made from a script. */
 export function narrationLines(scene: Scene | null, concepts: Concept[]): NarrationLine[] {
-  if (scene?.skit) return skitNarration(scene.skit);
+  if (scene?.skit) return skitNarration(scene.skit, scene.readings);
   const segments = concepts.find((c) => c.id === scene?.conceptId)?.videoMeta?.scriptSegments ?? [];
   return [...segments]
     .sort((a, b) => a.startSec - b.startSec)
     .map((s) => {
-      const words = speakableWords(s.spokenText);
+      const words = speakableWords(s.spokenText, scene?.readings?.[s.id]);
       return { segmentId: s.id, shotCode: s.shotCode, written: s.spokenText.trim(), words, spoken: speakableText(words), expression: s.expression };
     })
     .filter((l) => l.spoken);
 }
 
 /** An acted scene's lines, each in the voice of who says it and at the pace of who listens. */
-function skitNarration(skit: Skit): NarrationLine[] {
+function skitNarration(skit: Skit, readings: Scene["readings"]): NarrationLine[] {
   return skit.lines
     .map((l, i) => {
-      const words = speakableWords(l.text);
+      const words = speakableWords(l.text, readings?.[l.id]);
       const { voice, look } = skit.cast.find((m) => m.id === l.who)!;
       const { pace, pauses, range } = deliveryOf(skit, l);
       return { segmentId: l.id, shotCode: `L${String(i + 1).padStart(2, "0")}`, written: l.text.trim(), words, spoken: speakableText(words), role: { ...voice, pace: voice.pace * pace, pauses, range, ...(look ? {} : { presenter: true as const }) } };

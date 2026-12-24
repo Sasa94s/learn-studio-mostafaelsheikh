@@ -116,7 +116,8 @@ def load(data: Path = DATA) -> list[dict]:
 
 def trainable(r: dict) -> bool:
     """Whether a record's text may go into the model's weights."""
-    return (r.get("source") or {}).get("licence") in OPEN_LICENCES
+    # A test sentence is never trained on, whatever its licence, or the test would mean nothing.
+    return r.get("split") != "test" and (r.get("source") or {}).get("licence") in OPEN_LICENCES
 
 
 def summary(records: list[dict]) -> str:

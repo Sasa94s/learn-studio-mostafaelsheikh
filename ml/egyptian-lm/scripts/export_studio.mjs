@@ -16,6 +16,7 @@
  */
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { register } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -25,6 +26,8 @@ const check = args.includes("--check");
 const at = args.indexOf("--src");
 const src = resolve(at >= 0 ? args[at + 1] : join(root, "../../frontend/src"));
 const out = join(root, "data/studio");
+process.env.LEARN_STUDIO_SRC = src;
+register("./ts-resolve.mjs", import.meta.url);
 const labels = JSON.parse(readFileSync(join(root, "schema/labels.json"), "utf8"));
 
 const files = {
@@ -86,17 +89,21 @@ async function build() {
     const list = Object.values(mod).find((v) => Array.isArray(v) && v.length && v.every((e) => e && typeof e.example === "string" && typeof e.word === "string"));
     if (!list) throw new Error("senses.ts has no list of { word, spoken, example }");
     const seen = {};
+    const bare = (w) => w.replace(/[\u064B-\u0652\u0670]/g, "");
     for (const e of list) {
       const n = (seen[e.word] = (seen[e.word] ?? 0) + 1);
-      if (!e.example.includes(e.word)) throw new Error(`senses.ts: "${e.example}" does not hold "${e.word}"`);
+      // `word` is the root both readings share; the word itself in the example is the one spelled as `spoken`.
+      const surface = e.example.split(/\s+/).map((w) => w.replace(/[،,.!؟?]+$/, "")).find((w) => bare(w) === bare(e.spoken));
+      if (!surface) throw new Error(`senses.ts: "${e.example}" has no word spelled as "${e.spoken}"`);
       rows["senses.jsonl"].push({
         id: `sense/${e.word}/${pad(n)}`,
         written: e.example,
-        spoken: e.example.replace(e.word, e.spoken),
-        target: { word: e.word, spoken: e.spoken, held: !!e.held },
+        spoken: e.example.replace(surface, e.spoken),
+        target: { root: e.word, word: surface, spoken: e.spoken, held: !!e.held },
         meaning: e.meaning ?? null,
-        source: { kind: "sense", ref: "frontend/src/lib/voice/senses.ts", licence: "own" },
-        certainty: { spoken: e.heard ? "heard" : e.certainty ?? "rule" },
+        source: { kind: "sense", ref: "frontend/src/lib/voice/senses.ts#SENSES", licence: "own" },
+        on: e.heard ?? null,
+        certainty: { spoken: e.heard ? "heard" : "rule" },
       });
     }
   }

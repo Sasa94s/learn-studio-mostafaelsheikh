@@ -133,7 +133,8 @@ file per annotator and day.
 
 | Source | What | Licence | Trained on |
 | --- | --- | --- | --- |
-| Mistakes Mostafa heard | 5 lines with their cure | Own | Yes, and tested forever |
+| Mistakes Mostafa heard | 6 lines with their cure |
+| Words read two ways (`senses.ts`) | 28 example sentences, 14 words | Own | Yes, and tested forever | Own | Yes, and tested forever |
 | Accepted acted scenes | 23 lines as the narrator said them | Own | Yes, and tested forever |
 | The 13 ready acted scenes | 127 lines with mood, beat and gesture written by the author | Own | Yes |
 | Mostafa's lessons and scripts | Next | Own | Yes |
@@ -177,13 +178,21 @@ vowels so the narrator cannot guess wrong.
 
 - **One list:** the words and their readings are kept in the studio, in `frontend/src/lib/voice/senses.ts`
   (with the acted scenes): each reading has its spoken form, whether it is held, its meaning in
-  Arabic and English and an example sentence. A mistake Mostafa hears still goes into `HEARD`. The
+  Arabic and English and an example sentence (`SENSES`). A mistake Mostafa hears still goes into `HEARD`. The
   export brings both here (`data/studio/senses.jsonl`). A reading Mostafa has not heard is marked as
   a rule until he does.
 - **The test:** `egyptian_lm/senses.py` gives a reader each example as written and checks the word it
   gives back. It counts sentences, and words whose readings all come out right. Always holding or
   never holding gets about half the sentences and none of the words, so the second number is the one
   that counts. A word with one reading only (خصمت) must come out with nothing held.
+- **Two sets:** the studio's examples (28 sentences, 12 words with both readings) are a guard: the
+  rules were written for them and get them all. The real test is `data/heldout/`, 22 new sentences
+  no rule was written for and nothing is trained on, marked as Claude's guess until Mostafa hears them.
+  If one of them goes into `senses.ts`, it leaves the test and a new one is written.
+- **Where it stands (2026-12-24):** on the new sentences, the text as written gets no word right and
+  half the sentences; the studio's rules get 7 of 11 words and 18 of 22 sentences. They miss a held verb
+  with a prefix or an ending before its object (ترجّع الكتاب, عرّفني على), and two where the object
+  is a place or a thing (دخّل العربية الجراج, كبّر الخط). That gap is the model's first target.
 - **Passes when:** every word with two readings is right in every example, more words are right than
   with the studio's rules, and no word with one reading gets a shadda.
 - **Limit:** whether the narrator holds a letter by itself, as with خصمت, is heard by Mostafa or
@@ -209,8 +218,8 @@ models are small enough to train slowly on a CPU.
 
 - [x] Labels, rule base, record format, export from the studio, checks, sounds by rule, our tokenizer
 - [x] Analysis of the two accepted scenes (23 lines), as a guess
-- [x] The test for reading a word by its meaning, and its export
-- [ ] The words read two ways come into `senses.ts`, starting with خصمت, نزل, علم, فهم, درس, وصل, خلص, رجع, طلع, كبر, حمل, قدم, عرف
+- [x] The test for reading a word by its meaning, its export, and 22 new test sentences
+- [x] The words read two ways are in the studio's `senses.ts` (27 readings of 14 words)
 - [ ] After the acted scenes merge: run the export on `main` and keep the check green
 - [ ] Mostafa checks the 23 guessed lines
 - [ ] Analyse the other eleven scenes, then the lessons

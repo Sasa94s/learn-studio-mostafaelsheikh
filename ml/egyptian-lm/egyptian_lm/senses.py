@@ -29,8 +29,14 @@ Reader = Callable[[list[str]], list[str]]
 
 
 def examples(data: Path = DATA) -> list[dict]:
+    """The studio's own examples: the rules were written for them, so they are a guard, not a test."""
     path = data / "studio" / "senses.jsonl"
     return read(path) if path.exists() else []
+
+
+def held_out(data: Path = DATA) -> list[dict]:
+    """New sentences that no rule was written for and no model is trained on: the real test."""
+    return [r for p in sorted((data / "heldout").glob("senses*.jsonl")) for r in read(p)]
 
 
 def _word_in(said: str, target: dict) -> str | None:
@@ -54,15 +60,20 @@ def right(said: str, target: dict) -> bool:
     return not target["held"] or not vowels(w) or vowels(w) == vowels(target["spoken"])
 
 
+def _root(r: dict) -> str:
+    """The word both readings share: its three letters, or the word itself."""
+    return r["target"].get("root") or r["target"]["word"]
+
+
 def score(reader: Reader, rows: Iterable[dict]) -> dict:
     rows = list(rows)
     said = reader([r["written"] for r in rows])
     by_word: dict[str, list[bool]] = defaultdict(list)
     for r, s in zip(rows, said):
-        by_word[r["target"]["word"]].append(right(s, r["target"]))
+        by_word[_root(r)].append(right(s, r["target"]))
     held_by_word: dict[str, set[bool]] = defaultdict(set)
     for r in rows:
-        held_by_word[r["target"]["word"]].add(bool(r["target"]["held"]))
+        held_by_word[_root(r)].add(bool(r["target"]["held"]))
     # Only a word with both readings tests the meaning; one with a single reading (خصمت) tests that
     # nothing is added to it.
     pairs = [w for w, hs in held_by_word.items() if len(hs) == 2]
@@ -90,16 +101,18 @@ def studio_rules(lines: list[str]) -> list[str]:
 
 
 def main() -> int:
-    rows = examples()
-    if not rows:
-        print("No words read two ways yet: data/studio/senses.jsonl is empty.")
-        return 0
     readers = {"as written": as_written}
     if shutil.which("node"):
         readers["studio rules"] = studio_rules
-    for name, reader in readers.items():
-        s = score(reader, rows)
-        print(f"{name}: {s['per_word']:.0%} of {s['words']} words, {s['per_sentence']:.0%} of {s['sentences']} sentences")
+    for title, rows in [("The studio's examples (a guard)", examples()), ("New sentences (the test)", held_out())]:
+        if not rows:
+            continue
+        print(title)
+        for name, reader in readers.items():
+            s = score(reader, rows)
+            print(f"  {name}: {s['per_word']:.0%} of {s['words']} words, {s['per_sentence']:.0%} of {s['sentences']} sentences")
+            if name != "as written" and s["wrong"]:
+                print("    wrong:", " | ".join(r["written"] for r in rows if r["id"] in s["wrong"]))
     return 0
 
 
