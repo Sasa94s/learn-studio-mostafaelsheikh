@@ -14,6 +14,8 @@ Each mistake Mostafa hears is handled the same way:
 3. The fix is a rule for the whole family of words, not for one line.
 4. The test in `voice.test.ts` says every line in `HEARD` again on each run and fails when one is lost.
 5. Speech already made with the old spelling is made again by itself.
+6. The research dataset is exported again (`node ml/egyptian-lm/scripts/export_studio.mjs`), so the
+   [Egyptian Language Model](Egyptian-Language-Model.md) learns the cure and is tested on it.
 
 ## What was right must stay right
 
@@ -116,4 +118,4 @@ fails when a last letter is more than 160 ms away from its word.
   stress is found by Mostafa's ear.
 - ق in learned words (القرية, الحقيقة) is still open: some keep it and some do not.
 
-Related: [Voice Engine](Voice-Engine.md) · [Acted Scenes](Acted-Scenes.md)
+Related: [Voice Engine](Voice-Engine.md) · [Acted Scenes](Acted-Scenes.md) · [Egyptian Language Model](Egyptian-Language-Model.md)
