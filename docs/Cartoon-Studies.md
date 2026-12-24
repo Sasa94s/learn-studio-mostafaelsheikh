@@ -82,6 +82,39 @@ wrong vowel are not caught here.
 - **10 الصبح** said the formal way: no title says a clock time. The Egyptian rule is عشرة الصبح, with
   the feminine number and no "الساعة العاشرة صباحا".
 
+### How a sentence ends
+
+Mostafa heard النت and جهازك said slowly and heavily, with the letters pulled apart, at the end of two
+sentences of the expert scene (2026-12-24). So the ends of sentences were measured in the dubs and in our lines with the same method.
+
+| | Tarzan | Aladdin | Monsters, Inc. |
+| --- | --- | --- | --- |
+| Pieces of speech measured | 21 | 13 | 29 |
+| Last beat compared with that speaker's usual beat | 1.16 times | 1.04 times | 1.07 times |
+| Loudness of the last beat | 2 dB lower | about the same | about the same |
+| Pitch at the end | about the same | 1 semitone lower | 1 semitone lower |
+
+The numbers are middle values. The spread is wide: a quarter of the last beats were 1.3 to 1.8 times the usual one.
+
+**The cause is a silence inside the word, not a long vowel.** A ك or ت closes the mouth, then opens with a small burst:
+
+| Ending | Silence before the last letter | The burst, below the vowel |
+| --- | --- | --- |
+| Dubs: العفريت، بانت، بيهمك، عملاق | 60, 100, 160 and 160 to 180 ms | 10 to 22 dB |
+| Dubs: قلت، اصحاب، حبوب، الشحط | the last letter is closed with no clear burst | none |
+| Ours: النت، end of "مش عن النت" | **about 300 ms** | about 13 dB |
+| Ours: جهازك، end of "اللي هي جهازك" | **about 240 ms** | about 17 dB |
+| Ours: جهازك and النت in the middle of a sentence | 50 to 120 ms | |
+
+- **Calm and lively.** Lively talk (Jane shouting) ends at full strength. Calm talk (Jane telling her
+  story, Aladdin's confession) ends 6 to 8 dB softer and up to 4 semitones lower, without a longer last beat. The calm part rests on 13 pieces only.
+- **For the narrator:** keep the silence before a last ك، ت، ق near 80 ms and never above 160 ms. Shorten
+  the silence only, not the vowel or the burst. Make a fact slower with pauses between phrases, never inside the last word.
+- **How sure:** the silences are measured, on few words and only in Monsters, Inc., whose sound is the
+  clearest. Beats, pitch and loudness are rougher: there is music, and pieces were split by silence, so one can hold two speakers.
+  Length of the last word by letters was dropped, because the captions' word times are too loose after a pause.
+- **Not measured:** Hercules, which has no captions and no confirmed Egyptian speech. No sound was kept.
+
 ### Words of everyday speech for scripts
 
 Common in these dubs, and useful so a script does not sound translated: طب، أمال، بقى، يعني، أصل،
@@ -318,6 +351,7 @@ The Yeti, Mike and Sulley, Egyptian dub. Studied 2026-12-23, text and sound 2026
 5. To check a letter, look at the energy above 4.5 kHz: a hiss of 60 ms or more is س, a silence and a short burst is ت.
 6. Save each useful sheet in `learn-studio/cartoon-studies/<title>/` in the project files, named by what
    it shows and its seconds, and add its row to the title's **References**.
-7. Close the page. No video and no sound is kept.
+7. For how a sentence ends, measure the silence before the last letter (see [How a sentence ends](#how-a-sentence-ends)). Use a scene without music.
+8. Close the page. No video and no sound is kept.
 
 A new title gets the same entry, a row in the table above, and its words in the speech list.
