@@ -157,6 +157,24 @@ The camera frames the model by the parts it shows: the head for `face`, from mid
 `face-hands`, from the hips up for `upper-body`, and the whole body for `full-body`. The
 picture has a transparent background, so the stage shows behind it.
 
+### Whole hands
+
+A hand of the model is never cut by the edge of the video while it moves. The avatar, its size, its
+place, the camera and the set stay exactly as they are; only the arm gives way:
+
+- The renderer tells the model how much of its box is on screen in this shot (`seenOf` in
+  `lib/export/painters.ts`): a close shot, a push-in, half of a split screen or a narrow frame.
+- After the pose is set, `lib/avatars/handsInFrame.ts` looks at the wrist and finger bones. When one
+  would come closer to an edge than 3% of the model's height, the elbow bends more and the whole hand
+  comes back in. The hand keeps its turn and its shape, and folded hands move together.
+- The arm starts to give way just before the edge, so nothing stops or jumps, also while the camera moves in.
+- Two cases are left alone, because raising the arm would look wrong: a shot of the face and shoulders
+  only, where the hands are wholly out, and a person the frame is moving past, who goes out with it.
+- The picture the model is drawn into has room for arms held straight out or up, on the stage as in the export.
+
+A picture (a photo or a drawing) has no arms to bend. What a picture itself leaves out, or what a close
+shot cuts from it, stays as it was.
+
 ## Lighting
 
 A model is lit like a studio shot: a **key** light (the main one), a **fill** light that softens the
@@ -267,7 +285,8 @@ A **photo** (`photo: true`, the two Real presenters) is treated as a real face:
 - the mouth opens less than a drawing's (70%), and its inside is in shadow;
 - its two hands are pictures of their own (`studio-primary-hand-right.webp` and `-hand-left.webp`,
   over `studio-primary-body.webp`, where the sweater under the resting hand is filled in). The
-  raised hand turns at the wrist as it explains, the one on the belly moves a little.
+  raised hand turns at the wrist as it explains, never past the edge of the picture beside it; the one on
+  the belly moves a little.
 
 Where the lips, eyes, neck and hands are was measured once for each picture and is kept in the code
 (`FACE_MAPS`): for the photo with MediaPipe's face, hand and pose landmarks. A new kit picture needs
@@ -320,6 +339,7 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 | `frontend/src/components/avatars/EmotionControls.tsx` | The emotion settings, for the avatar and for a clip. |
 | `frontend/src/lib/avatars/pictureFace.ts` | The lips, eyelids and head of the kit's Cartoon pictures. |
 | `frontend/src/lib/avatars/rigPose.ts`, `rigPlayer.ts` | Posing a rigged model from a frame, and drawing it. |
+| `frontend/src/lib/avatars/handsInFrame.ts`, `rigFraming.ts` | Keeping the model's hands whole in the shot, and how much of the model its picture holds. |
 | `frontend/src/lib/avatars/performer.ts` | The export's presenter at each frame. |
 | `frontend/src/lib/avatars/rigStore.ts` | Each avatar's model: the one chosen on this device, or the one its kit picture comes with. |
 | `frontend/src/lib/avatars/rigLighting.ts`, `components/avatars/RigLightingControls.tsx` | Lighting presets, limits and each avatar's lighting on this device, and the panel that edits it. |

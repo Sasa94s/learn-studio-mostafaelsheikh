@@ -1,7 +1,8 @@
 /** Puts an acted scene in the frame: its place, its people, the split screen, the card and the names. */
-import type { ManifestSkit, SkitState } from "@/types/skit";
+import type { FigurePose, HandPlace, ManifestSkit, SkitState } from "@/types/skit";
 import type { BlueprintPreset } from "@/types/blueprint";
-import { roundRect, type Box } from "@/lib/export/painters";
+import type { Seen } from "@/lib/avatars/handsInFrame";
+import { roundRect, seenOf, type Box } from "@/lib/export/painters";
 import { clamp, lerp } from "@/lib/cinema/interpolate";
 import { isRtl, scratch, withAlpha, wrapText, type Ctx, type Tokens } from "@/lib/cinema/canvas";
 import { ease } from "@/lib/motion/easing";
@@ -12,8 +13,8 @@ import { drawPlace } from "./places";
 import { faceUp, stagePlaces } from "./stagePlan";
 
 type Theme = "light" | "dark";
-/** Draws the presenter in a box, for the part they play. */
-export type DrawPresenter = (ctx: Ctx, box: Box) => void;
+/** Draws the presenter in a box, for the part they play. They are seen in `region` of the frame. */
+export type DrawPresenter = (ctx: Ctx, box: Box, region: Box) => void;
 
 interface Spot {
   /** The feet, and px per hundredth of an adult's height. */
@@ -49,6 +50,30 @@ export function spotsOf(skit: ManifestSkit, s: SkitState, W: number, H: number):
   });
 }
 
+/** From the middle of a drawn hand to its fingertips, with some air, in hundredths of an adult's height. */
+const HAND = 7;
+/** A frame's side this close to the middle of a person is moving past them, and their arm goes out with them. */
+const PASSING = [12, 20] as const;
+/** A shot that starts this far up a person shows their face only, so the arms hang out of it. */
+const FACE_SHOT = [0.68, 0.76] as const;
+
+const over = (d: number) => (d + Math.sqrt(d * d + 1)) / 2;
+const rise = ([a, b]: readonly [number, number], v: number) => ease("ease-in-out", clamp((v - a) / (b - a), 0, 1));
+
+/** Keeps a drawn person's hands whole inside what is seen of them: the arms bend, the person and the shot stay as they are. */
+export function handsIn(pose: FigurePose, seen: Seen, tall: number): FigurePose {
+  const floor = -seen.bottom;
+  const strength = 1 - rise(FACE_SHOT, floor / tall);
+  if (strength <= 0) return pose;
+  const [left, right] = [rise(PASSING, -seen.left), rise(PASSING, seen.right)];
+  const keep = (h: HandPlace): HandPlace => ({
+    ...h,
+    x: h.x + (over(seen.left + HAND - h.x) * left - over(h.x + HAND - seen.right) * right) * strength,
+    y: h.y + (over(floor + HAND - h.y) - over(h.y + HAND + seen.top)) * strength,
+  });
+  return { ...pose, left: keep(pose.left), right: keep(pose.right) };
+}
+
 /** The place and the people, under the camera. */
 export function drawSkit(ctx: Ctx, skit: ManifestSkit, s: SkitState, theme: Theme, tok: Tokens, presenter: DrawPresenter | null, part: "place" | "people"): void {
   const W = ctx.canvas.width;
@@ -63,11 +88,13 @@ export function drawSkit(ctx: Ctx, skit: ManifestSkit, s: SkitState, theme: Them
       const c = opacity < 1 ? scratch("skit-person", W, H) : ctx;
       if (c !== ctx) c.setTransform(ctx.getTransform());
       if (m.look) {
+        const body = bodyOf(m);
+        const seen = seenOf(c, { x: at.x, y: at.y, w: at.unit, h: at.unit }, at.region);
         c.save();
         c.translate(at.x, at.y);
-        drawFigure(c, split ? { ...m.look, prop: "phone" } : m.look, bodyOf(m), pose, at.unit);
+        drawFigure(c, split ? { ...m.look, prop: "phone" } : m.look, body, handsIn(pose, seen, faceUp(body.size, body.head)), at.unit);
         c.restore();
-      } else presenter?.(c, { x: at.x - at.unit * 34, y: at.y - at.unit * 99, w: at.unit * 68, h: at.unit * 101 });
+      } else presenter?.(c, { x: at.x - at.unit * 34, y: at.y - at.unit * 99, w: at.unit * 68, h: at.unit * 101 }, at.region);
       if (c === ctx) return;
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);

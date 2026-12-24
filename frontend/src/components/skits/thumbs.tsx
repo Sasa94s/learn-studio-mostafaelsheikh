@@ -47,7 +47,7 @@ export function PersonThumb({ look, className = "h-14 w-10" }: { look?: Characte
     const { width: W, height: H } = ctx.canvas;
     ctx.clearRect(0, 0, W, H);
     const look = key ? (JSON.parse(key) as CharacterLook) : undefined;
-    if (!look) return silhouette(ctx, { x: W * 0.02, y: H * 0.02, w: W * 0.96, h: H * 0.96 });
+    if (!look) return silhouette(ctx, { x: W * 0.02, y: H * 0.02, w: W * 0.96, h: H * 0.96 }, { x: 0, y: 0, w: W, h: H });
     const member = { id: "one", name: "", look, energy: 0, style: "news" as const, voice: { pitch: 0, pace: 1 } };
     const alone = { version: 1, templateId: "", audience: "adults", layout: "together", place: "studio", place2: "studio", camera: "wide", names: false, card: false, tellPace: 1, ending: "calm", point: "", cast: [member], lines: [], endMs: 1000 } satisfies ManifestSkit;
     ctx.save();

@@ -29,6 +29,7 @@ import {
   type Paint,
   type StageAssets,
   type StageFrameOptions,
+  seenOf,
 } from "@/lib/export/painters";
 import type { CinemaSource, ExportSource } from "@/lib/export/source";
 import { STAGE_LAYERS, assetLayerId, layerAnimation, resolveStageLayout } from "@/lib/stage/layout";
@@ -107,6 +108,8 @@ export function drawCinemaFrame(ctx: Ctx, preset: BlueprintPreset, source: Expor
 
 /** How much larger a presenter's 3D model is drawn in an acted scene. */
 const MODEL_SCALE = 1.14;
+/** Where the end of a presenter who stands above the bottom of the frame starts to fade out, down their box. */
+const FADES_FROM = 0.8;
 
 function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneState; tr: NonNullable<RenderGraph["transition"]> }): void {
   const { preset, assets, opts, tok } = f;
@@ -126,7 +129,7 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
   }
   paintWall(paint);
   const skit = s.skit;
-  const presenterPart: DrawPresenter = (c, box) => {
+  const presenterPart: DrawPresenter = (c, box, region) => {
     // Their Cartoon version, or the presenter as the stage draws them, in the place of their part.
     const actor = (!skit?.of.cast.some((m) => !m.look && m.asOnStage) && assets.actor) || assets;
     // A cut-out from the waist up is wider than a standing person: it is as tall as the others, so heads are level.
@@ -135,23 +138,26 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
     const gap = H - (box.y + box.h);
     const h = cut && gap > 0 && gap < H * 0.08 ? box.h + gap : box.h;
     const w = cut ? Math.max(box.w, Math.min(box.w * 1.4, (h * cut.width) / cut.height)) : box.w;
-    const act = actor.performer?.at(f.source, f.t, { w: w * MODEL_SCALE, h: h * MODEL_SCALE }, s) ?? null;
+    const fades = !!cut && gap >= H * 0.08;
     // A model stands with air over its head, so it is drawn larger to be level with the others.
-    const k = act && "image" in act ? MODEL_SCALE : 1;
-    const place: Box = { x: box.x + (box.w - w * k) / 2, y: box.y - h * (k - 1), w: w * k, h: h * k };
+    const placeAt = (k: number): Box => ({ x: box.x + (box.w - w * k) / 2, y: box.y - h * (k - 1), w: w * k, h: h * k });
+    const large = placeAt(MODEL_SCALE);
+    const seen = seenOf(c, large, region);
+    const act = actor.performer?.at(f.source, f.t, { ...large, seen: fades ? { ...seen, bottom: Math.min(seen.bottom, FADES_FROM) } : seen }, s) ?? null;
+    const place = act && "image" in act ? large : placeAt(1);
     const paintOn = (to: Ctx) =>
       layerPainters({ ...paint, assets: { ...assets, ...actor }, ctx: to, g: { ...g, presenter: place } }, { caption: null, motion: () => STILL, act: () => act }).presenter();
-    if (!cut || gap < H * 0.08) return paintOn(c);
+    if (!fades) return paintOn(c);
     const own = scratch("skit-presenter", W, H);
     own.save();
     own.setTransform(c.getTransform());
     paintOn(own);
-    const fade = own.createLinearGradient(0, place.y + place.h * 0.8, 0, place.y + place.h);
+    const fade = own.createLinearGradient(0, place.y + place.h * FADES_FROM, 0, place.y + place.h);
     fade.addColorStop(0, "rgba(0,0,0,0)");
     fade.addColorStop(1, "rgba(0,0,0,1)");
     own.globalCompositeOperation = "destination-out";
     own.fillStyle = fade;
-    own.fillRect(place.x - w, place.y + place.h * 0.8, w * 3, place.h * 0.4);
+    own.fillRect(place.x - w, place.y + place.h * FADES_FROM, w * 3, place.h * 0.4);
     own.restore();
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -184,7 +190,7 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
           return;
         }
         const live = state.avatar;
-        const painters = layerPainters(p, { caption: null, motion: () => own, act: () => assets.performer?.at(f.source, f.t, g.presenter, state) ?? null });
+        const painters = layerPainters(p, { caption: null, motion: () => own, act: (seen) => assets.performer?.at(f.source, f.t, { ...g.presenter, ...(live && live.frame !== "none" ? {} : { seen: seen() }) }, state) ?? null });
         const one = painters[layer as BuiltinLayerId];
         if (layer === "presenter" && live && (live.frame !== "none" || live.groundShadow)) drawFramedPresenter(p, live, tok, one);
         else one();

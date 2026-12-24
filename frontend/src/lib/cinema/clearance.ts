@@ -15,6 +15,8 @@ const PALM = 0.1;
 const FINGER = 0.07;
 const FOREARM = 0.13;
 const ROUNDS = 8;
+/** How much one hand passes in front of the other rather than over it. With less, two hands that meet have two ways apart and jump between them. */
+const PASS = 0.4;
 
 const spin = (a: number, b: number, angle: number): [number, number] => [a * Math.cos(angle) + b * Math.sin(angle), b * Math.cos(angle) - a * Math.sin(angle)];
 
@@ -77,10 +79,20 @@ function push(to: Push, depth: number, way: V, side: number, share = 1): void {
   to.sum[2] += depth * depth * way[2] * share;
 }
 
-/** Moves both hands to where they are clear. `front` is the hand that passes in front of the other. */
-export function clearHands(hands: Record<"L" | "R", HandValues>, turn: HeadTurn, front: "L" | "R"): Record<"L" | "R", HandValues> {
+type Hands = Record<"L" | "R", HandValues>;
+
+/**
+ * Moves both hands to where they are clear. `front` says which hand passes in front of the other: 1 the
+ * left one, -1 the right one, and between them while they change over, so they never swap in one frame.
+ */
+export const clearHands = (hands: Hands, turn: HeadTurn, front: number): Hands => moveOut(hands, turn, front, ROUNDS);
+
+/** Only out of the head and the body, for hands that are nearly clear already. */
+export const clearOfBody = (hands: Hands, turn: HeadTurn): Hands => moveOut(hands, turn, null, 2);
+
+function moveOut(hands: Hands, turn: HeadTurn, front: number | null, rounds: number): Hands {
   const now = { L: { ...hands.L }, R: { ...hands.R } };
-  for (let round = 0; round < ROUNDS; round++) {
+  for (let round = 0; round < rounds; round++) {
     const balls = {} as Record<"L" | "R", { at: V; size: number; fore: boolean }[]>;
     const pushes: Record<"L" | "R", Push> = { L: { sum: [0, 0, 0], weight: 0, elbow: 0 }, R: { sum: [0, 0, 0], weight: 0, elbow: 0 } };
     for (const side of ["L", "R"] as const) {
@@ -97,11 +109,13 @@ export function clearHands(hands: Record<"L" | "R", HandValues>, turn: HeadTurn,
       }
     }
     const gap = Math.min(now.L.gap, now.R.gap);
-    for (const l of balls.L) for (const r of balls.R) {
+    if (front !== null) for (const l of balls.L) for (const r of balls.R) {
       const way: V = [l.at[0] - r.at[0], l.at[1] - r.at[1], l.at[2] - r.at[2]];
       const depth = l.size + r.size + gap - Math.hypot(...way);
       if (depth <= 0) continue;
-      way[2] += front === "L" ? 0.12 : -0.12;
+      // While they change over, one goes around the other: apart to the sides, not through each other.
+      way[2] += PASS * front;
+      way[0] += PASS * Math.sqrt(1 - front * front);
       const long = Math.hypot(...way) || 1;
       const out: V = [way[0] / long, way[1] / long, way[2] / long];
       push(pushes.L, depth, out, 1, 0.6);

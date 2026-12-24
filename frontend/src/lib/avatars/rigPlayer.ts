@@ -7,21 +7,26 @@
 import * as THREE from "three";
 import type { VisibleParts } from "@/types/animationScript";
 import { ARKIT_BLENDSHAPES, type Frame } from "./animationScript";
+import { keepHandsIn, type Seen, type View } from "./handsInFrame";
 import { poseRig, resetRig, rigModel, type RigModel } from "./rigPose";
+import { FRAMING, WIDTH_SHARE, type Room } from "./rigFraming";
 import { DEFAULT_LIGHTING_PRESET, lightDirection, lightingKey, presetLighting, type RigLighting } from "./rigLighting";
 
 const TONE_MAPS = { aces: THREE.ACESFilmicToneMapping, neutral: THREE.NeutralToneMapping, none: THREE.NoToneMapping } as const;
 
-/** What part of the model the camera frames, as shares of its height from the feet. */
-export const FRAMING: Record<VisibleParts, { from: number; to: number }> = {
-  face: { from: 0.8, to: 1.0 },
-  "face-hands": { from: 0.5, to: 1.0 },
-  "upper-body": { from: 0.42, to: 1.0 },
-  "full-body": { from: -0.02, to: 1.02 },
-};
+/** The camera's vertical angle, in degrees. */
+const FOV = 22;
 
-/** How wide the view is, as a share of the model's height (room for gestures). */
-const WIDTH_SHARE: Record<VisibleParts, number> = { face: 0.16, "face-hands": 0.42, "upper-body": 0.5, "full-body": 0.55 };
+/** The camera's picture of a model, given its box at rest, in a view of this shape. */
+export function cameraView({ min, max }: THREE.Box3, visible: VisibleParts, aspect: number): View {
+  const tall = max.y - min.y || 1;
+  const { from, to } = FRAMING[visible];
+  // Width from the height, not the rest pose: a T-pose's arm span would zoom the camera out.
+  const height = Math.max(tall * (to - from), (tall * WIDTH_SHARE[visible]) / aspect);
+  const dist = height / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  // glTF models face +Z, so the camera stands in front of them.
+  return { x: (min.x + max.x) / 2, y: min.y + (tall * (from + to)) / 2, width: height * aspect, height, dist, cameraZ: (min.z + max.z) / 2 + dist + (max.z - min.z) / 2 };
+}
 
 /**
  * Draws the inside of the head dark. A wide open grin can pull the lips past the model's own mouth
@@ -41,7 +46,7 @@ export class RigPlayer {
   readonly canvas: HTMLCanvasElement | OffscreenCanvas;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(22, 1, 0.01, 100);
+  private camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 100);
   private framed: VisibleParts | null = null;
   private view: { w: number; h: number; side: number; top: number } | null = null;
   private box: THREE.Box3;
@@ -117,16 +122,16 @@ export class RigPlayer {
   }
 
   /**
-   * The size of the framed view. `room` draws more around it, for arms thrown wide or up: that
-   * share of the width on each side, and of the height above. The model stays the same size.
+   * The size of the framed view. `room` draws more around it, for arms thrown wide or up.
+   * The model stays the same size.
    */
-  resize(width: number, height: number, room: { side: number; top: number } = { side: 0, top: 0 }): void {
+  resize(width: number, height: number, room: Room = { side: 0, top: 0 }): void {
     const view = { w: Math.max(16, Math.round(width)), h: Math.max(16, Math.round(height)) };
     const side = Math.round(view.w * room.side);
     const top = Math.round(view.h * room.top);
     const w = view.w + side * 2;
     const h = view.h + top;
-    if (this.canvas.width === w && this.canvas.height === h && this.view?.w === view.w && this.view.h === view.h) return;
+    if (this.canvas.width === w && this.canvas.height === h && this.view?.w === view.w && this.view.h === view.h && this.view.top === top) return;
     this.view = { ...view, side, top };
     this.renderer.setSize(w, h, false);
     this.framed = null;
@@ -134,32 +139,26 @@ export class RigPlayer {
 
   private frameCamera(visible: VisibleParts): void {
     if (this.framed === visible) return;
-    const { min, max } = this.box;
-    const height = max.y - min.y || 1;
-    const f = FRAMING[visible];
-    const y0 = min.y + height * f.from;
-    const y1 = min.y + height * f.to;
     const view = this.view ?? { w: this.canvas.width, h: this.canvas.height, side: 0, top: 0 };
     const aspect = view.w / view.h;
-    // Width from the height, not the rest pose: a T-pose's arm span would zoom the camera out.
-    const width = height * WIDTH_SHARE[visible];
-    const viewH = Math.max(y1 - y0, width / aspect);
-    const dist = viewH / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const cx = (min.x + max.x) / 2;
-    const cz = (min.z + max.z) / 2;
+    const { x, y, cameraZ } = cameraView(this.box, visible, aspect);
     this.camera.aspect = aspect;
-    // glTF models face +Z, so the camera stands in front of them.
-    this.camera.position.set(cx, (y0 + y1) / 2, cz + dist + (max.z - min.z) / 2);
-    this.camera.lookAt(cx, (y0 + y1) / 2, cz);
+    this.camera.position.set(x, y, cameraZ);
+    this.camera.lookAt(x, y, cameraZ - 1);
     if (view.side || view.top) this.camera.setViewOffset(view.w, view.h, -view.side, -view.top, this.canvas.width, this.canvas.height);
     else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.framed = visible;
   }
 
-  /** Poses the model for a frame and draws it. Returns the canvas. */
-  render(frame: Frame, visible: VisibleParts): HTMLCanvasElement | OffscreenCanvas {
+  /** Poses the model for a frame and draws it. Hands stay inside `seen`, the part of the view that is on screen. Returns the canvas. */
+  render(frame: Frame, visible: VisibleParts, seen?: Seen): HTMLCanvasElement | OffscreenCanvas {
     poseRig(this.rig, frame, visible);
+    if (seen && visible !== "face") {
+      const { min, max } = this.box;
+      const view = this.view ?? { w: this.canvas.width, h: this.canvas.height };
+      keepHandsIn(this.rig, cameraView(this.box, visible, view.w / view.h), seen, min.y, max.y - min.y);
+    }
     this.frameCamera(visible);
     this.renderer.render(this.scene, this.camera);
     return this.canvas;

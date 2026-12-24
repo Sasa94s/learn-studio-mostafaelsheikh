@@ -7,7 +7,7 @@
  */
 import type { MouthShape, SubtitleWord, TalkPose, TalkStyle } from "@/types/cinema";
 import { armChannels, handValues, mixHands, type HandPose, type HandValues } from "./arms";
-import { clearHands } from "./clearance";
+import { clearHands, clearOfBody } from "./clearance";
 import { clamp, smoothstep } from "./interpolate";
 import { drift, randomAt } from "./random";
 import { TALK_PRESETS, type Face, type Gesture, type HandMove, type TalkPreset } from "./talkPresets";
@@ -82,10 +82,9 @@ function heldMove(hand: HandValues, move: HandMove, second: boolean, seed: numbe
 }
 
 /** The pose number `n` as it is at `t`, `since` its move began. */
-function poseAt(how: TalkPreset, seed: number, n: number, rest: boolean, t: number, since: number): Pose {
+function poseAt(how: TalkPreset, seed: number, n: number, rest: boolean, right: boolean, t: number, since: number): Pose {
   const g = gestureAt(how, seed, n, rest);
   const resting = rest || n < 0;
-  const right = randomAt(seed ^ 0x6d, n) < (how.right ?? 0.6);
   const toward = right ? -1 : 1;
   const vary = (k: number) => (randomAt(seed ^ 0x2b, n * 4 + k) * 2 - 1) * (resting ? 0 : 1);
   const other: HandPose = g.other === "same" ? g.hand : (g.other ?? how.rest[1]);
@@ -123,12 +122,8 @@ function blinksAt({ everyMs, shutMs, twice }: TalkPreset["blink"], seed: number,
   return Math.max(blink(since, shutMs), twice ? blink(since - shutMs - 70, shutMs) : 0);
 }
 
-/**
- * Head, body, arms, hands and face at `t`. `loudAt` is how loud the voice is around a time, and
- * `live` how much the character moves (0.6 is the full pose). `look.*` is where the eyes go.
- */
-export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: number, loudAt: (t: number) => number, quiet: number, style: TalkStyle = "cartoon"): Channels {
-  const how = TALK_PRESETS[style];
+/** The move at `t`: where the hands want to be (`places`) and where they are clear (`clear`). */
+function moveAt(how: TalkPreset, poses: TalkPose[], seed: number, t: number, live: number, loudAt: (t: number) => number, quiet: number) {
   // It starts a little before the word.
   const lead = how.moveMs / 3;
   // A move begins before its word and must be over before the next one begins, so two poses are enough.
@@ -136,8 +131,14 @@ export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: 
   const sinceOf = (i: number) => (i < 0 ? 0 : t - (poses[i].timeMs - lead));
   const since = sinceOf(n);
   const rests = (i: number) => i < 0 || poses[i].rest || loudAt(poses[i].timeMs + 250) < quiet;
-  const from = poseAt(how, seed, n - 1, rests(n - 1), t, sinceOf(n - 1));
-  const to = poseAt(how, seed, n, rests(n), t, since);
+  // Which hand leads. At rest it is still the hand of the pose before, so folded hands do not trade places.
+  const leads = (i: number): boolean => {
+    while (i > 0 && rests(i)) i--;
+    return i >= 0 && randomAt(seed ^ 0x6d, i) < (how.right ?? 0.6);
+  };
+  const [ledRight, leadsRight] = [leads(n - 1), leads(n)];
+  const from = poseAt(how, seed, n - 1, rests(n - 1), ledRight, t, sinceOf(n - 1));
+  const to = poseAt(how, seed, n, rests(n), leadsRight, t, since);
   const moveMs = how.moveMs * (gestureAt(how, seed, n, rests(n)).time ?? 1);
   const at = (delayMs: number) => (n < 0 ? 1 : (since - delayMs) / moveMs);
   const share = clamp(live / 0.6, 0, 1);
@@ -160,27 +161,56 @@ export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: 
     out["body.side"] += beat;
     out["head.roll"] += beat * 0.8;
   }
-  const speaksRight = n >= 0 && randomAt(seed ^ 0x6d, n) < (how.right ?? 0.6);
+  // The other hand takes the lead during the move, not at once.
+  const taken = smoothstep(0, 0.8, at(0));
   const places = {} as Record<"L" | "R", HandValues>;
   for (const [side, salt] of [["L", 0x1f], ["R", 0x2e]] as const) {
-    const second = (side === "R") !== speaksRight;
+    const second = (side === "R") !== leadsRight;
     const p = at((how.trailMs ?? 0) + (second ? (how.staggerMs ?? 0) : 0));
     const hand = mixHands(from.hands[side], to.hands[side], snap(p, how.spring));
     // A hand that has far to go bows on the way, and one that stays does not.
     const far = Math.hypot(to.hands[side].out - from.hands[side].out, to.hands[side].up - from.hands[side].up, to.hands[side].front - from.hands[side].front);
     const bow = Math.sin(Math.PI * smoothstep(0.1, 0.9, p)) * Math.min(1, far);
-    const still = handValues(how.rest[second ? 1 : 0]);
+    const still = mixHands(handValues(how.rest[(side === "R") !== ledRight ? 1 : 0]), handValues(how.rest[second ? 1 : 0]), taken);
     const place = mixHands(still, hand, share);
     place.out += bow * how.arc[0] * share + breathe(salt, 800, 0.02);
     place.up += bow * how.arc[1] * share + breathe(salt << 4, 650, 0.025);
     place.front += bow * how.arc[2] * share;
     places[side] = place;
   }
-  const clear = clearHands(places, { pitch: out["head.pitch"], yaw: out["head.yaw"], roll: out["head.roll"] }, speaksRight ? "R" : "L");
-  Object.assign(out, armChannels("L", clear.L), armChannels("R", clear.R));
+  const front = (ledRight ? -1 : 1) * (1 - taken) + (leadsRight ? -1 : 1) * taken;
+  const turn = { pitch: out["head.pitch"], yaw: out["head.yaw"], roll: out["head.roll"] };
+  const clear = clearHands(places, turn, front);
+  return { out, places, clear, turn, n, since, resting: rests(n) };
+}
+
+/** The moments around now, in ms, and how much each says about how far the hands go to stay clear. */
+const AROUND = [[-40, 0.25], [0, 0.5], [40, 0.25]] as const;
+const CLEARED = ["out", "up", "front", "elbow"] as const;
+
+/**
+ * Head, body, arms, hands and face at `t`. `loudAt` is how loud the voice is around a time, and
+ * `live` how much the character moves (0.6 is the full pose). `look.*` is where the eyes go.
+ */
+export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: number, loudAt: (t: number) => number, quiet: number, style: TalkStyle = "cartoon"): Channels {
+  const how = TALK_PRESETS[style];
+  const now = moveAt(how, poses, seed, t, live, loudAt, quiet);
+  const { out, places, turn, n, since, resting } = now;
+  let hands = now.clear;
+  if (!how.stepMs) {
+    // The way out of each other or of the body can change quickly. It is shared with the moments
+    // around, so the hands travel there and never jump.
+    hands = { L: { ...places.L }, R: { ...places.R } };
+    for (const [ms, share] of AROUND) {
+      const near = ms ? moveAt(how, poses, seed, t + ms, live, loudAt, quiet) : now;
+      for (const side of ["L", "R"] as const) for (const k of CLEARED) hands[side][k] += (near.clear[side][k] - near.places[side][k]) * share;
+    }
+    hands = clearOfBody(hands, turn);
+  }
+  Object.assign(out, armChannels("L", hands.L), armChannels("R", hands.R));
 
   const { onPose = 0, onPoseMs = 0 } = how.blink;
-  const turns = n >= 0 && !rests(n) && randomAt(seed ^ 0x4c, n) < onPose;
+  const turns = n >= 0 && !resting && randomAt(seed ^ 0x4c, n) < onPose;
   const shut = Math.max(blinksAt(how.blink, seed, t), turns ? blink(since, onPoseMs) : 0);
   for (const side of ["Left", "Right"]) {
     out[`face.eyeBlink${side}`] = Math.max(out[`face.eyeBlink${side}`] ?? 0, shut);

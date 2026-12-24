@@ -33,7 +33,7 @@ export function drawStageFrame(
   paintWall(paint);
   const draw = layerPainters(paint, {
     caption: caption?.text ?? null,
-    act: () => assets.performer?.at(source, t, g.presenter) ?? null,
+    act: (seen) => assets.performer?.at(source, t, { ...g.presenter, seen: seen() }) ?? null,
     motion: (layer) => {
       const clip = clipFor(layer);
       const style = clip?.animation ?? layerAnimation(layout, layer);

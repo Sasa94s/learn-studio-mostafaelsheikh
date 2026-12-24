@@ -173,6 +173,12 @@ is written with `on(...)` instead of `h(...)`: it has no gap and stops at the sk
 every style on the skin of the studio's own character. A model with a much bigger head or belly can
 still touch, because the shapes are those of the studio's character. The version before the switch is left as it was.
 
+**Hands never jump.** One hand passes in front of the other, and which one it is changes during the
+move to a new pose, not at its start; a resting pose keeps the hand that led before it, so folded
+hands do not trade places. The way a hand takes to stay clear is shared with the moments 40 ms before
+and after. A test looks for a wrist that is somewhere else at once in every style but the puppet,
+which moves in steps on purpose.
+
 A new style is one more entry there. A test measures the distance between all styles and fails
 when two of them come too close, in the hands or in the face.
 

@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { KIT_AVATARS, KIT_PRIMARY_AVATAR_ID } from "./library";
 import { faceBox, faceMapFor, faceMotion, partAngle, warpFace, type PictureFaceMap, type Pixels } from "./pictureFace";
@@ -141,6 +142,24 @@ describe("the kit's Cartoon pictures", () => {
         expect(new Set(angles).size).toBeGreaterThan(100);
       }
       expect(existsSync(`public${a.imageUrl!.replace(".webp", "-body.webp")}`)).toBe(true);
+    }
+  });
+
+  it.each(KIT_AVATARS.filter((a) => faceMapFor(a)?.moving?.length).map((a) => [a.name, a] as const))("no moving hand of %s crosses the edge of its picture", async (_, a) => {
+    for (const part of faceMapFor(a)!.moving!) {
+      const { data, info } = await sharp(`public${a.imageUrl!.replace(".webp", `-${part.part}.webp`)}`).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+      let outside = 0;
+      for (const degrees of [-part.swingDeg, part.swingDeg]) {
+        const angle = ((degrees + (part.leanDeg ?? 0)) * Math.PI) / 180;
+        for (let i = 0; i < data.length; i += 3) {
+          if (data[i] <= 40) continue;
+          const [dx, dy] = [(i % info.width) - part.pivot[0], Math.floor(i / info.width) - part.pivot[1]];
+          const x = part.pivot[0] + dx * Math.cos(angle) - dy * Math.sin(angle);
+          const y = part.pivot[1] + dx * Math.sin(angle) + dy * Math.cos(angle);
+          if (x < 0 || x >= info.width || y < 0) outside++;
+        }
+      }
+      expect(outside, part.part).toBe(0);
     }
   });
 
