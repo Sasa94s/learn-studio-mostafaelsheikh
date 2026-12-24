@@ -17,6 +17,7 @@ from a video. This one makes movement where there is no video.
 | --- | --- |
 | In | The voice, 30 times a second: sound bands, loudness against the last second, pitch, voiced or not. All measured against the speaker's own usual, so it works with any voice and does not read words, so also with Arabic. |
 | In | A style: how much the head, torso, brows and eyes move, and blinks a minute. |
+| | The studio's presenter is calmer than the average person: 0.7 of the head and 0.6 of the torso. Mostafa chose this on 2026-12-24 after the first video. |
 | In | An emotion, neutral in the studio, because the studio adds [emotions](Motion-Capture.md#emotions) on top when it plays. |
 | In | A take number. Another number is another performance of the same line; the same number is always the same one. |
 | Out | An ordinary anim-v1 [animation script](Motion-Capture.md), 30 values a second, angles in radians: `head.*`, `body.*`, brows, `eyeBlink*`, `eyeLook*`, `eyeSquint*` and `cheekSquint*`. |

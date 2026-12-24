@@ -107,7 +107,8 @@ Validation is written by hand, as in the rest of the studio.
 - Mouth shapes come from the words and turn into each other over 40 to 80 ms.
 - Blinks come every 2.5 to 5.5 s and last 120 ms. Breathing, small head moves on loud syllables
   and eye moves are seeded. A 3D model stands with its arms by its body, and a hand rises a little
-  while the voice is strong.
+  while the voice is strong. It listens over 1.2 seconds that fade in and out, so it is seen
+  travelling and never jumps between two frames (tested in `avatar.test.ts`).
 - Moods ease in and out: calm, happy, focused, surprised, emphatic. They are markers on the timeline.
 - A Performance clip ([Motion Capture](Motion-Capture.md)) wins over live acting while it plays.
 
