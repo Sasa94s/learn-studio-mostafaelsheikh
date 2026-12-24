@@ -11,6 +11,7 @@ import { heldVowel } from "./senses";
 
 const SHADDA = "\u0651";
 const FATHA = "\u064E";
+const KASRA = "\u0650";
 
 export interface HeardMistake {
   /** Day it was heard. */
@@ -31,6 +32,7 @@ export const HEARD: HeardMistake[] = [
   { on: "2026-12-24", written: "تخيّل! لحظة واحدة", wrong: "تُخَيِّل, after a rule for doubled verbs changed it", right: "تخيّل, as it was", said: "تخيّل! لحظة واحدة" },
   { on: "2026-12-24", written: "نفس اللحظة، بس برقمين مختلفين.", wrong: "مختلفِين, the plural", right: "مختلفَين, the dual: there are two numbers (grammar.ts)", said: "نفس اللحظة، بس برقمين مختلفَين." },
   { on: "2026-12-24", written: "أنا خصمت المبلغ", wrong: "خصَّمت, a held ص", right: "خَصَمْت, one ص: deducted (senses.ts)", said: "أنا خَصَمْت المبلغ" },
+  { on: "2026-12-24", written: "من جهازك، يعدّي على شبكة الشركة", wrong: "a heavy ع, the vowel after it said far back", right: "a light ع, the held د as it was", said: "من جهازك، يِعَدّي على شبكة الشركة" },
 ];
 
 /** Words with ث that Egyptians say with ت: numbers, "many", "second in order" and a few everyday ones. */
@@ -103,6 +105,17 @@ function doubled(word: string): string {
   return `${word.slice(0, at - 1)}${FATHA}${second}${heldVowel(root)}${SHADDA}${word.slice(at + 1)}`;
 }
 
+/**
+ * "يعدّي" (passes): with no vowels written, the one after ع came out dark and round, nearly "yo'oddi".
+ * "يودّي" and "يغطّي" were measured the same way and are right as they are. Without its mark the word can
+ * also be "infects", so then it needs على, من or its like after it.
+ */
+function passes(word: string, next: string | undefined): string {
+  const m = /^([وف]?(?:ما)?[بهح]?)([يتن])عد(ّ?)ي(?=ش?[^\p{L}\p{M}]*$)/u.exec(word);
+  if (!m || !(m[3] || /^(?:على|من|ع|عليه|عليها|عليك|عليا|عليهم|منه|منها)$/.test(letters(next ?? "")))) return word;
+  return word.replace(m[0], `${m[1]}${m[2]}${/[بهح]$/.test(m[1]) ? "" : KASRA}ع${FATHA}د${SHADDA}ي`);
+}
+
 const FEW = /^و?(?:تلات|ثلاث|تلت|أربع|اربع|خمس|ست|سبع|تمن|ثمان|تسع|عشر|[3-9]|10)$/;
 /** Three to ten days: the number's ت moves to the word, خمس تيام. */
 function days(word: string, before: string | undefined): string {
@@ -111,5 +124,5 @@ function days(word: string, before: string | undefined): string {
 
 /** One word as the model needs it, with the words around it. */
 export function egyptianWord(word: string, before: string | undefined, next: string | undefined): string {
-  return doubled(hour(days(tha(word, before), before), next));
+  return passes(doubled(hour(days(tha(word, before), before), next)), next);
 }

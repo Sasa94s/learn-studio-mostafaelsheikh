@@ -60,6 +60,12 @@ describe("Egyptian text for speech", () => {
     // The caption keeps the author's spelling, and the word times find their letters again.
     for (const h of HEARD) expect(speakableWords(h.written).map((w) => w.text).join(" ")).toBe(h.written);
   });
+  it("says يعدّي with a light ع wherever it means passes, and leaves its neighbours alone", () => {
+    expect(say("ليلى بيعدّي على الجدول صف صف")).toContain("بيعَدّي على");
+    expect(say("الطلب بيعدي على السيرفر")).toContain("بيعَدّي على");
+    expect(say("المرض بيعدي الناس")).toContain("بيعدي الناس");
+    expect(say("ممكن يودّي الطلب ويغطّي كل الحالات")).toBe("ممكن يودّي الطلب ويغطّي كل الحالات");
+  });
   it("tells two from many by what the word describes, and leaves the rest alone", () => {
     expect(say("في بلدين مختلفين، وساعتين متتاليتين ونسختين")).toContain("بلدين مختلفَين،");
     expect(say("على نوعين تخزين مختلفين، والملفين المفتوحين")).toBe("على نوعين تخزين مختلفَين، والملفين المفتوحَين");

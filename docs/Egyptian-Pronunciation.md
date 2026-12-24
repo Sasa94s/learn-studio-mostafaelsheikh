@@ -37,6 +37,7 @@ the same speech, and a test in `skits.test.ts` fails when any of them would chan
 | 2026-12-24 | تخيّل | تُخَيِّل, after our own rule | as it was before | تخيّل |
 | 2026-12-24 | برقمين مختلفين | مختلفِين, the plural | the dual: there are two numbers | مختلفَين |
 | 2026-12-24 | أنا خصمت | خصَّمت, a held ص | one ص: deducted | خَصَمْت |
+| 2026-12-24 | يعدّي | a heavy ع: the vowel after it far back (second formant near 900 Hz) | a light ع (near 1400 Hz), the held د as it was | يِعَدّي |
 | 2026-12-24 | النت, جهازك at the end of a phrase | the last letter pulled away from the word, heavy | said lightly, in one go | the same words; the quiet inside them is cut |
 
 ## The rules

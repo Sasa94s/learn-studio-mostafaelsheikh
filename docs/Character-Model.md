@@ -51,6 +51,11 @@ After a change, look at the face and hands from several sides and run
 look at a grin, a wide open grin, a stretch, an "O", a frown and a one-sided smile, each also from the side: a fault there does
 not show when the mouth is shut.
 
+`mouthClose` brings the lips together while the jaw is open: it lifts the lower lip by a whole jaw opening. With
+the jaw shut it pushed that lip up over the upper one on every م and ب, by about 30% of the mouth's width.
+`poseRig` now gives a model no more of it than of `jawOpen`, whatever the shapes come from (words, a recorded
+performance or a live camera). The same test talks in all 22 acting styles and allows 5%.
+
 ## Limits
 
 - The back and sides of the head are not in the picture, so they are a guess in the same style.
