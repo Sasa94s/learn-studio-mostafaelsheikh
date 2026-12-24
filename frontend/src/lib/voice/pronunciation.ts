@@ -26,7 +26,7 @@ export interface HeardMistake {
 export const HEARD: HeardMistake[] = [
   { on: "2026-12-24", written: "ودخلت تلاتة بالثانية.", wrong: "بالتانية", right: "بالسانية, with its weight on the first part: SAN-ya", said: "ودخلت تلاتة بِالسَّنْيَة." },
   { on: "2026-12-24", written: "السيستم بيخزن اللحظة", wrong: "بيخزن, one z", right: "بيخزّن, a held z", said: "السيستم بيخَزِّن اللحظة" },
-  { on: "2026-12-24", written: "هي نفسها عشرة الصبح في البرازيل", wrong: "عشرةُ الصبح, formal, with the ت said", right: "عَشرا الصبح, with an open ع", said: "هي نفسها عَشرا الصبح في البرازيل" },
+  { on: "2026-12-24", written: "هي نفسها عشرة الصبح في البرازيل", wrong: "عشرةُ الصبح, formal, with the ت said; then عِشرا with a kasra, another word", right: "عَشرا الصبح, with an open ع", said: "هي نفسها عَشرا الصبح في البرازيل" },
   { on: "2026-12-24", written: "تخيّل! لحظة واحدة", wrong: "تُخَيِّل, after a rule for doubled verbs changed it", right: "تخيّل, as it was", said: "تخيّل! لحظة واحدة" },
 ];
 
