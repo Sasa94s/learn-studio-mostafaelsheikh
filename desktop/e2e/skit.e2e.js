@@ -37,7 +37,7 @@ const panel = () => page.locator("[data-skit-panel]");
 const lines = () => panel().locator("[data-skit-line]");
 const timeline = () => page.getByRole("region", { name: "Timeline", exact: true });
 const speech = () => timeline().getByRole("button", { name: /\(AI voice\), / });
-const laugh = () => timeline().getByRole("button", { name: /^[^,]*(laugh|ha ha)[^,]*, \d/i });
+const laugh = () => timeline().getByRole("button", { name: /^[^,]*(laugh|giggle|chuckle|ha ha)[^,]*, \d/i });
 const picture = () => page.locator("[data-final-picture] canvas");
 const savedFile = () => path.join(data, "export.mp4");
 const voiced = (n) => until(`${n} lines are said`, async () => (await speech().count()) === n);

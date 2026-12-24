@@ -76,8 +76,8 @@ PICKS = [
     (108519, "body", "man", "medium", "Cartoon snore", "شخير كرتون", 3.0),
     # More people who laugh, so two characters never need the same person's laugh.
     (353440, "laugh", "man", "medium", "Bright laugh", "ضحكة عالية", 1.3),
-    (381818, "laugh", "man", "medium", "Giggling man", "ضحكة مكركرة", 1.3),
-    (380100, "laugh", "man", "medium", "Hahaa!", "هاهاا!", 1.3),
+    (381818, "laugh", "man", "medium", "Giggling laugh", "ضحكة مكركرة", 1.3),
+    (380100, "laugh", "man", "medium", "Hearty laugh", "هاهاا!", 1.3),
     (433921, "laugh", "woman", "medium", "Clear laugh", "ضحكة صافية", 1.3),
     (93775, "laugh", "woman", "medium", "Rolling laugh", "ضحكة متواصلة", 1.3),
     (119450, "laugh", "woman", "medium", "Short laugh", "ضحكة قصيرة", 1.3),
