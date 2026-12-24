@@ -11,8 +11,12 @@ _Last reviewed: 2026-12-24._
 - **After watching:** add the date, the video's link and the seconds watched, then fill the five
   parts: motion, face, delivery, drawing, speech. An empty part is written as "not studied".
 - Take every useful preset: motion, face, delivery and, for original looks, the drawing style.
-- Watch only, in the browser. Download nothing. No character, picture, voice, line or gesture is
-  copied, and no actor's voice is kept, used as a clip or trained on. The notes here are written words.
+- Watch only, in the browser. No video or sound is downloaded. No character, picture, voice, line or gesture is
+  copied, and no actor's voice is kept, used as a clip or trained on.
+- **Every sheet of frames that was captured is kept and listed** under its title as a reference, with
+  its video, its seconds and what it shows. The 45 sheets are in the private project files, in
+  `learn-studio/cartoon-studies/<title>/`. They are for study only: never in this repository, the app,
+  a lesson, a template or an export, because the pictures belong to their owners.
 - What was measured, what was read and what is a guess are kept apart (see [How sure](#how-sure)).
 
 ## Where each title stands
@@ -103,12 +107,30 @@ semitones, without the highest and lowest tenth.
 - **Still missing:** how the voice changes between the characters, and the question at the end that asks the viewer.
 - **Next time:** the closing question of an episode, for its pause and its look at the camera.
 
+**References**, in `krombo/`:
+
+| Sheet | From | Seconds | Shows |
+| --- | --- | --- | --- |
+| `ep9-overview-30-510s.jpg` | [episode 9](https://www.youtube.com/watch?v=o9eBo3HoCSo) | 0:30 to 8:30, every 20 s | Drawing, cast and rooms |
+| `ep9-krombo-talking-448-451s.jpg` | [episode 9](https://www.youtube.com/watch?v=o9eBo3HoCSo) | 7:28 to 7:31, every 0.08 s | Pose, hold, mouths |
+| `ep9-arm-move-450-452s.jpg` | [episode 9](https://www.youtube.com/watch?v=o9eBo3HoCSo) | 7:30 to 7:32, every 0.04 s | Motion: the arm crosses in 4 frames |
+| `ep9-krombo-close-up-411-415s.jpg` | [episode 9](https://www.youtube.com/watch?v=o9eBo3HoCSo) | 6:51 to 6:55, every 0.08 s | Face: lids, brows, slow blink |
+| `ep9-family-at-table-270-275s.jpg` | [episode 9](https://www.youtube.com/watch?v=o9eBo3HoCSo) | 4:30 to 4:35, every 0.12 s | Motion: open hands, still listeners |
+| `ep9-man-in-red-vest-507-512s.jpg` | [episode 9](https://www.youtube.com/watch?v=o9eBo3HoCSo) | 8:27 to 8:32, every 0.12 s | Motion of a second character |
+| `laundry-overview-3-148s.jpg` | [مين اللي سرق الغسيل](https://www.youtube.com/watch?v=gpa3FWp30vQ) | 0:03 to 2:28, every 5 s | Drawing, cast |
+| `laundry-overview-20-148s.jpg` | [مين اللي سرق الغسيل](https://www.youtube.com/watch?v=gpa3FWp30vQ) | 0:20 to 2:28 | Same, later look |
+| `laundry-krombo-116-120s.jpg` | [مين اللي سرق الغسيل](https://www.youtube.com/watch?v=gpa3FWp30vQ) | 1:56 to 2:00, every 0.08 s | Motion and mouths |
+| `laundry-woman-at-window-36-42s.jpg` | [مين اللي سرق الغسيل](https://www.youtube.com/watch?v=gpa3FWp30vQ) | 0:36 to 0:42, every 0.12 s | Motion of a woman |
+| `laundry-woman-in-red-96-102s.jpg` | [مين اللي سرق الغسيل](https://www.youtube.com/watch?v=gpa3FWp30vQ) | 1:36 to 1:42, every 0.12 s | Motion of a woman |
+
 ### Hamoksha
 
 *حموكشة*, Egyptian flat 2D cartoon. Studied 2026-12-23, text read 2026-12-24.
 
-- **Watched:** [اول ليلة في رمضان](https://www.youtube.com/watch?v=_OcyyjPDlJA) and a second episode, most likely
-  [ضياع فلوس الدروس](https://www.youtube.com/watch?v=Nk03USiOxKo): its link was not written down, and its length fits. The captions of that one were read in full.
+- **Watched:** [اول ليلة في رمضان](https://www.youtube.com/watch?v=_OcyyjPDlJA) and a second episode **whose
+  link was not written down**: at home, then a carpenter's workshop, then a street of antique shops, over 8 minutes.
+  For speech, the captions of [ضياع فلوس الدروس](https://www.youtube.com/watch?v=Nk03USiOxKo) were read in
+  full; its picture was not studied. It was first taken for the second episode, but its scenes do not match the sheets.
 - **Motion:** body and arms almost still. The head tilts in about 0.4 s and stays.
 - **Face:** wide eyes that shut at once in a blink. A few drawn mouths, changed every 2 frames or more, nothing in between.
 - **Delivery:** 4 beats a second, 24% pauses with stops of 1 to 1.8 s, about 9 semitones: dry.
@@ -117,12 +139,24 @@ semitones, without the highest and lowest tenth.
 - **Still missing:** the arms when a character is angry.
 - **Next time:** scenes with money and numbers, to check how each number is said.
 
+**References**, in `hamoksha/`:
+
+| Sheet | From | Seconds | Shows |
+| --- | --- | --- | --- |
+| `ramadan-overview-5-237s.jpg` | [اول ليلة في رمضان](https://www.youtube.com/watch?v=_OcyyjPDlJA) | 0:05 to 3:57, every 8 s | Drawing, cast |
+| `ramadan-bed-scene-60-64s.jpg` | [اول ليلة في رمضان](https://www.youtube.com/watch?v=_OcyyjPDlJA) | 1:00 to 1:04, every 0.08 s | Motion: still body, head tilt |
+| `ramadan-mouths-and-blink-60-62s.jpg` | [اول ليلة في رمضان](https://www.youtube.com/watch?v=_OcyyjPDlJA) | 1:00 to 1:02, every 0.04 s | Face: drawn mouths, blink |
+| `ramadan-kiosk-181-186s.jpg` | [اول ليلة في رمضان](https://www.youtube.com/watch?v=_OcyyjPDlJA) | 3:01 to 3:06, every 0.12 s | Motion with an object |
+| `second-overview-20-484s.jpg` | second episode, link unknown | 0:20 to 8:04, every 16 s | Drawing, cast, and the way to find this episode |
+| `second-close-up-131-135s.jpg` | second episode, link unknown | 2:11 to 2:15, every 0.08 s | Face |
+| `second-two-at-shop-402-407s.jpg` | second episode, link unknown | 6:42 to 6:47, every 0.1 s | Motion: speaker and listener |
+
 ### Timmy Turner
 
 *The Fairly OddParents*, Egyptian dub. Studied 2026-12-23, text read 2026-12-24.
 
-- **Watched:** one episode filmed from a TV, about 10 minutes, in Fairy World. **Its link was not
-  written down.** For speech, the captions of [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) were read in full; its picture was not studied.
+- **Watched:** one episode filmed from a TV, 10:06 long, with a trial in Fairy World. **Its link was not
+  written down**, and a search on 2026-12-24 did not find it. For speech, the captions of [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) were read in full; its picture was not studied.
 - **Motion:** the pose changes in 1 or 2 frames after a small dip, then holds. Big head tilts, one finger up.
 - **Face:** a clenched grin between words, eyes huge or shut tight, 3 or 4 mouths.
 - **Delivery:** about 5 beats a second, 2 to 8% pauses, all under 0.4 s, 9 to 13 semitones, always loud.
@@ -130,6 +164,17 @@ semitones, without the highest and lowest tenth.
 - **Speech:** a mix: everyday Egyptian with formal words (مستند قانوني, وثيقة) for the joke.
 - **Still missing:** how the father and the teacher differ from Timmy.
 - **Next time:** a clean copy, not one filmed from a TV, and the formal words, for which ق they use.
+
+**References**, in `timmy-turner/`:
+
+| Sheet | From | Seconds | Shows |
+| --- | --- | --- | --- |
+| `player-first-frame.jpg` | filmed episode, link unknown | 0:02 | The video itself: 10:06 long, MBC 3 logo |
+| `overview-60-553s.jpg` | filmed episode, link unknown | 1:00 to 9:13, every 17 s | Drawing, cast, and the way to find this episode |
+| `timmy-grin-76-80s.jpg` | filmed episode, link unknown | 1:16 to 1:20, every 0.08 s | Motion: 1 or 2 frame changes |
+| `judge-484-487s.jpg` | filmed episode, link unknown | 8:04 to 8:07, every 0.08 s | Motion and mouths |
+| `trial-382-385s.jpg` | filmed episode, link unknown | 6:22 to 6:25, every 0.08 s | Motion: dip, then hold |
+| `faces-77-484-518s.jpg` | filmed episode, link unknown | 1:18, 8:04, 8:38 | Face: clenched grin, eyes |
 
 ### Hercules
 
@@ -143,6 +188,15 @@ Hades, Egyptian dub. Studied 2026-12-23.
 - **Speech:** not studied. The video has no captions.
 - **Still missing:** speech, and every character but Hades.
 - **Next time:** [Hades and Meg](https://www.youtube.com/watch?v=JOWlatqQrU8), 2:10, for quiet talk between two.
+
+**References**, in `hercules/`:
+
+| Sheet | From | Seconds | Shows |
+| --- | --- | --- | --- |
+| `overview-1-53s.jpg` | [Hades loses it](https://www.youtube.com/watch?v=Q7c-h4rPStg) | 0:01 to 0:53, every 1.8 s | Drawing |
+| `hades-quiet-11-18s.jpg` | [Hades loses it](https://www.youtube.com/watch?v=Q7c-h4rPStg) | 0:11 to 0:18, every 0.17 s | Motion: hands drawn in |
+| `arms-wide-23-29s.jpg` | [Hades loses it](https://www.youtube.com/watch?v=Q7c-h4rPStg) | 0:23 to 0:29, every 0.14 s | Motion: the burst and the gather |
+| `faces-25-34s.jpg` | [Hades loses it](https://www.youtube.com/watch?v=Q7c-h4rPStg) | 0:25 to 0:34 | Face: brows, bare teeth |
 
 ### Aladdin
 
@@ -158,6 +212,16 @@ Aladdin and the Genie, Egyptian dub. Studied 2026-12-23, text read 2026-12-24.
 - **Still missing:** the Genie when he is happy, his fast delivery and his changes of voice.
 - **Next time:** a happy Genie scene without a song.
 
+**References**, in `aladdin/`:
+
+| Sheet | From | Seconds | Shows |
+| --- | --- | --- | --- |
+| `sad-overview-1-53s.jpg` | [مقدرش أديك حريتك](https://www.youtube.com/watch?v=Gy4aBuDp01Y) | 0:01 to 0:53, every 1.8 s | Drawing, hanging head |
+| `genie-43-49s.jpg` | [مقدرش أديك حريتك](https://www.youtube.com/watch?v=Gy4aBuDp01Y) | 0:44 to 0:49, every 0.14 s | Motion: head before hands |
+| `genie-and-aladdin-10-17s.jpg` | [مقدرش أديك حريتك](https://www.youtube.com/watch?v=Gy4aBuDp01Y) | 0:10 to 0:17, every 0.16 s | Motion of two |
+| `faces-2-22-43s.jpg` | [مقدرش أديك حريتك](https://www.youtube.com/watch?v=Gy4aBuDp01Y) | 0:02, 0:22, 0:44 | Face: shut eyes, peaked brows |
+| `jafar-song-overview-3-125s.jpg` | [The Return of Jafar song](https://www.youtube.com/watch?v=9fDaJomm3m8) | 0:03 to 2:05, every 4.2 s | Drawing, big poses |
+
 ### Tarzan
 
 Tarzan and Jane, Egyptian dub. Studied 2026-12-23, text read 2026-12-24.
@@ -171,6 +235,15 @@ Tarzan and Jane, Egyptian dub. Studied 2026-12-23, text read 2026-12-24.
 - **Speech:** Jane repeats when she is nervous and corrects herself in the middle of a sentence (قصدي). Many negatives with ش.
 - **Still missing:** Tarzan speaking whole sentences.
 - **Next time:** the scene where Jane teaches him: a teacher, a pupil and repeated words.
+
+**References**, in `tarzan/`:
+
+| Sheet | From | Seconds | Shows |
+| --- | --- | --- | --- |
+| `overview-2-158s.jpg` | [the first meeting](https://www.youtube.com/watch?v=hthRCYPpv3w) | 0:02 to 2:38, every 6 s | Drawing, light |
+| `113-121s.jpg` | [the first meeting](https://www.youtube.com/watch?v=hthRCYPpv3w) | 1:53 to 2:01, every 0.2 s | Motion: long looks, hands by the chest |
+| `138-146s.jpg` | [the first meeting](https://www.youtube.com/watch?v=hthRCYPpv3w) | 2:18 to 2:26, every 0.2 s | Motion |
+| `faces-117-127-145s.jpg` | [the first meeting](https://www.youtube.com/watch?v=hthRCYPpv3w) | 1:58, 2:07, 2:25 | Face: uneven brows, small mouth |
 
 ### Monsters, Inc.
 
@@ -186,6 +259,16 @@ The Yeti, Mike and Sulley, Egyptian dub. Studied 2026-12-23, text and sound 2026
 - **Still missing:** Sulley, and any scene in daylight at work.
 - **Next time:** a scene without music, to measure doubled letters.
 
+**References**, in `monsters-inc/`:
+
+| Sheet | From | Seconds | Shows |
+| --- | --- | --- | --- |
+| `overview-2-147s.jpg` | [the Yeti's cave](https://www.youtube.com/watch?v=y3cSKb062KQ) | 0:02 to 2:27, every 5 s | Drawing |
+| `yeti-41-48s.jpg` | [the Yeti's cave](https://www.youtube.com/watch?v=y3cSKb062KQ) | 0:41 to 0:48, every 0.16 s | Motion: never stops |
+| `mike-135-142s.jpg` | [the Yeti's cave](https://www.youtube.com/watch?v=y3cSKb062KQ) | 2:15 to 2:22, every 0.16 s | Motion: almost still |
+| `faces-43-135s.jpg` | [the Yeti's cave](https://www.youtube.com/watch?v=y3cSKb062KQ) | 0:43, 2:15 | Face: the smile, the one eye |
+| `sound-pictures-8-words.jpg` | [the Yeti's cave](https://www.youtube.com/watch?v=y3cSKb062KQ) | 0:36 to 1:38 | Speech: pictures of the sound of تلات أيام (twice), في التلج, التلج, البقر القطبي, أنا مقدّر, دلوقتي, مدلّعين |
+
 ### Recess
 
 *الفسحة*. Studied 2026-12-23.
@@ -199,6 +282,14 @@ The Yeti, Mike and Sulley, Egyptian dub. Studied 2026-12-23, text and sound 2026
 - **Still missing:** the face, the delivery and the Egyptian speech.
 - **Next time:** ask Mostafa for a link to an Egyptian episode.
 
+**References**, in `recess/`:
+
+| Sheet | From | Seconds | Shows |
+| --- | --- | --- | --- |
+| `overview-90-1105s.jpg` | [first episode, English](https://www.youtube.com/watch?v=-UtUuT8AJjQ) | 1:30 to 18:25, every 35 s | Drawing, cast |
+| `543-548s.jpg` | [first episode, English](https://www.youtube.com/watch?v=-UtUuT8AJjQ) | 9:03 to 9:08, every 0.12 s | Motion: the head bobs |
+| `open-palm-298-303s.jpg` | [first episode, English](https://www.youtube.com/watch?v=-UtUuT8AJjQ) | 4:58 to 5:03, every 0.12 s | Motion: the held open palm |
+
 ## How a title is studied
 
 1. Search YouTube for the Egyptian dub (مصري) and write the link here **first**. Dubs named فصحى are formal Arabic.
@@ -206,6 +297,8 @@ The Yeti, Mike and Sulley, Egyptian dub. Studied 2026-12-23, text and sound 2026
 3. Measure the sound in the page: beats, pauses, range.
 4. Open the transcript for the words, and the captions' own word times to find one word.
 5. To check a letter, look at the energy above 4.5 kHz: a hiss of 60 ms or more is س, a silence and a short burst is ت.
-6. Close the page. Nothing is saved but the notes.
+6. Save each useful sheet in `learn-studio/cartoon-studies/<title>/` in the project files, named by what
+   it shows and its seconds, and add its row to the title's **References**.
+7. Close the page. No video and no sound is kept.
 
 A new title gets the same entry, a row in the table above, and its words in the speech list.
