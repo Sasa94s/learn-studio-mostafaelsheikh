@@ -311,7 +311,8 @@ each of them. The whole caption is in view at once; only a very long one scrolls
 | Split here, Join here | S | Cuts between the two words nearest to the playhead, or takes that cut away |
 | Use here | | Says the part under the playhead with another take |
 
-With two camera takes or more, *Watch the takes side by side* plays the pictures together. A take that crackles, has no voice, or
+With two camera takes or more, *Watch the takes side by side* plays the pictures together. When one take pauses
+longer than another, the picture that is ahead waits for its word; it never goes back. A take that crackles, has no voice, or
 lost its file says so.
 
 **Choose.** *Use all of it* takes one take. To mix, press a part of a take: it plays, and it is used for those words. The
@@ -440,6 +441,7 @@ use the camera, microphone or screen.
 | `frontend/src/lib/recording/take.ts` | Saving a take, placing it on a scene, changing its layout. |
 | `frontend/src/lib/recording/devices.ts` | The camera and the microphone kept ready for the next take. |
 | `frontend/src/lib/recording/lineUp.ts` | Finds the same words in every take of a caption. |
+| `frontend/src/lib/recording/follow.ts` | Keeps the pictures of the other takes at the word that is heard. |
 | `frontend/src/lib/recording/montage.ts` | Which take says which words, the splits, the moved cuts and the level. |
 | `frontend/src/lib/recording/captionTakes.ts` | A caption's takes, and putting the choice on the timeline and taking it off. |
 | `frontend/src/components/recording/CaptionTakes.tsx` | The screen where a caption's takes are recorded, compared and joined. |

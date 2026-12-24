@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { AlertTriangle, Bot, Camera, Check, ChevronLeft, ChevronRight, Circle, Grid2x2, Layers, Mic, Minus, Pause, Play, Plus, RotateCcw, Scissors, Square, Trash2, X } from "lucide-react";
 import { useBusyWork } from "@/components/project/busyWork";
 import { captionBlocked, captionWords, chosenParts, findCaption, inLayers, layerAbove, placeCaptionTake, removeCaptionTake, replacementsOf, takeNumbers, takesOfCaption, type TakePart } from "@/lib/recording/captionTakes";
+import { followStep } from "@/lib/recording/follow";
 import { momentAt, naturalParts, placeOf, type HeardTake, type LinedUp } from "@/lib/recording/lineUp";
 import { montageFrom, montageLength, montageParts, montageWords, moveCut, openMontage, partsOf, saidAgain, sayWith, sourceOf, talkMs, toggleSplit, wholeTake, wordScale, type Montage, type MontageTake } from "@/lib/recording/montage";
 import type { RecordedTake } from "@/lib/recording/take";
@@ -269,7 +270,13 @@ function CaptionTakes({ captionId, minimized, big }: { captionId: string; minimi
           const pace = wordMs(own) / Math.max(1, wordMs(heard));
           el.playbackRate = Math.min(2, Math.max(0.5, pace));
         } else el.playbackRate = 1;
-        if (!el.seeking && Math.abs(el.currentTime - want) > (follows ? 0.35 : 0.12)) el.currentTime = want;
+        if (el.seeking) continue;
+        const step = follows ? followStep(el.currentTime, want, el.paused) : Math.abs(el.currentTime - want) > 0.12 ? "jump" : "play";
+        if (step === "wait") {
+          if (!el.paused) el.pause();
+          continue;
+        }
+        if (step === "jump") el.currentTime = want;
         if (el.paused) void el.play().catch(() => {});
       }
     };
