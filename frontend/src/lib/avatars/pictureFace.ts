@@ -33,6 +33,13 @@ export interface PictureFaceMap {
   eyeLeft: EyeMap;
   /** The part that turns, as an ellipse, and the point on the neck it turns around. */
   head: { cx: number; cy: number; rx: number; ry: number; pivotX: number; pivotY: number };
+  /** The line where the neck meets the body, left to right. Below it nothing follows the head. */
+  body?: readonly Point[];
+  /**
+   * The lower edge of the face, from cheek to cheek. The jaw then moves over the neck and shoulders,
+   * which stay still. Without it, what is under the chin stretches a little with the jaw.
+   */
+  chin?: readonly Point[];
   /** For a drawing with its own lines and flat colors. Left out, the face is shaded like a 3D render. */
   drawn?: {
     /** A flat lid that covers the eye from its upper edge. Without it, the skin above the eye is pulled down. */
@@ -41,8 +48,6 @@ export interface PictureFaceMap {
     lash?: Rgb;
     /** How thick the line above the eye is, in pixels. */
     lashPx: number;
-    /** How much the chin follows the lower lip, 1 fully. 0 for a body with no chin. */
-    jaw: number;
     teeth: Rgb;
     cavity: Rgb;
     tongue: Rgb;
@@ -104,7 +109,9 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       skinFromY: 300,
     },
     head: { cx: 459, cy: 385, rx: 300, ry: 325, pivotX: 459, pivotY: 690 },
-    drawn: { lid: [201, 130, 80], lash: [35, 26, 18], lashPx: 12, jaw: 1, teeth: [255, 250, 240], cavity: [109, 31, 26], tongue: [201, 86, 72] },
+    body: [[0, 700], [900, 700]],
+    chin: [[271.5, 442.1], [272.9, 469.6], [275.7, 495.4], [279.9, 519.6], [285.5, 542.1], [292.6, 563.1], [301, 582.4], [310.9, 600], [321.6, 615.2], [334.3, 629.6], [347.7, 641.7], [363.2, 652.8], [380.1, 662.2], [397.3, 669.4], [416.9, 675.4], [437.8, 679.6], [459.2, 682.1], [480.9, 679.6], [502.1, 675.4], [521.9, 669.4], [540.4, 661.7], [557.4, 652.3], [572.2, 641.7], [585.7, 629.7], [598.6, 615.2], [609.4, 600], [619.4, 582.4], [627.9, 563.1], [634.9, 542.1], [640.3, 520.8], [644.5, 496.7], [647.3, 471], [648.7, 443.6]],
+    drawn: { lid: [201, 130, 80], lash: [35, 26, 18], lashPx: 12, teeth: [255, 250, 240], cavity: [109, 31, 26], tongue: [201, 86, 72] },
   },
   "/brand-kit/derived/presenters/look-paper.webp": {
     width: 900,
@@ -122,7 +129,9 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       skinFromY: 381,
     },
     head: { cx: 450, cy: 440, rx: 215, ry: 290, pivotX: 450, pivotY: 690 },
-    drawn: { lid: [217, 156, 108], lash: [150, 96, 58], lashPx: 4, jaw: 1, teeth: [246, 234, 208], cavity: [84, 32, 22], tongue: [176, 88, 66] },
+    body: [[0, 620], [240, 620], [340, 720], [450, 750], [560, 720], [640, 640], [900, 640]],
+    chin: [[262, 432], [275, 598], [356, 714], [454, 750], [550, 712], [632, 598], [646, 432]],
+    drawn: { lid: [217, 156, 108], lash: [150, 96, 58], lashPx: 4, teeth: [246, 234, 208], cavity: [84, 32, 22], tongue: [176, 88, 66] },
   },
   "/brand-kit/derived/presenters/look-ink.webp": {
     width: 900,
@@ -140,7 +149,9 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       skinFromY: 370,
     },
     head: { cx: 446, cy: 380, rx: 160, ry: 300, pivotX: 446, pivotY: 700 },
-    drawn: { lid: [223, 176, 138], lash: [43, 39, 34], lashPx: 5, jaw: 1, teeth: [240, 230, 212], cavity: [70, 34, 30], tongue: [176, 98, 84] },
+    body: [[0, 600], [290, 600], [395, 690], [900, 690]],
+    chin: [[388.1, 646], [396.2, 653.2], [404.5, 659.3], [412.8, 664.4], [421.3, 668.2], [429.9, 671], [438.3, 672.5], [447, 673], [455.3, 672.2], [463.4, 670.2], [471.9, 667], [480.4, 662.6], [488.9, 657], [497.5, 650.3], [506.4, 642.1], [515.5, 632.8], [524.2, 622.8], [534.1, 602.8], [542.8, 579.3], [550.2, 552.5], [556.4, 521.6], [561, 488.2], [564.4, 451.4], [566.6, 410.2], [567.3, 366.8]],
+    drawn: { lid: [223, 176, 138], lash: [43, 39, 34], lashPx: 5, teeth: [240, 230, 212], cavity: [70, 34, 30], tongue: [176, 98, 84] },
   },
   "/brand-kit/derived/presenters/look-flow.webp": {
     width: 900,
@@ -158,7 +169,9 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       skinFromY: 326,
     },
     head: { cx: 485, cy: 440, rx: 215, ry: 330, pivotX: 480, pivotY: 720 },
-    drawn: { lashPx: 26, jaw: 1, teeth: [255, 247, 234], cavity: [84, 24, 22], tongue: [186, 84, 74] },
+    body: [[0, 690], [900, 690]],
+    chin: [[340, 400], [342.5, 422.5], [346.2, 444.3], [350.9, 465.4], [356.8, 485.5], [363.7, 504.7], [372.1, 523.8], [381, 540.7], [390.9, 556.4], [401.6, 570.7], [413.2, 583.5], [425.6, 594.8], [438, 603.9], [451.1, 611.5], [464.8, 617.4], [479.1, 621.6], [494, 624], [505.1, 621.2], [515.9, 616.9], [526.9, 610.9], [537.6, 603.4], [547.9, 594.6], [558.3, 583.9], [567.6, 572.5], [576.9, 559.4], [585.7, 545.1], [594.2, 529.1], [601.6, 512.9], [608.6, 495.1], [614.6, 477.5], [620, 458.4], [624.5, 438.9], [628, 420]],
+    drawn: { lashPx: 26, teeth: [255, 247, 234], cavity: [84, 24, 22], tongue: [186, 84, 74] },
   },
   "/brand-kit/derived/presenters/look-soft.webp": {
     width: 900,
@@ -176,7 +189,7 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       skinFromY: 330,
     },
     head: { cx: 452, cy: 430, rx: 300, ry: 370, pivotX: 452, pivotY: 880 },
-    drawn: { lid: [213, 138, 44], lash: [122, 61, 16], lashPx: 6, jaw: 0, teeth: [255, 240, 214], cavity: [90, 23, 18], tongue: [226, 114, 91] },
+    drawn: { lid: [213, 138, 44], lash: [122, 61, 16], lashPx: 6, teeth: [255, 240, 214], cavity: [90, 23, 18], tongue: [226, 114, 91] },
   },
 };
 
@@ -250,6 +263,12 @@ export interface Box {
 }
 
 const HEAD_FADE = 0.3;
+/** Height of the strip above the body line, in pixels, where the head's move fades out. */
+const NECK_FADE = 60;
+const CHIN_STEPS = 1024;
+/** How far the chin follows the lower lip. Less over a neck that stays still, so the chin does not hide it. */
+const CHIN_DROP = 0.8;
+const CHIN_DROP_OVER_NECK = 0.5;
 
 /** The part of the picture that can change; everything else is drawn as it is. */
 export function faceBox(map: PictureFaceMap): Box {
@@ -299,7 +318,6 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
   const { data, width, height } = src;
   const { head, drawn } = map;
   const lashPx = drawn?.lashPx ?? LASH_PX;
-  const jawShare = drawn?.jaw ?? 1;
   const teethColor = drawn?.teeth ?? TEETH;
   const cavity = drawn?.cavity ?? CAVITY;
   const tongueColor = drawn?.tongue ?? TONGUE;
@@ -322,9 +340,15 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
   const lowerLine = map.mouthLower.map(toMouth);
   const px = 1 / half;
   // Past these, neither the lips nor the jaw move anything.
-  const sideEnd = drawn ? (drawn.jaw > 0 ? 2.3 : 1.4) : 2.4;
+  const chin = map.chin?.map(toMouth);
+  const chinFrom = chin ? chin[0][0] : 0;
+  const chinTo = chin ? chin[chin.length - 1][0] : 0;
+  // Read for every pixel of the lower face, so worked out once along the line.
+  const chinAt = chin ? Float64Array.from({ length: CHIN_STEPS + 1 }, (_, k) => lineAt(chin, mix(chinFrom, chinTo, k / CHIN_STEPS))) : null;
+  const cheek = (chinTo - chinFrom) * 0.35;
+  const sideEnd = chin ? Math.max(-chinFrom, chinTo, 1.4) : drawn ? 1.4 : 2.4;
   const topEnd = drawn ? Math.min(...upperLine.map((p) => p[1])) - 0.8 : -1;
-  const bottomEnd = drawn && !drawn.jaw ? Math.max(...lowerLine.map((p) => p[1])) + 1.8 : 2.8;
+  const bottomEnd = chin ? Math.max(...chin.map((p) => p[1])) + 1 : drawn ? Math.max(...lowerLine.map((p) => p[1])) + 1.8 : 2.8;
   // Narrowing the mouth must not bend a drawing's outline or its eyes: less of it, and it reaches less far.
   const widthScale = drawn ? 1 + (m.widthScale - 1) * 0.6 : m.widthScale;
 
@@ -385,6 +409,8 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
     rgba[3] = al;
   };
 
+  const bodyAt = map.body && Float64Array.from({ length: box.w }, (_, i) => lineAt(map.body!, box.x + i));
+  const neck = [0, 0, 0, 0];
   const lidColor = [0, 0, 0];
   const lidsFrom = Math.min(map.eyeRight.skinFromY, map.eyeLeft.skinFromY);
   const lidsTo = Math.max(...[...map.eyeRight.lower, ...map.eyeLeft.lower].map((p) => p[1])) + 1;
@@ -404,7 +430,8 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
         const ax = (dx - head.cx) / head.rx;
         const ay = (dy - head.cy) / head.ry;
         const far = ax * ax + ay * ay;
-        const w = far <= 1 ? 1 : 1 - smooth(1, 1 + HEAD_FADE, Math.sqrt(far));
+        let w = far <= 1 ? 1 : 1 - smooth(1, 1 + HEAD_FADE, Math.sqrt(far));
+        if (w > 0 && bodyAt) w *= smooth(0, NECK_FADE, bodyAt[i] - dy);
         if (w > 0) {
           const qx = dx - head.pivotX - shiftX;
           const qy = dy - head.pivotY - shiftY;
@@ -491,12 +518,30 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
         from = Math.min(from, top0 - clear);
       } else {
         const lipV = Math.max(v, low1);
-        const jaw = m.drop * 0.8 * jawShare * (1 - smooth(0.9, 2.3, Math.abs(u)));
-        const move = mix(low1 - low0, jaw, smooth(0.15, 1.1, lipV - low1));
-        from = lipV - move * (1 - smooth(1.5, 2.7, lipV));
+        const side = chin
+          ? smooth(chinFrom, chinFrom + cheek, u) * (1 - smooth(chinTo - cheek, chinTo, u))
+          : drawn
+            ? 0
+            : 1 - smooth(0.9, 2.3, Math.abs(u));
+        const move = mix(low1 - low0, m.drop * (chin ? CHIN_DROP_OVER_NECK : CHIN_DROP) * side, smooth(0.15, 1.1, lipV - low1));
+        from = lipV - (chin ? move : move * (1 - smooth(1.5, 2.7, lipV)));
         from = Math.max(from, low0 + clear);
       }
+      // Under the jaw's own edge is the neck, where it always was.
+      const face = chinAt && u > chinFrom && u < chinTo ? clamp((chinAt[Math.round(((u - chinFrom) / (chinTo - chinFrom)) * CHIN_STEPS)] - from) / px + 0.5, 0, 1) : 1;
+      if (face < 1) {
+        sample(x, y);
+        neck[0] = rgba[0];
+        neck[1] = rgba[1];
+        neck[2] = rgba[2];
+        neck[3] = rgba[3];
+      }
       sample(mx + (u * ex - from * ey) * half, my + (u * ey + from * ex) * half);
+      if (face < 1) {
+        const a = mix(neck[3], rgba[3], face);
+        for (let c = 0; c < 3; c++) rgba[c] = a ? (neck[c] * neck[3] * (1 - face) + rgba[c] * rgba[3] * face) / a : 0;
+        rgba[3] = a;
+      }
       let r = rgba[0];
       let g = rgba[1];
       let bl = rgba[2];

@@ -90,6 +90,29 @@ describe("the kit's Cartoon pictures", () => {
     expect(shut.at(x, bottom - 5).slice(0, 3)).toEqual([...map.drawn!.lash!]);
   });
 
+  it("keeps the shoulders still while a look talks and turns its head", () => {
+    const withBody = cartoons.map((a) => faceMapFor(a)!).filter((m) => m.body && m.chin);
+    expect(withBody.length).toBe(4);
+    for (const map of withBody) {
+      const src = picture(map);
+      for (let i = 0; i < src.data.length; i += 4) src.data[i] = ((i / 4 / map.width) | 0) % 256; // each row its own red
+      const box = faceBox(map);
+      const out = new Uint8ClampedArray(box.w * box.h * 4);
+      warpFace(src, map, faceMotion({ "head.roll": 1, "head.yaw": -1, "head.pitch": 1, "face.jawOpen": 1 }), out);
+      // Under the line where the neck meets the body, and under the chin at its lowest: the lip's drop and the nod.
+      const half = (map.mouthUpper[map.mouthUpper.length - 1][0] - map.mouthUpper[0][0]) / 2;
+      const chinLow = Math.max(...map.chin!.map((p) => p[1])) + half * 0.31 + map.head.rx * 0.03;
+      const still = Math.max(...map.body!.map((p) => p[1]), chinLow);
+      const moved: number[] = [];
+      for (let y = Math.ceil(still) + 1; y < box.y + box.h; y++) {
+        for (let x = box.x; x < box.x + box.w; x += 7) {
+          if (out[((y - box.y) * box.w + x - box.x) * 4] !== src.data[(y * map.width + x) * 4]) moved.push(y);
+        }
+      }
+      expect(moved).toEqual([]);
+    }
+  });
+
   it("joins the still part of the picture without a seam, whatever the head does", () => {
     for (const a of cartoons) {
       const map = faceMapFor(a)!;
