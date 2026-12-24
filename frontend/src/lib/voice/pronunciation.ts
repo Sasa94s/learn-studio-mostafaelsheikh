@@ -1,0 +1,103 @@
+/**
+ * How Egyptian words are written for the speech model, so it says them the Egyptian way. Every lesson
+ * goes through here (egyptianText.ts); captions keep the script's own spelling.
+ *
+ * A mistake Mostafa hears is added to HEARD with the line it was heard in, and the rule that cures it
+ * is widened to the whole family of words. The test says every line in HEARD again after each change,
+ * so none of them comes back. The story of each rule: docs/Egyptian-Pronunciation.md.
+ */
+
+export interface HeardMistake {
+  /** Day it was heard. */
+  on: string;
+  /** The script's words, with enough around them to matter. */
+  written: string;
+  /** What was heard, and what it should be, for people. */
+  wrong: string;
+  right: string;
+  /** What the model has to be given. */
+  said: string;
+}
+
+export const HEARD: HeardMistake[] = [
+  { on: "2026-12-24", written: "ودخلت تلاتة بالثانية.", wrong: "بالتانية", right: "بالسانية", said: "ودخلت تلاتة بالسانية." },
+  { on: "2026-12-24", written: "السيستم بيخزن اللحظة", wrong: "بيخزن, one z", right: "بيخزّن, a held z", said: "السيستم بيخَزِّن اللحظة" },
+  { on: "2026-12-24", written: "هي نفسها عشرة الصبح في البرازيل", wrong: "عشرةُ الصبح, formal, with the ت said", right: "عشرا الصبح", said: "هي نفسها عشرا الصبح في البرازيل" },
+];
+
+/** Words with ث that Egyptians say with ت: numbers, "many", "second in order" and a few everyday ones. */
+const THA_AS_TA = /ثلاث|ثلث|ثمان|اثن|كثير|كثر|ثقيل|ثلج|ثلاج|ثعل|ثعب|ثوم|ثاني(?![ةهات])/;
+
+const letters = (w: string) => w.replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * Egyptian has no ث: a borrowed or formal word says it as س (ثانية is "سانية", مثلا is "مسلا"), and an
+ * everyday one as ت (كثير is "كتير"). The model picks ت by itself, so the letter is settled here.
+ * "الثانية" after a feminine noun is the second one ("المرة التانية"), not the unit of time.
+ */
+function tha(word: string, before: string | undefined): string {
+  if (!word.includes("ث")) return word;
+  const second = /^[وفبل]?الثانية$/.test(letters(word)) && !!before && /^[وفبلك]?ال?\p{L}+ة$/u.test(letters(before));
+  return word.replace(/ث/g, second || THA_AS_TA.test(word) ? "ت" : "س");
+}
+
+const DAY_PART = /^ال(صبح|ضهر|ظهر|عصر|مغرب|عشا|عشاء|فجر|مسا|مساء)$/;
+/**
+ * "عشرة الصبح" came out in its formal shape, with the ت said. An open ending keeps it Egyptian. The other
+ * hours were measured with the same words and have no ت, so they stay as they are.
+ */
+function ten(word: string, next: string | undefined): string {
+  return next && DAY_PART.test(letters(next)) ? word.replace(/^([وفبل]?)عشرة$/, "$1عشرا") : word;
+}
+
+/**
+ * Verbs whose middle letter is held (فعّل), which most people write without the mark. Only those that
+ * mean nothing else after ي ت ن أ: "بينزل" can be "goes down" too, so it is held only when marked.
+ */
+const HELD =
+  "خزن حول غير سجل حمل شغل كلم فكر قرر كرر صلح عدل فعل حدد رتب ركز وضح قدم صمم طور حسن كمل وفر سلم علم فهم جرب جهز حضر حقق حلل خطط خفض دمج ذكر رجع رحب شجع شخص صدق صدر صور ضيع طبق عبر علق غلف فتش فرق فسر فضل قلل قلب كبر كسر لخص لون مثل مول ميز نبه نسق نضف نظف نظم نفذ نور وثق وزع وصف وقع وقف برر بلغ بسط حذر حرك خبط خمن دعم رقم سرع سهل صغر ظبط عطل قيم لمع مرر نقح ودع وسع ولد نزل خلص دور دخل خرج بطل عرف وصل طلع كتر فرح خوف";
+/** Held or not depending on the meaning: only the script's own mark decides. */
+const EITHER = new Set("رجع دعم فهم وصف خبط دمج شخص صدر صدق علم فضل فرق قلب كبر كسر مثل وقع وقف نور ودع ولد عبر ذكر رقم حسن حضر حمل سلم قدم حرك وسع حلل سهل صغر ضيع نزل خلص دور دخل خرج بطل عرف وصل طلع كتر فرح خوف".split(" "));
+const held = new Set(HELD.split(" ").filter((r) => !EITHER.has(r)));
+
+const SHADDA = "\u0651";
+const FATHA = "\u064E";
+const KASRA = "\u0650";
+const MARKS = /[\u064B-\u0652\u0670]/;
+const LONG = "اويىةآأإؤئء";
+/** After these the last vowel is open: بيغيّر, بيصلّح. */
+const OPEN = "حعخغهرصضطظق";
+const VERB = /^([وف]?(?:ما)?[بهح]?[يتنأا])(\p{L})(\p{L})(\p{L})(ش|ها|ه|هم|ك|كم|ني|نا|لك|له|لها|لهم|لي|لنا|و|وا|ي|وه|وها|يه|يها)?$/u;
+
+/**
+ * Holds the doubled letter. The model ignores ّ alone ("بيخزّن" came out with a short z) and follows it
+ * when the vowels around it are written too: بيخَزِّن.
+ */
+function doubled(word: string): string {
+  const marked = word.includes(SHADDA);
+  if (Array.from(word).some((c) => c !== SHADDA && MARKS.test(c))) return word;
+  if (!marked) {
+    const m = VERB.exec(word);
+    // "أسرع" and "أوضح" are "faster" and "clearer" unless the mark says otherwise.
+    return m && !/^[وف]?[أا]$/.test(m[1]) && held.has(m[2] + m[3] + m[4]) ? `${m[1]}${m[2]}${FATHA}${m[3]}${OPEN.includes(m[4]) ? FATHA : KASRA}${SHADDA}${m[4]}${m[5] ?? ""}` : word;
+  }
+  const at = word.indexOf(SHADDA);
+  const [first, second, third] = [word[at - 2], word[at - 1], word[at + 1]];
+  if (!first || !second || !third || LONG.includes(first) || LONG.replace(/[وي]/g, "").includes(second) || LONG.includes(third)) return word;
+  const root = first + second + third;
+  const verb = /^[وف]?(?:ما)?[بهح]?[يتنأا]$/.test(word.slice(0, at - 2));
+  // A noun can have another vowel (سُكَّر), so only verbs and known roots are written out.
+  if (!verb && !HELD.split(" ").includes(root)) return word;
+  return `${word.slice(0, at - 1)}${FATHA}${second}${OPEN.includes(third) ? FATHA : KASRA}${SHADDA}${word.slice(at + 1)}`;
+}
+
+const FEW = /^و?(?:تلات|ثلاث|تلت|أربع|اربع|خمس|ست|سبع|تمن|ثمان|تسع|عشر|[3-9]|10)$/;
+/** Three to ten days: the number's ت moves to the word, خمس تيام. */
+function days(word: string, before: string | undefined): string {
+  return /^[أا]يام$/.test(word) && before && FEW.test(before) ? "تيام" : word;
+}
+
+/** One word as the model needs it, with the words around it. */
+export function egyptianWord(word: string, before: string | undefined, next: string | undefined): string {
+  return doubled(ten(days(tha(word, before), before), next));
+}

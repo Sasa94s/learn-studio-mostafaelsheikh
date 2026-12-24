@@ -229,7 +229,8 @@ it private.
 
 | Piece | Where |
 | --- | --- |
-| Egyptian text for speech: numbers, times, prices, `pay_9481`, and ث said as س or ت ("ثانية" is said "سانية", "المرة الثانية" is "المرة التانية"; captions keep their spelling) | `frontend/src/lib/voice/egyptianText.ts` |
+| Egyptian text for speech: numbers, times, prices, `pay_9481` | `frontend/src/lib/voice/egyptianText.ts` |
+| How Egyptian words are given to the narrator, and every mistake that was heard ([Egyptian Pronunciation](Egyptian-Pronunciation.md)) | `frontend/src/lib/voice/pronunciation.ts` |
 | Calls to the engine | `frontend/src/lib/voice/engine.ts` |
 | Pace and pauses, and what they send | `frontend/src/lib/voice/speaking.ts` |
 | The way of speaking picked for a line | `frontend/src/lib/voice/autoStyle.ts` |

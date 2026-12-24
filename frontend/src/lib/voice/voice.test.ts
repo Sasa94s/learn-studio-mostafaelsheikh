@@ -8,6 +8,7 @@ import { base64ToBytes, decodeWav, encodeWav } from "@/lib/audio/voicePreview";
 import { resetMediaStoreForTests } from "@/lib/media/localStore";
 import { captionTracks } from "@/lib/captions/timeline";
 import { numberWords, speakableText, speakableWords } from "./egyptianText";
+import { HEARD } from "./pronunciation";
 import { alignWords, engineStatus, speak, VoiceEngineOffError, writeWords, type EngineRequest, type EngineTransport } from "./engine";
 import { STYLE_IDEAS, addOwnVoice, addVoiceStyle, loadOwnVoices, parseOwnVoices, referenceWav, removeOwnVoice, removeVoiceStyle, styleNamed, voiceReference } from "./ownVoices";
 import { NATURAL, SPEAKING_STYLES, parseSpeaking, styleOf, withPauses } from "./speaking";
@@ -53,6 +54,26 @@ describe("Egyptian text for speech", () => {
     expect(say("ثابت مثلا، بس كثير وأكثر من ثلاثة")).toBe("سابت مسلا، بس كتير وأكتر من تلاتة");
     // The caption keeps the author's spelling.
     expect(speakableWords("بالثانية").map((w) => w.text)).toEqual(["بالثانية"]);
+  });
+  it("says every mistake that was heard the right way, and no lesson loses it", () => {
+    for (const h of HEARD) expect(say(h.written), h.written).toBe(h.said);
+    // The caption keeps the author's spelling, and the word times find their letters again.
+    for (const h of HEARD) expect(speakableWords(h.written).map((w) => w.text).join(" ")).toBe(h.written);
+  });
+  it("holds a doubled letter with the vowels around it, marked or not, and only where it is one", () => {
+    expect(say("بيخزن ويسجل وهنغيرها ومابيفكرش")).toBe("بيخَزِّن ويسَجِّل وهنغَيَّرها ومابيفَكَّرش");
+    expect(say("خزّن بيحوّلها نزّلي بيدوّر")).toBe("خَزِّن بيحَوِّلها نَزِّلي بيدَوَّر");
+    // Goes down, faster, clearer, sugar, all of them, and what the author already wrote out.
+    for (const same of ["بينزل", "أسرع", "أوضح", "سكّر", "كلّهم", "تخزين", "بيخُزّن", "بيدخل"]) expect(say(same)).toBe(same);
+  });
+  it("says ten in the morning the Egyptian way, from digits too", () => {
+    expect(say("الساعة 10 الصبح، أو عشرة الضهر")).toBe("الساعة عشرا الصبح، أو عشرا الضهر");
+    expect(say("عشرة، الصبح. تلاتة العصر. عشرة في المية")).toBe("عشرة، الصبح. تلاتة العصر. عشرة في المية");
+  });
+  it("counts hundreds and days as Egyptians do", () => {
+    expect(say("100 جنيه و300 مرة")).toBe("ميت جنيه وتلتميت مرة");
+    expect(say("نسبة 100 من 200")).toBe("نسبة مية من ميتين");
+    expect(say("5 أيام وتلات أيام، بس كل الأيام")).toBe("خمس تيام وتلات تيام، بس كل الأيام");
   });
   it("uses the short form before a counted noun only", () => {
     expect(say("استنى 5 ثواني")).toBe("استنى خمس سواني");
