@@ -139,4 +139,4 @@ function createEngineStarter({ dir = engineDir(), send, run = spawn, wait = (ms)
   };
 }
 
-module.exports = { ENGINE_URL, TRAINER_URL, buildRequest, buildTrainerRequest, createEngineStarter, installedEngine, trainerRequest, voiceRequest };
+module.exports = { ENGINE_URL, TRAINER_URL, buildRequest, buildTrainerRequest, createEngineStarter, engineDir, installedEngine, trainerRequest, voiceRequest };
