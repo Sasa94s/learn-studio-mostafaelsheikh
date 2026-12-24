@@ -24,7 +24,7 @@ describe("avatar library", () => {
   it("ships read-only kit originals; the themes' presenters name the kit portrait", () => {
     expect(KIT_AVATARS.map((a) => a.kind)).toEqual([
       "primary-human-3d", "secondary-cartoon-3d", "primary-human-3d", "secondary-cartoon-3d", // the two themes
-      ...Array(5).fill("secondary-cartoon-3d"), // the original looks
+      ...Array(13).fill("secondary-cartoon-3d"), // the original looks
     ]);
     expect(KIT_AVATARS.every((a) => a.imageUrl?.startsWith("/brand-kit/derived/presenters/"))).toBe(true);
     for (const a of KIT_AVATARS) {

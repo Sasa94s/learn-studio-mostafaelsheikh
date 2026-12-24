@@ -207,7 +207,7 @@ minute and a half.
 
 ### Motion of the avatars, end to end
 
-`e2e/motion.e2e.js` puts each of the five [original looks](Original-Looks.md) on the stage and makes it talk,
+`e2e/motion.e2e.js` puts each of the [original looks](Original-Looks.md) on the stage and makes it talk,
 first with an animation script and then with live acting. Then it does the same for **every avatar in
 the library**, Real and Cartoon, and fails naming each one whose face (or 3D model) stays still while it
 talks, so a new avatar that does not move is caught after the next build. A 3D model counts when its
@@ -216,7 +216,7 @@ On a Mac every look must draw at least 25 pictures a second, with no wait over 1
 fails and names the look; a slow look is measured up to three times, because another program can take
 the computer for a moment. A container has no graphics card, so there the limits are 5 a second and 800 ms, and a 3D model,
 drawn by the processor alone, is only checked for moving. The
-measured numbers are in the log. It takes under a minute and a half.
+measured numbers are in the log. It takes about three minutes.
 
 macOS and Linux draw a hidden window only once or twice a second. So this test shows its window, almost
 transparent, without taking the focus or the mouse. It counts the pictures the app draws, not what the

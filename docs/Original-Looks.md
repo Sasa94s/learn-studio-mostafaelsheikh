@@ -1,7 +1,7 @@
 # Original Looks
 
-**Status: built.** Five cartoon characters of our own, each in a different drawing style, that
-anyone may put on stage, export and publish. They are the answer to
+**Status: built.** Thirteen cartoon characters of our own that anyone may put on stage, export and
+publish: five in different drawing styles, and eight everyday people in one style. They are the answer to
 [Private Avatars](Private-Avatars.md): what is worth learning from a cartoon is how it is drawn, not
 who is in it.
 
@@ -28,6 +28,23 @@ The lips, eyelids and head follow an animation script, as on the other Cartoon p
 character talks; the Soft creature has no neck, so its body sways with its head. A raised
 arm or hand is a picture of its own: it never follows the face, and sways a little by itself while a
 script plays. It makes no gestures, which need a 3D model.
+
+## The everyday people
+
+After the five, in the same list: **Teal tee**, **Full figure** (head to shoes), **Zip hoodie**, **Curls and
+glasses**, **Curls and beard**, **Checked shirt**, **Denim jacket** and **Bow tie**. They share one style (a thick
+even outline, flat colors with one darker shade) and one face; hair, beard, glasses and clothes tell them apart.
+
+They started as drawings of Mostafa's looks. Mostafa found them good, but unlike him, and asked for them in the
+general library (2026-12-24). So they are characters of their own: nothing calls them Mostafa. Like the other looks
+they come with no voice of their own and speak with the voice the lesson uses; Mostafa's trained voice is never part of them.
+
+Both hands are whole and in the picture, and the raised arm sways by itself. **Zip hoodie** and **Denim jacket** wear
+blue, so they carry the neon palette setting; **Curls and glasses** and **Denim jacket** wear glasses.
+
+`python3 scripts/looks/people.py` draws all eight from one table, `PEOPLE`, and writes the points of their faces to
+`frontend/src/lib/avatars/peopleFaces.json`. To add a person, add a row, run it, and go on from step 2 below; step 4 is
+already done. Do not edit their `.svg` files by hand.
 
 ## The rule
 

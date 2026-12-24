@@ -258,7 +258,7 @@ the glances of a thinking phrase are part of the script and stay. Captured scrip
 
 ## The kit pictures
 
-**Primary presenter** and **Concept host** (the Real photos), **Concept AI avatar**, the five [original looks](Original-Looks.md),
+**Primary presenter** and **Concept host** (the Real photos), **Concept AI avatar**, the [original looks](Original-Looks.md),
 **AI avatar** when its 3D model cannot be loaded, and clones that keep their kit image, speak without
 a 3D model (`lib/avatars/pictureFace.ts`). The picture itself is bent; no AI model is used, so the
 skin and light of the picture stay as they are and nothing shimmers:
