@@ -8,6 +8,7 @@
  */
 import React, { useRef, useState } from "react";
 import { Crosshair, FileUp, Plus, Trash2 } from "lucide-react";
+import type { AvatarProfile } from "@/types/avatar";
 import type { AudioBand, CinemaColor, Mood, SubtitleStyle } from "@/types/cinema";
 import type { Clip, LocalMediaRef, Track, TransitionType } from "@/types/timeline";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
@@ -21,6 +22,7 @@ import { getMediaStore } from "@/lib/media/localStore";
 import { TRANSITION_TYPES, clipEnd, clipsAt, formatTimecode, removeClip, updateClip, updateScene } from "@/lib/timeline";
 import { usePreviewMode } from "./FinalPicture";
 import { Check, Pick, Range, Section, Words, btn, field, pressed } from "./fields";
+import { SceneVoiceMotion } from "./VoiceMotionControls";
 
 const COLORS: { id: CinemaColor; label: string }[] = [
   { id: "white", label: "White" },
@@ -50,7 +52,7 @@ const FRAMES = [
   { id: "rounded", label: "Rounded" },
 ] as const;
 
-export function CinemaPanel() {
+export function CinemaPanel({ avatar }: { avatar: AvatarProfile }) {
   const { scene, canEdit } = useStudioScene();
   const mode = usePreviewMode();
   if (!scene) return <p className="text-xs text-ink-muted">Open a lesson and add a scene to use cinematic effects.</p>;
@@ -69,7 +71,7 @@ export function CinemaPanel() {
         {canEdit ? "" : " You can look but not edit."}
       </p>
       <Effects />
-      <Presenter />
+      <Presenter avatar={avatar} />
       <Subtitles />
       <SceneChange />
       <MediaFrame />
@@ -217,7 +219,7 @@ function EffectSettings({ clip }: { clip: Clip<"vfx"> }) {
   );
 }
 
-function Presenter() {
+function Presenter({ avatar }: { avatar: AvatarProfile }) {
   const { scene, video, lesson, timeMs, setTimeMs, editScene, setVideo, canEdit } = useStudioScene();
   const [intensity, setIntensity] = useState(1);
   if (!scene) return null;
@@ -255,6 +257,7 @@ function Presenter() {
           <Check label="Each style has its own hands and face" checked={!acting.sharedMoves} disabled={!canEdit} onChange={(own) => setVideo({ ...video, scenes: setOwnMoves(video.scenes, own) })} />
           <p className="text-ink-muted">Off shows all the styles as they were before, with the gestures they shared. It changes the whole lesson.</p>
           <Range label="How much it moves" value={acting.idle} min={0} max={1} step={0.05} disabled={!canEdit} onCommit={(idle) => set({ idle })} />
+          <SceneVoiceMotion value={acting.motion} avatar={avatar} disabled={!canEdit} onChange={(motion) => set({ motion })} />
           <Pick label="Picture-in-picture frame" value={acting.frame} options={FRAMES} disabled={!canEdit} onChange={(frame) => set({ frame })} />
           <Check label="Shadow behind the presenter" checked={acting.groundShadow} disabled={!canEdit} onChange={(groundShadow) => set({ groundShadow })} />
           <div>

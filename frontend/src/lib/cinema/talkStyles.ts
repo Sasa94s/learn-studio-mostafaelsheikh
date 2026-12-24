@@ -200,8 +200,9 @@ const CLEARED = ["out", "up", "front", "elbow"] as const;
 /**
  * Head, body, arms, hands and face at `t`. `loudAt` is how loud the voice is around a time, and
  * `live` how much the character moves (0.6 is the full pose). `look.*` is where the eyes go.
+ * `lids` is how shut the eyes are, when something else than the style decides the blinks.
  */
-export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: number, loudAt: (t: number) => number, quiet: number, style: TalkStyle = "cartoon"): Channels {
+export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: number, loudAt: (t: number) => number, quiet: number, style: TalkStyle = "cartoon", lids?: number): Channels {
   const how = TALK_PRESETS[style];
   const now = moveAt(how, poses, seed, t, live, loudAt, quiet);
   const { out, places, turn, n, since, resting } = now;
@@ -220,7 +221,7 @@ export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: 
 
   const { onPose = 0, onPoseMs = 0 } = how.blink;
   const turns = n >= 0 && !resting && randomAt(seed ^ 0x4c, n) < onPose;
-  const shut = Math.max(blinksAt(how.blink, seed, t), turns ? blink(since, onPoseMs) : 0);
+  const shut = Math.max(lids ?? blinksAt(how.blink, seed, t), turns ? blink(since, onPoseMs) : 0);
   for (const side of ["Left", "Right"]) {
     out[`face.eyeBlink${side}`] = Math.max(out[`face.eyeBlink${side}`] ?? 0, shut);
     if (out[`face.eyeWide${side}`]) out[`face.eyeWide${side}`] *= 1 - shut;

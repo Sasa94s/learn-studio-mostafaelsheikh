@@ -12,6 +12,8 @@ const src = new URL("../../../frontend/src/", import.meta.url).href;
 registerHooks({
   resolve(name, context, next) {
     const url = name.startsWith("@/") ? src + name.slice(2) : name.startsWith(".") ? new URL(name, context.parentURL).href : null;
+    // The studio's bundler reads JSON without being told that it is JSON; Node has to be told.
+    if (url?.endsWith(".json")) return { ...next(url, { ...context, importAttributes: { type: "json" } }), importAttributes: { type: "json" } };
     const file = url && [`${url}.ts`, `${url}/index.ts`].find((u) => existsSync(fileURLToPath(u)));
     return next(file || name, context);
   },

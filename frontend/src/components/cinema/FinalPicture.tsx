@@ -9,10 +9,13 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import type { AvatarProfile } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import type { StageTheme } from "@/types/theme";
+import type { Motions } from "@/types/voiceMotion";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { loadActor, loadPerformer } from "@/lib/avatars/loadPerformer";
 import { graphFor } from "@/lib/cinema/compositor";
 import { cinemaKey, prepareCinema, type CinemaAssets } from "@/lib/cinema/prepare";
+import { loadMotions, motionsKey } from "@/lib/voiceMotion/motions";
+import { avatarVoiceMotion } from "@/lib/voiceMotion/settings";
 import { nextPreviewScale, previewMode, subscribePreviewMode } from "@/lib/cinema/previewMode";
 import { actingClip, captionLookOf, sceneIsCinematic } from "@/lib/cinema/timeline";
 import { cartoonActs, presenterActs } from "@/lib/skits/scene";
@@ -91,7 +94,11 @@ function Picture({ preset, avatar, cartoon, stageTheme, theme, presenter, reduce
   const stageKey = JSON.stringify([avatar.id, avatar.updatedAt, theme, stageTheme.id, preset.droneDesign, preset.stageLayout?.components, preset.stageLayout?.droneStyleId, preset.stageLayout?.assets?.map((a) => [a.id, a.role])]);
   const stage = useLoaded<StageAssets & { dispose?(): void }>(stageKey, () => loadStageAssets(preset, avatar, theme, stageTheme));
   const filesKey = source ? cinemaKey(source, preset) : "";
-  const cinema = useLoaded<CinemaAssets>(filesKey, async () => (source ? prepareCinema(source, preset, { live: true }) : null));
+  const files = useLoaded<CinemaAssets>(filesKey, async () => (source ? prepareCinema(source, preset, { live: true }) : null));
+  const own = useMemo(() => avatarVoiceMotion(avatar), [avatar]);
+  // Apart from the files: it can take seconds, and until then the last movement, or the simple one, plays.
+  const motions = useLoaded<Motions & { dispose?(): void }>(source ? motionsKey(source, own) : "", async () => (source ? loadMotions(source, own) : null));
+  const cinema = useMemo(() => files && { ...files, motions: motions ?? undefined }, [files, motions]);
   const actKey = JSON.stringify([avatar.id, source?.performances?.map((p) => p.media.mediaId), video.scenes.some((s) => actingClip(s)) || presenterActs(video), stage ? stageKey : ""]);
   const performer = useLoaded<PresenterPerformer & { dispose?(): void }>(actKey, async () => (source && stage ? loadPerformer(source, avatar, async () => stage.presenter) : null));
   const actorKey = JSON.stringify([cartoon.id, cartoon.updatedAt, avatar.id, cartoonActs(video), source?.performances?.map((p) => p.media.mediaId)]);
@@ -178,7 +185,7 @@ function Picture({ preset, avatar, cartoon, stageTheme, theme, presenter, reduce
   }, [t, source, stage, performer, actor, cinema, preset, theme, presenter, reducedMotion, width, aspect, boxWidth, playing, fonts]);
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-[50]" data-final-picture={error ? "error" : stage ? "ready" : "loading"}>
+    <div className="pointer-events-none absolute inset-0 z-[50]" data-final-picture={error ? "error" : stage ? "ready" : "loading"} data-voice-motion={motions?.size ? "model" : "simple"}>
       {/* A tall or square stage is narrower than its box, and centred in it, as the preview draws it. */}
       <canvas ref={canvas} className={`h-full w-full object-contain ${error || !stage ? "invisible" : ""}`} aria-label="Final picture of the scene" role="img" />
       {error ? <p className="absolute inset-x-0 bottom-0 bg-surface p-1 text-center text-[11px] text-danger">The final picture could not be drawn: {error}</p> : null}

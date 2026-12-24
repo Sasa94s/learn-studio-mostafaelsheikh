@@ -53,7 +53,8 @@ def style_of(model: MotionModel, amounts: dict[str, float] | None = None, blinks
 def blink_moments(logit: np.ndarray, per_minute: float, rng: np.random.Generator) -> np.ndarray:
     """Pictures where the eyes are shut. The network says when a blink is likely; a blink comes once enough likelihood has passed since the last one."""
     p = 1 / (1 + np.exp(-logit))
-    p = p * per_minute / 60 / FPS / max(p.mean(), 1e-6)
+    often = per_minute / 60 / (1 - per_minute / 60 * MIN_GAP)  # makes up for the rest after each blink
+    p = p * often / FPS / max(p.mean(), 1e-6)
     out, passed, need, since = [], 0.0, rng.gamma(2.5, 1 / 2.5) * rng.random(), 99
     for i, q in enumerate(p):
         since += 1

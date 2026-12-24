@@ -102,6 +102,7 @@ service cloud.firestore {
         && p.delivery.gestureIntensity is number && p.delivery.gestureIntensity >= 0 && p.delivery.gestureIntensity <= 1
         && (!("voiceModelId" in p.delivery) || (p.delivery.voiceModelId is string && p.delivery.voiceModelId.matches("^[A-Za-z0-9_-]{1,80}$")))
         && (!("motion" in p.delivery) || isValidMotionStyle(p.delivery.motion))
+        && (!("voiceMotion" in p.delivery) || isValidVoiceMotion(p.delivery.voiceMotion))
         && (!("visibleParts" in p.delivery) || p.delivery.visibleParts in ["face", "face-hands", "upper-body", "full-body"])
         && (!("emotions" in p.delivery) || (p.delivery.emotions.mode in ["auto", "custom"] && p.delivery.emotions.strength >= 0 && p.delivery.emotions.strength <= 1.5
           && p.delivery.emotions.levels is map && p.delivery.emotions.levels.size() <= 11));
@@ -109,6 +110,16 @@ service cloud.firestore {
 
     function isUnit(n) {
       return n is number && n >= 0 && n <= 1;
+    }
+
+    // Where an avatar's movement comes from while it speaks, and how much (docs/Motion-Model.md).
+    function isValidVoiceMotion(m) {
+      return m is map
+        && m.source in ["model", "simple"]
+        && m.head is number && m.head >= 0 && m.head <= 2
+        && m.body is number && m.body >= 0 && m.body <= 2
+        && m.brow is number && m.brow >= 0 && m.brow <= 2
+        && m.eyes is number && m.eyes >= 0 && m.eyes <= 2;
     }
 
     // How an avatar moves (docs/Avatar-Motion.md#motion-styles).

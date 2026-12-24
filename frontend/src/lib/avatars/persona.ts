@@ -3,6 +3,7 @@
  * and the style check for performance tracks. See docs/Avatar-Persona.md.
  */
 import type { AvatarKind, AvatarProfile } from "@/types/avatar";
+import { AVATAR_VOICE_MOTION, cleanAvatarVoiceMotion } from "@/lib/voiceMotion/settings";
 import { AUTO_EMOTIONS, sanitizeEmotionSettings } from "./emotions";
 import { MAX_PREVIEW_DATA_URL_CHARS, MAX_PREVIEW_SECONDS, PREVIEW_DATA_URL } from "@/lib/audio/voicePreview";
 import type { StageLayerId } from "@/types/blueprint";
@@ -76,6 +77,7 @@ export function defaultPersona(kind: AvatarKind): AvatarPersona {
       gestureIntensity: real ? 0.4 : 0.7,
       pointAtPanels: true,
       motion: defaultMotionStyle(real),
+      voiceMotion: AVATAR_VOICE_MOTION,
       visibleParts: "upper-body",
       emotions: AUTO_EMOTIONS,
     },
@@ -132,6 +134,7 @@ export function normalizePersona(raw: Partial<AvatarPersona> | undefined, kind: 
       gestureIntensity: clamp(v.gestureIntensity, L.gestureIntensity.min, L.gestureIntensity.max, d.delivery.gestureIntensity),
       pointAtPanels: v.pointAtPanels !== false,
       motion: normalizeMotionStyle(raw?.delivery?.motion, kind === "primary-human-3d"),
+      voiceMotion: cleanAvatarVoiceMotion(v.voiceMotion),
       visibleParts: oneOf(v.visibleParts, VISIBLE_PARTS_IDS, d.delivery.visibleParts),
       emotions: sanitizeEmotionSettings(v.emotions) ?? d.delivery.emotions,
     },

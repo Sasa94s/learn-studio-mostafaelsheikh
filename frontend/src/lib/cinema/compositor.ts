@@ -43,18 +43,18 @@ import { drawCard, drawName, drawSkit, skitFaces, type DrawPresenter } from "@/l
 import { evaluateProjectAtTime } from "./evaluate";
 import type { CinemaAssets } from "./prepare";
 
-const compiled = new WeakMap<CinemaSource, { key: string; analysis: unknown; effects: unknown; manifest: ProjectManifest }>();
+const compiled = new WeakMap<CinemaSource, { key: string; analysis: unknown; motions: unknown; effects: unknown; manifest: ProjectManifest }>();
 
 /** The source's manifest at a frame size, made once while nothing it comes from changes. */
 export function manifestFor(source: ExportSource, preset: BlueprintPreset, size: { width: number; height: number }, cinema?: CinemaAssets | null): ProjectManifest | null {
   const c = source.cinema;
   if (!c) return null;
   const key = `${size.width}x${size.height}`;
-  const analysis = cinema?.analysis;
+  const { analysis, motions } = cinema ?? {};
   const hit = compiled.get(c);
-  if (hit && hit.key === key && hit.analysis === analysis && hit.effects === preset.effects) return hit.manifest;
-  const manifest = compileManifest(c.video, { id: source.id, ...size, sceneId: c.sceneId, effects: preset.effects, analysis });
-  compiled.set(c, { key, analysis, effects: preset.effects, manifest });
+  if (hit && hit.key === key && hit.analysis === analysis && hit.motions === motions && hit.effects === preset.effects) return hit.manifest;
+  const manifest = compileManifest(c.video, { id: source.id, ...size, sceneId: c.sceneId, effects: preset.effects, analysis, motions });
+  compiled.set(c, { key, analysis, motions, effects: preset.effects, manifest });
   return manifest;
 }
 

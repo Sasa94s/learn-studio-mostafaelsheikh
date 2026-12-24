@@ -25,6 +25,7 @@ import {
   type SubtitleSegment,
   type SubtitleWord,
 } from "@/types/cinema";
+import type { Motions } from "@/types/voiceMotion";
 import { sanitizeAnnotationPayload } from "@/lib/annotations/annotations";
 import { trackAudioSettings } from "@/lib/audio/timelineAudio";
 import { captionTrackFromTimeline } from "@/lib/captions/timeline";
@@ -40,7 +41,7 @@ import { posesBySeed, posesFromWords } from "./talkStyles";
 import { vfxDef } from "./effects";
 import { hashSeed } from "./random";
 import { distributeWords, lineRules, paginate, resolveOverlaps, resolveSubtitleStyle, wordsFromSpeech } from "./subtitles";
-import { captionLookOf, moodMarkers } from "./timeline";
+import { captionLookOf, moodMarkers, voiceClipsOver } from "./timeline";
 
 export interface CompileOptions {
   id: string;
@@ -54,6 +55,8 @@ export interface CompileOptions {
   backgroundColor?: string;
   /** Loudness of the sound files that were read so far, by media id. */
   analysis?: ReadonlyMap<string, AudioAnalysis>;
+  /** What the motion model made of the voice, by acting clip (lib/voiceMotion/motions.ts). */
+  motions?: Motions;
 }
 
 const HOW: Record<MotionEasing, Interpolation> = {
@@ -126,14 +129,11 @@ function moodSpans(scene: Scene, off: number): MoodSpan[] {
   }));
 }
 
-function actingData(scene: Scene, clip: Clip<"acting">, off: number, spoken: SubtitleWord[], captions: SubtitleSegment[]): AvatarTrackData {
+function actingData(scene: Scene, clip: Clip<"acting">, off: number, spoken: SubtitleWord[], captions: SubtitleSegment[], motions?: Motions): AvatarTrackData {
   const from = off + clip.startMs;
   const to = off + clipEnd(clip);
-  const voices = scene.tracks
-    .filter((t) => t.kind === "audio" && !t.hidden && !t.muted && trackAudioSettings(t).role === "voice")
-    .flatMap((t) => t.clips.filter((c) => c.kind === "audio" && off + c.startMs < to && off + clipEnd(c) > from))
-    .sort((a, b) => a.startMs - b.startMs)
-    .map((c) => c.id);
+  const voices = voiceClipsOver(scene, clip).map((c) => c.id);
+  const motion = motions?.get(clip.id);
   const inside = (w: SubtitleWord) => w.startMs < to && w.endMs > from;
   let words = spoken.filter(inside);
   // Asked for words with none timed: the captions say what is spoken.
@@ -152,6 +152,7 @@ function actingData(scene: Scene, clip: Clip<"acting">, off: number, spoken: Sub
     idleMotionIntensity: clip.payload.idle,
     frame: clip.payload.frame,
     groundShadow: clip.payload.groundShadow,
+    ...(motion ? { motion: { ...motion, startMs: from } } : {}),
   };
 }
 
@@ -315,7 +316,7 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
             });
             break;
           case "acting":
-            clips.push({ ...common, type: "avatar", speed: 1, avatar: actingData(scene, c, off, spoken, shownCaptions ? captions.get(shownCaptions.id)! : []) });
+            clips.push({ ...common, type: "avatar", speed: 1, avatar: actingData(scene, c, off, spoken, shownCaptions ? captions.get(shownCaptions.id)! : [], opts.motions) });
             break;
           case "camera":
             clips.push({ ...common, type: "vfx", camera: c.payload });

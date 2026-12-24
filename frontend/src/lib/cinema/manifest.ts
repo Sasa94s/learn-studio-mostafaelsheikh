@@ -79,6 +79,7 @@ const avatar = shape({
   idleMotionIntensity: num(0, 1),
   frame,
   groundShadow: flag,
+  motion: opt(object),
 });
 const overlay: Check = (v, path, out) => {
   const kind = isObject(v) ? v.kind : undefined;

@@ -10,7 +10,10 @@ import type { Clip, LocalMediaRef, Marker, Scene, Track } from "@/types/timeline
 import { TALK_STYLES } from "./talkStyles";
 import type { AudioBand, EffectParams, MediaLook, Mood, PresenterFrame, SubtitleStyle, TalkStyle } from "@/types/cinema";
 import type { ScriptSegment } from "@/types/course";
-import { addClip, createTrack, newId, registerClipKind, sanitizeMediaRef, updateClip } from "@/lib/timeline";
+import type { VoiceMotionSettings } from "@/types/voiceMotion";
+import { trackAudioSettings } from "@/lib/audio/timelineAudio";
+import { cleanVoiceMotion } from "@/lib/voiceMotion/settings";
+import { addClip, clipEnd, createTrack, newId, registerClipKind, sanitizeMediaRef, updateClip } from "@/lib/timeline";
 import "@/lib/captions/timeline";
 import { AUDIO_BANDS, cleanVfxParams, vfxDef, type VfxType } from "./effects";
 
@@ -33,6 +36,8 @@ export interface ActingClipPayload {
   idle: number;
   frame: PresenterFrame;
   groundShadow: boolean;
+  /** Where the head, torso, brows and eyes get their movement: the avatar's own settings, or this scene's. Clips saved before there was a choice have none, and move simply. */
+  motion?: "avatar" | VoiceMotionSettings;
 }
 
 export interface MoodMarkerPayload {
@@ -74,7 +79,7 @@ export const MOODS: { id: Mood; label: string }[] = [
   { id: "emphatic", label: "Emphatic" },
 ];
 const FRAMES: PresenterFrame[] = ["none", "circle", "rounded"];
-export const DEFAULT_ACTING: ActingClipPayload = { lipSync: "auto", style: "news", idle: 0.6, frame: "none", groundShadow: false };
+export const DEFAULT_ACTING: ActingClipPayload = { lipSync: "auto", style: "news", idle: 0.6, frame: "none", groundShadow: false, motion: "avatar" };
 
 /** A caption track's look. "Word highlight" in the Captions panel is the karaoke look. */
 export const captionLookOf = (track: Track): CaptionLook | undefined => track.captionLook ?? (track.captions?.style.highlightWords ? { presetId: "karaoke" } : undefined);
@@ -103,6 +108,7 @@ registerClipKind("acting", {
   sanitizePayload(raw) {
     const o = obj(raw);
     if (!o) return null;
+    const motion = o.motion === "avatar" ? o.motion : cleanVoiceMotion(o.motion);
     return {
       lipSync: o.lipSync === "viseme" || o.lipSync === "amplitude" ? o.lipSync : "auto",
       style: TALK_STYLES.includes(o.style as TalkStyle) ? (o.style as TalkStyle) : "natural",
@@ -110,6 +116,7 @@ registerClipKind("acting", {
       idle: unit(o.idle, DEFAULT_ACTING.idle),
       frame: FRAMES.includes(o.frame as PresenterFrame) ? (o.frame as PresenterFrame) : "none",
       groundShadow: o.groundShadow === true,
+      ...(motion ? { motion } : {}),
     };
   },
 });
@@ -153,8 +160,17 @@ export function setVfx(scene: Scene, clipId: string, fn: (p: VfxClipPayload) => 
 export const vfxClips = (scene: Scene | null): Clip<"vfx">[] =>
   (scene?.tracks ?? []).flatMap((t) => t.clips.filter((c): c is Clip<"vfx"> => c.kind === "vfx")).sort((a, b) => a.startMs - b.startMs);
 
+export const actingClips = (scene: Scene | null): Clip<"acting">[] => (scene?.tracks ?? []).filter((t) => !t.hidden).flatMap((t) => t.clips.filter((c): c is Clip<"acting"> => c.kind === "acting"));
+
 export const actingClip = (scene: Scene | null): Clip<"acting"> | null =>
   (scene?.tracks ?? []).flatMap((t) => t.clips.filter((c): c is Clip<"acting"> => c.kind === "acting"))[0] ?? null;
+
+/** The voices heard while a clip is on, in order of time. */
+export const voiceClipsOver = (scene: Scene, clip: Clip): Clip<"audio">[] =>
+  scene.tracks
+    .filter((t) => t.kind === "audio" && !t.hidden && !t.muted && trackAudioSettings(t).role === "voice")
+    .flatMap((t) => t.clips.filter((c): c is Clip<"audio"> => c.kind === "audio" && c.startMs < clipEnd(clip) && clipEnd(c) > clip.startMs))
+    .sort((a, b) => a.startMs - b.startMs);
 
 /** Turns live acting on for the whole scene, or off. */
 export function setActing(scene: Scene, on: ActingClipPayload | null): Scene {

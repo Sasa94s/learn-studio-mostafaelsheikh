@@ -67,6 +67,16 @@ class EmotionSettingsModel(BaseModel):
     levels: dict[EmotionId, Annotated[float, Field(ge=0, le=1.5)]] = Field(default_factory=dict)
 
 
+class AvatarVoiceMotionModel(BaseModel):
+    """Where the movement comes from while it speaks. Mirrors AvatarVoiceMotion in frontend/src/types/voiceMotion.ts."""
+
+    source: Literal["model", "simple"] = "model"
+    head: float = Field(1, ge=0, le=2)
+    body: float = Field(1, ge=0, le=2)
+    brow: float = Field(1, ge=0, le=2)
+    eyes: float = Field(1, ge=0, le=2)
+
+
 class PersonaDeliveryModel(BaseModel):
     voiceModelId: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{1,80}$")
     pitchShiftSemitones: int = Field(0, ge=-12, le=12)
@@ -74,6 +84,7 @@ class PersonaDeliveryModel(BaseModel):
     gestureIntensity: float = Field(0.4, ge=0, le=1)
     pointAtPanels: bool = True
     motion: MotionStyleModel | None = None
+    voiceMotion: AvatarVoiceMotionModel | None = None
     visibleParts: Literal["face", "face-hands", "upper-body", "full-body"] = "upper-body"
     emotions: EmotionSettingsModel | None = None
 

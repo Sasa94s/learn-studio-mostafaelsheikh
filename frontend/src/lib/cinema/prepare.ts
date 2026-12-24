@@ -7,6 +7,7 @@
 import type { BlueprintPreset } from "@/types/blueprint";
 import type { AudioAnalysis, ChromaKey, RenderGraph } from "@/types/cinema";
 import type { Clip, LocalMediaRef } from "@/types/timeline";
+import type { Motions, VoiceMotionSettings } from "@/types/voiceMotion";
 import { loadLocalAudio } from "@/lib/audio/localAudio";
 import { chromaKey } from "@/lib/effects/chromaKey";
 import type { FrameAsset } from "@/lib/export/painters";
@@ -14,12 +15,15 @@ import type { ExportSource } from "@/lib/export/source";
 import { getMediaStore } from "@/lib/media/localStore";
 import { assetUrl } from "@/lib/stage/assetStore";
 import { resolveStageLayout } from "@/lib/stage/layout";
+import { loadMotions } from "@/lib/voiceMotion/motions";
 import { analyzeAudio } from "./audioAnalysis";
 import { parseCube, type Lut } from "./lut";
 
 export interface CinemaAssets {
   /** Loudness by media id. */
   analysis: ReadonlyMap<string, AudioAnalysis>;
+  /** How the voice moves the presenter, by acting clip. */
+  motions?: Motions;
   luts: ReadonlyMap<string, Lut>;
   /** Imported stage items by asset id; null when the file is missing. */
   stage: ReadonlyMap<string, FrameAsset | null>;
@@ -140,7 +144,7 @@ export function cinemaKey(source: ExportSource, preset: BlueprintPreset): string
 
 const needsLoudness = (clips: Clip[]) => clips.some((c) => c.kind === "acting" || (c.kind === "vfx" && !!c.payload.react));
 
-export async function prepareCinema(source: ExportSource, preset: BlueprintPreset, opts: { resolveMedia?: Resolve; live?: boolean } = {}): Promise<CinemaAssets> {
+export async function prepareCinema(source: ExportSource, preset: BlueprintPreset, opts: { resolveMedia?: Resolve; live?: boolean; /** What the avatar brings; missing leaves the motion model out. */ voiceMotion?: VoiceMotionSettings } = {}): Promise<CinemaAssets> {
   const resolve = opts.resolveMedia ?? onDevice;
   const clips = everyClip(source);
   const analysis = new Map<string, AudioAnalysis>();
@@ -169,7 +173,7 @@ export async function prepareCinema(source: ExportSource, preset: BlueprintPrese
         .catch(() => void stage.set(a.id, null))
     );
   }
-  await Promise.all(jobs);
+  const [motions] = await Promise.all([opts.voiceMotion ? loadMotions(source, opts.voiceMotion) : undefined, ...jobs]);
 
   const refs = new Map(clips.flatMap((c) => (c.kind === "media" ? [[c.payload.media.mediaId, c.payload.media] as const] : [])));
   const pictures = new Map<string, Promise<FrameAsset | null>>();
@@ -206,6 +210,7 @@ export async function prepareCinema(source: ExportSource, preset: BlueprintPrese
 
   return {
     analysis,
+    motions,
     luts,
     stage,
     frames,

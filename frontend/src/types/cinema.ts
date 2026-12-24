@@ -14,6 +14,7 @@ import type { EffectStack } from "./effects";
 import type { TitleContent } from "./media";
 import type { CameraClipPayload, LayerBehavior, LayerFrame, MotionPath } from "./motion";
 import type { LocalMediaRef, TransitionType } from "./timeline";
+import type { VoiceMotion } from "./voiceMotion";
 
 export const MANIFEST_VERSION = 1;
 
@@ -162,6 +163,8 @@ export interface AvatarTrackData {
   idleMotionIntensity: number;
   frame: PresenterFrame;
   groundShadow: boolean;
+  /** The movement worked out from the voice by the motion model. Missing: the simple movement. */
+  motion?: VoiceMotion;
 }
 
 /** An animation script the presenter plays (a performance clip). It wins over live acting. */

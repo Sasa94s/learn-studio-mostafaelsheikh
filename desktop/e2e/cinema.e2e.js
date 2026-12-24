@@ -98,6 +98,32 @@ test("the Cinema panel puts subtitles, acting and effects on the scene, and Undo
   assert.equal(await clip("Dust in the light").count(), 1);
 });
 
+test("the motion model moves the presenter with the voice, and each scene can set it", async () => {
+  const moved = async (what) => {
+    await until(what, async () => {
+      assert.equal(await cinema().getByText("The motion model could not run").count(), 0, "the motion model runs");
+      return (await page.locator("[data-voice-motion=model]").count()) === 1 && !(await cinema().getByText("Working out the movement").count());
+    });
+    // The new movement is on the picture a moment after it is ready.
+    await new Promise((r) => setTimeout(r, 500));
+    return pictureAt(4);
+  };
+  const source = cinema().getByLabel("Movement comes from");
+  assert.equal(await source.inputValue(), "avatar");
+  const first = await moved("the voice was listened to");
+  await cinema().getByRole("button", { name: "Another take" }).click();
+  assert.equal(await source.inputValue(), "model", "the scene now has settings of its own");
+  const other = await moved("another take is ready");
+  assert.equal(other.at, first.at);
+  assert.notEqual(other.image, first.image);
+  await source.selectOption("simple");
+  await until("the simple movement plays", async () => (await page.locator("[data-voice-motion=simple]").count()) === 1);
+  assert.notEqual((await pictureAt(4)).image, other.image);
+  await source.selectOption("avatar");
+  assert.equal((await moved("the first movement is back")).image, first.image);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "voice-motion.png") });
+});
+
 test("a moment looks the same however the playhead got there", async () => {
   // The first drawing can come before the last picture or font has loaded.
   await pictureAt(5);

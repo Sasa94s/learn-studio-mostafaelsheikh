@@ -198,6 +198,10 @@ describe("avatar persona and voice library", () => {
     await assertFails(setDoc(doc(as(OWNER), "avatars", "m2"), avatar("m2", withMotion({ ...motion, blinkPerMinute: 60 }))));
     await assertFails(setDoc(doc(as(OWNER), "avatars", "m3"), avatar("m3", withMotion({ ...motion, gestureSize: 2 }))));
     await assertFails(setDoc(doc(as(OWNER), "avatars", "m4"), avatar("m4", withMotion({ ...motion, preset: "wild" }))));
+    const withVoiceMotion = (voiceMotion) => persona({ delivery: { pitchShiftSemitones: 3, gestureIntensity: 0.7, voiceMotion } });
+    await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "p2"), avatar("p2", withVoiceMotion({ source: "model", head: 1, body: 0, brow: 2, eyes: 1 }))));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "p2"), avatar("p2", withVoiceMotion({ source: "model", head: 3, body: 1, brow: 1, eyes: 1 }))));
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "p2"), avatar("p2", withVoiceMotion({ source: "cloud", head: 1, body: 1, brow: 1, eyes: 1 }))));
     const withParts = (visibleParts) => persona({ delivery: { pitchShiftSemitones: 3, gestureIntensity: 0.7, visibleParts } });
     await assertSucceeds(setDoc(doc(as(OWNER), "avatars", "v1"), avatar("v1", withParts("face-hands"))));
     await assertFails(setDoc(doc(as(OWNER), "avatars", "v2"), avatar("v2", withParts("tail"))));

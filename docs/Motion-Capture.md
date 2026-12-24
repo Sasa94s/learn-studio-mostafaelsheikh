@@ -356,6 +356,6 @@ Reading is done frame by frame by seeking, so it works on any machine and on a h
 - **Our own tracking model** in place of MediaPipe: started, not in the app yet. See
   [Motion Tracker Model](Motion-Tracker-Model.md).
 - **Motion made from the voice by our own model**, which later learns from these recordings: the
-  first version is trained, not in the app yet. See [Motion Model](Motion-Model.md).
+  first version is in the app: **Movement comes from** in the Cinema panel. See [Motion Model](Motion-Model.md).
 - A model for the Concept AI avatar.
 - Lip-sync from the voice blended with a captured face, and a model for the drone.
