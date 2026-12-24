@@ -55,6 +55,22 @@ def morphs(p, tri, shapes):
     return out
 
 
+def open_edge(tri, start):
+    """The loop of points around a hole, in order, from any of the points in `start`."""
+    after = {}
+    count = {}
+    for a, b, c in tri:
+        for i, j in ((a, b), (b, c), (c, a)):
+            count[frozenset((i, j))] = count.get(frozenset((i, j)), 0) + 1
+            after.setdefault(i, []).append(j)
+    after = {i: [j for j in js if count[frozenset((i, j))] == 1] for i, js in after.items()}
+    first = next(i for i in sorted(start) if after[i])
+    loop = [first]
+    while (n := after[loop[-1]][0]) != first:
+        loop.append(n)
+    return np.array(loop)
+
+
 class Character:
     def __init__(self):
         self.g = Glb("Learn Studio scripts/character")
@@ -99,6 +115,8 @@ class Character:
         p = M @ q
         tri = t2
         shapes = {k: M @ d for k, d in shapes.items()}
+        self.mouth_edge = open_edge(tri, {*cage.mouth_ring})
+        self.mouth_edge_shapes = {k: d[self.mouth_edge] for k, d in shapes.items()}
         nrm = H.normals(p, tri)
         flat = q.copy()
         flat[~keep] = q[cage.rim[~keep]]  # a rim takes its color from the edge it follows
@@ -167,29 +185,47 @@ class Character:
             }
 
         flat = self.g.material("mouth", rough=0.55, double=True)
-        # The dark inside, a bowl behind the lips.
-        R, C = 14, 32
-        th, ph = np.meshgrid(np.linspace(0.02, np.pi / 2, R), np.linspace(0, 2 * np.pi, C, endpoint=False), indexing="ij")
+        # The dark inside: a bag that hangs on the edge behind the lips and moves with it, so no
+        # smile or grin can open a gap beside it.
         z0 = self.lip_z(505)
-        p = np.stack([505 + 39 * np.sin(th) * np.cos(ph), 279 + 21 * np.sin(th) * np.sin(ph), z0 + 13 + 14 * np.sin(th) * np.cos(ph) ** 2 + 52 * np.cos(th)], -1).reshape(-1, 3)
-        w = smooth(272, 288, p[:, 1])
-        dark = np.array(lin((74, 26, 28)))[None] * (0.35 + 0.65 * smooth(z0 + 60, z0 + 14, p[:, 2]))[:, None]
-        self.px_mesh("MouthInside", p, grid(R, C), {"Head": 1.0}, flat, jaw_shapes(p, w), color=dark)
+        edge = self.surface[self.mouth_edge]
+        turn = np.arctan2(*(edge[:, :2] - [505, H.seam_y(505) - 3]).T[::-1])
+        below = self.mouth_edge_shapes["jawOpen"][:, 1] > 0
+        turn = np.where(below, np.abs(turn), -np.abs(turn))
+        R, C = 14, len(edge)
+        t = np.linspace(0, 1, R)[:, None]
+        wide = np.sin(np.pi * (0.5 + 0.5 * np.maximum(0, (t - 0.45) / 0.55)))
+        bag = np.stack([505 + 42 * wide * np.cos(turn), 279 + 24 * wide * np.sin(turn), z0 + 12 + 22 * np.cos(turn) ** 2 + 44 * t], -1)
+        leave = smooth(0, 0.45, t)[..., None]
+        p = (edge * (1 - leave) + bag * leave).reshape(-1, 3)
+        inner = jaw_shapes(p, smooth(272, 288, p[:, 1]) * np.repeat(1 - 0.7 * smooth(0.4, 0.9, t[:, 0]), C))  # the back stays clear of the neck
+        still = np.zeros_like(p)
+        shapes = {}
+        for k, d in self.mouth_edge_shapes.items():
+            if np.abs(d).max() > 0.05:
+                shapes[k] = (d * (1 - leave)).reshape(-1, 3) + inner.get(k, still) * np.tile(leave, (1, C, 1)).reshape(-1, 1)
+        depth = np.repeat(smooth(0, 0.5, t[:, 0]), C)[:, None]
+        dark = np.array(lin((112, 48, 46)))[None] * (1 - depth) + np.array(lin((74, 26, 28)))[None] * 0.4 * depth
+        self.px_mesh("MouthInside", p, grid(R, C), {"Head": 1.0}, self.g.material("mouth-inside", rough=1.0, double=True), shapes, color=dark)
 
-        def teeth(name, y0, y1, w, width):
-            U, V, D = 57, 5, 2
+        def teeth(name, gum, y0, y1, w, width):
+            """A row along the jaw's arch, back to the molars. `gum` to `y0` is gum, `y0` to `y1` is teeth."""
+            U, D = 97, 2
+            rows = [gum, y0, y0, *np.linspace(y0, y1, 5)[1:]]
+            V = len(rows)
             u = np.linspace(-1, 1, U)
-            tooth = np.abs(np.cos(u * 5 * np.pi)) ** 0.3
+            tooth = np.abs(np.cos(u * 6 * np.pi)) ** 0.3
             pts, col = [], []
             for layer in range(D):
-                for v in np.linspace(0, 1, V):
-                    x = 505 + width * np.sin(u * 1.25) / np.sin(1.25)
-                    z = z0 + 12 + 21 * (1 - np.cos(u * 1.25)) + layer * 6 + 0.9 * (1 - tooth)
+                for n, row in enumerate(rows):
+                    v = np.clip((row - y0) / (y1 - y0), 0, 1)
+                    x = 505 + width * np.sin(u * 1.35) / np.sin(1.35)
+                    z = z0 + 12 + 30 * (1 - np.cos(u * 1.35)) + layer * 6 + 0.9 * (1 - tooth) - (0.6 if n < 2 else 0)
                     end = 1 if y1 > y0 else -1
-                    y = y0 + (y1 - y0) * v * (1 - 0.10 * (1 - tooth)) - end * 1.5 * np.abs(u) ** 2 * v
+                    y = row - (y1 - y0) * v * 0.10 * (1 - tooth) - end * 3.5 * np.abs(u) ** 2 * v
                     pts.append(np.stack([x, y, z], 1))
-                    shade = (0.86 + 0.14 * tooth) * (1 - 0.35 * np.abs(u) ** 2)
-                    col.append(np.array(lin((240, 233, 224)))[None] * shade[:, None])
+                    shade = (0.86 + 0.14 * tooth) * (1 - 0.6 * np.abs(u) ** 2.5)
+                    col.append(np.array(lin((176, 88, 84) if n < 2 else (240, 233, 224)))[None] * shade[:, None])
             p = np.concatenate(pts)
             front, back = grid(V, U, wrap=False), grid(V, U, wrap=False) + V * U
             e = [(V - 1) * U + i for i in range(U)]
@@ -197,8 +233,8 @@ class Character:
             tri = np.concatenate([front, back[:, ::-1], np.array(edge)])
             self.px_mesh(name, p, tri, {"Head": 1.0}, flat, jaw_shapes(p, w), color=np.concatenate(col))
 
-        teeth("TeethUpper", 266, 280.5, 0.0, 27)
-        teeth("TeethLower", 292, 281.5, 1.0, 25)
+        teeth("TeethUpper", 254, 264, 280.5, 0.0, 38)
+        teeth("TeethLower", 299, 292, 281.5, 1.0, 35)
 
         R, C = 18, 24
         th, ph = np.meshgrid(np.linspace(0, np.pi, R), np.linspace(0, 2 * np.pi, C, endpoint=False), indexing="ij")

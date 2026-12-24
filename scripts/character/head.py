@@ -157,6 +157,7 @@ class Cage:
             cur = [self.add(self.p[i] + [0, (self.lip[i] if i < 468 else 0) * open_, dz], follow=i) for i in ring]
             self.band(prev, cur)
             prev = cur
+        self.mouth_ring = prev  # the open edge behind the lips, where the inside of the mouth begins
         # From the face's outline over the skull and under the jaw to a point at the back.
         prev = list(self.oval)
         steps = 11

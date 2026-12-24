@@ -178,7 +178,9 @@ part of the app or this repository. All of them are made with the studio's own e
 
 | File | What it shows | State |
 | --- | --- | --- |
-| `wacky-tv-cartoon-2.mp4` | Wacky TV cartoon after the second look at Timmy Turner | **Newest** |
+| `mouth-before-after.mp4` | The same style, close up: the old mouth of the 3D model and the repaired one | **Newest** |
+| `wacky-tv-cartoon-3.mp4` | Wacky TV cartoon with the repaired mouth | **Newest** |
+| `wacky-tv-cartoon-2.mp4` | Wacky TV cartoon after the second look at Timmy Turner, before the mouth was repaired | Older |
 | `acting-styles-22-gap.mp4` | All 22 styles saying the same line, hands with a gap. Wacky TV cartoon is the older one | Newest of all 22 |
 | `acting-styles-22.mp4` | The same 22, before the gap | Older |
 | `acting-styles-compare.mp4`, `acting-styles-compare-2.mp4` | The styles when they shared their gestures: what the switch turned off plays | Older |
