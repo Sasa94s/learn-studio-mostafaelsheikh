@@ -71,9 +71,10 @@ function createVoice() {
    * `training`: the voice trainer is running and busy. `trained`: it runs and has two trained voices.
    * With neither there is no trainer.
    * `spoken`: the lines the engine said, and `voices` the voice each was asked in ("recording" for one to imitate).
+   * `asked`: how many lines it was given, finished or not.
    * `slow`: it is given lines and does not finish them yet.
    */
-  const state = { on: false, training: false, trained: false, slow: false, installed: process.env.LEARN_STUDIO_E2E_NO_ENGINE !== "1", spoken: [], voices: [] };
+  const state = { on: false, training: false, trained: false, slow: false, asked: 0, installed: process.env.LEARN_STUDIO_E2E_NO_ENGINE !== "1", spoken: [], voices: [] };
   const json = (body) => new Response(JSON.stringify(body), { status: 200 });
   return {
     state,
@@ -99,6 +100,7 @@ function createVoice() {
       if (pathname === "/v1/audio/voices") return json({ voices: ["Ahmed", "Karim", DEFAULT_VOICE] });
       if (pathname === "/v1/audio/speech") {
         const { input, voice, reference_text: like } = JSON.parse(init.body);
+        state.asked++;
         while (state.slow) await new Promise((r) => setTimeout(r, 50));
         state.spoken.push(input);
         state.voices.push(like ? "recording" : voice);

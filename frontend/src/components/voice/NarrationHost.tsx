@@ -55,7 +55,7 @@ export function useNarrationJob(): NarrationJob {
 export function startNarration(request: NarrationRequest): void {
   if (abort || !runner) return;
   clearTimeout(idle);
-  yieldAutoVoice();
+  const resumeAuto = yieldAutoVoice();
   const done = holdEngine();
   const own = new AbortController();
   abort = own;
@@ -65,6 +65,7 @@ export function startNarration(request: NarrationRequest): void {
     .then((end) => {
       abort = null;
       done();
+      resumeAuto();
       void releaseEngine();
       publish(end);
     });
@@ -81,10 +82,11 @@ let idle: ReturnType<typeof setTimeout> | undefined;
 /** Says one line as `startNarration` would, without touching the timeline. */
 export async function tryLine(line: NarrationLine, narrator: Narrator, scene: Scene | null): Promise<ArrayBuffer> {
   clearTimeout(idle);
-  yieldAutoVoice();
+  const resumeAuto = yieldAutoVoice();
   try {
     return await sayLine(line, voiceOptions(narrator, scene));
   } finally {
+    resumeAuto();
     clearTimeout(idle);
     idle = setTimeout(() => void releaseEngine(), TRY_IDLE_MS);
   }

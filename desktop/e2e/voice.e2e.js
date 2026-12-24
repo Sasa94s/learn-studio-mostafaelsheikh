@@ -77,6 +77,20 @@ async function until(what, check, ms = 60_000) {
   }
 }
 
+/**
+ * Waits until the studio has nothing left to speak by itself. A new choice of voice counts for every
+ * open tab, so their lines are made again in the background, a few seconds after the last work.
+ */
+async function quiet() {
+  let count = -1;
+  let since = Date.now();
+  await until("the background has nothing left to say", async () => {
+    const now = (await spoken()).length;
+    if (now !== count) [count, since] = [now, Date.now()];
+    return Date.now() - since > 8000;
+  });
+}
+
 /** MM:SS:FF, as the timeline writes it, in seconds. */
 function seconds(timecode) {
   const [m, s, f] = timecode.trim().split(":").map(Number);
@@ -272,11 +286,13 @@ test("a chosen way of speaking, then the trained voice on top: what Try it says 
   await narration.getByLabel("Speaking", { exact: true }).selectOption("Storytelling");
   await narration.getByLabel("Trained voice").selectOption({ label: "Test voice, 200 rounds" });
   const tone = (line) => toneOf(line, says.Storytelling) + TRAINED_HZ;
+  await quiet();
   const now = (await spoken()).length;
   const tried = await tryIt();
   const [line] = (await spoken()).slice(now);
   assert.ok(Math.abs(tried - tone(line)) < 13, `Try it was heard at ${tried} Hz instead of ${tone(line)}`);
 
+  await quiet();
   const before = (await spoken()).length;
   await narration.getByRole("button", { name: /^Update the voice/ }).click();
   await until("every line is made again", async () => (await narration.getByText("The voice matches the script.").count()) > 0);
@@ -289,6 +305,29 @@ test("a chosen way of speaking, then the trained voice on top: what Try it says 
   await narration.getByLabel("Voice", { exact: true }).selectOption(DEFAULT_VOICE);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await until("the first voice is back", async () => (await clips()).length === lesson.length);
+});
+
+test("the background waits while a line is being tried", async () => {
+  await quiet();
+  const narration = page.getByRole("region", { name: "Narration", exact: true });
+  const asked = () => app.evaluate(() => globalThis.e2e.voice.asked);
+  // Another pace, as the settings save it: every tab's lines need the engine again.
+  const pace = (value) =>
+    page.evaluate((v) => {
+      localStorage.setItem("learn-studio.narration-speaking.v1", JSON.stringify({ pace: v, pauses: 1 }));
+      window.dispatchEvent(new Event("learn-studio:narration-choice"));
+    }, value);
+  const count = await asked();
+  await app.evaluate(() => (globalThis.e2e.voice.slow = true));
+  await narration.getByRole("button", { name: "Try it", exact: true }).click();
+  await until("the engine has the line", async () => (await asked()) > count);
+  await pace(0.9);
+  await page.waitForTimeout(4000);
+  assert.equal(await asked(), count + 1);
+  await app.evaluate(() => (globalThis.e2e.voice.slow = false));
+  await until("the background goes on afterwards", async () => (await asked()) > count + 1);
+  await pace(1);
+  await quiet();
 });
 
 test("one caption is sung: its style decides the voices on offer, and Play has the owner's melody", async () => {
@@ -307,6 +346,7 @@ test("one caption is sung: its style decides the voices on offer, and Play has t
   await caption.getByLabel("Sung recording").setInputFiles({ name: "sung.wav", mimeType: "audio/wav", buffer: toneWav(MELODY, RATE * 5) });
   await caption.getByText("Sung, 5.0 s").waitFor();
   await caption.getByLabel("Trained singing voice").selectOption({ label: "Test singer, 200 rounds" });
+  await quiet();
   const count = (await spoken()).length;
   await use.click();
   await until("the sung line is on the timeline", async () => Math.abs((await clips())[1].to - (await clips())[1].from - 5) < 0.1);
