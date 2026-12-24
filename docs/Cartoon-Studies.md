@@ -8,13 +8,17 @@ _Last reviewed: 2026-12-24._
 ## Rules
 
 - **Before watching:** read the title's entry, above all **Still missing** and **Next time**.
+- **Choose the video first, by its picture.** Look at a few frames before studying anything, and reject a
+  video that was filmed from a TV or a screen, is tilted, cropped, stretched, blurred or mirrored, has a
+  frame or large text over it, or drops frames. Compare several copies, take the cleanest one that is really
+  Egyptian, and write in the entry why it was taken. With no clean copy, ask Mostafa for a link; do not study a bad one.
 - **After watching:** add the date, the video's link and the seconds watched, then fill the five
   parts: motion, face, delivery, drawing, speech. An empty part is written as "not studied".
 - Take every useful preset: motion, face, delivery and, for original looks, the drawing style.
 - Watch only, in the browser. No video or sound is downloaded. No character, picture, voice, line or gesture is
   copied, and no actor's voice is kept, used as a clip or trained on.
 - **Every sheet of frames that was captured is kept and listed** under its title as a reference, with
-  its video, its seconds and what it shows. The 45 sheets are in the private project files, in
+  its video, its seconds and what it shows. The 48 sheets are in the private project files, in
   `learn-studio/cartoon-studies/<title>/`. They are for study only: never in this repository, the app,
   a lesson, a template or an export, because the pictures belong to their owners.
 - What was measured, what was read and what is a guess are kept apart (see [How sure](#how-sure)).
@@ -153,28 +157,43 @@ semitones, without the highest and lowest tenth.
 
 ### Timmy Turner
 
-*The Fairly OddParents*, Egyptian dub. Studied 2026-12-23, text read 2026-12-24.
+*The Fairly OddParents*, Egyptian dub. Studied again from a clean copy on 2026-12-24.
 
-- **Watched:** one episode filmed from a TV, 10:06 long, with a trial in Fairy World. **Its link was not
-  written down**, and a search on 2026-12-24 did not find it. For speech, the captions of [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) were read in full; its picture was not studied.
-- **Motion:** the pose changes in 1 or 2 frames after a small dip, then holds. Big head tilts, one finger up.
-- **Face:** a clenched grin between words, eyes huge or shut tight, 3 or 4 mouths.
-- **Delivery:** about 5 beats a second, 2 to 8% pauses, all under 0.4 s, 9 to 13 semitones, always loud.
-- **Drawing:** thick even outline, head as big as the body, huge touching oval eyes, tiny hands.
+- **Watched:** [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI), 10:29, a direct copy of the broadcast at 24 frames a second:
+  full frame, sharp lines, Egyptian. Picture, sound and captions all come from this one video.
+- **Motion:** the eyes shut and the hands draw in for 2 to 4 frames, the new pose opens in 2 to 4 more, then it is held for
+  1.2 to 1.4 s with only the mouth moving. An angry arm comes up in 6 frames, and the finger snaps out a moment later.
+- **Face:** three looks, with nothing between them: **smug**, lids half down over a wide grin; **alarm**, round eyes
+  and small clenched teeth; **delight**, eyes squeezed shut. A new mouth about every 2 frames, from 5 or 6 drawings:
+  wide open with the tongue, a full clenched grin, the two front teeth alone, a small mouth to one side, shut.
+- **Hands:** both palms open and low beside the body for a plea, hands on the cheeks for horror, one long pointed finger for an order.
+- **Others:** the father laughs with his head back and a still body. The mother keeps her lids half down and moves one hand.
+- **Delivery:** 10 to 13% pauses, nearly all under 0.55 s, about 14 semitones, about 3 clear beats a second. Two pieces, 28 and 20 s,
+  with a stricter count of beats than in the other titles, so that number is not to be compared with theirs.
+- **Drawing:** thick even outline, head as big as the body, huge touching oval eyes, brows that float over the hair, tiny hands.
 - **Speech:** a mix: everyday Egyptian with formal words (مستند قانوني, وثيقة) for the joke.
-- **Still missing:** how the father and the teacher differ from Timmy.
-- **Next time:** a clean copy, not one filmed from a TV, and the formal words, for which ق they use.
+- **Taken from the second look:** in **Wacky TV cartoon**, the smug look, the plea with open palms and the angry order are new, the
+  eyes shut on most changes, and a pose is held longer.
+- **Still missing:** the teacher, and which ق the formal words use.
+- **Next time:** a scene of the teacher shouting, from a copy as clean as this one.
 
 **References**, in `timmy-turner/`:
 
 | Sheet | From | Seconds | Shows |
 | --- | --- | --- | --- |
-| `player-first-frame.jpg` | filmed episode, link unknown | 0:02 | The video itself: 10:06 long, MBC 3 logo |
-| `overview-60-553s.jpg` | filmed episode, link unknown | 1:00 to 9:13, every 17 s | Drawing, cast, and the way to find this episode |
-| `timmy-grin-76-80s.jpg` | filmed episode, link unknown | 1:16 to 1:20, every 0.08 s | Motion: 1 or 2 frame changes |
-| `judge-484-487s.jpg` | filmed episode, link unknown | 8:04 to 8:07, every 0.08 s | Motion and mouths |
-| `trial-382-385s.jpg` | filmed episode, link unknown | 6:22 to 6:25, every 0.08 s | Motion: dip, then hold |
-| `faces-77-484-518s.jpg` | filmed episode, link unknown | 1:18, 8:04, 8:38 | Face: clenched grin, eyes |
+| `overview-8-619s.jpg` | [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) | 0:08 to 10:19, every 13 s | Drawing, cast |
+| `timmy-smug-close-up-176-178s-every-frame.jpg` | [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) | 2:56 to 2:58, every frame | Face: every mouth and lid drawing |
+| `timmy-smug-close-up-176-183s.jpg` | [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) | 2:56 to 3:03, every 1/8 s | Face: smug look, then wide eyes; Cosmo talking |
+| `open-palms-329-331s-every-frame.jpg` | [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) | 5:29 to 5:31, every frame | Motion: eyes shut, hands drawn in, palms thrown open |
+| `plea-329-336s.jpg` | [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) | 5:29 to 5:36, every 1/8 s | The same plea, then hands on the cheeks |
+| `vicky-point-513-515s-every-frame.jpg` | [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) | 8:33 to 8:35, every frame | Motion: the arm comes up and the finger snaps out |
+| `order-and-point-511-518s.jpg` | [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) | 8:31 to 8:38, every 1/8 s | The order in its scene |
+| `contract-point-56-63s.jpg` | [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) | 0:56 to 1:03, every 1/8 s | Motion: a finger follows the words; the father laughs |
+| `parents-63-75s.jpg` | [حادثة تبادل](https://www.youtube.com/watch?v=aSzM42_3haI) | 1:03 to 1:15, every 1/6 s | The father and the mother talking |
+
+**Not to be learned from:** the first look, on 2026-12-23, used an episode someone had filmed from a TV screen: tilted,
+blurred, and with false colours. Mostafa called it the worst video to learn from. Its 6 sheets are kept apart in
+`timmy-turner/not-for-learning-filmed-from-tv/`, only as a record of the mistake.
 
 ### Hercules
 
@@ -292,7 +311,7 @@ The Yeti, Mike and Sulley, Egyptian dub. Studied 2026-12-23, text and sound 2026
 
 ## How a title is studied
 
-1. Search YouTube for the Egyptian dub (مصري) and write the link here **first**. Dubs named فصحى are formal Arabic.
+1. Search YouTube for the Egyptian dub (مصري), compare the copies by the rule above, and write the link of the chosen one here **first**. Dubs named فصحى are formal Arabic.
 2. Draw frames on a sheet in the page: one every few seconds to find the talking, then 12 to 25 a second for the arms and the mouth.
 3. Measure the sound in the page: beats, pauses, range.
 4. Open the transcript for the words, and the captions' own word times to find one word.

@@ -134,7 +134,7 @@ presenter and open **Acting style**: the pick turns the acting on and shows the 
 | | **Cartoon, big** | Arms thrown wide and high, hands on the hips, a huge mouth |
 | | **Cartoon, calm** | One arm loose by the side, low pats and slow shrugs, sleepy eyes |
 | | **Cartoon, fast** | Chops, finger counts and wagging fingers, a tight busy face |
-| | **Wacky TV cartoon** | Jumps between extremes with a clenched grin and huge or tight-shut eyes |
+| | **Wacky TV cartoon** | Eyes shut, a jump to a new extreme, then a hold: clenched grins, a smug half-shut look, a plea with open palms |
 | | **Slow burn** | Tight claws and narrow eyes, then a burst with a glare, then a forced smile |
 | | **Feature film** | The head leads, hands follow in wide curves, a lopsided mouth, eyes that shut on a hard word |
 | | **Cut-out cartoon** | Flat arms that swing like paper, tilting head, wide eyes, a mouth that swaps drawings |
@@ -178,7 +178,8 @@ part of the app or this repository. All of them are made with the studio's own e
 
 | File | What it shows | State |
 | --- | --- | --- |
-| `acting-styles-22-gap.mp4` | All 22 styles saying the same line, hands with a gap | **Newest** |
+| `wacky-tv-cartoon-2.mp4` | Wacky TV cartoon after the second look at Timmy Turner | **Newest** |
+| `acting-styles-22-gap.mp4` | All 22 styles saying the same line, hands with a gap. Wacky TV cartoon is the older one | Newest of all 22 |
 | `acting-styles-22.mp4` | The same 22, before the gap | Older |
 | `acting-styles-compare.mp4`, `acting-styles-compare-2.mp4` | The styles when they shared their gestures: what the switch turned off plays | Older |
 | `cartoon-talking.mp4`, `cartoon-talking-compare.mp4` | The first cartoon style, alone and beside the natural one | Older |
@@ -214,7 +215,7 @@ Arabic except for Recess, whose first episode in English was used for the motion
 
 | Title | How it moves | The face | Style |
 | --- | --- | --- | --- |
-| Timmy Turner | The pose changes within 1 or 2 frames after a small dip, then holds; big head tilts; one finger up | A clenched grin between words, eyes huge or shut tight, 3 or 4 mouth drawings | **Wacky TV cartoon** |
+| Timmy Turner | Eyes shut and hands drawn in for 2 to 4 frames, a new pose in 2 to 4 more, then a hold of 1.2 to 1.4 s; open palms, hands on the cheeks, a long pointed finger | Smug with half-shut lids, alarmed with round eyes, or delighted with eyes squeezed shut; a new mouth about every 2 frames | **Wacky TV cartoon** |
 | Hercules (Hades) | Hands drawn in and almost still for 0.7 s, arms thrown wide in 0.15 to 0.3 s, held for about 1 s, gathered back over 0.8 s | Narrow eyes under flat brows, then round eyes, brows in a V and bare teeth | **Slow burn** |
 | Aladdin (Aladdin, the Genie) | A new pose about every 0.6 to 1 s, and the move takes most of that; the head arrives before the hands. In the sad scene the head hangs | Eyes shut for about 0.35 s on a hard word, then one brow up; a lopsided mouth. Sad: eyes shut for over 1 s, brows that peak, the mouth turned down | **Feature film**, **Heavy-hearted** |
 | Tarzan (Tarzan and Jane) | Hands by the chin and chest, tilted heads, long looks before a word | The face changes every 0.2 to 0.4 s, uneven brows, a small round mouth | **Shy and curious** |
