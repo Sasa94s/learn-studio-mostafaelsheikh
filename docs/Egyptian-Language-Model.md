@@ -145,7 +145,7 @@ file per annotator and day.
 | [ArSyra Egyptian](https://huggingface.co/datasets/ArSyra/arsyra-egyptian) | Text | CC-BY-NC-SA-4.0, gated | No: non-commercial |
 | Cartoons and films | Notes only ([Cartoon Studies](Cartoon-Studies.md)) | Their owners' | Never: no line, voice or picture is kept |
 
-Licences were read from each dataset's card on 2026-12-24. A dataset is read and checked before any
+Only our own lines and openly licensed data (CC0, CC-BY, CC-BY-SA, Apache, MIT) are trained on, with no research-only exception: Mostafa chose it on 2026-12-24, so the model can be used anywhere in the studio. Licences were read from each dataset's card on 2026-12-24. A dataset is read and checked before any
 of it comes in, and `corpus.trainable` keeps every record whose licence is not open out of the
 weights.
 
