@@ -88,8 +88,70 @@ const ORIGINAL_LOOKS: AvatarProfile[] = [
     garmentLabel: "None",
     garmentColorHex: "#EAA23A",
   },
+  // The everyday people, drawn by scripts/looks/people.py: characters of our own, not a likeness of anyone.
+  {
+    look: "teal",
+    name: "Teal tee",
+    lookDescription: "A friendly man with short dark hair and a short beard, one hand raised. Thick even outline, flat colors with one darker shade.",
+    garmentLabel: "Teal T-shirt",
+    garmentColorHex: "#22505C",
+  },
+  {
+    look: "figure",
+    name: "Full figure",
+    lookDescription: "A friendly man with short dark hair and a short beard, drawn from head to shoes, with a watch on his raised arm.",
+    garmentLabel: "Black T-shirt and dark jeans",
+    garmentColorHex: "#2B2A2D",
+  },
+  {
+    look: "hoodie",
+    name: "Zip hoodie",
+    lookDescription: "A friendly man with short dark hair and a short beard in a zipped hoodie, one hand raised.",
+    garmentLabel: "Navy zip hoodie",
+    garmentColorHex: "#28335A",
+    // Blue clothes, which the brand palette does not allow.
+    palette: "neon" as const,
+  },
+  {
+    look: "glasses",
+    name: "Curls and glasses",
+    lookDescription: "A man with big dark curls, a full beard and black-framed glasses, one hand raised.",
+    garmentLabel: "Light grey T-shirt",
+    garmentColorHex: "#B9B6B1",
+    noGlassesEnforced: false,
+  },
+  {
+    look: "curls",
+    name: "Curls and beard",
+    lookDescription: "A man with big dark curls and a full beard, one hand raised.",
+    garmentLabel: "Charcoal T-shirt",
+    garmentColorHex: "#3B3F48",
+  },
+  {
+    look: "check",
+    name: "Checked shirt",
+    lookDescription: "A smiling young man with big dark curls and light stubble, one hand raised.",
+    garmentLabel: "Green and cream checked shirt",
+    garmentColorHex: "#E9DDC4",
+  },
+  {
+    look: "denim",
+    name: "Denim jacket",
+    lookDescription: "A man with short dark hair, a short beard and black-framed glasses in a denim jacket over a ribbed sweater.",
+    garmentLabel: "Denim jacket over a blue sweater",
+    garmentColorHex: "#36588A",
+    noGlassesEnforced: false,
+    // Blue clothes, which the brand palette does not allow.
+    palette: "neon" as const,
+  },
+  {
+    look: "bowtie",
+    name: "Bow tie",
+    lookDescription: "A smiling man with combed-back dark hair and a short beard in a black suit with a pink bow tie.",
+    garmentLabel: "Black suit, white shirt, pink bow tie",
+    garmentColorHex: "#26262B",
+  },
 ].map(({ look, name, ...rest }) => ({
-  ...rest,
   id: `kit-look-${look}`,
   name: `${name} (kit original)`,
   kind: "secondary-cartoon-3d",
@@ -100,6 +162,7 @@ const ORIGINAL_LOOKS: AvatarProfile[] = [
   palette: "brand",
   imageUrl: `${PRESENTER_IMAGE_DIR}/look-${look}.webp`,
   updatedAt: "2026-12-24T00:00:00Z",
+  ...rest,
 }));
 
 /** An original look names its own drawing, so there is no portrait to wait for. */

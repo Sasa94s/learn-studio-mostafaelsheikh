@@ -9,6 +9,7 @@
  */
 import type { AvatarProfile } from "@/types/avatar";
 import type { Frame } from "./animationScript";
+import peopleFaces from "./peopleFaces.json";
 
 type Point = readonly [x: number, y: number];
 type Rgb = readonly [r: number, g: number, b: number];
@@ -80,6 +81,8 @@ const CLOSED_LIPS: readonly Point[] = [[461, 271], [475, 275], [490, 277.3], [50
 
 /** Measured once on the kit's pictures (MediaPipe face landmarks, then corrected by eye). */
 const FACE_MAPS: Record<string, PictureFaceMap> = {
+  // The everyday people: written together with their drawings by scripts/looks/people.py.
+  ...(peopleFaces as unknown as Record<string, PictureFaceMap>),
   "/brand-kit/derived/presenters/studio-cartoon.webp": {
     width: 900,
     height: 927,

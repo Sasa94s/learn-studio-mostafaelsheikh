@@ -22,6 +22,7 @@ _Last reviewed: 2026-12-21._
 - [x] **Private avatars and archive:** existing cartoons for the owner's previews only, with earlier versions kept, blocked from every export and publishing path ([Private Avatars](Private-Avatars.md)).
 - [x] **Reference voice clips in the archive:** short clips from the owner's own files next to a private avatar, to listen to and note the delivery. Never a voice to clone, speak with or train on ([Private Avatars](Private-Avatars.md#reference-voice-clips)).
 - [x] **Original avatar looks:** five characters of our own in different drawing styles, free for everyone to use and publish, with no existing character copied ([Original Looks](Original-Looks.md)).
+- [x] **Everyday people in the library:** eight more cartoon characters, one of them full figure, that talk, blink and move, drawn from one table ([Original Looks](Original-Looks.md#the-everyday-people)).
 - [x] **Stage editor:** the kit's drone SVGs on stage; select, drag and resize boxes within schema ranges; parameter highlighting both ways; layers panel with order, visibility and animation styles; full screen; side panels as a tab group (now floating panels).
 - [x] **Typography panel and font library (PR B):** fonts, size, weight, line height, alignment, color and direction per text layer; pick, upload, or load fonts from a direct URL; brand fonts locked as defaults.
 - [x] **Themes and kit images:** Studio and Concept themes per track, kit presenter cut-outs and drone renders per lens, Real and Cartoon avatar sections, glasses and neon palette as settings.
