@@ -303,6 +303,15 @@ names match the app's, that left is the person's left, that head signs match `he
 that the same seed draws the same picture. The first run downloads the 3D head (33 MB). The scoring of
 the real-test page has its own tests: `npm install && npm test` in `realtest/`.
 
+## Motion model (`ml/motion-model/`)
+
+`pip install -r requirements.txt`, then `python -m pytest -q tests`. The tests check that pitch is heard,
+that a quiet recording sounds the same as a loud one, that silence is nothing, that broken skeleton files
+are refused, that blinks keep their rate and a gap, that a take can be made again exactly, that a moment
+does not depend on how long the line is, that the output is a plain animation script with no lips, that
+the studio's rules can be played for comparison (needs Node 22.15 or later), and that the exported files
+move like the trained network. They use small random networks, so no data is needed.
+
 ## Egyptian language model (`ml/egyptian-lm/`)
 
 `python3 -m pytest -q tests`, with nothing else to install. The tests check every record against the

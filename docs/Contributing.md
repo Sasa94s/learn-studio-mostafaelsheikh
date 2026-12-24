@@ -55,6 +55,7 @@ without the other is not finished.
 | Build, hosting, headers, release steps | [Deployment](Deployment.md) |
 | `desktop/` or `frontend/src/lib/desktop.ts` | [Mac App](Mac-App.md) |
 | `ml/motion-tracker/` | [Motion Tracker Model](Motion-Tracker-Model.md) |
+| `ml/motion-model/`, or `naturalStateAt` in `lib/cinema/avatar.ts` (the rules it is compared with) | [Motion Model](Motion-Model.md) |
 | `ml/egyptian-lm/`, or `HEARD`, `APPROVED` or the acted scene templates (run `node ml/egyptian-lm/scripts/export_studio.mjs`) | [Egyptian Language Model](Egyptian-Language-Model.md) |
 | Tests or checks | [Testing](Testing.md) |
 | Workflows | [CI Switch](CI-Switch.md) (and its [Arabic version](CI-Switch.ar.md)) |

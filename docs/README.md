@@ -81,6 +81,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Motion Capture](Motion-Capture.md): record yourself or pick a video, read face, lips, head, hands and body into an animation script, and play it on any avatar using only the parts it shows.
 - [The Cartoon Avatar's 3D Model](Character-Model.md): the kit AI avatar's own rigged model, what it can move, and how it is built from its picture.
 - [Motion Tracker Model](Motion-Tracker-Model.md): the plan and first results for our own tracking model, trained from scratch to replace MediaPipe.
+- [Motion Model](Motion-Model.md): our own network that moves an avatar's head, brows, eyes and torso from the voice, trained from scratch, and later from recordings made in the studio.
 - [Media Bin and Asset Library](Media-Library.md): the project media bin, shared library, title templates, music and sound licences, step capture and packages.
 - [Timeline](Timeline.md): the lesson video timeline (scenes, tracks, clips, markers, transitions), its edits and how features extend it.
 - [Annotations](Annotations.md): callouts, arrows, shapes, highlights, spotlights and blur or pixelate boxes over the stage, on the timeline.
