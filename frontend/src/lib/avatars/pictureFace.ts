@@ -11,6 +11,7 @@ import type { AvatarProfile } from "@/types/avatar";
 import type { Frame } from "./animationScript";
 
 type Point = readonly [x: number, y: number];
+type Rgb = readonly [r: number, g: number, b: number];
 
 interface EyeMap {
   /** Upper and lower lid edges, corner to corner, left to right on the picture. */
@@ -32,6 +33,20 @@ export interface PictureFaceMap {
   eyeLeft: EyeMap;
   /** The part that turns, as an ellipse, and the point on the neck it turns around. */
   head: { cx: number; cy: number; rx: number; ry: number; pivotX: number; pivotY: number };
+  /** For a drawing with its own lines and flat colors. Left out, the face is shaded like a 3D render. */
+  drawn?: {
+    /** A flat lid that covers the eye from its upper edge. Without it, the skin above the eye is pulled down. */
+    lid?: Rgb;
+    /** The line along a flat lid's edge. */
+    lash?: Rgb;
+    /** How thick the line above the eye is, in pixels. */
+    lashPx: number;
+    /** How much the chin follows the lower lip, 1 fully. 0 for a body with no chin. */
+    jaw: number;
+    teeth: Rgb;
+    cavity: Rgb;
+    tongue: Rgb;
+  };
 }
 
 const CLOSED_LIPS: readonly Point[] = [[461, 271], [475, 275], [490, 277.3], [505, 277.5], [520, 277.3], [535, 275], [549, 271]];
@@ -71,6 +86,97 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       skinFromY: 179,
     },
     head: { cx: 370, cy: 185, rx: 128, ry: 188, pivotX: 364, pivotY: 370 },
+  },
+  // The original looks: their points come from the drawings in scripts/looks/.
+  "/brand-kit/derived/presenters/look-bold.webp": {
+    width: 900,
+    height: 930,
+    mouthUpper: [[385.6, 581.8], [404.7, 593.9], [423.8, 602.3], [442.9, 607], [462, 608], [481.1, 605.5], [500.1, 599.3], [519.2, 589.6], [538.3, 576.3]],
+    mouthLower: [[385.6, 581.8], [404.7, 593.9], [423.8, 602.3], [442.9, 607], [462, 608], [481.1, 605.5], [500.1, 599.3], [519.2, 589.6], [538.3, 576.3]],
+    eyeRight: {
+      upper: [[337.5, 474.2], [338.4, 463.4], [340.9, 453], [345, 443.4], [350.5, 435], [357.3, 428.1], [364.9, 423], [373.3, 419.8], [381.9, 418.8], [390.6, 419.8], [398.9, 423], [406.6, 428.1], [413.3, 435], [418.8, 443.4], [422.9, 453], [425.5, 463.4], [426.3, 474.2]],
+      lower: [[337.5, 474.2], [338.4, 485], [340.9, 495.4], [345, 505], [350.5, 513.4], [357.3, 520.3], [364.9, 525.4], [373.3, 528.6], [381.9, 529.6], [390.6, 528.6], [398.9, 525.4], [406.6, 520.3], [413.3, 513.4], [418.8, 505], [422.9, 495.4], [425.5, 485], [426.3, 474.2]],
+      skinFromY: 300,
+    },
+    eyeLeft: {
+      upper: [[493.9, 474.2], [494.8, 463.4], [497.3, 453], [501.4, 443.4], [506.9, 435], [513.7, 428.1], [521.3, 423], [529.7, 419.8], [538.3, 418.8], [547, 419.8], [555.3, 423], [563, 428.1], [569.7, 435], [575.2, 443.4], [579.3, 453], [581.9, 463.4], [582.7, 474.2]],
+      lower: [[493.9, 474.2], [494.8, 485], [497.3, 495.4], [501.4, 505], [506.9, 513.4], [513.7, 520.3], [521.3, 525.4], [529.7, 528.6], [538.3, 529.6], [547, 528.6], [555.3, 525.4], [563, 520.3], [569.7, 513.4], [575.2, 505], [579.3, 495.4], [581.9, 485], [582.7, 474.2]],
+      skinFromY: 300,
+    },
+    head: { cx: 459, cy: 385, rx: 300, ry: 325, pivotX: 459, pivotY: 690 },
+    drawn: { lid: [201, 130, 80], lash: [35, 26, 18], lashPx: 12, jaw: 1, teeth: [255, 250, 240], cavity: [109, 31, 26], tongue: [201, 86, 72] },
+  },
+  "/brand-kit/derived/presenters/look-paper.webp": {
+    width: 900,
+    height: 930,
+    mouthUpper: [[392, 562], [415, 566], [436, 568.5], [450, 569.5], [466, 568.5], [488, 566], [510, 562]],
+    mouthLower: [[392, 562], [415, 566], [436, 568.5], [450, 569.5], [466, 568.5], [488, 566], [510, 562]],
+    eyeRight: {
+      upper: [[326.5, 398], [327.3, 400], [329.5, 400], [333.2, 400], [338.1, 400], [344.1, 400], [350.9, 400], [358.3, 400], [366, 400], [373.7, 400], [381.1, 400], [387.9, 400], [393.9, 400], [398.8, 400], [402.5, 400], [404.7, 400], [405.5, 398]],
+      lower: [[326.5, 398], [327.3, 405.7], [329.5, 413.1], [333.2, 419.9], [338.1, 425.9], [344.1, 430.8], [350.9, 434.5], [358.3, 436.7], [366, 437.5], [373.7, 436.7], [381.1, 434.5], [387.9, 430.8], [393.9, 425.9], [398.8, 419.9], [402.5, 413.1], [404.7, 405.7], [405.5, 398]],
+      skinFromY: 381,
+    },
+    eyeLeft: {
+      upper: [[494.5, 398], [495.3, 400], [497.5, 400], [501.2, 400], [506.1, 400], [512.1, 400], [518.9, 400], [526.3, 400], [534, 400], [541.7, 400], [549.1, 400], [555.9, 400], [561.9, 400], [566.8, 400], [570.5, 400], [572.7, 400], [573.5, 398]],
+      lower: [[494.5, 398], [495.3, 405.7], [497.5, 413.1], [501.2, 419.9], [506.1, 425.9], [512.1, 430.8], [518.9, 434.5], [526.3, 436.7], [534, 437.5], [541.7, 436.7], [549.1, 434.5], [555.9, 430.8], [561.9, 425.9], [566.8, 419.9], [570.5, 413.1], [572.7, 405.7], [573.5, 398]],
+      skinFromY: 381,
+    },
+    head: { cx: 450, cy: 440, rx: 215, ry: 290, pivotX: 450, pivotY: 690 },
+    drawn: { lid: [217, 156, 108], lash: [150, 96, 58], lashPx: 4, jaw: 1, teeth: [246, 234, 208], cavity: [84, 32, 22], tongue: [176, 88, 66] },
+  },
+  "/brand-kit/derived/presenters/look-ink.webp": {
+    width: 900,
+    height: 930,
+    mouthUpper: [[395, 547.5], [404, 551.5], [412, 556.5], [420, 559.5], [436, 563], [452, 563.5], [468, 560], [484, 549.5], [500, 542], [516, 531], [526, 521]],
+    mouthLower: [[395, 547.5], [404, 551.5], [412, 556.5], [420, 559.5], [436, 563], [452, 563.5], [468, 560], [484, 549.5], [500, 542], [516, 531], [526, 521]],
+    eyeRight: {
+      upper: [[379.5, 399], [381, 392.7], [385.2, 387.6], [391.3, 384.2], [398.5, 383], [405.7, 384.2], [411.8, 387.6], [416, 392.7], [417.5, 399]],
+      lower: [[379.5, 399], [381, 405.3], [385.2, 410.4], [391.3, 413.8], [398.5, 415], [405.7, 413.8], [411.8, 410.4], [416, 405.3], [417.5, 399]],
+      skinFromY: 370,
+    },
+    eyeLeft: {
+      upper: [[481.5, 399], [483, 392.7], [487.2, 387.6], [493.3, 384.2], [500.5, 383], [507.7, 384.2], [513.8, 387.6], [518, 392.7], [519.5, 399]],
+      lower: [[481.5, 399], [483, 405.3], [487.2, 410.4], [493.3, 413.8], [500.5, 415], [507.7, 413.8], [513.8, 410.4], [518, 405.3], [519.5, 399]],
+      skinFromY: 370,
+    },
+    head: { cx: 446, cy: 380, rx: 160, ry: 300, pivotX: 446, pivotY: 700 },
+    drawn: { lid: [223, 176, 138], lash: [43, 39, 34], lashPx: 5, jaw: 1, teeth: [240, 230, 212], cavity: [70, 34, 30], tongue: [176, 98, 84] },
+  },
+  "/brand-kit/derived/presenters/look-flow.webp": {
+    width: 900,
+    height: 930,
+    mouthUpper: [[426, 524], [443.8, 528.5], [461.5, 530.8], [479.2, 531.5], [497, 530.8], [514.8, 528.8], [532.5, 525.4], [550.2, 520.1], [568, 512]],
+    mouthLower: [[426, 524], [443.8, 528.5], [461.5, 530.8], [479.2, 531.5], [497, 530.8], [514.8, 528.8], [532.5, 525.4], [550.2, 520.1], [568, 512]],
+    eyeRight: {
+      upper: [[364, 376.5], [373.1, 370.6], [382.2, 365.7], [391.2, 361.9], [400.3, 359.2], [409.4, 357.5], [418.5, 356.9], [427.6, 357.4], [436.7, 359.2], [445.8, 362.3], [454.8, 367.1], [463.9, 373.7], [473, 382.8]],
+      lower: [[364, 376.5], [373.1, 385.1], [382.2, 391.5], [391.2, 396.4], [400.3, 400], [409.4, 402.5], [418.5, 403.8], [427.6, 404], [436.7, 403], [445.8, 400.7], [454.8, 396.9], [463.9, 391.3], [473, 382.8]],
+      skinFromY: 326,
+    },
+    eyeLeft: {
+      upper: [[521, 387], [529.5, 379], [538, 372.6], [546.5, 367.5], [555, 363.5], [563.5, 360.6], [572, 358.7], [580.5, 357.6], [589, 357.5], [597.5, 358.3], [606, 360], [614.5, 362.6], [623, 366.4]],
+      lower: [[521, 387], [529.5, 395.2], [538, 400.7], [546.5, 404.3], [555, 406.2], [563.5, 406.5], [572, 405.5], [580.5, 403], [589, 399.1], [597.5, 393.7], [606, 386.6], [614.5, 377.5], [623, 366.4]],
+      skinFromY: 326,
+    },
+    head: { cx: 485, cy: 440, rx: 215, ry: 330, pivotX: 480, pivotY: 720 },
+    drawn: { lashPx: 26, jaw: 1, teeth: [255, 247, 234], cavity: [84, 24, 22], tongue: [186, 84, 74] },
+  },
+  "/brand-kit/derived/presenters/look-soft.webp": {
+    width: 900,
+    height: 930,
+    mouthUpper: [[340, 560], [368.8, 576.3], [397.5, 585.9], [426.2, 591.1], [455, 592.5], [483.8, 590.4], [512.5, 584.4], [541.2, 573.8], [570, 556]],
+    mouthLower: [[340, 560], [368.8, 576.3], [397.5, 585.9], [426.2, 591.1], [455, 592.5], [483.8, 590.4], [512.5, 584.4], [541.2, 573.8], [570, 556]],
+    eyeRight: {
+      upper: [[272.5, 420], [274, 403.3], [278.4, 387.3], [285.6, 377.2], [295.2, 372.4], [306.9, 368], [320.3, 364.4], [334.9, 362.1], [350, 361], [365.1, 361.4], [379.7, 363], [393.1, 365.9], [404.8, 369.6], [414.4, 373.7], [421.6, 387.3], [426, 403.3], [427.5, 420]],
+      lower: [[272.5, 420], [274, 436.7], [278.4, 452.7], [285.6, 467.5], [295.2, 480.5], [306.9, 491.1], [320.3, 499], [334.9, 503.9], [350, 505.5], [365.1, 503.9], [379.7, 499], [393.1, 491.1], [404.8, 480.5], [414.4, 467.5], [421.6, 452.7], [426, 436.7], [427.5, 420]],
+      skinFromY: 330,
+    },
+    eyeLeft: {
+      upper: [[478.5, 420], [480, 403.3], [484.4, 387.3], [491.6, 374.5], [501.2, 370.3], [512.9, 366.5], [526.3, 363.5], [540.9, 361.6], [556, 361], [571.1, 361.7], [585.7, 363.8], [599.1, 367], [610.8, 371.1], [620.4, 375.7], [627.6, 387.3], [632, 403.3], [633.5, 420]],
+      lower: [[478.5, 420], [480, 436.7], [484.4, 452.7], [491.6, 467.5], [501.2, 480.5], [512.9, 491.1], [526.3, 499], [540.9, 503.9], [556, 505.5], [571.1, 503.9], [585.7, 499], [599.1, 491.1], [610.8, 480.5], [620.4, 467.5], [627.6, 452.7], [632, 436.7], [633.5, 420]],
+      skinFromY: 330,
+    },
+    head: { cx: 452, cy: 430, rx: 300, ry: 370, pivotX: 452, pivotY: 880 },
+    drawn: { lid: [213, 138, 44], lash: [122, 61, 16], lashPx: 6, jaw: 0, teeth: [255, 240, 214], cavity: [90, 23, 18], tongue: [226, 114, 91] },
   },
 };
 
@@ -169,19 +275,20 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 function lineAt(points: readonly Point[], x: number): number {
   if (x <= points[0][0]) return points[0][1];
   for (let i = 1; i < points.length; i++) {
-    const [x1, y1] = points[i];
-    if (x <= x1) {
-      const [x0, y0] = points[i - 1];
-      return mix(y0, y1, (x - x0) / (x1 - x0));
+    // Runs for every pixel of the face, so without taking the points apart.
+    const to = points[i];
+    if (x <= to[0]) {
+      const from = points[i - 1];
+      return mix(from[1], to[1], (x - from[0]) / (to[0] - from[0]));
     }
   }
   return points[points.length - 1][1];
 }
 
 const LASH_PX = 3;
-const TEETH = [238, 230, 222];
-const CAVITY = [58, 22, 24];
-const TONGUE = [158, 76, 74];
+const TEETH: Rgb = [238, 230, 222];
+const CAVITY: Rgb = [58, 22, 24];
+const TONGUE: Rgb = [158, 76, 74];
 
 /**
  * Draws the face for a motion into `out`, which has the size of `faceBox(map)`. Each pixel looks
@@ -190,7 +297,12 @@ const TONGUE = [158, 76, 74];
 export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: Uint8ClampedArray): void {
   const box = faceBox(map);
   const { data, width, height } = src;
-  const { head } = map;
+  const { head, drawn } = map;
+  const lashPx = drawn?.lashPx ?? LASH_PX;
+  const jawShare = drawn?.jaw ?? 1;
+  const teethColor = drawn?.teeth ?? TEETH;
+  const cavity = drawn?.cavity ?? CAVITY;
+  const tongueColor = drawn?.tongue ?? TONGUE;
   const cos = Math.cos(m.roll);
   const sin = Math.sin(m.roll);
   const shiftX = m.shiftX * head.rx;
@@ -209,6 +321,12 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
   const upperLine = map.mouthUpper.map(toMouth);
   const lowerLine = map.mouthLower.map(toMouth);
   const px = 1 / half;
+  // Past these, neither the lips nor the jaw move anything.
+  const sideEnd = drawn ? (drawn.jaw > 0 ? 2.3 : 1.4) : 2.4;
+  const topEnd = drawn ? Math.min(...upperLine.map((p) => p[1])) - 0.8 : -1;
+  const bottomEnd = drawn && !drawn.jaw ? Math.max(...lowerLine.map((p) => p[1])) + 1.8 : 2.8;
+  // Narrowing the mouth must not bend a drawing's outline or its eyes: less of it, and it reaches less far.
+  const widthScale = drawn ? 1 + (m.widthScale - 1) * 0.6 : m.widthScale;
 
   const rgba = [0, 0, 0, 0];
   const sample = (x: number, y: number) => {
@@ -227,6 +345,27 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
       rgba[2] = data[i + 2];
       rgba[3] = data[i + 3];
       return;
+    }
+    if (x0 >= 0 && y0 >= 0 && x0 + 1 < width && y0 + 1 < height) {
+      const i = (y0 * width + x0) * 4;
+      const below = i + width * 4;
+      const alphas = data[i + 3] + data[i + 7] + data[below + 3] + data[below + 7];
+      if (alphas === 0) {
+        rgba[0] = rgba[1] = rgba[2] = rgba[3] = 0;
+        return;
+      }
+      if (alphas === 1020) {
+        // Solid all around, which is nearly every pixel: no weighing by alpha.
+        const w0 = (1 - fx) * (1 - fy);
+        const w1 = fx * (1 - fy);
+        const w2 = (1 - fx) * fy;
+        const w3 = fx * fy;
+        rgba[0] = data[i] * w0 + data[i + 4] * w1 + data[below] * w2 + data[below + 4] * w3;
+        rgba[1] = data[i + 1] * w0 + data[i + 5] * w1 + data[below + 1] * w2 + data[below + 5] * w3;
+        rgba[2] = data[i + 2] * w0 + data[i + 6] * w1 + data[below + 2] * w2 + data[below + 6] * w3;
+        rgba[3] = 255;
+        return;
+      }
     }
     for (let k = 0; k < 4; k++) {
       const xi = x0 + (k & 1);
@@ -252,7 +391,7 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
   const eyes = [
     { eye: map.eyeRight, shut: m.blinkRight },
     { eye: map.eyeLeft, shut: m.blinkLeft },
-  ];
+  ].filter((e) => e.shut > 0);
 
   let o = 0;
   for (let j = 0; j < box.h; j++) {
@@ -262,8 +401,10 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
       let x = dx;
       let y = dy;
       if (!still) {
-        const far = Math.hypot((dx - head.cx) / head.rx, (dy - head.cy) / head.ry);
-        const w = 1 - smooth(1, 1 + HEAD_FADE, far);
+        const ax = (dx - head.cx) / head.rx;
+        const ay = (dy - head.cy) / head.ry;
+        const far = ax * ax + ay * ay;
+        const w = far <= 1 ? 1 : 1 - smooth(1, 1 + HEAD_FADE, Math.sqrt(far));
         if (w > 0) {
           const qx = dx - head.pivotX - shiftX;
           const qy = dy - head.pivotY - shiftY;
@@ -275,16 +416,24 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
       // Eyelids: skin from above the eye covers it down to the lid's edge, and the lashes keep
       // their size. Taken from a few pixels side by side, so a thin strip does not leave streaks.
       let lid = 0;
-      if (y > lidsFrom && y < lidsTo) {
+      if (eyes.length && y > lidsFrom && y < lidsTo) {
         for (const { eye, shut } of eyes) {
-          if (shut <= 0 || x <= eye.upper[0][0] || x >= eye.upper[eye.upper.length - 1][0] || y <= eye.skinFromY) continue;
+          if (x <= eye.upper[0][0] || x >= eye.upper[eye.upper.length - 1][0] || y <= eye.skinFromY) continue;
           const top = lineAt(eye.upper, x);
-          const edge = mix(top, lineAt(eye.lower, x), shut * 0.96);
+          const bottom = lineAt(eye.lower, x);
+          const edge = mix(top, bottom - (drawn ? 0 : (bottom - top) * 0.04), shut);
+          if (drawn?.lid) {
+            lid = clamp(edge - y + 0.5, 0, 1) * clamp(y - top + 0.5, 0, 1);
+            if (lid <= 0) continue;
+            const line = drawn.lash ? smooth(edge - lashPx - 1, edge - lashPx + 1, y) * Math.min(1, shut * 4) : 0;
+            for (let c = 0; c < 3; c++) lidColor[c] = mix(drawn.lid[c], drawn.lash?.[c] ?? 0, line);
+            break;
+          }
           lid = clamp(edge - y + 0.5, 0, 1);
           if (lid <= 0) continue;
-          const lashFrom = edge - LASH_PX;
+          const lashFrom = edge - lashPx;
           const lash = smooth(lashFrom - 1, lashFrom + 1, y);
-          const skin = Math.max(0.5, (top - LASH_PX - eye.skinFromY) * mix(1, 0.45, shut));
+          const skin = Math.max(0.5, (top - lashPx - eye.skinFromY) * mix(1, 0.45, shut));
           const at = eye.skinFromY + (clamp(y - eye.skinFromY, 0, edge) * skin) / Math.max(0.5, edge - eye.skinFromY);
           const spread = 2.5 * smooth(0, 4, y - eye.skinFromY);
           lidColor.fill(0);
@@ -306,7 +455,7 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
 
       let u = ((x - mx) * ex + (y - my) * ey) / half;
       let v = ((y - my) * ex - (x - mx) * ey) / half;
-      if (Math.abs(u) > 2.4 || v < -1 || v > 2.8) {
+      if (Math.abs(u) > sideEnd || v < topEnd || v > bottomEnd) {
         sample(x, y);
         out[o] = rgba[0];
         out[o + 1] = rgba[1];
@@ -314,8 +463,11 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
         out[o + 3] = rgba[3];
         continue;
       }
-      const near = (1 - smooth(0.9, 2, Math.abs(u))) * (1 - smooth(0.25, 0.95, -v)) * (1 - smooth(0.4, 1.3, v));
-      u /= 1 + (m.widthScale - 1) * near;
+      const near =
+        (1 - smooth(0.9, drawn ? 1.35 : 2, Math.abs(u))) *
+        (1 - (drawn ? smooth(0.1, 0.45, -v) : smooth(0.25, 0.95, -v))) *
+        (1 - smooth(0.4, 1.3, v));
+      u /= 1 + (widthScale - 1) * near;
       v += m.cornerLift * Math.min(1, u * u) * near;
 
       const inside = Math.abs(u) < 1;
@@ -339,7 +491,7 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
         from = Math.min(from, top0 - clear);
       } else {
         const lipV = Math.max(v, low1);
-        const jaw = m.drop * 0.8 * (1 - smooth(0.9, 2.3, Math.abs(u)));
+        const jaw = m.drop * 0.8 * jawShare * (1 - smooth(0.9, 2.3, Math.abs(u)));
         const move = mix(low1 - low0, jaw, smooth(0.15, 1.1, lipV - low1));
         from = lipV - move * (1 - smooth(1.5, 2.7, lipV));
         from = Math.max(from, low0 + clear);
@@ -358,23 +510,23 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
         // Darker toward the corners and right under the lip.
         const light = (0.55 + 0.45 * lips) * (0.72 + 0.28 * smooth(0, 0.08, depth));
         const teeth = 1 - smooth(teethEnd - px, teethEnd + px, depth);
-        let cr = mix(mix(CAVITY[0], TONGUE[0], tongue), TEETH[0] * light, teeth);
-        let cg = mix(mix(CAVITY[1], TONGUE[1], tongue), TEETH[1] * light, teeth);
-        let cb = mix(mix(CAVITY[2], TONGUE[2], tongue), TEETH[2] * light, teeth);
+        let cr = mix(mix(cavity[0], tongueColor[0], tongue), teethColor[0] * light, teeth);
+        let cg = mix(mix(cavity[1], tongueColor[1], tongue), teethColor[1] * light, teeth);
+        let cb = mix(mix(cavity[2], tongueColor[2], tongue), teethColor[2] * light, teeth);
         if (rest > 2 * px) {
           // The picture already shows teeth: they stay with the upper jaw.
           const own = 1 - smooth(rest * 0.8 - px, rest * 0.8 + px, depth);
           if (own > 0) {
             const at = top0 + Math.max(0, depth);
             sample(mx + (u * ex - at * ey) * half, my + (u * ey + at * ex) * half);
-            const under = depth > rest * 0.5 ? CAVITY : TEETH;
-            cr = mix(under === CAVITY ? mix(CAVITY[0], TONGUE[0], tongue) : cr, rgba[0], own);
-            cg = mix(under === CAVITY ? mix(CAVITY[1], TONGUE[1], tongue) : cg, rgba[1], own);
-            cb = mix(under === CAVITY ? mix(CAVITY[2], TONGUE[2], tongue) : cb, rgba[2], own);
+            const under = depth > rest * 0.5 ? cavity : teethColor;
+            cr = mix(under === cavity ? mix(cavity[0], tongueColor[0], tongue) : cr, rgba[0], own);
+            cg = mix(under === cavity ? mix(cavity[1], tongueColor[1], tongue) : cg, rgba[1], own);
+            cb = mix(under === cavity ? mix(cavity[2], tongueColor[2], tongue) : cb, rgba[2], own);
           } else {
-            cr = mix(CAVITY[0], TONGUE[0], tongue);
-            cg = mix(CAVITY[1], TONGUE[1], tongue);
-            cb = mix(CAVITY[2], TONGUE[2], tongue);
+            cr = mix(cavity[0], tongueColor[0], tongue);
+            cg = mix(cavity[1], tongueColor[1], tongue);
+            cb = mix(cavity[2], tongueColor[2], tongue);
           }
         }
         r = mix(r, cr, inMouth);

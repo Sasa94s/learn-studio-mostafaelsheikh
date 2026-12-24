@@ -1,7 +1,7 @@
 /**
  * Avatar library: the presenters a preset can put on the stage.
  *
- * The two kit originals come from the production kit's presenter notes and are read-only.
+ * The kit originals (the themes' presenters and the original looks) are read-only.
  * The owner creates, edits and clones custom avatars; a clone of a kit original is how
  * an original gets a new portrait or look without the original changing.
  */
@@ -42,6 +42,70 @@ export function motionSourceFor(kind: AvatarKind): AvatarMotionSource {
 
 export const KIT_CONCEPT_PRIMARY_ID = "kit-concept-host";
 export const KIT_CONCEPT_SECONDARY_ID = "kit-concept-ai-avatar";
+
+/**
+ * Original characters, each in its own drawing style, that anyone may use and publish. They are
+ * drawn by us (scripts/looks/) and are nobody's character. See docs/Original-Looks.md.
+ */
+const ORIGINAL_LOOKS: AvatarProfile[] = [
+  {
+    look: "bold",
+    name: "Bold line",
+    lookDescription:
+      "A cheerful young teacher with a big curly afro, small gold earrings and green dungarees. Flat colors, one thick even dark outline, a big head on a small body.",
+    garmentLabel: "Green dungarees over a cream shirt",
+    garmentColorHex: "#2F7D5B",
+  },
+  {
+    look: "paper",
+    name: "Cut paper",
+    lookDescription:
+      "An older man with grey hair and a full grey beard, in an open burnt-orange jacket. Flat pieces of cut paper with straight edges, paper grain and small shadows.",
+    garmentLabel: "Burnt-orange jacket",
+    garmentColorHex: "#C8642D",
+  },
+  {
+    look: "ink",
+    name: "Loose ink",
+    lookDescription:
+      "A long-faced young man with dot eyes and dark red headphones, in a mustard hoodie. A thin, uneven hand-drawn ink line with muted flat colors.",
+    garmentLabel: "Mustard hoodie",
+    garmentColorHex: "#C49A4A",
+  },
+  {
+    look: "flow",
+    name: "Flowing line",
+    lookDescription:
+      "A woman in a green hijab and a sand-colored top, waving. Long tapering curves, flat colors with one darker shade for each.",
+    garmentLabel: "Sand top and green hijab",
+    garmentColorHex: "#E7D3A7",
+  },
+  {
+    look: "soft",
+    name: "Soft creature",
+    lookDescription:
+      "A round amber creature with two leaves on its head, big green eyes and short arms. Soft 3D shading, one simple body shape.",
+    garmentLabel: "None",
+    garmentColorHex: "#EAA23A",
+  },
+].map(({ look, name, ...rest }) => ({
+  ...rest,
+  id: `kit-look-${look}`,
+  name: `${name} (kit original)`,
+  kind: "secondary-cartoon-3d",
+  locked: true,
+  portraitReferenceFile: `look-${look}.svg`,
+  framing: DEFAULT_FRAMING,
+  noGlassesEnforced: true,
+  palette: "brand",
+  imageUrl: `${PRESENTER_IMAGE_DIR}/look-${look}.webp`,
+  updatedAt: "2026-12-24T00:00:00Z",
+}));
+
+/** An original look names its own drawing, so there is no portrait to wait for. */
+export function isOriginalLookFile(portraitReferenceFile: string): boolean {
+  return ORIGINAL_LOOKS.some((a) => a.portraitReferenceFile === portraitReferenceFile);
+}
 
 export const KIT_AVATARS: AvatarProfile[] = [
   {
@@ -113,6 +177,8 @@ export const KIT_AVATARS: AvatarProfile[] = [
     themeId: "kit-theme-concept",
     updatedAt: "2026-12-21T00:00:00Z",
   },
+  // After the themes' own presenters: the first avatar of each kind is the fallback.
+  ...ORIGINAL_LOOKS,
 ];
 
 export const DEFAULT_AVATAR_SELECTION: PresetAvatarSelection = {
