@@ -197,6 +197,7 @@ test("the Mac app reaches only the trainer's own calls", async () => {
   assert.strictEqual(buildTrainerRequest({ method: "GET", path: "/v1/status" }).url, `${TRAINER_URL}/v1/status`);
   assert.strictEqual(buildTrainerRequest({ method: "PUT", path: "/v1/voices/Me-1/clips/0001.wav", wav: new ArrayBuffer(8) }).init.body.byteLength, 8);
   assert.ok(buildTrainerRequest({ method: "POST", path: "/v1/voices/Me-1/speak?epoch=200&pitch=-12", wav: new ArrayBuffer(8) }));
+  assert.ok(buildTrainerRequest({ method: "POST", path: "/v1/voices/Me-1/speak?epoch=200&pitch=0&index=0.4", wav: new ArrayBuffer(8) }));
   assert.ok(buildTrainerRequest({ method: "POST", path: "/v1/voices/Me-1/speak?epoch=200&pitch=0&kind=singing", wav: new ArrayBuffer(8) }));
   assert.ok(buildTrainerRequest({ method: "POST", path: "/v1/voices/Me-1/kind", json: { kind: "singing" } }));
   for (const bad of [null, { method: "GET", path: "/v1/stop" }, { method: "DELETE", path: "/v1/voices/../x" }, { method: "PUT", path: "/v1/voices/Me/clips/0001.wav" }, { method: "GET", path: "@example.com/v1/status" }])

@@ -202,5 +202,13 @@ test("the acted scene is exported with its picture, voices and laugh", async () 
   assert.ok(Math.abs(film.sec - 2) < 0.15, `the sound lasts ${film.sec} s`);
   assert.ok(film.laugh > 0.05, `the laugh is in the file (${film.laugh})`);
   assert.ok(film.voice > 0.01, "the voices are in the file");
+
+  // Nothing changed, so the second file takes the picture of the first one and is just as good.
+  const first = fs.statSync(savedFile()).size;
+  await app.evaluate(() => (globalThis.e2e.saved = null));
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await until("the video is saved again", async () => (await app.evaluate(() => globalThis.e2e.saved)) === "completed", 200_000);
+  await page.getByText("100% of the picture was ready from an earlier export.").waitFor();
+  assert.ok(Math.abs(fs.statSync(savedFile()).size - first) < first * 0.02, "the second file is not like the first one");
   assert.deepEqual(problems, []);
 });

@@ -48,7 +48,7 @@ const TRAINER_CALLS = [
   { method: "GET", path: /^\/v1\/status$/ },
   { method: "POST", path: /^\/v1\/(stop|voices)$/, body: "json" },
   { method: "POST", path: new RegExp(`^${VOICE}/(train|keep|kind)$`), body: "json" },
-  { method: "POST", path: new RegExp(`^${VOICE}/speak\\?epoch=\\d{1,5}&pitch=-?\\d{1,2}(&kind=singing)?$`), body: "wav" },
+  { method: "POST", path: new RegExp(`^${VOICE}/speak\\?epoch=\\d{1,5}&pitch=-?\\d{1,2}(&index=[01](\\.\\d{1,2})?)?(&kind=singing)?$`), body: "wav" },
   { method: "PUT", path: new RegExp(`^${VOICE}/clips/\\d{4}\\.wav$`), body: "wav" },
   { method: "DELETE", path: new RegExp(`^${VOICE}$`) },
 ];

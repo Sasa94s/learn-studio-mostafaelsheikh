@@ -274,19 +274,53 @@ function withPitch(wav: ArrayBuffer, semitones: number): ArrayBuffer {
   return encodeWav(pitchShift(samples, semitones), sampleRate).buffer as ArrayBuffer;
 }
 
+/**
+ * What the narrator said for a trained voice to say again, and its word times. Another version of that
+ * voice starts from the same speech, so only the last step is done again. Kept until the studio is closed.
+ */
+const before = new Map<string, { wav: ArrayBuffer; words?: NarrationWord[] }>();
+const MAX_BEFORE = 80;
+export const forgetSpoken = () => before.clear();
+
+function beforeKey(line: NarrationLine, opts: Manner): string | null {
+  if (!forLine(opts.trained, line) || opts.sungOf?.(line)) return null;
+  return JSON.stringify([line.spoken, line.written, forLine(opts.voice, line), opts.styleOf?.(line) ?? "", speakingOf(opts.speaking, line), opts.rangeOf?.(line) ?? 1]);
+}
+
+/** Exactly as long as the speech it was made from: every version of a voice then fits the same picture. */
+function asLongAs(wav: ArrayBuffer, from: ArrayBuffer): ArrayBuffer {
+  const [a, b] = [decodeWav(new Uint8Array(wav)), decodeWav(new Uint8Array(from))];
+  const length = Math.round((b.samples.length * a.sampleRate) / b.sampleRate);
+  // More than a tenth of a second is not the voice's own rounding, and is left alone.
+  if (length === a.samples.length || Math.abs(length - a.samples.length) > a.sampleRate / 10) return wav;
+  const samples = new Float32Array(length);
+  samples.set(a.samples.subarray(0, length));
+  return encodeWav(samples, a.sampleRate).buffer as ArrayBuffer;
+}
+
 /** One line's sound, the same for trying it and for the timeline. */
 export async function sayLine(line: NarrationLine, opts: Omit<MakeNarrationOptions, "save" | "canAlign">): Promise<ArrayBuffer> {
   const style = opts.styleOf?.(line);
   const sung = opts.sungOf?.(line);
+  const key = opts.finish ? beforeKey(line, opts) : null;
+  const kept = key ? before.get(key) : undefined;
   let wav: ArrayBuffer;
-  if (sung && opts.readSung) wav = await opts.readSung(sung);
+  if (kept) wav = kept.wav;
+  else if (sung && opts.readSung) wav = await opts.readSung(sung);
   else {
     const reference = style && opts.referenceFor ? await opts.referenceFor(style) : null;
     wav = await speak(line.spoken, { voice: forLine(opts.voice, line), speaking: combineSpeaking(speakingOf(opts.speaking, line), (style && opts.speakingFor?.(style)) || NATURAL), reference }, opts.transport, opts.signal);
   }
   // Before the trained voice, which then says the wider melody as its own.
-  wav = wavWithRange(wav, opts.rangeOf?.(line) ?? 1);
-  if (opts.finish) wav = await opts.finish(wav, opts.signal, line);
+  if (!kept) wav = wavWithRange(wav, opts.rangeOf?.(line) ?? 1);
+  if (key && !kept) {
+    before.set(key, { wav });
+    if (before.size > MAX_BEFORE) before.delete(before.keys().next().value!);
+  }
+  if (opts.finish) {
+    const said = await opts.finish(wav, opts.signal, line);
+    wav = key ? asLongAs(said, wav) : said;
+  }
   return withPitch(wav, opts.pitchOf?.(line) ?? 0);
 }
 
@@ -321,9 +355,17 @@ export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationO
       untimed++;
       continue;
     }
+    const key = beforeKey(m.line, opts);
+    const said = key ? before.get(key) : undefined;
+    // A trained voice keeps the time of every word.
+    if (said?.words) {
+      m.take.words = said.words;
+      continue;
+    }
     opts.onProgress?.("timing", i, made.length);
     try {
       m.take.words = timeWrittenWords(m.line.words, await alignWords(m.wav, m.line.spoken, opts.transport, opts.signal));
+      if (said) said.words = m.take.words;
     } catch {
       // The speech is good without word times; the caller says how many lines have none.
     }

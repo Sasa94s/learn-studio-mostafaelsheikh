@@ -100,28 +100,40 @@ export function VideoExportPanel({
   const assetCache = useRef(new Map<string, Promise<StageAssets>>());
   /** In a batch, the light and dark treatments turn the stage's light or dark parts too. */
   const presetFor = (t: Treatment) => (batchMode ? withTone(preset, t.theme) : preset);
+  const assetsKey = (t: Treatment) => {
+    const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
+    return `${preset.id}|${preset.version}|${avatar.id}|${t.theme}|${stageTheme.id}|${backgroundItem(preset)?.id ?? resolveStageLayout(presetFor(t)).components?.background ?? ""}`;
+  };
   const assetsFor = (t: Treatment) => {
     const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
-    const key = `${preset.id}|${preset.version}|${avatar.id}|${t.theme}|${stageTheme.id}|${backgroundItem(preset)?.id ?? resolveStageLayout(presetFor(t)).components?.background ?? ""}`;
+    const key = assetsKey(t);
     if (!assetCache.current.has(key)) assetCache.current.set(key, loadStageAssets(presetFor(t), avatar, t.theme, stageTheme));
     return assetCache.current.get(key)!;
   };
 
   /** The timeline's animation scripts on the job's presenter, with its rigged model when this device has one. */
   const performerCache = useRef(new Map<string, Promise<PresenterPerformer | null>>());
-  const performerFor = (t: Treatment, src: ExportSource): Promise<PresenterPerformer | null> => {
+  const performerKey = (t: Treatment, src: ExportSource) => {
     const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
     const rig = rigSourceFor(avatar, getMediaStore);
-    const key = `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lightingFor(avatar.id))}|${[...new Set((src.performances ?? []).map((p) => p.media.mediaId))].sort().join(",")}|${!!src.cinema && (src.cinema.video.scenes.some(actingClip) || presenterActs(src.cinema.video))}`;
+    return `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lightingFor(avatar.id))}|${[...new Set((src.performances ?? []).map((p) => p.media.mediaId))].sort().join(",")}|${!!src.cinema && (src.cinema.video.scenes.some(actingClip) || presenterActs(src.cinema.video))}`;
+  };
+  const performerFor = (t: Treatment, src: ExportSource): Promise<PresenterPerformer | null> => {
+    const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
+    const key = performerKey(t, src);
     if (!performerCache.current.has(key)) performerCache.current.set(key, loadPerformer(src, avatar, async () => (await assetsFor(t)).presenter, resolveMedia));
     return performerCache.current.get(key)!;
   };
 
   /** The presenter's Cartoon version, when an acted scene gives it a part. */
   const actorCache = useRef(new Map<string, ReturnType<typeof loadActor>>());
+  const actorKey = (t: Treatment, src: ExportSource) => {
+    const onStage = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
+    return `${secondaryAvatar.id}|${secondaryAvatar.updatedAt}|${onStage.id}|${rigSourceFor(secondaryAvatar, getMediaStore)?.key ?? ""}|${lightingKey(lightingFor(secondaryAvatar.id))}|${(src.performances ?? []).map((p) => p.media.mediaId).join(",")}|${!!src.cinema && cartoonActs(src.cinema.video)}`;
+  };
   const actorFor = (t: Treatment, src: ExportSource): ReturnType<typeof loadActor> => {
     const onStage = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
-    const key = `${secondaryAvatar.id}|${secondaryAvatar.updatedAt}|${onStage.id}|${rigSourceFor(secondaryAvatar, getMediaStore)?.key ?? ""}|${lightingKey(lightingFor(secondaryAvatar.id))}|${(src.performances ?? []).map((p) => p.media.mediaId).join(",")}|${!!src.cinema && cartoonActs(src.cinema.video)}`;
+    const key = actorKey(t, src);
     if (!actorCache.current.has(key)) actorCache.current.set(key, loadActor(src, secondaryAvatar, onStage, resolveMedia));
     return actorCache.current.get(key)!;
   };
@@ -141,6 +153,7 @@ export function VideoExportPanel({
     }).map((job) =>
       clipHere === null ? job : { ...job, source: trimSource(job.source, clipHere, clipHere + clipSec!), filename: job.filename.replace(/(\.\w+)$/, "-clip$1") }
     );
+    let ready = 0;
     try {
       const result = await runBatch(
         jobs,
@@ -154,8 +167,15 @@ export function VideoExportPanel({
               assets: { ...(await assetsFor(job.treatment)), performer: await performerFor(job.treatment, job.source), actor: await actorFor(job.treatment, job.source) },
               atSec: job.exportPreset.format === "png" || job.exportPreset.format === "gif" ? Math.min(playheadSec, job.source.durationSec) : 0,
               resolveMedia,
+              assetsKey: [assetsKey(job.treatment), primaryAvatar.updatedAt, performerKey(job.treatment, job.source), actorKey(job.treatment, job.source), JSON.stringify([primaryAvatar, secondaryAvatar].map((a) => a.persona ?? null))].join("|"),
             },
-            { signal, onProgress: (p) => onProgress(p.frame / p.frames) }
+            {
+              signal,
+              onProgress: (p) => {
+                if (p.reused && p.frame === p.reused) ready += p.reused / p.frames;
+                onProgress(p.frame / p.frames);
+              },
+            }
           ),
         { signal: controller.signal, onStatus: setStatuses, onFile: (job, blob) => downloadBlob(blob, job.filename) }
       );
@@ -166,7 +186,7 @@ export function VideoExportPanel({
           ? `${done} of ${result.length} exported. ${failed.length} failed: ${failed[0].error}`
           : result.some((s) => s.state === "cancelled")
             ? `Cancelled after ${done} of ${result.length}.`
-            : `Exported ${done} file${done === 1 ? "" : "s"}.`
+            : `Exported ${done} file${done === 1 ? "" : "s"}.${ready ? ` ${Math.round((ready / done) * 100)}% of the picture was ready from an earlier export.` : ""}`
       );
     } catch (err) {
       setMessage(err instanceof ExportCancelled ? "Cancelled." : err instanceof Error ? err.message : "Export failed.");

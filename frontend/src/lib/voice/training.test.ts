@@ -172,6 +172,13 @@ describe("speaking with a trained voice", () => {
     return new Uint8Array(encodeWav(samples, sampleRate)).buffer;
   };
 
+  it("asks for each version of Mostafa's voice the way he heard it and called it good", async () => {
+    const paths: string[] = [];
+    const transport = async (r: TrainerRequest) => (paths.push(r.path), { status: 200, body: r.wav! });
+    for (const epoch of [150, 200]) await trainedFinish({ id: "MostafaV2", epoch, label: "MostafaV2", medianHz: null }, false, transport)(line(200));
+    expect(paths).toEqual(["/v1/voices/MostafaV2/speak?epoch=150&pitch=4&index=0", "/v1/voices/MostafaV2/speak?epoch=200&pitch=0&index=0.4"]);
+  });
+
   it("moves another voice to the owner's pitch, the same for every line", async () => {
     const paths: string[] = [];
     const transport = async (r: TrainerRequest) => (paths.push(r.path), { status: 200, body: r.wav! });

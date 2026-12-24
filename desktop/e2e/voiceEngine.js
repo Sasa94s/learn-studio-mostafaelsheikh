@@ -62,7 +62,7 @@ function trainedWav(bytes) {
 }
 
 /** The owner's trained voices, as the trainer lists them. */
-const trained = (id, label, kind) => ({ id, label, kind, setId: "set_test", fingerprint: "0", minutes: 30, medianHz: null, epochs: [200], canContinue: false, prepared: true });
+const trained = (id, label, kind) => ({ id, label, kind, setId: "set_test", fingerprint: "0", minutes: 30, medianHz: null, epochs: kind === "speaking" ? [150, 200] : [200], canContinue: false, prepared: true });
 const TRAINED = [trained("Test-1234-v1", "Test voice", "speaking"), trained("Song-1234-v1", "Test singer", "singing")];
 
 function createVoice() {
@@ -71,10 +71,11 @@ function createVoice() {
    * `training`: the voice trainer is running and busy. `trained`: it runs and has two trained voices.
    * With neither there is no trainer.
    * `spoken`: the lines the engine said, and `voices` the voice each was asked in ("recording" for one to imitate).
+   * `converted`: the round of each line that the trained voice said.
    * `asked`: how many lines it was given, finished or not.
    * `slow`: it is given lines and does not finish them yet.
    */
-  const state = { on: false, training: false, trained: false, slow: false, asked: 0, installed: process.env.LEARN_STUDIO_E2E_NO_ENGINE !== "1", spoken: [], voices: [] };
+  const state = { on: false, training: false, trained: false, slow: false, asked: 0, installed: process.env.LEARN_STUDIO_E2E_NO_ENGINE !== "1", spoken: [], voices: [], converted: [] };
   const json = (body) => new Response(JSON.stringify(body), { status: 200 });
   return {
     state,
@@ -93,6 +94,7 @@ function createVoice() {
         // Like the real one, it refuses a voice of the other kind.
         const voice = TRAINED.find((v) => pathname === `/v1/voices/${v.id}/speak`);
         if (voice && voice.kind !== (searchParams.get("kind") ?? "speaking")) return new Response(JSON.stringify({ error: "wrong kind" }), { status: 409 });
+        if (voice) state.converted.push(Number(searchParams.get("epoch")));
         if (voice) return new Response(trainedWav(init.body), { status: 200 });
       }
       if (origin !== ENGINE_URL || !state.on) throw new Error("ECONNREFUSED");
