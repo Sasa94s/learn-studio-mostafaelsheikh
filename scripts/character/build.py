@@ -191,7 +191,7 @@ class Character:
                 "jawForward": o * [0, 0, -7] * w, "jawLeft": o * [8, 0, 0] * w, "jawRight": o * [-8, 0, 0] * w,
             }
 
-        flat = self.g.material("mouth", rough=0.55, double=True)
+        flat = self.g.material("mouth", rough=0.55)
         # The dark inside: a bag that hangs on the edge behind the lips and moves with it, so no
         # smile or grin can open a gap beside it.  (metal: it reflects no grey light, so it stays dark)
         z0 = self.lip_z(505)
@@ -243,6 +243,8 @@ class Character:
             e = [(V - 1) * U + i for i in range(U)]
             edge = [[e[i], e[i] + V * U, e[i + 1]] for i in range(U - 1)] + [[e[i + 1], e[i] + V * U, e[i + 1] + V * U] for i in range(U - 1)]
             tri = np.concatenate([front, back[:, ::-1], np.array(edge)])
+            if y1 < y0:
+                tri = tri[:, ::-1]  # the lower row is built upside down; its outside still faces out
             shapes = jaw_shapes(p, w)
             # Round lips hide the upper teeth: they go up behind the lip, as in a real "oo". The row keeps
             # nearly its width, so a turned face never shows where it ends, and stays behind the skin.

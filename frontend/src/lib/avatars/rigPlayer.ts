@@ -37,10 +37,33 @@ function lineMouth(rig: RigModel): void {
   for (const { mesh } of rig.morphs.get("jawOpen") ?? []) {
     if (Array.isArray(mesh.material) || mesh.material.side !== THREE.FrontSide) continue;
     const lining = mesh.clone(false);
-    lining.material = new THREE.MeshBasicMaterial({ color: 0x2b0f0d, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 40 });
+    lining.material = new THREE.MeshBasicMaterial({ color: 0x2b0f0d, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 8, polygonOffsetUnits: 400 });
     lining.morphTargetInfluences = mesh.morphTargetInfluences;
     mesh.parent?.add(lining);
   }
+}
+
+/** Parts that lie behind the skin of the face, by the names models give the mesh or its material. */
+const INSIDE = /mouth|teeth|tongue|gum|neck/i;
+
+/**
+ * Keeps the parts inside the head behind the skin. A wall of the mouth seen exactly from its edge is
+ * narrower than a pixel, and its depth there is only a rough number: it came through the skin as a
+ * dotted line from the corner of the mouth to the chin. The offset grows with the slope, so a wall seen
+ * from its edge goes back and one that faces the viewer hardly moves. More than one step would also push
+ * the edge of a tooth behind the tooth's own back.
+ */
+export function keepInside(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (!INSIDE.test(m.name) && !(INSIDE.test(mesh.name) && !/head|face|skin/i.test(m.name))) continue;
+      m.polygonOffset = true;
+      m.polygonOffsetFactor = 1;
+      m.polygonOffsetUnits = 40;
+    }
+  });
 }
 
 export class RigPlayer {
@@ -65,6 +88,7 @@ export class RigPlayer {
     this.scene.add(this.ambient);
     for (const l of Object.values(this.lights)) this.scene.add(l, l.target);
     this.scene.add(rig.root);
+    keepInside(rig.root);
     lineMouth(rig);
     resetRig(rig);
     this.box = new THREE.Box3().setFromObject(rig.root, true);

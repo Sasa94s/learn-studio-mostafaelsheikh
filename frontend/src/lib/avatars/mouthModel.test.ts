@@ -58,6 +58,25 @@ describe("the character's mouth", () => {
     expect(width(points("TeethLower")) / width(edge)).toBeGreaterThan(0.7);
   });
 
+  it("turns the outside of both rows of teeth to the viewer, because only that side is drawn", () => {
+    for (const name of ["TeethUpper", "TeethLower"]) {
+      const p = points(name);
+      const index = mesh(name).geometry.index!;
+      let front = 0;
+      let away = 0;
+      for (let t = 0; t < index.count; t += 3) {
+        const corners = [0, 1, 2].map((k) => index.getX(t + k));
+        const [a, b, c] = corners.map((i) => p[i]);
+        const n = b.clone().sub(a).cross(c.clone().sub(a));
+        // The middle teeth face straight ahead (+z). The model lists the front of a row before its back.
+        if (Math.abs(a.x) > 0.02 || corners.some((i) => i >= p.length / 2)) continue;
+        if (n.z > 0) front++;
+        else away++;
+      }
+      expect(front, name).toBeGreaterThan(away * 2);
+    }
+  });
+
   type Point = { x: number; y: number; by: number[] };
   /** Places along the lower lip's edge, each with the place of the upper one above it. */
   let lips: { lower: Point; upper: Point }[];

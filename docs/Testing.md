@@ -222,6 +222,13 @@ macOS and Linux draw a hidden window only once or twice a second. So this test s
 transparent, without taking the focus or the mouse. It counts the pictures the app draws, not what the
 screen shows, and it does not judge whether a movement looks good.
 
+### The skin of the 3D cartoon, end to end
+
+`e2e/face.e2e.js` draws the head on the real graphics card in every mouth shape, turned from one profile to the
+other. The skin is painted green and what is inside the head red, so a red spot inside whole skin is a fault. It
+allows two spots in a picture and ten in all 208, and then takes the fix away to prove that the search finds the
+fault. It takes about 45 seconds. It draws the default model only, not a model from a file.
+
 ### Acted scenes, end to end
 
 `e2e/skit.e2e.js` adds an acted scene from a template in the real app and waits until every line has its

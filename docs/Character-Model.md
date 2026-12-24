@@ -77,6 +77,13 @@ to the sideburn. Before, the edge itself was stretched, which left pale and spec
 The dark lining that `rigPlayer.ts` draws inside the head lies a little behind the skin, or it shows as a dotted
 line along the nose. Seen from the front the face is the same.
 
+**Nothing shows through the skin.** A wall of the mouth seen exactly from its edge is narrower than a pixel, and
+the graphics card has only a rough depth for it. It came through the skin as a dotted line from the corner of the
+mouth to the chin. `keepInside` in `rigPlayer.ts` sets the mouth, teeth, tongue and neck back by their slope, for
+every model whose parts carry such names, and the teeth are drawn from outside only. `desktop/e2e/face.e2e.js`
+looks for such spots in the real app: every mouth shape, 13 directions from one profile to the other. Before the
+fix most of 208 pictures had them, up to 34 in one; now three single spots are left in all of them.
+
 ## Limits
 
 - The back and sides of the head are not in the picture, so they are a guess in the same style.
