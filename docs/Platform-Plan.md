@@ -162,8 +162,8 @@ replaced; do not delete it.
 | Blueprint Studio (119 parameters, guardrails, preview, versions, diff) | Done |
 | Avatar library and portrait upload | Done; waiting for Mostafa's portrait and presenter images |
 | Private avatars, their archive, reference voice clips and the publishing block | Done; see [Private Avatars](Private-Avatars.md) |
-| Original cartoon looks in five drawing styles, free to publish | Done; see [Original Looks](Original-Looks.md) |
-| Avatar designer: ready faces, more than 80 settings, recipe files, command line | First version done; the 3D base and the whole figure are next; see [Avatar Designer](Avatar-Designer.md) |
+| Original cartoon looks in five drawing styles, everyday people and a narrator made in the designer, free to publish | Done; see [Original Looks](Original-Looks.md) |
+| Avatar designer: ready faces, more than 80 settings, recipe files, command line | First version done; parts for a closer likeness added (hooded eyes, tapered brows, strong nose, lip fullness and natural lip color, trimmed beard, cropped curls, close crop, detailed ears, sculpted shading); the 3D base and the whole figure are next; see [Avatar Designer](Avatar-Designer.md) |
 | Stage editor (select, drag, resize, layers, animation styles, full screen) | Done |
 | Canvas-first studio: full-window stage, floating panels, Window menu (web and Mac app), zoom | Done |
 | Side docks with tabbed panel groups, icons-only docks and workspaces (Edit, Design, Record, Audio, Review, Export, own) | Done |

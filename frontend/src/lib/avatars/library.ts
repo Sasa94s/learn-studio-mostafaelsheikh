@@ -10,6 +10,7 @@ import type { BlueprintPreset } from "@/types/blueprint";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { cleanDesign } from "./designer/settings";
 import { offPaletteColors } from "./designer/palette";
+import { NARRATOR } from "./designer/libraryDesigns";
 import { normalizePersona, validatePersona } from "./persona";
 import { PRIVATE_AVATAR_PREFIX, isPrivateAvatarId } from "./privateId";
 
@@ -167,6 +168,26 @@ const ORIGINAL_LOOKS: AvatarProfile[] = [
   ...rest,
 }));
 
+/** Characters made in the avatar designer. A clone opens in the designer. */
+const DESIGNED_LOOKS: AvatarProfile[] = [
+  {
+    id: "kit-look-narrator",
+    name: "Narrator (kit original)",
+    kind: "secondary-cartoon-3d",
+    locked: true,
+    portraitReferenceFile: "avatar-designer",
+    framing: DEFAULT_FRAMING,
+    lookDescription: "A calm man with cropped curls, thick tapered brows and a trimmed beard, both hands explaining, a watch on his wrist.",
+    garmentLabel: "Dark blue T-shirt",
+    garmentColorHex: "#1E3642",
+    noGlassesEnforced: true,
+    // Blue clothes, which the brand palette does not allow.
+    palette: "neon",
+    design: NARRATOR,
+    updatedAt: "2026-12-25T00:00:00Z",
+  },
+];
+
 /** An original look names its own drawing, so there is no portrait to wait for. */
 export function isOriginalLookFile(portraitReferenceFile: string): boolean {
   return ORIGINAL_LOOKS.some((a) => a.portraitReferenceFile === portraitReferenceFile);
@@ -244,6 +265,7 @@ export const KIT_AVATARS: AvatarProfile[] = [
   },
   // After the themes' own presenters: the first avatar of each kind is the fallback.
   ...ORIGINAL_LOOKS,
+  ...DESIGNED_LOOKS,
 ];
 
 export const DEFAULT_AVATAR_SELECTION: PresetAvatarSelection = {
