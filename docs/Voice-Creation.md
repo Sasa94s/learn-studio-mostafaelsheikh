@@ -167,6 +167,14 @@ Changing version is quick for three reasons:
 
 **Make all again** starts from nothing, for a new take.
 
+The voice is Mostafa's alone (his decision, 2026-12-24): it is no part of the product. Only the owner's
+account has **Trained voice** (`voice:manage`), every other account gets the default narrator even on the
+same Mac, and the model stays in Applio's folder on his Mac, never in the app or the repository. What
+others hear of it is a finished video or lesson he shares.
+
+An automatic test on the Mac switches between the two with the real voice and measures the lines
+([Testing](Testing.md#the-real-trained-voice)).
+
 ### What is tried and what is not
 
 The trainer was tried with Applio's current code on 25 seconds of synthetic speech on a Linux machine

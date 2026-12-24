@@ -172,6 +172,27 @@ because a new choice of voice is made for every open tab. It checks that:
 
 The real engine's speech itself is not tested here.
 
+### The real trained voice
+
+`e2e/real-voice.e2e.js` is the only end-to-end test with nothing in place of the voice: the real app, the
+real engine and the real trainer of the Mac. It switches **Trained voice** between the
+[two versions Mostafa calls good](Voice-Creation.md#versions-of-one-voice) and has a scene said in each. It checks that:
+
+- each version is asked for the way he heard it, and says every line once;
+- each line has sound, is not clipped, is as long as the narrator's line and in step with it, and is not
+  just the narrator's sound again;
+- 150 rounds comes out higher than 200, as it should, so the setting does change the voice;
+- the scene is heard when it plays, and the narrator does not say the lines again for the second version;
+- going back to the first version makes nothing again.
+
+It prints each line's time, level and pitch. It does not say whether the voice sounds good or a word is
+said right: that is for Mostafa's ear. It uses an empty profile, lets nothing through that could change a
+trained voice, and deletes the lines it made. It starts the engine and the trainer when they are off, and
+stops only those.
+
+Where the voice is not installed, or while a voice is being trained, it is **skipped with the reason and
+not recorded**, so it runs the next time it can.
+
 ### Cinematic animation, end to end
 
 `e2e/cinema.e2e.js` opens a lesson in the real app, waits for its stand-in voice, and turns on moving

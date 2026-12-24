@@ -6,9 +6,12 @@
 // A test that already passed on the same code, in any copy of the repository on this computer, is
 // not run again; its result is reported. Only one test file runs at a time on the computer; the
 // others wait. A test that failed twice on the same code is not tried a third time.
+// A test that cannot run here (real-voice needs the voice on this computer) says why in the file named
+// by LEARN_STUDIO_E2E_SKIPPED. It is reported as skipped and not recorded, so it runs once it can.
 // --build builds the page first when its code changed. --again runs the tests whatever is recorded.
 const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const record = require("./testRecord");
 
@@ -68,9 +71,21 @@ async function lock(file) {
   }
 }
 
+const skipFile = path.join(os.tmpdir(), `learn-studio-e2e-skipped-${process.pid}`);
+/** Why the test that just ended did not run, or null. */
+function skipped() {
+  try {
+    return fs.readFileSync(skipFile, "utf8").trim() || null;
+  } catch {
+    return null;
+  } finally {
+    fs.rmSync(skipFile, { force: true });
+  }
+}
+
 const run = (file) =>
   new Promise((resolve) => {
-    child = spawn(process.execPath, ["--test", "--test-concurrency=1", "--test-timeout=600000", path.join("e2e", file)], { cwd: ROOT, stdio: "inherit" });
+    child = spawn(process.execPath, ["--test", "--test-concurrency=1", "--test-timeout=600000", path.join("e2e", file)], { cwd: ROOT, stdio: "inherit", env: { ...process.env, LEARN_STUDIO_E2E_SKIPPED: skipFile } });
     child.on("error", () => resolve(false));
     child.on("exit", (code) => resolve(code === 0));
   });
@@ -98,9 +113,10 @@ async function main() {
         if (!result) {
           const key = record.testKey(REPO, file, web);
           const passed = await run(file);
+          const why = skipped();
           // Code edited while the test ran was not what it tested.
-          if (key === record.testKey(REPO, file, web) && web === (builtFrom() ?? null)) record.writeResult(folder, file, key, passed, REPO);
-          outcome.push({ file, passed, how: passed ? "passed" : "FAILED" });
+          if (!why && key === record.testKey(REPO, file, web) && web === (builtFrom() ?? null)) record.writeResult(folder, file, key, passed, REPO);
+          outcome.push({ file, passed, how: !passed ? "FAILED" : why ? `skipped, not recorded: ${why}` : "passed" });
         }
       } finally {
         release();

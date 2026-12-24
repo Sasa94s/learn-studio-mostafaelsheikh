@@ -1,6 +1,7 @@
 "use strict";
 
 const { createPlatforms, TOKENS } = require("./platforms");
+const { createRealVoice } = require("./realVoice");
 const { createVoice } = require("./voiceEngine");
 
 /**
@@ -34,7 +35,7 @@ module.exports = (app) => {
     if (back) setTimeout(() => fetch(back.href.replace("//localhost:", "//127.0.0.1:")).catch(() => undefined), 50);
   }
 
-  const voice = createVoice();
+  const voice = process.env.LEARN_STUDIO_E2E_REAL_VOICE === "1" ? createRealVoice() : createVoice();
 
   globalThis.e2e = { ...platforms, opened, advance: (ms) => void (ahead += ms), state: () => ({ posts: platforms.posts, uploads: platforms.uploads, replies: platforms.replies, lent: [...platforms.lent.keys()], playlists: platforms.playlists, opened }), voice: voice.state };
   return {
