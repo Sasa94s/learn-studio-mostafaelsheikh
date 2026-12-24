@@ -7,6 +7,7 @@
 
 import { agree } from "./grammar";
 import { egyptianWord } from "./pronunciation";
+import { bySense, type Readings } from "./senses";
 
 export interface SpokenWord {
   /** The word as the script writes it. */
@@ -150,10 +151,12 @@ function spokenFor(raw: string, next: string | undefined, before: string | undef
   return prefix + said + ending;
 }
 
-/** A script line as written words, each with what is said for it. */
-export function speakableWords(text: string): SpokenWord[] {
+/** A script line as written words, each with what is said for it. `picked`: how the author reads a word with two readings. */
+export function speakableWords(text: string, picked?: Readings): SpokenWord[] {
   const written = text.split(/\s+/).filter(Boolean);
-  return written.map((w, i) => ({ text: w, spoken: spokenFor(agree(written, i), written[i + 1], written[i - 1]).split(/\s+/).filter(Boolean) }));
+  // The meaning first: it writes the vowels that the letters leave open.
+  const meant = written.map((_, i) => bySense(written, i, picked));
+  return written.map((w, i) => ({ text: w, spoken: spokenFor(agree(meant, i), written[i + 1], written[i - 1]).split(/\s+/).filter(Boolean) }));
 }
 
 /** The text sent to the speech model. */

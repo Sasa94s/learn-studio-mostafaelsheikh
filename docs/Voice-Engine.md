@@ -230,7 +230,8 @@ it private.
 | Piece | Where |
 | --- | --- |
 | Egyptian text for speech: numbers, times, prices, `pay_9481` | `frontend/src/lib/voice/egyptianText.ts` |
-| How Egyptian words are given to the narrator, and every mistake that was heard ([Egyptian Pronunciation](Egyptian-Pronunciation.md)) | `frontend/src/lib/voice/pronunciation.ts`, `frontend/src/lib/voice/grammar.ts` |
+| How Egyptian words are given to the narrator, and every mistake that was heard ([Egyptian Pronunciation](Egyptian-Pronunciation.md)) | `frontend/src/lib/voice/pronunciation.ts`, `frontend/src/lib/voice/grammar.ts`, `frontend/src/lib/voice/senses.ts` |
+| The last letter of a phrase, kept close to its word | `withLightEndings` in `frontend/src/lib/voice/speaking.ts` |
 | Calls to the engine | `frontend/src/lib/voice/engine.ts` |
 | Pace and pauses, and what they send | `frontend/src/lib/voice/speaking.ts` |
 | The way of speaking picked for a line | `frontend/src/lib/voice/autoStyle.ts` |
