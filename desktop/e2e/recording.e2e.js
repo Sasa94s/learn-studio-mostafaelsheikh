@@ -258,11 +258,12 @@ test("several takes of one caption are compared word for word, joined, and chang
   await takes.getByRole("checkbox", { name: /side by side/ }).check();
   await takes.getByRole("button", { name: "Play take 3" }).click();
   const times = () => takes.locator("video").evaluateAll((all) => all.map((v) => v.currentTime));
-  await wait(700);
-  const was = await times();
-  await wait(1500);
-  const moving = (await times()).map((t, i) => t > was[i] + 0.1);
-  assert.deepEqual(moving, [true, true], "both pictures play together");
+  // Each take pauses in its own places: a picture may wait for its word, but it never goes back to say it again.
+  const watched = [await times()];
+  const both = () => watched[watched.length - 1].every((t, i) => t > watched[0][i] + 0.3);
+  for (const end = Date.now() + 9000; !both() && Date.now() < end; watched.push(await times())) await wait(100);
+  assert.ok(both(), `both pictures play together (${JSON.stringify(watched)})`);
+  assert.ok(watched.every((now, n) => !n || now.every((t, i) => t >= watched[n - 1][i] - 0.05)), `no picture goes back (${JSON.stringify(watched)})`);
   await shot("caption-camera");
   await result.getByRole("button", { name: "Use this instead" }).click();
   await result.getByText("In the lesson").waitFor();
