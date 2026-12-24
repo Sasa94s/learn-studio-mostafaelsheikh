@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronRight } from "lucide-react";
 
 export type MenuEntry =
@@ -33,7 +34,8 @@ const isItem = (e: MenuEntry): e is Item => e.kind === undefined || e.kind === "
 
 /**
  * A right-click menu: arrow keys move, Enter or Space chooses, Right opens a submenu, Left or
- * Escape closes it. It stays inside the window and closes on any outside click.
+ * Escape closes it. It stays inside the window and closes on any outside click. It is drawn on
+ * top of the page, or of the box that fills the screen, so no bar covers a tall menu.
  */
 export function ContextMenu({ entries, x, y, onClose, label }: Props) {
   const root = useRef<HTMLDivElement>(null);
@@ -60,10 +62,11 @@ export function ContextMenu({ entries, x, y, onClose, label }: Props) {
     };
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div ref={root} onContextMenu={(e) => e.preventDefault()}>
       <MenuList entries={entries} x={x} y={y} onClose={onClose} label={label} autoFocus />
-    </div>
+    </div>,
+    document.fullscreenElement ?? document.body,
   );
 }
 
