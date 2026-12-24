@@ -89,7 +89,8 @@ sound ready. Nothing has to be pressed. It uses the voice and the way of speakin
   timeline stays deleted, a scene with your own recording is left alone, and so are locked tracks. A recording
   of [one caption](Recording.md#several-takes-of-one-caption) counts for its own line only: the AI voice still says the others.
 - Changing the **Voice** or **Speaking** setting applies to lines spoken from then on. **Update the
-  voice** renews the ones already there.
+  voice** renews the ones already there. Picking another **Trained voice** renews them at once
+  ([versions of one voice](Voice-Creation.md#versions-of-one-voice)).
 - **It is not an edit.** The speech appears on the timeline without marking the project as changed,
   without an undo step, and without touching the lesson's review. It is saved with the project at your next save after an
   edit, and is in every project file, export and post either way.

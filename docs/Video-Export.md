@@ -38,6 +38,21 @@ The **Publish** tab renders with the same engine and uploads to YouTube, Faceboo
    `<preset>_<lesson>[_<part>]_v<version>_<theme>-<presenter>_<export preset>.mp4`. The Mac
    app shows its Save dialog.
 
+### Exporting again
+
+The picture is encoded in parts of two seconds. The studio keeps the parts of the exports made since it
+was opened (up to 400 MB, in memory only), and an export of the same lesson encodes only the parts that
+look different. The panel says how much of the picture was ready.
+
+- Whether a part looks the same is decided from what is drawn in every one of its frames, the pictures
+  used, the size, the frame rate, the bitrate and the theme. Any visible change encodes its part again.
+- **Another version of a trained voice keeps the whole picture**, because every version says a line
+  in exactly the same time. Only the sound is mixed again. Loudness that only leans the presenter's head
+  does not count as a change; an effect that reacts to the sound does.
+- Measured on 2026-12-24 on a cloud machine without a graphics chip, with a 55-second acted scene at 720p and the presenter's 3D
+  Cartoon: 470 s the first time, 7 s after changing the version of the voice. A Mac's first export is faster; it was not measured.
+- GIF and PNG are always made in full, and so is the first export after the studio is opened.
+
 ## Export presets
 
 | Preset | Format | Size (16:9) | Frame rate | Notes |
@@ -84,11 +99,12 @@ signed lesson changes the presenter, not the badge. The badge and lockup cannot 
 | `frontend/src/lib/export/reflow.ts` | Moves the stage's parts to fit a tall frame |
 | `frontend/src/lib/export/assets.ts` | Loads the presenter and drone images; themes the kit's drone SVG |
 | `frontend/src/lib/export/encode.ts` | MP4/WebM (Mediabunny), GIF (gifenc) and PNG rendering, audio mixing |
+| `frontend/src/lib/export/reuse.ts` | The parts kept from earlier exports, and what counts as the same picture |
 | `frontend/src/lib/export/batch.ts` | Batch planning and the one-at-a-time runner |
 | `frontend/src/components/export/VideoExportPanel.tsx` | The **Video export** panel |
 
 Tests: `frontend/src/lib/export/export.test.ts` (sizes, names, sources, the governance badge on
-frames, layer clips, motion, batch planning and cancelling).
+frames, layer clips, motion, batch planning and cancelling), and `reuse.test.ts` (what is used again and what is not).
 
 ## Browsers
 

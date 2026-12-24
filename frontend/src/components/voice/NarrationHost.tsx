@@ -9,8 +9,10 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { importAudioFile } from "@/lib/audio/localAudio";
+import { getMediaStore } from "@/lib/media/localStore";
 import { holdEngine, releaseEngine } from "@/lib/voice/engine";
-import { makeNarration, placeNarration, sayLine, type NarrationLine } from "@/lib/voice/narration";
+import { keepSpeech, keptTakes } from "@/lib/voice/autoVoice";
+import { forgetSpoken, makeNarration, placeNarration, sayLine, type NarrationLine } from "@/lib/voice/narration";
 import { voiceOptions, type Narrator } from "@/lib/voice/narrator";
 import type { Scene } from "@/types/timeline";
 import { yieldAutoVoice } from "./AutoVoice";
@@ -28,6 +30,8 @@ interface NarrationRequest {
   /** The scene the lines are from, for the lines with settings of their own. */
   scene: Scene | null;
   canAlign: boolean;
+  /** Say them anew even when the same speech is on this device. */
+  again?: boolean;
 }
 
 const IDLE: NarrationJob = { running: false, message: null, failed: false };
@@ -103,9 +107,14 @@ export function NarrationHost() {
   useBusyWork(running ? "Making the narration" : null);
 
   useEffect(() => {
-    runner = async ({ lines, narrator, scene, canAlign }, signal) => {
+    runner = async ({ lines, narrator, scene, canAlign, again }, signal) => {
       const { sceneId, lesson } = latest.current;
-      const { takes, untimed, error } = await makeNarration(lines, {
+      if (again) forgetSpoken();
+      // A version of the voice that was made before comes back at once. Making the same again is the owner's wish for a new take.
+      const files = scene && !again ? new Set((await getMediaStore().listMedia()).map((m) => m.id)) : null;
+      const kept = files ? keptTakes(narrator, scene!, lines, (id) => files.has(id)) : [];
+      const has = new Set(kept.map((t) => t.segmentId));
+      const { takes: made, untimed, error } = await makeNarration(lines.filter((l) => !has.has(l.segmentId)), {
         ...voiceOptions(narrator, scene),
         canAlign,
         signal,
@@ -113,6 +122,8 @@ export function NarrationHost() {
         onProgress: (step, done, total) =>
           publish({ running: true, failed: false, message: step === "speaking" ? `Speaking line ${done + 1} of ${total}…` : `Timing the words, line ${done + 1} of ${total}…` }),
       });
+      if (scene && made.length) keepSpeech(narrator, scene, lines, made);
+      const takes = [...kept, ...made];
       const now = latest.current;
       if (takes.length) {
         if (now.lesson?.id !== lesson?.id || !now.video.scenes.some((s) => s.id === sceneId))

@@ -119,8 +119,16 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
 
   const make = (again: boolean) => {
     stopTrying();
-    choice.make(again ? lines : stale);
+    choice.make(again ? lines : stale, again);
   };
+
+  // Picking another version of the voice says the scene's lines in it at once.
+  const switching = useRef(false);
+  useEffect(() => {
+    if (!switching.current || busy || !canSpeak) return;
+    switching.current = false;
+    if (made && canEdit && stale.length) choice.make(stale);
+  });
 
   /** Says the line now, without adding it to the timeline. With a label it shows only the icon. */
   const tryButton = (line: NarrationLine, label?: string) => {
@@ -197,7 +205,10 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
           {canManageVoices && (trained || models.length > 0) && (
             <div className={row}>
               <label htmlFor="narration-trained">{kind === "singing" ? "Trained singing voice" : "Trained voice"}</label>
-              <select id="narration-trained" className={select} value={trained ? trainedKey(trained) : ""} disabled={busy} onChange={(e) => pickTrained(versions.find((v) => trainedKey(v) === e.target.value) ?? null)}>
+              <select id="narration-trained" className={select} value={trained ? trainedKey(trained) : ""} disabled={busy} onChange={(e) => {
+                  switching.current = true;
+                  pickTrained(versions.find((v) => trainedKey(v) === e.target.value) ?? null);
+                }}>
                 <option value="">Off</option>
                 {versions.map((v) => (
                   <option key={trainedKey(v)} value={trainedKey(v)}>

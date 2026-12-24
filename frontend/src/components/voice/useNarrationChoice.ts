@@ -136,9 +136,9 @@ export function useNarrationChoice(canManageVoices: boolean) {
       keepChoice(AUTO_KEY, on ? "on" : "off");
     },
     /** Makes these lines in the background with the current choice. */
-    make: (which: NarrationLine[]) => {
+    make: (which: NarrationLine[], again = false) => {
       if (canSpeak && status?.state === "ready")
-        startNarration({ lines: which, narrator, scene, canAlign: status.canAlign });
+        startNarration({ lines: which, narrator, scene, canAlign: status.canAlign, again });
     },
   };
 }

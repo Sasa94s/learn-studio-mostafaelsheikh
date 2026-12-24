@@ -241,14 +241,24 @@ export function pitchShift(fromHz: number | null, toHz: number | null): number {
 }
 
 /**
+ * How a version was made when Mostafa heard it and called it good, so the studio's lines sound like those:
+ * semitones above the narrator, and how much of the index (the recordings' own colour) is used.
+ */
+const HEARD_AS: Record<string, { pitch: number; index: number }> = {
+  "MostafaV2@150": { pitch: 4, index: 0 },
+  "MostafaV2@200": { pitch: 0, index: 0.4 },
+};
+
+/**
  * Says finished lines again in the trained voice: words, pace and tone stay the line's own.
  * `ownPitch`: the lines already imitate the owner, so their pitch is right. For another voice the
  * first line sets the shift for all, so it does not jump between lines.
  */
 export function trainedFinish(choice: TrainedChoice, ownPitch: boolean, transport: TrainerTransport = defaultTransport): (wav: ArrayBuffer, signal?: AbortSignal) => Promise<ArrayBuffer> {
-  let shift: number | null = ownPitch ? 0 : null;
+  const heard = HEARD_AS[trainedKey(choice)];
+  let shift: number | null = ownPitch ? 0 : (heard?.pitch ?? null);
   return (wav, signal) => {
     shift ??= pitchShift(pitchOf(wav), choice.medianHz);
-    return call({ method: "POST", path: at(choice.id, `/speak?epoch=${choice.epoch}&pitch=${shift}${choice.kind === "singing" ? "&kind=singing" : ""}`), wav }, transport, signal);
+    return call({ method: "POST", path: at(choice.id, `/speak?epoch=${choice.epoch}&pitch=${shift}${heard ? `&index=${heard.index}` : ""}${choice.kind === "singing" ? "&kind=singing" : ""}`), wav }, transport, signal);
   };
 }
