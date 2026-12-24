@@ -7,6 +7,10 @@
  * so none of them comes back. The story of each rule: docs/Egyptian-Pronunciation.md.
  */
 
+const SHADDA = "\u0651";
+const FATHA = "\u064E";
+const KASRA = "\u0650";
+
 export interface HeardMistake {
   /** Day it was heard. */
   on: string;
@@ -22,7 +26,7 @@ export interface HeardMistake {
 export const HEARD: HeardMistake[] = [
   { on: "2026-12-24", written: "ودخلت تلاتة بالثانية.", wrong: "بالتانية", right: "بالسانية, with its weight on the first part: SAN-ya", said: "ودخلت تلاتة بِالسَّنْيَة." },
   { on: "2026-12-24", written: "السيستم بيخزن اللحظة", wrong: "بيخزن, one z", right: "بيخزّن, a held z", said: "السيستم بيخَزِّن اللحظة" },
-  { on: "2026-12-24", written: "هي نفسها عشرة الصبح في البرازيل", wrong: "عشرةُ الصبح, formal, with the ت said", right: "عشرا الصبح", said: "هي نفسها عشرا الصبح في البرازيل" },
+  { on: "2026-12-24", written: "هي نفسها عشرة الصبح في البرازيل", wrong: "عشرةُ الصبح, formal, with the ت said", right: "عَشرا الصبح, with an open ع", said: "هي نفسها عَشرا الصبح في البرازيل" },
   { on: "2026-12-24", written: "تخيّل! لحظة واحدة", wrong: "تُخَيِّل, after a rule for doubled verbs changed it", right: "تخيّل, as it was", said: "تخيّل! لحظة واحدة" },
 ];
 
@@ -51,9 +55,10 @@ const DAY_PART = /^ال(صبح|ضهر|ظهر|عصر|مغرب|عشا|عشاء|ف�
 /**
  * "عشرة الصبح" and "سبعة الصبح" came out in their formal shape, with the ت said. An open ending keeps them
  * Egyptian. One, three, five, eight and nine were measured the same way and have no ت, so they stay.
+ * The first letter needs its fatha then: "عشرا" alone was read as عِشرا, which is another word.
  */
 function hour(word: string, next: string | undefined): string {
-  return next && DAY_PART.test(letters(next)) ? word.replace(/^([وفبل]?)(عشر|سبع)ة$/, "$1$2ا") : word;
+  return next && DAY_PART.test(letters(next)) ? word.replace(/^([وفبل]?)([عس])(شر|بع)ة$/, `$1$2${FATHA}$3ا`) : word;
 }
 
 /**
@@ -66,9 +71,6 @@ const HELD =
 const EITHER = new Set("رجع دعم فهم وصف خبط دمج شخص صدر صدق علم فضل فرق قلب كبر كسر مثل وقع وقف نور ودع ولد عبر ذكر رقم حسن حضر حمل سلم قدم حرك وسع حلل سهل صغر ضيع نزل خلص دور دخل خرج بطل عرف وصل طلع كتر فرح خوف".split(" "));
 const held = new Set(HELD.split(" ").filter((r) => !EITHER.has(r)));
 
-const SHADDA = "\u0651";
-const FATHA = "\u064E";
-const KASRA = "\u0650";
 const MARKS = /[\u064B-\u0652\u0670]/;
 const LONG = "اويىةآأإؤئء";
 /** After these the last vowel is open: بيغيّر, بيصلّح. */

@@ -67,7 +67,7 @@ describe("Egyptian text for speech", () => {
     for (const same of ["بينزل", "أسرع", "أوضح", "سكّر", "كلّهم", "تخزين", "تخيّل", "اتغيّر", "بيخُزّن", "بيدخل"]) expect(say(same)).toBe(same);
   });
   it("says an hour of the day the Egyptian way, from digits too", () => {
-    expect(say("الساعة 10 الصبح، أو سبعة المغرب")).toBe("الساعة عشرا الصبح، أو سبعا المغرب");
+    expect(say("الساعة 10 الصبح، أو سبعة المغرب")).toBe("الساعة عَشرا الصبح، أو سَبعا المغرب");
     expect(say("عشرة، الصبح. تلاتة العصر. عشرة في المية")).toBe("عشرة، الصبح. تلاتة العصر. عشرة في المية");
   });
   it("counts hundreds and days as Egyptians do", () => {
