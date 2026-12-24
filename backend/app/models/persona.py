@@ -70,7 +70,7 @@ class EmotionSettingsModel(BaseModel):
 class AvatarVoiceMotionModel(BaseModel):
     """Where the movement comes from while it speaks. Mirrors AvatarVoiceMotion in frontend/src/types/voiceMotion.ts."""
 
-    source: Literal["model", "simple"] = "model"
+    source: Literal["model", "simple"] = "simple"
     head: float = Field(1, ge=0, le=2)
     body: float = Field(1, ge=0, le=2)
     brow: float = Field(1, ge=0, le=2)

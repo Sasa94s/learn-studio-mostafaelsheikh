@@ -41,7 +41,7 @@ photo holds (measured on Primary presenter). The limit is applied to the script,
 - **Strength** sets every part in one press: **Usual** (100%), or **Lively** (head and torso 180%, eyebrows 160%). The parts can still be set one by one.
 - The choice is part of the scene: the preview and the exported file both move by it.
 - **Another take** moves the same voice another way. Each take is always the same one, in the preview and in the file.
-- An avatar that was never set uses the model at 100%, with the blinks a minute of its motion style.
+- An avatar that was never set uses the simple movement. When the model is picked it starts at 100%, with the blinks a minute of the avatar's motion style.
 - Scenes saved before this choice keep the simple movement until somebody picks another.
 - A recording of your own face on the timeline (a Performance clip) plays instead of all three.
 - **How much it moves** makes all of it larger or smaller; at 0 the presenter is still.

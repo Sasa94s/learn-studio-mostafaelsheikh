@@ -161,7 +161,7 @@ describe("the presenter with the motion model", () => {
 describe("motion settings", () => {
   it("cleans what was stored", () => {
     expect(cleanVoiceMotion(undefined)).toBeNull();
-    expect(cleanVoiceMotion({ source: "x", head: 9, body: -1, blinks: 500, take: 2.4 })).toEqual({ source: "model", head: 2, body: 0, brow: 1, eyes: 1, blinks: 40, take: 2 });
+    expect(cleanVoiceMotion({ source: "x", head: 9, body: -1, blinks: 500, take: 2.4 })).toEqual({ source: "simple", head: 2, body: 0, brow: 1, eyes: 1, blinks: 40, take: 2 });
     expect(nextTake(SETTINGS).take).toBe(1);
   });
 
@@ -170,7 +170,7 @@ describe("motion settings", () => {
     expect(strengthOf({ ...SETTINGS, ...STRENGTHS[1].amounts, head: 1.75 })).toBeUndefined();
   });
 
-  it("uses the model for an avatar that never chose, with its own blinks", () => {
-    expect(avatarVoiceMotion({ kind: "primary-human-3d" })).toMatchObject({ source: "model", head: 1, take: 0 });
+  it("starts an avatar that never chose with the simple movement, and its own blinks", () => {
+    expect(avatarVoiceMotion({ kind: "primary-human-3d" })).toMatchObject({ source: "simple", head: 1, take: 0 });
   });
 });
