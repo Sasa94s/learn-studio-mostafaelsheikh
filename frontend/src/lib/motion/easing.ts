@@ -1,11 +1,15 @@
 /** Easing curves for keyframes, behaviors, motion paths and the camera. Pure and deterministic. */
-import type { MotionEasing } from "@/types/motion";
+import type { Keyframe, MotionEasing } from "@/types/motion";
+import type { BezierPoints } from "@/types/cinema";
+import { springBetween } from "./spring";
 
 export const EASINGS: { id: MotionEasing; label: string }[] = [
   { id: "ease-in-out", label: "Ease in and out" },
   { id: "brand", label: "Brand (Role Lens curve)" },
   { id: "ease-out", label: "Ease out" },
   { id: "ease-in", label: "Ease in" },
+  { id: "spring", label: "Spring" },
+  { id: "bezier", label: "Custom curve" },
   { id: "linear", label: "Linear" },
   { id: "hold", label: "Hold (jump at the next key)" },
 ];
@@ -53,14 +57,41 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (x:
   };
 }
 
+/** The CSS points of each named curve. "brand" is switchTransitionEasing of the drone domain, synced with roleLens.motion.ts. */
+export const EASING_POINTS: Record<"ease-in" | "ease-out" | "ease-in-out" | "brand", BezierPoints> = {
+  "ease-in": [0.42, 0, 1, 1],
+  "ease-out": [0, 0, 0.58, 1],
+  "ease-in-out": [0.42, 0, 0.58, 1],
+  brand: [0.22, 1, 0.36, 1],
+};
+
+/** Where a spring has a length instead of keys (a camera move, a path), it settles as if it took this long. */
+const SPRING_MOVE_MS = 700;
+
 const CURVES: Record<Exclude<MotionEasing, "hold">, (x: number) => number> = {
   linear: (x) => x,
-  "ease-in": cubicBezier(0.42, 0, 1, 1),
-  "ease-out": cubicBezier(0, 0, 0.58, 1),
-  "ease-in-out": cubicBezier(0.42, 0, 0.58, 1),
-  // switchTransitionEasing of the drone domain, synced with roleLens.motion.ts.
-  brand: cubicBezier(0.22, 1, 0.36, 1),
+  "ease-in": cubicBezier(...EASING_POINTS["ease-in"]),
+  "ease-out": cubicBezier(...EASING_POINTS["ease-out"]),
+  "ease-in-out": cubicBezier(...EASING_POINTS["ease-in-out"]),
+  brand: cubicBezier(...EASING_POINTS.brand),
+  spring: (x) => springBetween(x * SPRING_MOVE_MS, SPRING_MOVE_MS),
+  // Without a key's own points, a custom curve is the usual ease.
+  bezier: cubicBezier(...EASING_POINTS["ease-in-out"]),
 };
+
+/** Progress from a key to the next one, `ms` into a gap of `spanMs`, with the key's own curve or spring. */
+export function easeKey(key: Pick<Keyframe, "easing" | "bezier" | "spring">, ms: number, spanMs: number): number {
+  if (key.easing === "spring") return springBetween(ms, spanMs, key.spring);
+  if (key.easing === "bezier" && key.bezier) return cubicBezier(...key.bezier)(ms / spanMs);
+  return ease(key.easing, ms / spanMs);
+}
+
+/** A key's curve with usable numbers (the x points stay within 0 and 1, as in CSS), or undefined. */
+export function cleanBezier(raw: unknown): BezierPoints | undefined {
+  if (!Array.isArray(raw) || raw.length !== 4 || raw.some((n) => typeof n !== "number" || !Number.isFinite(n))) return undefined;
+  const fit = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)) * 1000) / 1000;
+  return [fit(raw[0], 0, 1), fit(raw[1], -2, 3), fit(raw[2], 0, 1), fit(raw[3], -2, 3)];
+}
 
 /** Eased progress for x in 0..1. "hold" stays at 0 until the next key. */
 export function ease(easing: MotionEasing | undefined, x: number): number {

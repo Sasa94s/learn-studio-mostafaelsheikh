@@ -12,7 +12,8 @@ import { useBusyWork } from "@/components/project/busyWork";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { sceneStarts } from "@/lib/timeline";
 import { DEFAULT_EXPORT_PRESET_ID, EXPORT_PRESETS, GIF_MAX_SECONDS, exportPreset } from "@/lib/export/presets";
-import { exportSourceFor } from "@/lib/export/source";
+import { actingClip } from "@/lib/cinema/timeline";
+import { exportSourceFor, trimSource } from "@/lib/export/source";
 import { loadStageAssets } from "@/lib/export/assets";
 import type { PresenterPerformer } from "@/lib/export/frame";
 import type { ExportSource } from "@/lib/export/source";
@@ -38,7 +39,7 @@ interface Props {
   canExport: boolean;
   /** Takes a private avatar off the stage from here; missing when the preset cannot be changed. */
   onChangePreset?: (preset: BlueprintPreset) => void;
-  /** Looks up a recorded file on this device for audio clips; missing until the media store lands. */
+  /** Looks up a file of the timeline; missing means this device's media store. */
   resolveMedia?: (ref: LocalMediaRef) => Promise<Blob | null>;
 }
 
@@ -62,6 +63,8 @@ export function VideoExportPanel({
 }: Props) {
   const studio = useStudioScene();
   const [presetId, setPresetId] = useState(DEFAULT_EXPORT_PRESET_ID);
+  /** A short clip from the playhead instead of the whole video, in seconds. */
+  const [clipSec, setClipSec] = useState<number | null>(null);
   const [batchMode, setBatchMode] = useState(false);
   const [batchPresets, setBatchPresets] = useState<string[]>([DEFAULT_EXPORT_PRESET_ID]);
   const [treatments, setTreatments] = useState<Treatment[]>([{ theme: previewTheme, presenter: previewPresenter }]);
@@ -90,6 +93,9 @@ export function VideoExportPanel({
 
   const webcodecs = supportsVideoEncoding();
   const single = exportPreset(presetId);
+  const isVideo = single.format === "mp4" || single.format === "webm";
+  /** Where the short clip starts: at the playhead, or earlier when the video ends first. */
+  const clipHere = clipSec === null || batchMode || !isVideo ? null : Math.max(0, Math.min(playheadSec, source.durationSec - clipSec));
   const assetCache = useRef(new Map<string, Promise<StageAssets>>());
   /** In a batch, the light and dark treatments turn the stage's light or dark parts too. */
   const presetFor = (t: Treatment) => (batchMode ? withTone(preset, t.theme) : preset);
@@ -103,10 +109,9 @@ export function VideoExportPanel({
   /** The timeline's animation scripts on the job's presenter, with its rigged model when this device has one. */
   const performerCache = useRef(new Map<string, Promise<PresenterPerformer | null>>());
   const performerFor = (t: Treatment, src: ExportSource): Promise<PresenterPerformer | null> => {
-    if (!src.performances?.length) return Promise.resolve(null);
     const avatar = t.presenter === "primary" ? primaryAvatar : secondaryAvatar;
     const rig = rigSourceFor(avatar, getMediaStore);
-    const key = `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lightingFor(avatar.id))}|${[...new Set(src.performances.map((p) => p.media.mediaId))].sort().join(",")}`;
+    const key = `${avatar.id}|${rig?.key ?? ""}|${lightingKey(lightingFor(avatar.id))}|${[...new Set((src.performances ?? []).map((p) => p.media.mediaId))].sort().join(",")}|${src.cinema?.video.scenes.some(actingClip) ?? false}`;
     if (!performerCache.current.has(key)) performerCache.current.set(key, loadPerformer(src, avatar, async () => (await assetsFor(t)).presenter, resolveMedia));
     return performerCache.current.get(key)!;
   };
@@ -123,7 +128,9 @@ export function VideoExportPanel({
       exportPresetIds: batchMode ? batchPresets : [presetId],
       treatments: batchMode ? treatments : [{ theme: previewTheme, presenter: previewPresenter }],
       split: batchMode ? split : "lesson",
-    });
+    }).map((job) =>
+      clipHere === null ? job : { ...job, source: trimSource(job.source, clipHere, clipHere + clipSec!), filename: job.filename.replace(/(\.\w+)$/, "-clip$1") }
+    );
     try {
       const result = await runBatch(
         jobs,
@@ -194,21 +201,45 @@ export function VideoExportPanel({
       </div>
 
       {!batchMode ? (
-        <label className="block">
-          <span className="mb-1 block font-medium text-ink-muted">Preset</span>
-          <select value={presetId} onChange={(e) => setPresetId(e.target.value)} className="w-full rounded-md border border-edge bg-ground px-2 py-1.5 text-ink">
-            {EXPORT_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-          <span className="mt-1 block text-ink-muted">
-            {single.note}. Treatment: {treatmentLabel({ theme: previewTheme, presenter: previewPresenter })} (the stage preview&apos;s).
-            {single.format === "png" && ` Frame at ${playheadSec.toFixed(2)} s.`}
-            {single.format === "gif" && ` Loop of up to ${GIF_MAX_SECONDS} s from ${playheadSec.toFixed(2)} s.`}
-          </span>
-        </label>
+        <div className="space-y-2">
+          <label className="block">
+            <span className="mb-1 block font-medium text-ink-muted">Preset</span>
+            <select value={presetId} onChange={(e) => setPresetId(e.target.value)} className="w-full rounded-md border border-edge bg-ground px-2 py-1.5 text-ink">
+              {EXPORT_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-ink-muted">
+              {single.note}. Treatment: {treatmentLabel({ theme: previewTheme, presenter: previewPresenter })} (the stage preview&apos;s).
+              {single.format === "png" && ` Frame at ${playheadSec.toFixed(2)} s.`}
+              {single.format === "gif" && ` Loop of up to ${GIF_MAX_SECONDS} s from ${playheadSec.toFixed(2)} s.`}
+            </span>
+          </label>
+          {isVideo ? (
+            <div className="flex flex-wrap items-center gap-2 text-ink">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={clipSec !== null} onChange={(e) => setClipSec(e.target.checked ? 10 : null)} />
+                Only a short clip from the playhead
+              </label>
+              {clipSec !== null ? (
+                <label className="flex items-center gap-1 text-ink-muted">
+                  <input
+                    type="number"
+                    aria-label="Clip length in seconds"
+                    min={1}
+                    max={120}
+                    value={clipSec}
+                    onChange={(e) => setClipSec(Math.min(120, Math.max(1, Number(e.target.value) || 1)))}
+                    className="w-16 rounded border border-edge bg-ground px-1.5 py-1 text-ink"
+                  />
+                  s
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       ) : (
         <div className="space-y-2">
           <fieldset>

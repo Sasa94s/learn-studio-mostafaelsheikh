@@ -23,12 +23,27 @@ export const FRAMING: Record<VisibleParts, { from: number; to: number }> = {
 /** How wide the view is, as a share of the model's height (room for gestures). */
 const WIDTH_SHARE: Record<VisibleParts, number> = { face: 0.16, "face-hands": 0.42, "upper-body": 0.5, "full-body": 0.55 };
 
+/**
+ * Draws the inside of the head dark. A wide open grin can pull the lips past the model's own mouth
+ * lining, and the background would show through the corners.
+ */
+function lineMouth(rig: RigModel): void {
+  for (const { mesh } of rig.morphs.get("jawOpen") ?? []) {
+    if (Array.isArray(mesh.material) || mesh.material.side !== THREE.FrontSide) continue;
+    const lining = mesh.clone(false);
+    lining.material = new THREE.MeshBasicMaterial({ color: 0x2b0f0d, side: THREE.BackSide });
+    lining.morphTargetInfluences = mesh.morphTargetInfluences;
+    mesh.parent?.add(lining);
+  }
+}
+
 export class RigPlayer {
   readonly canvas: HTMLCanvasElement | OffscreenCanvas;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(22, 1, 0.01, 100);
   private framed: VisibleParts | null = null;
+  private view: { w: number; h: number; side: number; top: number } | null = null;
   private box: THREE.Box3;
   private ambient = new THREE.HemisphereLight(0xffffff, 0x8d8d8d, 1);
   private lights = { key: new THREE.DirectionalLight(), fill: new THREE.DirectionalLight(), rim: new THREE.DirectionalLight() };
@@ -44,6 +59,7 @@ export class RigPlayer {
     this.scene.add(this.ambient);
     for (const l of Object.values(this.lights)) this.scene.add(l, l.target);
     this.scene.add(rig.root);
+    lineMouth(rig);
     resetRig(rig);
     this.box = new THREE.Box3().setFromObject(rig.root, true);
     this.setLighting(presetLighting(DEFAULT_LIGHTING_PRESET));
@@ -100,10 +116,18 @@ export class RigPlayer {
     };
   }
 
-  resize(width: number, height: number): void {
-    const w = Math.max(16, Math.round(width));
-    const h = Math.max(16, Math.round(height));
-    if (this.canvas.width === w && this.canvas.height === h) return;
+  /**
+   * The size of the framed view. `room` draws more around it, for arms thrown wide or up: that
+   * share of the width on each side, and of the height above. The model stays the same size.
+   */
+  resize(width: number, height: number, room: { side: number; top: number } = { side: 0, top: 0 }): void {
+    const view = { w: Math.max(16, Math.round(width)), h: Math.max(16, Math.round(height)) };
+    const side = Math.round(view.w * room.side);
+    const top = Math.round(view.h * room.top);
+    const w = view.w + side * 2;
+    const h = view.h + top;
+    if (this.canvas.width === w && this.canvas.height === h && this.view?.w === view.w && this.view.h === view.h) return;
+    this.view = { ...view, side, top };
     this.renderer.setSize(w, h, false);
     this.framed = null;
   }
@@ -115,7 +139,8 @@ export class RigPlayer {
     const f = FRAMING[visible];
     const y0 = min.y + height * f.from;
     const y1 = min.y + height * f.to;
-    const aspect = this.canvas.width / this.canvas.height;
+    const view = this.view ?? { w: this.canvas.width, h: this.canvas.height, side: 0, top: 0 };
+    const aspect = view.w / view.h;
     // Width from the height, not the rest pose: a T-pose's arm span would zoom the camera out.
     const width = height * WIDTH_SHARE[visible];
     const viewH = Math.max(y1 - y0, width / aspect);
@@ -126,6 +151,8 @@ export class RigPlayer {
     // glTF models face +Z, so the camera stands in front of them.
     this.camera.position.set(cx, (y0 + y1) / 2, cz + dist + (max.z - min.z) / 2);
     this.camera.lookAt(cx, (y0 + y1) / 2, cz);
+    if (view.side || view.top) this.camera.setViewOffset(view.w, view.h, -view.side, -view.top, this.canvas.width, this.canvas.height);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.framed = visible;
   }

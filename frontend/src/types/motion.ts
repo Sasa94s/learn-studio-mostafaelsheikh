@@ -6,9 +6,13 @@
  * Times are whole milliseconds from the start of the clip, so motion moves with its clip.
  */
 import type { StageLayerId } from "./blueprint";
+import type { BezierPoints, SpringParams } from "./cinema";
 
-/** Easing towards the next key. "brand" is the Role Lens curve, cubic-bezier(0.22, 1, 0.36, 1). */
-export type MotionEasing = "linear" | "ease-in" | "ease-out" | "ease-in-out" | "brand" | "hold";
+/**
+ * Easing towards the next key. "brand" is the Role Lens curve, cubic-bezier(0.22, 1, 0.36, 1).
+ * "spring" overshoots a little and settles; "bezier" follows the key's own curve.
+ */
+export type MotionEasing = "linear" | "ease-in" | "ease-out" | "ease-in-out" | "brand" | "hold" | "spring" | "bezier";
 
 /**
  * Animatable properties of a layer, on top of its stage position:
@@ -22,6 +26,10 @@ export interface Keyframe {
   value: number;
   /** Easing towards the next key. Missing means "ease-in-out". */
   easing?: MotionEasing;
+  /** The curve of a "bezier" key, as in CSS: x1, y1, x2, y2. */
+  bezier?: BezierPoints;
+  /** How a "spring" key moves; missing means the studio's default spring. */
+  spring?: SpringParams;
 }
 
 /** Ready-made animations for the start, middle and end of a clip, like Camtasia's behaviors. */

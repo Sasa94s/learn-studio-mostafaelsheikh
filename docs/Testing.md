@@ -82,6 +82,12 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/live/live.test.ts` | Live streaming: platforms start switched off, stored settings repaired, what stops a platform from going live, upload needed and the quality that fits, the quality following the internet, and the picture layouts for wide and upright. |
 | `src/lib/interactive/player.test.ts` | In-video quizzes stop forward playback and long seeks, the seek limit, grading, hotspot timing and link safety, chapters, Arabic transcript search, authoring problems, and the round trip through timeline markers and hotspot clips. |
 | `src/lib/scorm/scorm.test.ts` | SCORM 1.2 manifest, badge, script-safe lesson data, identical zip bytes, and the package player's rules matching the studio player's. |
+| `src/lib/cinema/core.test.ts` | Seeded numbers; springs and keyframes; the manifest's checks, round trip and older versions; byte-identical graphs for 0, 5000, 1200, 5000; transitions overlapping scenes; layers and camera as on the stage; undo and redo to the same scene. |
+| `src/lib/cinema/subtitles.test.ts` | Word times shared out by letters; two lines of 42; overlapping captions; each style; the safe area and keeping clear of the presenter and a lower third; Arabic lines with English words; SRT and VTT round trip; word lists. |
+| `src/lib/cinema/avatar.test.ts` | Mouth shapes from words and from loudness, 40 to 80 ms between them; blinks every 2.5 to 5.5 s; moods easing in and out; silence staying shut. |
+| `src/lib/cinema/talkStyles.test.ts` | Acting styles: poses on words, no jumps, the same after a seek; no two styles sharing a gesture, a hand position or a face; only natural moves for a plain picture; the switch back to the shared gestures. |
+| `src/lib/cinema/clearance.test.ts` | Hands stay out of the head, the body and each other in every acting style, measured on the skin of the studio's character; no jumps on the way out. |
+| `src/lib/cinema/picture.test.ts` | Particles the same at a moment; `.cube` looks; colored code; the sound of each scene in its place; the tall stage; the preview's size; live acting; a key's own curve. |
 | `src/lib/captions/captions.test.ts` | VTT and SRT import and export (tags, Windows line ends, broken blocks); Whisper words into cues by length, pause and sentence end; filler detection (يعني only between pauses); the lit word; cue text, timing, split, merge and insert; ripple times; text-based editing cutting words and the silence between deleted neighbours; right-to-left tracks; caption governance; translation keeping cue times; chapter checks; caption tracks on the timeline, and a cut rippling the audio track too; Whisper word chunks with missing ends; the model files per device; language codes; JSON pulled from a chatty model answer. The models themselves are not run in tests. |
 | `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
 | `src/lib/social/plan.test.ts`, `outputs.test.ts` | What each of the eleven platforms gets from one post (splits, limits, text counted each platform's way, titles, subtitles, files left out), X's share link, and what a project offers. |
@@ -134,6 +140,14 @@ most of it listening. It checks that:
 - after a restart without an engine the voice is still there and heard.
 
 The real engine's speech itself is not tested here.
+
+### Cinematic animation, end to end
+
+`e2e/cinema.e2e.js` opens a lesson in the real app, waits for its stand-in voice, and turns on moving
+subtitles, the acting presenter and four effects in the Cinema panel. It checks Undo and Redo, that a
+moment is drawn the same, pixel for pixel, after the playhead went elsewhere and came back, and then
+exports two seconds as MP4 and plays the file: its size, length, picture and sound. It takes about a
+minute and a half.
 
 ### Recording, end to end
 

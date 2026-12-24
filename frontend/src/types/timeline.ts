@@ -137,7 +137,7 @@ export type Marker<K extends MarkerKind = MarkerKind> = K extends MarkerKind
   ? { id: string; timeMs: number; label: string; kind: K; payload: MarkerPayloads[K] }
   : never;
 
-export type TransitionType = "cut" | "fade" | "slide-left" | "slide-right" | "slide-up" | "wipe" | "zoom";
+export type TransitionType = "cut" | "fade" | "slide-left" | "slide-right" | "slide-up" | "wipe" | "zoom" | "whip-pan" | "glitch";
 
 export interface Transition {
   type: TransitionType;

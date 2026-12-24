@@ -12,7 +12,8 @@ import type { Clip, Scene } from "@/types/timeline";
 import { useBusyWork } from "@/components/project/busyWork";
 import { NarrationSection } from "@/components/voice/NarrationSection";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
-import { loadMix, playingMix, saveMix, type MixSettings } from "@/components/audio/AudioMixPlayer";
+import { playingMix } from "@/components/audio/AudioMixPlayer";
+import { loadMix, saveMix, type MixSettings } from "@/lib/audio/mixSettings";
 import { addClip, createTrack, locateClip, moveClip, newId } from "@/lib/timeline";
 import {
   AUDIO_ROLES,

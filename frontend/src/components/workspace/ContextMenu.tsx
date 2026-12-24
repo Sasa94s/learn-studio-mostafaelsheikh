@@ -134,7 +134,7 @@ function MenuList({
       role="menu"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="fixed z-[200] min-w-[220px] max-w-[320px] rounded-lg border border-edge bg-surface p-1 text-xs text-ink shadow-brand"
+      className="fixed z-[200] max-h-[calc(100vh-8px)] min-w-[220px] max-w-[320px] overflow-y-auto rounded-lg border border-edge bg-surface p-1 text-xs text-ink shadow-brand"
       style={pos}
     >
       {entries.map((entry, idx) => {
@@ -162,7 +162,7 @@ function MenuList({
               disabled={entry.disabled}
               title={entry.disabled ? entry.hint : undefined}
               onClick={() => {
-                if (hasSub) setOpenSub(open ? null : idx);
+                if (hasSub) setOpenSub(idx); // the pointer opened it already, so a click must not close it
                 else {
                   onClose();
                   entry.onSelect?.();

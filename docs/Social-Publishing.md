@@ -162,8 +162,8 @@ platform's own documentation in December 2026 (sources on each page).
 ## What a project's video leaves out
 
 It is made by the same renderer as [Video Export](Video-Export.md), so it has the same gaps:
-recorded clips, annotations, imported stage items and scene transitions are not drawn yet. To post those, make
-the video elsewhere and add the file.
+video placed on the stage, animated and video backgrounds, device frames and AI background removal are not
+drawn yet. To post those, make the video elsewhere and add the file.
 
 ## Code
 

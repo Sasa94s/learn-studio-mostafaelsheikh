@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Clip, Scene } from "@/types/timeline";
 import {
-  addClip, appendClip, clipsAt, createHistory, createScene, createTrack, insertFreezeFrame, lessonDuration, moveClip,
-  normalizeLessonVideo, pushHistory, redo, rippleDeleteClip, rippleDeleteRange, sceneStarts, setClipSpeed, snapTime,
+  addClip, appendClip, clipsAt, duplicateClip, createHistory, createScene, createTrack, insertFreezeFrame, lessonDuration, moveClip,
+  normalizeLessonVideo, pushHistory, redo, rippleDeleteClip, rippleDeleteRange, sceneStarts, setClipSpeed, slipClip, snapTime,
   sourceTimeAt, splitClip, trimClip, undo, updateTrack,
 } from "@/lib/timeline";
 
@@ -200,5 +200,32 @@ describe("edit hooks", () => {
     const rip = rippleDeleteRange(scene, 1000, 2000).tracks[0].clips as (Clip & K)[];
     expect(rip.map((c) => c.keys)).toEqual([[500], [500]]);
     registerClipEditHook("test-keys", {});
+  });
+});
+
+describe("slip, duplicate and the grid", () => {
+  it("slips what a clip shows without moving it, and stops at the ends of its file", () => {
+    const { scene } = sceneWithVideo(videoClip("a", 1000, 4000, { sourceInMs: 2000, speed: 2 }));
+    const clip = (s: Scene) => s.tracks[0].clips[0];
+    expect(clip(slipClip(scene, "a", 500))).toMatchObject({ startMs: 1000, durationMs: 4000, sourceInMs: 3000 });
+    expect(clip(slipClip(scene, "a", -5000)).sourceInMs).toBe(0);
+    // The file is 20 s and the clip plays 8 s of it.
+    expect(clip(slipClip(scene, "a", 60_000)).sourceInMs).toBe(12_000);
+    expect(slipClip(scene, "a", 0)).toBe(scene);
+    const layers = createScene({ durationMs: 4000 });
+    expect(slipClip(layers, layers.tracks[0].clips[0].id, 500)).toBe(layers);
+  });
+
+  it("puts a copy in the next free place", () => {
+    const { scene } = sceneWithVideo(videoClip("a", 0, 1000), videoClip("b", 1500, 1000));
+    const { scene: next, copyId } = duplicateClip(scene, "a");
+    expect(next.tracks[0].clips.map((c) => [c.id === copyId ? "copy" : c.id, c.startMs])).toEqual([["a", 0], ["b", 1500], ["copy", 2500]]);
+    expect(undo(pushHistory(createHistory(scene), next)).present).toBe(scene);
+  });
+
+  it("snaps to an even grid when it is on", () => {
+    const { scene } = sceneWithVideo(videoClip("a", 0, 1000));
+    expect(snapTime(scene, 2240, 30)).toBe(2240);
+    expect(snapTime(scene, 2240, 30, { gridMs: 250 })).toBe(2250);
   });
 });

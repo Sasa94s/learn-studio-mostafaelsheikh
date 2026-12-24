@@ -6,7 +6,7 @@ Captions, the transcript editor and translation for the lesson video: group **K*
 ([Platform Plan](Platform-Plan.md#decisions)), the AI steps run **on this device**, with no
 network: see [On-device models](#on-device-models).
 
-_Last reviewed: 2026-12-21._
+_Last reviewed: 2026-12-23._
 
 ## In the studio
 
@@ -15,11 +15,11 @@ Open **Window → Captions**. The panel works on the current scene of the select
 | Action | What it does |
 | --- | --- |
 | **From script** | Makes an Arabic track from the concept's script segments (their planned times). No network. |
-| **Import VTT / SRT** | Reads a `.vtt` or `.srt` file. Voice and style tags are dropped; unreadable blocks are counted and skipped. A file name with `.en.` is read as English. |
+| **Import VTT / SRT / JSON** | Reads a `.vtt` or `.srt` file, or a `.json` transcript with a time for each word (Whisper's format, or a list of words). Voice and style tags are dropped; unreadable blocks are counted and skipped. A file name with `.en.` is read as English. |
 | **Transcribe audio** | Runs Whisper on this device (large-v3-turbo by default; the model menu next to it also offers Whisper small, which is faster and rougher) over any audio or video file the browser can play (decoded to 16 kHz mono, read in 30-second windows). Returns word timings, which are grouped into cues by the preset's `maxCharsPerCaptionLine` (two lines a cue), at most 6 seconds a cue, and a new cue at every pause of 0.7 s or more and at every sentence end. Fillers are marked. |
 | **Captions** tab | Each cue's start, end and text. Split at the playhead, merge with the next cue, delete. Cues never overlap and are at least 0.3 s long. Editing a cue's words drops its word timings (the highlight stops for that cue). |
 | **Transcript** tab | Text-based editing. Click words to select them and **Cut**: the same time is ripple-deleted from every unlocked track of the scene (video, audio, stage layers, other captions), so the video loses those words. Double-click a word to move the playhead to it. **Find fillers** and **Remove fillers** cut the marked fillers in one step. |
-| **Word highlight** | Dynamic captions: the spoken word is lit while it plays. Needs word timings. |
+| **Word highlight** | Dynamic captions: the spoken word is lit while it plays. More styles, with estimated times when a caption has none, are in **Window > Cinema** ([Cinematic Animation](Cinematic-Animation.md)). |
 | **VTT / SRT** | Downloads the track, wrapped like the kit's `captions.ar.vtt`. |
 | **Translate** | Translates the track line by line (M2M-100 418M on this device) into English, Arabic, French, German, Spanish, Turkish or Urdu. The new track keeps the source cue times, has no word timings, and is right-to-left for Arabic and Urdu. |
 | **Title & chapters** | Drafts a title, a two-sentence description and up to 12 chapters from the transcript (Qwen2.5 1.5B Instruct on this device; the JSON is pulled out of its answer). Chapters are checked: inside the video, in order, at least 10 s apart, the first at 0. **Add as chapter markers** puts them on the scene as `chapter` markers. |
@@ -93,7 +93,7 @@ large-v3-turbo is the default. One model can be fetched alone with
 
 - Matching Whisper's words to the known script words, so the captions use the script's
   spelling (the [AI Media Plan](AI-Media-Plan.md#pipeline) alignment step).
-- Using the timeline caption tracks in the kit export and in [Video Export](Video-Export.md)
-  instead of the script segments; both kit builders and the golden fixture change together.
+- Using the timeline caption tracks in the kit export instead of the script segments; both kit
+  builders and the golden fixture change together.
 - `whisper.cpp` in the Mac app as a faster native path for long recordings.
 - Translated narration (needs the voice worker).

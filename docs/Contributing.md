@@ -31,6 +31,7 @@ without the other is not finished.
 | Guardrails, brand assets, tokens, Role Lens timing | [Brand and Guardrails](Brand-and-Guardrails.md) |
 | `frontend/src/types/timeline.ts` or `frontend/src/lib/timeline/` | [Timeline](Timeline.md) |
 | `frontend/src/lib/annotations/`, `frontend/src/components/annotations/` or `frontend/src/types/annotation.ts` | [Annotations](Annotations.md) |
+| `frontend/src/lib/cinema/`, `frontend/src/components/cinema/` or `frontend/src/types/cinema.ts` | [Cinematic Animation](Cinematic-Animation.md). Run the [end-to-end test](Testing.md#cinematic-animation-end-to-end) |
 | `frontend/src/lib/export/` or the Video export panel | [Video Export](Video-Export.md) |
 | `frontend/src/lib/effects/` or the Effects panel | [Visual Effects](Visual-Effects.md) |
 | `frontend/src/lib/media/` (bin, titles, packages), `components/media/`, `/api/media`, `media_items` rules | [Media Bin and Asset Library](Media-Library.md) |
@@ -55,6 +56,7 @@ without the other is not finished.
 | `frontend/src/lib/project/`, `components/project/`, the File menu or `.lstudio` files | [Projects and the File Menu](Projects.md) |
 | Stage templates, zones, import, project files or the lesson preview | [Templates, Import and Project Files](Templates-and-Projects.md) |
 | `desktop/src/social/`, `frontend/src/lib/social/`, `frontend/src/components/social/`, or a platform's limits | [Social Publishing](Social-Publishing.md) and the platform's own page (`Social-<Platform>.md`). Run the [end-to-end tests](Testing.md#social-publishing-end-to-end) |
+| A cartoon or film watched for its motion, delivery or speech | [Cartoon Studies](Cartoon-Studies.md) |
 | A new screen or button | [Studio Guide](Studio-Guide.md) |
 | A new term | [Glossary](Glossary.md) |
 | A new page | Add it to `docs/README.md`, `docs/_Sidebar.md` and `mkdocs.yml` |
