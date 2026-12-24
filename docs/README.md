@@ -88,6 +88,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Acted Scenes](Acted-Scenes.md): teach through a scene that people act, with templates, a cast, a voice for each person, places and camera.
 - [Reaction Sounds](Reaction-Sounds.md): laughs, gasps, sighs and applause that come with the studio, by hand or by themselves in acted scenes.
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md): every pronunciation mistake that was heard, the rules that fix them, and how they stay fixed.
+- [Egyptian Language Model](Egyptian-Language-Model.md): the research project for our own Egyptian model: rule base, analysis layers, dataset and the models to train.
 - [Cartoon Studies](Cartoon-Studies.md): what was watched in each cartoon, what the studio took from it, how Egyptian is spoken there, and what is still missing.
 - [Motion](Motion.md): keyframes, behaviors, motion paths, zoom and pan, and SmartFocus on the timeline.
 - [Visual Effects](Visual-Effects.md): color, filters, background removal, device frames, shadows and animated backgrounds, per layer and per clip.
