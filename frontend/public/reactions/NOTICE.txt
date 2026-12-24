@@ -144,3 +144,27 @@ body-man-254884.mp3
 body-man-108519.mp3
   https://freesound.org/s/108519/ by bsmacbride
   SHA-256: 8d6268fb062091fd9d8e39652a6f96f88670cb0c89edcdacf002e53fd7f610b9
+laugh-man-353440.mp3
+  https://freesound.org/s/353440/ by Dipsyluvspo13
+  SHA-256: 750426ec1c610b700308ca7108d787c7ce38772098c38bfa39cad52369998b79
+laugh-man-381818.mp3
+  https://freesound.org/s/381818/ by behesht1
+  SHA-256: e90de57629f72c4251a63b78e1962c77bb2e5d4a112a414a0e4b3b96fffe2a16
+laugh-man-380100.mp3
+  https://freesound.org/s/380100/ by sqeeeek
+  SHA-256: 0e49e038d94a6161897fa1f030fd70a9ca183e91f17ee3384cc268969ab22394
+laugh-woman-433921.mp3
+  https://freesound.org/s/433921/ by Kalibrk
+  SHA-256: 891e38a4c8e4d6eb7d2471c7c150eef1f3adf3b971d691ec38b87017abdf0b86
+laugh-woman-93775.mp3
+  https://freesound.org/s/93775/ by rdneubauer
+  SHA-256: 6d39310749f0eb79e4621ea4e8d4a44a5ce69a164c5acbac761958b1827da014
+laugh-woman-119450.mp3
+  https://freesound.org/s/119450/ by lmbubec
+  SHA-256: 6f97d06d08defe59e61c1b3ae848bf345dd0ad58d1c2a7471e0069e792566151
+laugh-child-434108.mp3
+  https://freesound.org/s/434108/ by thenudo
+  SHA-256: f0fec45e3da1fd5b2efbb7a988d9d2be31386b31b9f2159a9e86ba4c4eecf57f
+laugh-child-135387.mp3
+  https://freesound.org/s/135387/ by ashjenx
+  SHA-256: 129e924a0466559d167812e6ec2ff2fb388502c2139ff9c0c43e084749e056bc

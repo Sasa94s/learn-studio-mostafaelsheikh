@@ -49,8 +49,41 @@ export function voiceOf(m: SkitMember): ReactionVoice {
   return m.look.lashes || m.look.head === "hijab" || m.look.outfit === "abaya" || m.look.outfit === "dress" ? "woman" : "man";
 }
 
-/** Two people with recordings of the same kind still sound like two people. */
+/** Two people of the same voice are at least this far apart, in semitones. */
+const APART = 2;
+/** A little higher or lower than the recording, as the person's voice is against others like them. */
 const pitchFor = (m: SkitMember, who: ReactionVoice) => Math.max(-3, Math.min(3, Math.round((m.voice.pitch - USUAL[who]) / 2)));
+
+/** How somebody laughs: like this person of the library, this much higher or lower. */
+export interface OwnLaugh {
+  by: string;
+  pitch: number;
+}
+
+/**
+ * Everybody in the cast has a laugh of their own for the whole scene: recorded from somebody else
+ * than the others', and at a pitch of its own, so two people never sound like one.
+ */
+export function ownLaughs(cast: readonly SkitMember[]): Map<string, OwnLaugh> {
+  const out = new Map<string, OwnLaugh>();
+  for (const who of ["woman", "man", "child"] as const) {
+    const all = REACTIONS.filter((r) => r.kind === "laugh" && r.who === who);
+    // Those with a laugh that is neither cut nor over at once in the quiet it gets.
+    const people = [...new Set(all.filter((r) => r.durationMs * MOSTLY <= LAUGH_MS && r.durationMs >= LAUGH_MS * 0.72).map((r) => r.by))];
+    const pitches: number[] = [];
+    for (const m of cast.filter((x) => voiceOf(x) === who)) {
+      const others = [...out.values()].map((l) => l.by);
+      const free = people.filter((by) => !others.includes(by));
+      const from = free.length ? free : people;
+      const usual = pitchFor(m, who);
+      const near = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6].map((d) => usual + d).filter((p) => Math.abs(p) <= 3);
+      const pitch = near.find((p) => pitches.every((q) => Math.abs(p - q) >= APART)) ?? near.find((p) => !pitches.includes(p)) ?? usual;
+      pitches.push(pitch);
+      out.set(m.id, { by: from[hashSeed(m.id) % from.length], pitch });
+    }
+  }
+  return out;
+}
 
 export interface SkitSound {
   lineId: string;
@@ -74,8 +107,8 @@ export function reactionAfter(skit: Pick<Skit, "cast" | "lines">, i: number): { 
 }
 
 /** The recording for it: the right voice, one that fills the quiet, and not one that was just heard. */
-function choose(kind: ReactionKind, who: ReactionVoice, roomMs: number, seed: number, used: Set<string>): ReactionSound | null {
-  const all = REACTIONS.filter((r) => r.kind === kind && r.who === who);
+function choose(kind: ReactionKind, who: ReactionVoice, roomMs: number, seed: number, used: ReadonlySet<string>, by?: string): ReactionSound | null {
+  const all = REACTIONS.filter((r) => r.kind === kind && r.who === who && (!by || r.by === by));
   // No child sighs in the library: nothing is better than a grown-up's sigh from a child.
   if (!all.length) return null;
   // One a little too long fades out early. What does not come near fitting is only used when all are long.
@@ -105,6 +138,8 @@ export function skitSounds(skit: Skit, spans: ReadonlyMap<string, { startMs: num
   if (skit.sounds === false) return [];
   const out: SkitSound[] = [];
   const used = new Set<string>();
+  const played = new Set<string>();
+  const laughs = ownLaughs(skit.cast);
   const lines = skit.lines.filter((l) => spans.has(l.id));
   for (let i = -1; i < lines.length; i++) {
     const line: SkitLine | undefined = lines[i];
@@ -114,13 +149,19 @@ export function skitSounds(skit: Skit, spans: ReadonlyMap<string, { startMs: num
     if (room < LEAST_MS) continue;
     const lineId = line?.id ?? OPENING;
     const picked = reactionById(line?.sound);
-    const auto = picked ? null : reactionAfter({ cast: skit.cast, lines }, i);
+    const auto = reactionAfter({ cast: skit.cast, lines }, i);
+    const one = auto?.members.length === 1 ? auto.members[0] : null;
     // Two or more who laugh together are one recording of a few people.
-    const who = auto && (auto.members.length > 1 ? "group" : voiceOf(auto.members[0]));
-    const sound = picked ?? (auto && choose(auto.kind, who!, room, hashSeed(lineId), used));
+    const who = one ? voiceOf(one) : "group";
+    const own = one && auto!.kind === "laugh" ? laughs.get(one.id) : undefined;
+    const sound = picked ?? (auto && choose(auto.kind, who, room, hashSeed(lineId), used, own?.by));
     if (!sound) continue;
+    // The same recording twice in a scene is never the same sound twice, also when the author picked it.
+    const usual = one ? (own?.pitch ?? pitchFor(one, who)) : 0;
+    const pitch = [0, 1, -1, 2, -2, 3, -3].map((d) => usual + d).find((p) => !played.has(`${sound.id} ${p}`)) ?? usual;
     used.add(sound.id);
-    out.push({ lineId, sound, startMs, durationMs: Math.round(Math.min(room, sound.durationMs)), pitch: auto && who !== "group" ? pitchFor(auto.members[0], who!) : 0 });
+    played.add(`${sound.id} ${pitch}`);
+    out.push({ lineId, sound, startMs, durationMs: Math.round(Math.min(room, sound.durationMs)), pitch });
   }
   return out;
 }

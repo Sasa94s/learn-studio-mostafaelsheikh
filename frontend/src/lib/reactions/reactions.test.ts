@@ -12,7 +12,7 @@ import { cleanSkit, isTold } from "@/lib/skits/skit";
 import { SKIT_TEMPLATES, skitFromTemplate, skitTemplate } from "@/lib/skits/templates";
 import { clipEnd, createScene } from "@/lib/timeline";
 import { REACTIONS, addReaction, reactionById, reactionRef, reactionUrl } from "./library";
-import { reactionAfter, voiceOf } from "./skitSounds";
+import { ownLaughs, reactionAfter, voiceOf } from "./skitSounds";
 
 const FOLDER = path.resolve(__dirname, "../../../public/reactions");
 const film = (id: string, change: (s: Skit) => Skit = (s) => s) => sceneFromSkit(change(skitFromTemplate(skitTemplate(id)!)), { title: "t" });
@@ -131,6 +131,39 @@ describe("an acted scene's sounds", () => {
     expect(heard.map((c) => soundOf(c).kind)).toEqual(["laugh", "laugh"]);
     expect(soundOf(heard[0]).id).not.toBe(soundOf(heard[1]).id);
     expect(laughsSeen(scene).map((l) => l.who)).toEqual(["كريم", "ماركو"]);
+  });
+
+  const pitchOf = (c: Clip<"audio">) => c.audio!.pitchSemitones;
+
+  it("two people never have the same laugh: somebody else recorded it, and at another pitch", () => {
+    for (const t of SKIT_TEMPLATES) {
+      const scene = film(t.id, (s) => ({ ...s, lines: s.lines.map((l) => ({ ...l, emotion: "laughing" as const })) }));
+      const skit = scene.skit!;
+      const heard = new Map<string, Set<string>>();
+      for (const c of sounds(scene)) {
+        const members = reactionAfter(skit, skit.lines.findIndex((l) => l.id === c.skitSound))!.members;
+        if (members.length === 1) heard.set(members[0].id, (heard.get(members[0].id) ?? new Set()).add(soundOf(c).by));
+      }
+      expect(heard.size, t.id).toBeGreaterThan(1);
+      const by = [...heard.values()].flatMap((s) => [...s]);
+      expect(by.length, t.id).toBe(heard.size);
+      expect(new Set(by).size, t.id).toBe(by.length);
+    }
+    // Four of the same kind, all with the same voice.
+    for (const from of ["two-countries", "grandparent"]) {
+      for (const m of skitFromTemplate(skitTemplate(from)!).cast) {
+        const laughs = [...ownLaughs(["a", "b", "c", "d"].map((id) => ({ ...m, id }))).values()];
+        expect(new Set(laughs.map((l) => l.by)).size).toBeGreaterThanOrEqual(voiceOf(m) === "child" ? 2 : 4);
+        expect(new Set(laughs.map((l) => l.pitch)).size).toBe(4);
+      }
+    }
+  });
+
+  it("the same recording is never the same sound twice in a scene, also when the author picked it", () => {
+    const scene = film("two-countries", (s) => ({ ...s, lines: s.lines.map((l, i) => (i < 6 ? { ...l, sound: "laugh-154504" } : l)) }));
+    const same = sounds(scene).filter((c) => soundOf(c).id === "laugh-154504");
+    expect(same.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(same.map(pitchOf)).size).toBe(same.length);
   });
 
   it("follows a change, keeps a level that was set, and is the same when nothing changed", () => {

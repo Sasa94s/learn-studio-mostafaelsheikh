@@ -74,6 +74,15 @@ PICKS = [
     (240139, "body", "man", "medium", "Yawn", "تثاؤب", 3.5),
     (254884, "body", "man", "small", "Sneeze", "عطسة", 1.2),
     (108519, "body", "man", "medium", "Cartoon snore", "شخير كرتون", 3.0),
+    # More people who laugh, so two characters never need the same person's laugh.
+    (353440, "laugh", "man", "medium", "Bright laugh", "ضحكة عالية", 1.3),
+    (381818, "laugh", "man", "medium", "Giggling man", "ضحكة مكركرة", 1.3),
+    (380100, "laugh", "man", "medium", "Hahaa!", "هاهاا!", 1.3),
+    (433921, "laugh", "woman", "medium", "Clear laugh", "ضحكة صافية", 1.3),
+    (93775, "laugh", "woman", "medium", "Rolling laugh", "ضحكة متواصلة", 1.3),
+    (119450, "laugh", "woman", "medium", "Short laugh", "ضحكة قصيرة", 1.3),
+    (434108, "laugh", "child", "medium", "Boy laughs", "ضحكة ولد", 1.3),
+    (135387, "laugh", "child", "medium", "Girl laughs", "ضحكة بنت", 1.3),
 ]
 # How loud the sounding part is, in dBFS. The narrator speaks at about -15, so a reaction never covers a voice.
 LEVEL = {"small": -21.0, "medium": -19.0, "big": -17.5}

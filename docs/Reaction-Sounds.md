@@ -1,6 +1,6 @@
 # Reaction Sounds
 
-The sounds people make without words: laughs, gasps, sighs, applause. 47 short recordings of real
+The sounds people make without words: laughs, gasps, sighs, applause. 55 short recordings of real
 people come with the studio and work offline. Acted scenes use them by themselves, and any scene can
 take one by hand.
 
@@ -18,7 +18,7 @@ It is a normal audio clip from there: move it, trim it, change its level, fades 
 
 | Kind | Who |
 | --- | --- |
-| **Laughs** | 8 women, 8 men, 3 children, 3 groups, from a small chuckle to a room laughing |
+| **Laughs** | 11 of women, 11 of men, 5 of children, 3 of groups, from a small chuckle to a room laughing |
 | **Surprise** | A woman, two men, a child, two groups |
 | **Sighs** | Two women, three men |
 | **Hmm and ahem** | A woman, two men |
@@ -38,12 +38,17 @@ It is a normal audio clip from there: move it, trim it, change its level, fades 
 | Before somebody answers in a mood | Surprised: a gasp. Worried or sad: a sigh. |
 | Before and after Explanation and The information | No gasps or sighs. The lesson is told in peace. |
 
+**Everybody has a laugh of their own.** For the whole scene, each person laughs with the recordings of one
+real person that nobody else in the cast has, at a pitch at least two semitones from the others of the same voice
+(`ownLaughs`). The same recording is never played twice the same way in a scene, also when the author picks it by
+hand: the second time it is a little higher or lower.
+
 **Every laugh that is seen is heard.** The faces and the sounds ask the same place who laughs
 (`lib/skits/laughs.ts`), the camera cuts to the person for it, and a laughing face calms down by the end of
 its line. A test samples the faces in every template and fails on a laugh without a sound.
 
-- The recording suits the person (woman, man, child, or a group when several laugh) and the length of the quiet. Two people of the same
-  kind do not get the same one in a row, and the pitch moves a little with the person's voice.
+- The recording suits the person (woman, man, child, or a group when several laugh) and the length of the quiet. A gasp or a sigh is not
+  repeated while there is another one.
 - A sound is only ever in the quiet after a line, never over words. A laugh gets a little over a second, also
   where the script leaves less. Other sounds never make a scene longer, unless the author picked them by hand.
 - **Sound after it**, on each line, changes it: *Automatic*, *No sound*, or any sound of the library. A picked
@@ -81,7 +86,7 @@ new entry instead of changing one that has shipped.
 | File | What it does |
 | --- | --- |
 | `scripts/reactions/build.py` | Makes the files and the list. |
-| `frontend/public/reactions/` | The 47 MP3 files (1.2 MB) and the notice. |
+| `frontend/public/reactions/` | The 55 MP3 files (1.3 MB) and the notice. |
 | `lib/reactions/library.ts` | The list, and adding one to a scene. |
 | `lib/skits/laughs.ts` | Who laughs after a line, for the faces and the sounds. |
 | `lib/reactions/skitSounds.ts` | Which sound an acted scene has after a line. |
@@ -94,7 +99,8 @@ line the author changed and `sounds: false` when they are off; the clips are mad
 ## Limits
 
 - The sounds were chosen by the raters' labels and checked by a sound classifier and by measurement. Mostafa
-  got all 47 in one numbered video, liked the result and named none to drop (2026-12-24).
+  got the first 47 in one numbered video, liked the result and named none to drop (2026-12-24). The 8 laughs added
+  after that are new to him.
 - There is no child's sigh, so a sad child stays silent.
 - The mouth follows the mood of the line, not the shape of the laugh.
 - A project opened in a version older than this feature does not find these sounds.
