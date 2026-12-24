@@ -35,6 +35,7 @@ the same speech, and a test in `skits.test.ts` fails when any of them would chan
 | 2026-12-24 | بيخزن | a short ز | بيخزّن | بيخَزِّن |
 | 2026-12-24 | عشرة الصبح | formal, with the ت said; then عِشرا, after our own rule: another word | عَشرا الصبح, with an open ع | عَشرا الصبح |
 | 2026-12-24 | تخيّل | تُخَيِّل, after our own rule | as it was before | تخيّل |
+| 2026-12-24 | برقمين مختلفين | مختلفِين, the plural | the dual: there are two numbers | مختلفَين |
 
 ## The rules
 
@@ -51,6 +52,24 @@ the same speech, and a test in `skits.test.ts` fails when any of them would chan
 A verb is doubled without its sign only when it can mean nothing else. بينزل can be "goes down", so write
 بينزّل when it should be held; أسرع and أوضح stay "faster" and "clearer". Vowels you write yourself are
 never changed. A verb that starts with ت or ا (تخيّل, اتغيّر) is another shape and is left alone.
+
+## Grammar
+
+Some mistakes are not about dialect. مختلفين is written the same for two and for many, and only the word it
+describes tells them apart. `frontend/src/lib/voice/grammar.ts` looks at the words around it and writes the
+vowel that carries the meaning, before the pronunciation rules run. The caption keeps the script's spelling.
+
+| Rule | Example | Left alone |
+| --- | --- | --- |
+| A describing word that starts with م and follows a dual is a dual | برقمين مختلفَين, الملفين المفتوحَين | Many (المهندسين مختلفين), اتنين مستخدمين, everyday words (يومين حلوين), and a new clause |
+| Words that compare the two (مختلف, متشابه, متساوي...) reach over one word | نوعين تخزين مختلفَين | |
+
+Measured on the narrator: the ending of مختلفين had its formants at about 250 and 2,400 Hz, the "ee" of مين.
+With the fatha it is about 320 and 2,100 to 2,180, the same as the end of اتنين and منين. The spelling
+مختلفَيْن was tried too and came out as a formal "ay", so it is not used.
+
+A dual is known from the list of counted things in `grammar.ts` (رقم, نوع, يوم, ساعة...). When a dual is
+missed, add its word there.
 
 ## Limits
 

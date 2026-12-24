@@ -28,6 +28,7 @@ export const HEARD: HeardMistake[] = [
   { on: "2026-12-24", written: "السيستم بيخزن اللحظة", wrong: "بيخزن, one z", right: "بيخزّن, a held z", said: "السيستم بيخَزِّن اللحظة" },
   { on: "2026-12-24", written: "هي نفسها عشرة الصبح في البرازيل", wrong: "عشرةُ الصبح, formal, with the ت said; then عِشرا with a kasra, another word", right: "عَشرا الصبح, with an open ع", said: "هي نفسها عَشرا الصبح في البرازيل" },
   { on: "2026-12-24", written: "تخيّل! لحظة واحدة", wrong: "تُخَيِّل, after a rule for doubled verbs changed it", right: "تخيّل, as it was", said: "تخيّل! لحظة واحدة" },
+  { on: "2026-12-24", written: "نفس اللحظة، بس برقمين مختلفين.", wrong: "مختلفِين, the plural", right: "مختلفَين, the dual: there are two numbers (grammar.ts)", said: "نفس اللحظة، بس برقمين مختلفَين." },
 ];
 
 /** Words with ث that Egyptians say with ت: numbers, "many", "second in order" and a few everyday ones. */
