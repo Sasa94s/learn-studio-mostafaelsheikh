@@ -222,14 +222,16 @@ test("a line whose script changes is spoken again, alone", async () => {
   // The lesson's second line.
   const box = texts.nth(values.findIndex((v) => v.startsWith(lesson[1].slice(0, 20))));
   const line = "السطر ده اتغيّر، والصوت لازم يتغيّر معاه لوحده، من غير ما أي سطر تاني في الدرس يتقال من الأول.";
+  // The engine gets the doubled letters written out (lib/voice/pronunciation.ts).
+  const said = line.replaceAll("تغيّر", "تغَيَّر");
   await box.fill(line);
   await box.blur();
   await page.getByRole("button", { name: "Stage Canvas" }).click();
-  await until("the changed line is spoken", async () => (await spoken()).includes(line));
-  await until("the new speech took the old one's place", async () => Math.abs((await clips())[1].to - (await clips())[1].from - secondsOf(line)) < 0.1);
-  assert.deepEqual((await spoken()).slice(count), [line]);
+  await until("the changed line is spoken", async () => (await spoken()).includes(said));
+  await until("the new speech took the old one's place", async () => Math.abs((await clips())[1].to - (await clips())[1].from - secondsOf(said)) < 0.1);
+  assert.deepEqual((await spoken()).slice(count), [said]);
   const [, spot] = await clips();
-  assertHeard(await listen(spot.from - 1, spot.to - spot.from + 3), [spot], [line]);
+  assertHeard(await listen(spot.from - 1, spot.to - spot.from + 3), [spot], [said]);
 });
 
 test("a running voice training is left alone", async () => {
