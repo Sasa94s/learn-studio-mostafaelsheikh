@@ -5,7 +5,8 @@ import type { Clip, LessonVideo, LocalMediaRef, Scene } from "@/types/timeline";
 import { compileManifest, skitData } from "@/lib/cinema/compile";
 import { evaluateProjectAtTime } from "@/lib/cinema/evaluate";
 import { parseManifest, serializeManifest } from "@/lib/cinema/manifest";
-import { DEFAULT_VOICE } from "@/lib/voice/engine";
+import { DEFAULT_VOICE, NARRATION_SEED } from "@/lib/voice/engine";
+import { APPROVED, APPROVED_WITH } from "@/lib/voice/approvedSpeech";
 import { narrationLines, placeNarration, staleLines } from "@/lib/voice/narration";
 import { narratorOf, voiceOptions, type NarratorPicks } from "@/lib/voice/narrator";
 import type { OwnVoice } from "@/lib/voice/ownVoices";
@@ -235,6 +236,14 @@ describe("a voice for each person", () => {
     expect(at({ ...skit, ending: "calm" }, 2900).camera.zoom).toBeLessThan(1.1);
     expect(cleanSkit({ ...skit, ending: undefined })!.ending).toBe("exciting");
     expect(cleanSkit({ ...skit, ending: "calm" })!.ending).toBe("calm");
+  });
+
+  it("nothing changes in the speech Mostafa has already heard and accepted", () => {
+    expect({ voice: DEFAULT_VOICE, seed: NARRATION_SEED }).toEqual(APPROVED_WITH);
+    for (const [id, approved] of Object.entries(APPROVED)) {
+      const now = narrationLines(sceneOf(made(id)), []).map((l) => [l.spoken, Math.round(l.role!.pace * 1000) / 1000, l.role!.pauses, l.role!.range, l.role!.pitch]);
+      expect(now, `${id}: a line that was right would be said another way`).toEqual(approved);
+    }
   });
 
   it("the presenter's part has the owner's own voice, and the others keep the studio's", () => {

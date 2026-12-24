@@ -33,14 +33,19 @@ It is a normal audio clip from there: move it, trim it, change its level, fades 
 
 | Moment | Sound |
 | --- | --- |
-| After the joke | Who hears it laughs. If the next line's mood is surprised, worried or sad, that person gasps or sighs instead. |
-| Before somebody answers in a mood | Laughing: a laugh. Surprised: a gasp. Worried or sad: a sigh. |
-| Before and after Explanation and The information | Nothing, except the laugh of a joke right before them. The lesson is told in peace. |
+| A line said laughing, the joke included | Its speaker laughs first, and then says it. |
+| After the joke | Everybody who hears it laughs. If the next line's mood is surprised, worried or sad, that person gasps or sighs instead. |
+| Before somebody answers in a mood | Surprised: a gasp. Worried or sad: a sigh. |
+| Before and after Explanation and The information | No gasps or sighs. The lesson is told in peace. |
 
-- The recording suits the person (woman, man, child) and the length of the quiet. Two people of the same
+**Every laugh that is seen is heard.** The faces and the sounds ask the same place who laughs
+(`lib/skits/laughs.ts`), the camera cuts to the person for it, and a laughing face calms down by the end of
+its line. A test samples the faces in every template and fails on a laugh without a sound.
+
+- The recording suits the person (woman, man, child, or a group when several laugh) and the length of the quiet. Two people of the same
   kind do not get the same one in a row, and the pitch moves a little with the person's voice.
-- A sound is only ever in the quiet after a line, never over words. It never makes a scene longer, unless
-  the author picked it by hand.
+- A sound is only ever in the quiet after a line, never over words. A laugh gets a little over a second, also
+  where the script leaves less. Other sounds never make a scene longer, unless the author picked them by hand.
 - **Sound after it**, on each line, changes it: *Automatic*, *No sound*, or any sound of the library. A picked
   one gets the room it needs before the next line.
 - **People laugh, gasp and sigh out loud**, under *Scene*, turns them all off.
@@ -78,6 +83,7 @@ new entry instead of changing one that has shipped.
 | `scripts/reactions/build.py` | Makes the files and the list. |
 | `frontend/public/reactions/` | The 47 MP3 files (1.2 MB) and the notice. |
 | `lib/reactions/library.ts` | The list, and adding one to a scene. |
+| `lib/skits/laughs.ts` | Who laughs after a line, for the faces and the sounds. |
 | `lib/reactions/skitSounds.ts` | Which sound an acted scene has after a line. |
 | `lib/media/localStore.ts` | Finds a bundled sound by its `mediaId`, as if it were a file on the device. |
 | `components/reactions/` | The panel, and the pick on an acted scene's line. |
