@@ -116,6 +116,11 @@ def face_points():
     return p, np.array(d["triangles"]), d["oval"]
 
 
+# A turned face shows the wall behind the far corner of the mouth. It goes from the lip's red into the dark.
+INNER_LIP = (0.42, 0.25, 0.25)
+DEEP_LIP = (0.12, 0.05, 0.06)
+
+
 class Cage:
     """A coarse mesh with labels, subdivided at the end. Blend shapes are made on the coarse mesh."""
 
@@ -130,6 +135,7 @@ class Cage:
         self.lip[LIP_LOW_IN[1:-1]] = 1
         self.loft = [0.0] * n
         self.rim = [-1] * n  # the vertex a rim point follows
+        self.shade = {}  # how much of its colour a point deep behind the lips keeps
 
     def add(self, q, follow=-1, loft=0.0):
         self.p.append(np.array(q, float))
@@ -153,8 +159,9 @@ class Cage:
                 prev = cur
         ring = LIP_UP_IN + LIP_LOW_IN[-2:0:-1]
         prev = ring
-        for dz, open_ in ((4.0, 0.6), (11.0, 1.5)):
+        for dz, open_, shade in ((3.5, 0.6, INNER_LIP), (6.5, 1.2, DEEP_LIP)):
             cur = [self.add(self.p[i] + [0, (self.lip[i] if i < 468 else 0) * open_, dz], follow=i) for i in ring]
+            self.shade |= {i: shade for i in cur}
             self.band(prev, cur)
             prev = cur
         self.mouth_ring = prev  # the open edge behind the lips, where the inside of the mouth begins
@@ -424,6 +431,27 @@ def clean_lids(rgb):
         rgb[part] = out * (1 - below) + under * below
 
 
+def clean_lip(rgb):
+    """The lower lip's red without the beard's hairs at its corners: an open mouth draws them out into spots."""
+    X = np.array(SEAM)[:, 0]
+    cols = np.arange(int(X.min()) + 2, int(X.max()) - 1)
+    top = np.interp(cols, *np.array(SEAM).T)
+    low = np.interp(cols, *np.array(LIP_BOTTOM).T)
+    y = np.arange(rgb.shape[0])[:, None]
+    v = np.linspace(0.15, 0.85, 12)
+    # The lip's colour from its edge to its lower side, taken from the middle and carried out to the corners.
+    rows = top + (low - top) * v[:, None]
+    lip = ndimage.map_coordinates(rgb[..., 0], [rows, np.broadcast_to(cols, rows.shape)], order=1)
+    lips = np.stack([lip] + [ndimage.map_coordinates(rgb[..., k], [rows, np.broadcast_to(cols, rows.shape)], order=1) for k in (1, 2)], -1)
+    side = np.abs(cols - MOUTH[0]) / HALF
+    middle = lips[:, side < 0.45].mean(1)
+    at = np.clip((y - top) / np.maximum(low - top, 1), 0, 1)
+    clean = np.stack([np.interp(at, v, middle[:, k]) for k in range(3)], -1) * (1 - 0.38 * smooth(0.55, 1.0, side))[None, :, None]
+    inside = smooth(-1.3, -0.3, y - top) * (1 - smooth(0.3, 2.5, y - low)) * smooth(0.4, 0.65, side)
+    part = rgb[:, cols]
+    rgb[:, cols] = part + (clean - part) * inside[..., None]
+
+
 def picture():
     im = Image.open(PICTURES / "studio-cartoon.webp").convert("RGBA")
     a = np.asarray(im).astype(float)
@@ -444,6 +472,7 @@ def picture():
             if len(rows):
                 rgb[rows, x] = skin
     clean_lids(rgb)
+    clean_lip(rgb)
     return rgb, a[..., 3] / 255
 
 

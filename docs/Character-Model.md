@@ -61,6 +61,14 @@ The lips have to make letters, so four shapes are drawn for that. `mouthPress` t
 corners and take the teeth back with them (و), which used to come out through the lips. Before 2026-12-24 the
 first two moved almost nothing, so ب looked like a mouth at rest and ف was hardly there. The resting face did not change.
 
+A turned face shows the mouth from the side, where three things used to look wrong. So: the teeth follow the
+curve of the lips and stay close behind them, so no hole opens at the far end of the row; the tongue stays
+behind the lower lip in every letter; and the inside of the lips gets dark right behind the edge, with no
+band of skin colour. In round letters (و, O) the upper teeth go up behind the lip, as in Mostafa's own
+recordings, where none of the round mouths shows them. `mouthModel.test.ts` looks at every mouth shape from
+seven sides, up to 45° to the left and right, and fails if a gap opens beside the teeth, if the upper teeth
+show in a round letter, or if the tongue lies over the lip. The model before this fails it.
+
 The picture shows the face from the front only, so `bake` paints the sides. Each row carries on the colour just
 inside the picture's edge, evened out and without the brow, into skin above and beard below, and the beard climbs
 to the sideburn. Before, the edge itself was stretched, which left pale and speckled patches on a turned head.

@@ -116,7 +116,7 @@ the drawn people of an acted scene:
 | ش | Teeth together, lips pushed forward |
 | ه ح ع ء | An open, relaxed mouth: only breath comes out |
 | خ غ ك ق ج | Half open |
-| ل ن ت د ط ض ر | The tongue's tip up behind the upper teeth |
+| ل ن ت د ط ض ر | Lips apart, the tongue's tip up behind the upper teeth |
 | ا, ي | Wide open; narrow and spread |
 
 - **The sound has the last word on when the mouth moves** (`lib/cinema/inStep.ts`). The aligner says which word
@@ -137,7 +137,8 @@ the drawn people of an acted scene:
 - Without word times there are no letters: the jaw follows the loudness. Speech made in the studio always has them.
 
 `mouthModel.test.ts` measures 13 letters on the real character in all 22 styles, in a happy mood, at 30
-pictures a second from three starting moments. `skits.test.ts` does the same for the drawn people.
+pictures a second from three starting moments, and looks at every mouth shape on a face turned up to 45° to
+either side ([Character Model](Character-Model.md)). `skits.test.ts` does the same for the drawn people.
 `inStep.test.ts` takes three real lines with pauses (their loudness and word times, no sound) and checks every
 style: no letter in silence, and the mouth within 70 ms of the sound (a style drawn in steps gets half a step more).
 It also checks a line word by word: each word is said within 100 ms of when it is heard.

@@ -65,8 +65,8 @@ class Glb:
         self.doc["accessors"].append(acc)
         return len(self.doc["accessors"]) - 1
 
-    def material(self, name, image=None, color=(1, 1, 1), rough=0.85, double=False):
-        pbr = {"baseColorFactor": [*color, 1], "metallicFactor": 0, "roughnessFactor": rough}
+    def material(self, name, image=None, color=(1, 1, 1), rough=0.85, double=False, metal=0):
+        pbr = {"baseColorFactor": [*color, 1], "metallicFactor": metal, "roughnessFactor": rough}
         if image is not None:
             buf = io.BytesIO()
             image.save(buf, "JPEG", quality=92, subsampling=0)
