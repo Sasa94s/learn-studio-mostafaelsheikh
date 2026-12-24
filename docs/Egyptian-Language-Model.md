@@ -143,7 +143,7 @@ file per annotator and day.
 | [NileTTS](https://huggingface.co/datasets/KickItLikeShika/NileTTS-dataset) | Speech with text | Apache-2.0 | Candidate; how it was made to be read first |
 | [Masri 100h](https://huggingface.co/datasets/ehabnegm/100-hour-Egyptian-dataset-single-speaker) | One speaker, 100 hours | CC-BY-NC-4.0 | No: non-commercial |
 | [ArSyra Egyptian](https://huggingface.co/datasets/ArSyra/arsyra-egyptian) | Text | CC-BY-NC-SA-4.0, gated | No: non-commercial |
-| Cartoons and films | Notes only, in the cartoon studies | Their owners' | Never: no line, voice or picture is kept |
+| Cartoons and films | Notes only ([Cartoon Studies](Cartoon-Studies.md)) | Their owners' | Never: no line, voice or picture is kept |
 
 Licences were read from each dataset's card on 2026-12-24. A dataset is read and checked before any
 of it comes in, and `corpus.trainable` keeps every record whose licence is not open out of the
@@ -219,4 +219,4 @@ marked `rule` until our own material confirms it.
 - MBZUAI-Paris, [Nile-Chat: Egyptian Language Models for Arabic and Latin Scripts](https://arxiv.org/abs/2507.04569), 2025. The ready model to compare with.
 
 Related: [Egyptian Pronunciation](Egyptian-Pronunciation.md) · [Voice Engine](Voice-Engine.md) ·
-[Acted Scenes](Acted-Scenes.md) · [Motion Tracker Model](Motion-Tracker-Model.md)
+[Acted Scenes](Acted-Scenes.md) · [Cartoon Studies](Cartoon-Studies.md) · [Motion Tracker Model](Motion-Tracker-Model.md)
