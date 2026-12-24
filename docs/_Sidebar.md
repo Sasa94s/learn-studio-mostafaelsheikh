@@ -37,6 +37,7 @@
 - [Acted Scenes](Acted-Scenes.md)
 - [Reaction Sounds](Reaction-Sounds.md)
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md)
+- [Cartoon Studies](Cartoon-Studies.md)
 - [Motion](Motion.md)
 - [Visual Effects](Visual-Effects.md)
 - [Cursor Effects](Cursor-Effects.md)
