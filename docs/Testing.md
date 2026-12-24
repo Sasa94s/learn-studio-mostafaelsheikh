@@ -201,6 +201,19 @@ moment is drawn the same, pixel for pixel, after the playhead went elsewhere and
 exports two seconds as MP4 and plays the file: its size, length, picture and sound. It takes about a
 minute and a half.
 
+### Motion of the original looks, end to end
+
+`e2e/motion.e2e.js` puts each of the five [original looks](Original-Looks.md) on the stage and makes it talk,
+first with an animation script and then with live acting. While the lesson plays it counts the faces drawn.
+On a Mac every look must draw at least 25 pictures a second, with no wait over 150 ms, or the test
+fails and names the look; a slow look is measured up to three times, because another program can take
+the computer for a moment. A container has no graphics card, so there the limits are 5 a second and 800 ms. The
+measured numbers are in the log. It takes under a minute and a half.
+
+macOS and Linux draw a hidden window only once or twice a second. So this test shows its window, almost
+transparent, without taking the focus or the mouse. It counts the pictures the app draws, not what the
+screen shows, and it does not judge whether a movement looks good.
+
 ### Acted scenes, end to end
 
 `e2e/skit.e2e.js` adds an acted scene from a template in the real app and waits until every line has its
