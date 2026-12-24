@@ -86,6 +86,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Cinematic Animation](Cinematic-Animation.md): subtitles that follow the voice, an acting presenter, effects, particles and transitions, drawn the same on the stage and in the export.
 - [Acted Scenes](Acted-Scenes.md): teach through a scene that people act, with templates, a cast, a voice for each person, places and camera.
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md): every pronunciation mistake that was heard, the rules that fix them, and how they stay fixed.
+- [Cartoon Studies](Cartoon-Studies.md): what was watched in each cartoon, what the studio took from it, how Egyptian is spoken there, and what is still missing.
 - [Motion](Motion.md): keyframes, behaviors, motion paths, zoom and pan, and SmartFocus on the timeline.
 - [Visual Effects](Visual-Effects.md): color, filters, background removal, device frames, shadows and animated backgrounds, per layer and per clip.
 - [Cursor Effects](Cursor-Effects.md): cursor highlight, spotlight, magnify, click effects, smoothing, path edits and keystroke callouts for screen recordings.

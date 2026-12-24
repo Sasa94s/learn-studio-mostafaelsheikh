@@ -308,17 +308,19 @@ export const TALK_PRESETS: Record<TalkStyle, TalkPreset> = {
     holdMs: 620, afterPauseMs: 420, slotMs: 850, moveMs: 240, spring: 1.1, arc: [0, 0.1, 0.05], drift: 1.2, nod: 1.4,
   },
   wacky: {
-    label: "Wacky TV cartoon", group: "Cartoons", hint: "Jumps between extremes with a clenched grin and huge or tight-shut eyes",
+    label: "Wacky TV cartoon", group: "Cartoons", hint: "Eyes shut, a jump to a new extreme, then a hold: clenched grins, a smug half-shut look, a plea with open palms",
     rest: [h(0.42, -1.5, 0.2, DOWN, "flat", { bend: 0.9 }), h(0.42, -1.5, 0.2, DOWN, "flat", { bend: 0.9 })],
     gestures: [
       { hand: h(0.12, 1.86, 0.15, FRONT, "point"), head: [-0.14, 0.2, 0.34], face: { smile: 1, teeth: 0.7, lowerTeeth: 0.7, lids: 1, outerBrows: 0.8 } },
       { hand: on(0.02, 0.36, 0.36, IN, "flat", { elbow: 0.35 }), other: "same", head: [-0.12, 0, -0.26], lean: -0.05, face: { wide: 1, innerBrows: 1, outerBrows: 1, jaw: 0.4, smile: 0 } },
       { hand: h(1.75, 0.12, 0.15, DOWN, "flat"), other: "same", head: [0, 0.1, 0.4], face: { smile: 1, teeth: 0.8, lowerTeeth: 0.8, wide: 0.9 } },
-      { hand: h(1.45, 0.5, 0.4, FRONT, "gun"), other: h(-0.5, -0.5, 0.75, DOWN_FRONT, "gun"), head: [0.05, 0.6, -0.3], face: { frown: 0.9, smirk: 0.9, teeth: 0.4 } },
+      { hand: h(1.45, 0.4, 0.7, FRONT, "point"), head: [0.05, -0.2, -0.3], face: { smile: 0, frown: 1, lids: 0.35, sneer: 0.4, teeth: 0.6, lowerTeeth: 0.5, wide: 0 } },
       { hand: h(0.62, 0.25, 0.4, FRONT, "flat"), other: "same", move: { kind: "wag", size: 0.35, ms: 160 }, head: [0.12, 0, 0.2], face: { smile: 0.9, wide: 1, teeth: 0.8, lowerTeeth: 0.6, oneBrow: 0.8 } },
+      { hand: h(1.15, -0.72, 0.6, UP, "flat"), other: "same", head: [-0.06, 0.1, 0.16], face: { smile: 0, innerBrows: 1, wide: 0.9, stretch: 0.2, teeth: 0.55, lowerTeeth: 0.4 } },
+      { hand: h(0.8, -1.2, 0.6, DOWN, "flat"), other: "same", head: [-0.16, 0.26, 0.22], face: { smile: 1, smirk: 0.5, lids: 0.5, wide: 0, teeth: 0.7, lowerTeeth: 0.4, oneBrow: 0.6 } },
     ],
-    face: { smile: 0.75, teeth: 0.5, lowerTeeth: 0.45, wide: 0.6, outerBrows: 0.4 }, blink: { everyMs: 2400, shutMs: 70 }, gaze: 0.3, lips: { jaw: 1.4, spread: 1.4, round: 1.2, teeth: 1.6 },
-    holdMs: 900, afterPauseMs: 460, slotMs: 1100, moveMs: 210, spring: 1.6, arc: [0, -0.2, 0], drift: 0.2, nod: 1.6, mouthStepMs: 80,
+    face: { smile: 0.75, teeth: 0.5, lowerTeeth: 0.45, wide: 0.6, outerBrows: 0.4 }, blink: { everyMs: 2400, shutMs: 70, onPose: 0.7, onPoseMs: 150 }, gaze: 0.3, lips: { jaw: 1.4, spread: 1.4, round: 1.2, teeth: 1.6 },
+    holdMs: 1150, afterPauseMs: 500, slotMs: 1350, moveMs: 240, spring: 1.6, arc: [0.35, -0.1, 0.5], drift: 0.2, nod: 1.6, mouthStepMs: 80,
   },
   "slow-burn": {
     label: "Slow burn", group: "Cartoons", hint: "Tight claws and narrow eyes, then a burst with a glare, then a forced smile",
