@@ -12,8 +12,8 @@
     "start": "npm run web && npm run config && electron .",
     "preview": "LEARN_STUDIO_MODE=preview electron .",
     "test": "node --test --test-timeout=60000 test/*.test.js",
-    "test:e2e": "LEARN_STUDIO_DEMO=1 npm run web && npm run test:e2e:only",
-    "test:e2e:only": "node --test --test-concurrency=1 --test-timeout=600000 e2e/*.e2e.js",
+    "test:e2e": "LEARN_STUDIO_DEMO=1 node scripts/e2e.js --build",
+    "test:e2e:only": "LEARN_STUDIO_DEMO=1 node scripts/e2e.js",
     "check": "npm test; unit=$?; npm run test:e2e:only && exit $unit",
     "dist:mac": "npm run web && npm run config && electron-builder --mac --config electron-builder.config.js",
     "dist:mac:preview": "LEARN_STUDIO_MODE=preview npm run config && LEARN_STUDIO_MODE=preview electron-builder --mac --config electron-builder.config.js"

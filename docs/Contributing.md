@@ -4,7 +4,8 @@
 
 1. Branch from `main` (`feature/<topic>` or similar). Do not push to `main` directly.
 2. Make the change **and** update the docs and the plan it affects (below).
-3. Run the checks for what you touched ([Testing](Testing.md)).
+3. Run the checks for what you touched ([Testing](Testing.md)), once per change: a run whose code did
+   not change is not repeated ([how](Testing.md#no-test-runs-twice)).
 4. Open a pull request into `main`. The pull request template has the docs checklist; fill it in.
 5. CI is off by default. Run the **Check** workflow by hand from the Actions tab, or rely on
    local runs and say so in the pull request ([CI Switch](CI-Switch.md)).
