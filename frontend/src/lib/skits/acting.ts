@@ -319,7 +319,7 @@ function cameraAt(skit: ManifestSkit, t: number, aspect: number, card: SkitState
       const p = ease("ease-out", clamp((t - lerp(line.startMs, line.endMs, 0.55)) / 260, 0, 1));
       return mixCamera(shot(line.who, 1.35 + slow), shot(line.who, 1.85 + slow), p);
     }
-    if (line.beat === "recap" && isPitched(skit, line.beat)) return shot(line.who, 1.12 + closer * 0.3, 0.35 + closer * 0.45);
+    if (line.beat === "recap" && isPitched(skit, line.beat)) return mixCamera(WIDE, shot(line.who, 1.42, 0.9), closer);
     if (i === 0 || i === skit.lines.length - 1 || (i % 3 === 0 && line.beat !== "reaction")) return { ...WIDE, ...clampCamera({ x: 50, y: 50, zoom: 1 + slow }) };
     return shot(line.who, (line.beat === "reaction" || line.beat === "problem" ? 1.6 : 1.4) + slow, 0.92);
   }
