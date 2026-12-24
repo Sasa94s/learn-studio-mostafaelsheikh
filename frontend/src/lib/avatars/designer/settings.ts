@@ -79,6 +79,9 @@ export const TABS: readonly SettingTab[] = [
       slider("chin", "Chin length"),
       choice("chinDetail", "Chin", "mouth", "Smooth, Dimple, Cleft"),
       slider("ears", "Ear size"),
+      slider("earHeight", "Ear height"),
+      choice("earShape", "Ear detail", "head", "Simple, Detailed"),
+      choice("shading", "Face shading", "face", "Soft, Sculpted"),
     ],
   },
   {
@@ -98,7 +101,7 @@ export const TABS: readonly SettingTab[] = [
   {
     id: "eyes", label: "Eyes", focus: "eyes",
     settings: [
-      choice("eyes", "Eye shape", "eyes", "Almond, Round, Wide, Narrow, Cat, Droopy, Monolid"),
+      choice("eyes", "Eye shape", "eyes", "Almond, Round, Wide, Narrow, Cat, Droopy, Monolid, Hooded"),
       color("eyeColor", "Eye color", EYE_TONES),
       choice("eyeColorTwo", "Second eye", "eyes", "Same color, Its own color"),
       color("eyeColorLeft", "Second eye's color", [...EYE_TONES].reverse(), only("eyeColorTwo", "its-own-color")),
@@ -122,18 +125,20 @@ export const TABS: readonly SettingTab[] = [
   {
     id: "brows", label: "Brows", focus: "eyes",
     settings: [
-      choice("brows", "Brow shape", "eyes", "Soft arch, Straight, High arch, Rounded, Bushy, Thin, Angled, None"),
+      choice("brows", "Brow shape", "eyes", "Soft arch, Straight, High arch, Rounded, Bushy, Thin, Angled, Full tapered, None"),
       color("browColor", "Brow color", HAIR_TONES, unless("brows", "none"), "Same as hair"),
       slider("browThick", "Thickness", unless("brows", "none")),
       slider("browHeight", "Height", unless("brows", "none")),
       slider("browTilt", "Tilt", unless("brows", "none")),
+      slider("browSpace", "Distance apart", unless("brows", "none")),
+      choice("browBetween", "Between the brows", "eyes", "Clear, Fine hairs, Joined", unless("brows", "none")),
       choice("browDetail", "Brow detail", "eyes", "None, Slit, Two slits", unless("brows", "none")),
     ],
   },
   {
     id: "nose", label: "Nose", focus: "nose",
     settings: [
-      choice("nose", "Nose shape", "nose", "Straight, Button, Wide, Curved, Long, Upturned, Rounded"),
+      choice("nose", "Nose shape", "nose", "Straight, Button, Wide, Curved, Long, Upturned, Rounded, Strong"),
       slider("noseWidth", "Width"),
       slider("noseLength", "Length"),
       slider("noseHeight", "Height"),
@@ -143,6 +148,9 @@ export const TABS: readonly SettingTab[] = [
     id: "mouth", label: "Mouth", focus: "mouth",
     settings: [
       choice("lips", "Lip shape", "mouth", "Medium, Full, Thin, Heart, Wide, Full lower lip"),
+      slider("upperLip", "Upper lip fullness"),
+      slider("lowerLip", "Lower lip fullness"),
+      choice("lipTint", "Natural lip color", "mouth", "Rosy, Muted, Pink, Brown"),
       slider("mouthWidth", "Width"),
       slider("mouthHeight", "Height"),
       slider("smile", "Smile"),
@@ -169,11 +177,12 @@ export const TABS: readonly SettingTab[] = [
   {
     id: "hair", label: "Hair", focus: "head",
     settings: [
-      choice("hair", "Hairstyle", "head", "Short, Buzz cut, Side part, Slicked back, Quiff, Curly, Afro, Bob, Long straight, Long wavy, Long curls, Bun, Ponytail, Braids, None"),
+      choice("hair", "Hairstyle", "head", "Short, Buzz cut, Side part, Slicked back, Quiff, Cropped curls, Close crop, Curly, Afro, Bob, Long straight, Long wavy, Long curls, Bun, Ponytail, Braids, None"),
       color("hairColor", "Hair color", HAIR_TONES),
       choice("hairDye", "Hair dye", "head", "None, Tips, Fade, Highlights, Roots", unless("hair", "none")),
       color("dyeColor", "Dye color", ["#d6a75f", "#c9683a", "#a23e34", "#e08a9a", "#2f7d5b", "#ecd19a", "#2b1d18"], unless("hairDye", "none")),
       slider("hairVolume", "Volume", unless("hair", "none", "buzz-cut")),
+      slider("hairline", "Hairline height", only("hair", "short", "buzz-cut", "quiff", "cropped-curls", "close-crop")),
       choice("cover", "Head cover", "head", "None, Hijab, Turban, Taqiyah, Cap, Beanie, Headband"),
       color("coverColor", "Head cover color", ["#2f7d5b", "#d9a441", "#f1ead8", "#d58d84", "#a23e34", "#6f4a2f", "#d3bd94", "#3a3c40", "#1f2022"], unless("cover", "none")),
     ],
@@ -181,7 +190,8 @@ export const TABS: readonly SettingTab[] = [
   {
     id: "beard", label: "Beard", focus: "mouth",
     settings: [
-      choice("beard", "Beard", "mouth", "None, Stubble, Short, Full, Long, Goatee, Moustache, Moustache and stubble"),
+      choice("beard", "Beard", "mouth", "None, Stubble, Trimmed, Short, Full, Long, Goatee, Moustache, Moustache and stubble"),
+      slider("beardFill", "Beard fullness", only("beard", "trimmed")),
       color("beardColor", "Beard color", HAIR_TONES, unless("beard", "none"), "Same as hair"),
     ],
   },
@@ -214,6 +224,7 @@ export const TABS: readonly SettingTab[] = [
       choice("pose", "Hands", "figure", "Explaining, Waving, Open hands, Folded"),
       slider("build", "Build"),
       slider("neck", "Neck length"),
+      slider("neckWidth", "Neck width"),
       strength("outline", "Outline", 45),
     ],
   },
@@ -297,7 +308,7 @@ export function randomDesign(random: () => number = Math.random, keep: Partial<R
     else values[s.id] = false;
   }
   const rarely = (id: string, chance: number) => random() > chance && (values[id] = (settingById(id) as ChoiceSetting).default);
-  for (const [id, chance] of Object.entries({ texture: 0.5, freckles: 0.25, mark: 0.2, detail: 0.06, lines: 0.2, eyeColorTwo: 0.03, browDetail: 0.08, chinDetail: 0.25, hairDye: 0.25, cover: 0.25, glasses: 0.35, piercing: 0.06, necklace: 0.3, wrist: 0.4, pattern: 0.4 })) rarely(id, chance);
+  for (const [id, chance] of Object.entries({ texture: 0.5, freckles: 0.25, mark: 0.2, detail: 0.06, lines: 0.2, eyeColorTwo: 0.03, browDetail: 0.08, browBetween: 0.08, earShape: 0.5, shading: 0.3, chinDetail: 0.25, hairDye: 0.25, cover: 0.25, glasses: 0.35, piercing: 0.06, necklace: 0.3, wrist: 0.4, pattern: 0.4 })) rarely(id, chance);
   if (random() < 0.5) {
     for (const id of ["shadow", "liner", "lipstick", "blush", "earrings", "lashes"]) values[id] = "none";
   } else values.beard = "none";

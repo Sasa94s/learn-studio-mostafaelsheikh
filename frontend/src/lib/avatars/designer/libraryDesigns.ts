@@ -1,0 +1,4 @@
+import { designOf } from "./settings";
+
+/** Designs of the general library's characters. They are nobody. Blue clothes need the neon palette there. */
+export const NARRATOR = designOf({ face: "long", jaw: 85, cheeks: -10, chin: 45, skin: "#c9936d", earShape: "detailed", ears: -25, earHeight: -75, shading: "sculpted", texture: "natural", textureStrength: 35, hair: "cropped-curls", hairColor: "#1d1613", hairVolume: -50, hairline: 50, beard: "trimmed", brows: "full-tapered", browThick: 15, browTilt: -30, browBetween: "fine-hairs", nose: "strong", noseWidth: -10, noseLength: -70, eyes: "hooded", eyeSize: -75, eyeSpace: -55, eyeColor: "#3a241a", iris: 20, lips: "medium", mouthWidth: -30, smile: -15, mouthHeight: 100, outfit: "t-shirt", clothColor: "#1e3642", neckWidth: 100, pose: "explaining", wrist: "watch" });

@@ -1,7 +1,7 @@
 /** Hair, head covers and what is worn on the head of a designed avatar. */
 import type { Layout, Reader } from "./face";
 import { faceEdge } from "./face";
-import { MID, blend, both, clamp, curve, fill, flip, lerp, lightness, mirrored, n, oval, seeded, stroke, tone, type Pt } from "./shapes";
+import { MID, along, blend, both, clamp, curve, fill, flip, lerp, lightness, mirrored, n, oval, seeded, stroke, tone, type Pt } from "./shapes";
 
 /** Layers from the back to the front: behind the body, over the shoulders beside the face, on the head, and over all of it. */
 export interface HairLayers {
@@ -27,6 +27,7 @@ export function drawHair(r: Reader, l: Layout, line: number): HairLayers {
   const dye = r.text("dyeColor");
   const v = 1 + 0.32 * r.num("hairVolume");
   const w = l.wide;
+  const rise = 34 * r.num("hairline");
   const long = LONG.includes(kind);
   // Where the color changes, from the crown down.
   const [y0, y1] = long ? [130, 780] : kind === "bob" ? [130, 470] : kind === "ponytail" ? [130, 620] : [70, 330];
@@ -100,7 +101,7 @@ export function drawHair(r: Reader, l: Layout, line: number): HairLayers {
 
   switch (kind) {
     case "short": {
-      front = fill(cap(14 * v, 5 * v, 296, level(206, -4)), paint, edge);
+      front = fill(cap(14 * v, 5 * v, 296, level(206 - rise, -4)), paint, edge);
       const rnd = seeded(5);
       for (let i = 0; i < 46; i++) {
         const x = (rnd() - 0.5) * 1.7;
@@ -109,7 +110,7 @@ export function drawHair(r: Reader, l: Layout, line: number): HairLayers {
       break;
     }
     case "buzz-cut": {
-      front = fill(cap(3, 1, 292, level(200, -2)), blend(r.text("skin"), base, 0.78), `stroke="${ink}" stroke-width="${n(line * 0.8)}"`);
+      front = fill(cap(3, 1, 292, level(200 - rise, -2)), blend(r.text("skin"), base, 0.78), `stroke="${ink}" stroke-width="${n(line * 0.8)}"`);
       const rnd = seeded(9);
       for (let i = 0; i < 150; i++) {
         const x = (rnd() - 0.5) * 1.8;
@@ -134,10 +135,54 @@ export function drawHair(r: Reader, l: Layout, line: number): HairLayers {
     }
     case "quiff": {
       const h = 58 * v;
-      front = fill(cap(8, 4, 298, level(208, -2)), tone(base, -0.18), edge);
+      front = fill(cap(8, 4, 298, level(208 - rise, -2)), tone(base, -0.18), edge);
       const wave: Pt[] = [[MID - w * 0.74, 218], [MID - w * 0.86, 160 - h * 0.35], [MID - w * 0.5, 140 - h * 0.8], [MID + w * 0.05, 134 - h], [MID + w * 0.62, 138 - h * 0.8], [MID + w * 0.88, 170 - h * 0.2], [MID + w * 0.74, 216], [MID + w * 0.3, 198], [MID - w * 0.2, 206]];
       front += fill(curve(wave, true), paint, edge);
       for (let i = 0; i < 8; i++) front += strand(curve([[MID - w * 0.62 + i * w * 0.17, 202 - (i % 3) * 3], [MID - w * 0.6 + i * w * 0.16, 170 - h * 0.35], [MID - w * 0.34 + i * w * 0.13, 146 - h * 0.62]]), i, 3.4);
+      break;
+    }
+    case "close-crop": {
+      // Curly hair cut close to the head: a smooth outline, and tiny kinks that only just show.
+      const y = 200 - rise;
+      const line0: Pt[] = [[-0.95, 300], [-0.93, 256], [-0.87, y + 40], [-0.76, y + 13], [-0.45, y + 1], [0, y - 4], [0.45, y + 1], [0.76, y + 13], [0.87, y + 40], [0.93, 256], [0.95, 300]];
+      const shape = cap(5 + 9 * v, 1 + 3 * v, 292, line0);
+      front = fill(shape, paint, line > 0 ? `stroke="${ink}" stroke-width="${n(line * 0.8)}"` : "");
+      const rnd = seeded(23);
+      for (const [x, yy] of along(line0.map(([x, yy]): Pt => [MID + x * w, yy]), 6)) front += stroke(`M${n(x)} ${n(yy - 4)}q${n((rnd() - 0.5) * 4)} 3 ${n((rnd() - 0.5) * 5)} ${n(3 + rnd() * 4)}`, base, 1.8, 'opacity=".6"');
+      let kinks = "";
+      for (let i = 0; i < 900; i++) {
+        const [x, yy, q, a] = [MID + (rnd() - 0.5) * 2.08 * w, lerp(104, 292, rnd()), 2 + rnd() * 1.6, rnd() * 6.283];
+        const [dx, dy] = [Math.cos(a) * q, Math.sin(a) * q];
+        kinks += `M${n(x)} ${n(yy)}q${n(dx - dy)} ${n(dy + dx)} ${n(dx * 2)} ${n(dy * 2)}`;
+      }
+      front += `<clipPath id="crop"><path d="${shape}"/></clipPath><g clip-path="url(#crop)">${stroke(kinks, tone(base, 0.24), 1.2, 'opacity=".5"')}</g>`;
+      break;
+    }
+    case "cropped-curls": {
+      // Tight curls cut short: a bumpy outline, small coils all over, and a hairline that ends in single hairs.
+      const y = 200 - rise;
+      const lift = 12 * v;
+      const side = 4 * v;
+      const line0: Pt[] = [[-0.95, 300], [-0.94, 262], [-0.9, y + 42], [-0.8, y + 14], [-0.5, y + 1], [0, y - 3], [0.5, y + 1], [0.8, y + 14], [0.9, y + 42], [0.94, 262], [0.95, 300]];
+      const shape = cap(lift, side, 298, line0);
+      const right: Pt[] = [[MID, 118 - lift], [MID + w * 0.42, 126 - lift * 0.93], [MID + w * 0.76 + side * 0.8, 154 - lift * 0.65], [MID + w * 0.98 + side, 204], [MID + w * 1.02 + side, 246], [MID + w * 0.985, 282]];
+      const rnd = seeded(19);
+      const rim = along(right, 7).flatMap((p): Pt[] => [p, flip(p)]).map(([x, yy]): [number, number, number] => [x + (rnd() - 0.5) * 3, yy + (rnd() - 0.5) * 3, 5.5 + rnd() * 3]);
+      front = line > 0 ? rim.map(([x, yy, q]) => oval(x, yy, q + line * 0.5, q + line * 0.5, ink)).join("") : "";
+      front += rim.map(([x, yy, q]) => oval(x, yy, q, q, paint)).join("") + fill(shape, paint);
+      const hem = along(line0.map(([x, yy]): Pt => [MID + x * w, yy]), 14);
+      for (const [x, yy] of hem) front += stroke(`M${n(x)} ${n(yy - 5)}q${n((rnd() - 0.5) * 6)} 3 ${n((rnd() - 0.5) * 7)} ${n(3 + rnd() * 6)}`, base, 2.2, 'opacity=".75"');
+      let coils = "";
+      for (let row = 0; row < 24; row++)
+        for (let k = 0; k < 34; k++) {
+          const x = lerp(-1.04, 1.04, (k + (row % 2) * 0.5 + (rnd() - 0.5) * 0.7) / 33);
+          const yy = lerp(96 - lift * 0.5, 296, (row + (rnd() - 0.5) * 0.7) / 23);
+          const q = 3 + rnd() * 2.2;
+          const a = rnd() * 6.283;
+          const px = MID + x * w;
+          coils += strand(`M${n(px + Math.cos(a) * q)} ${n(yy + Math.sin(a) * q)}A${n(q)} ${n(q)} 0 1 1 ${n(px + Math.cos(a + 1.7) * q)} ${n(yy + Math.sin(a + 1.7) * q)}`, row + k, 1.7);
+        }
+      front += `<clipPath id="crop"><path d="${shape}"/></clipPath><g clip-path="url(#crop)">${coils}</g>`;
       break;
     }
     case "curly": {
@@ -321,7 +366,7 @@ function earringsOf(r: Reader, l: Layout): { pivot: Pt; art: string }[] {
   if (r.is("earrings", "none")) return [];
   const c = r.text("earringColor");
   const ink = tone(c, -0.55);
-  const y = 352 + 10 * r.num("ears");
+  const y = 352 + 10 * r.num("ears") - 28 * r.num("earHeight");
   return [-1, 1].map((k) => {
     const x = MID + k * (l.wide * 0.97 + 9);
     const ring = `stroke="${ink}" stroke-width="2"`;

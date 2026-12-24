@@ -36,6 +36,7 @@ const EYES: Record<string, { w: number; up: number; low: number; skew: number; t
   cat: { w: 1.08, up: 20, low: 11, skew: 0.17, tilt: 9, crease: 9 },
   droopy: { w: 1.02, up: 20, low: 14, skew: -0.15, tilt: -5, crease: 10 },
   monolid: { w: 1.08, up: 15, low: 11, skew: 0.12, tilt: 5, crease: 0 },
+  hooded: { w: 1.04, up: 16, low: 12, skew: 0.04, tilt: 3, crease: 5 },
 };
 const LIPS: Record<string, { w: number; up: number; low: number; bow: number }> = {
   medium: { w: 1, up: 12, low: 16, bow: 4 },
@@ -75,7 +76,8 @@ export function layoutOf(r: Reader) {
   const eyeY = 306 - 14 * r.num("eyeHeight");
   const noseLong: Record<string, number> = { button: -8, long: 13, upturned: -6 };
   const noseY = 384 + (noseLong[r.text("nose")] ?? 0) + 11 * r.num("noseLength") - 8 * r.num("noseHeight");
-  const lip = LIPS[r.text("lips")];
+  const lipShape = LIPS[r.text("lips")];
+  const lip = { ...lipShape, up: lipShape.up * (1 + 0.5 * r.num("upperLip")), low: lipShape.low * (1 + 0.5 * r.num("lowerLip")) };
   const mouthY = Math.max(noseY + 34 + lip.up * 0.6, 436 + f.long * 0.4 - 9 * r.num("mouthHeight"));
   return { wide, right, chinY, jawX: wide * jaw, eye, eyeW, eyeX, eyeY, noseY, lip, mouthY: Math.min(mouthY, chinY - 34), mouthW: 50 * lip.w * (1 + 0.18 * r.num("mouthWidth")), bodyY: 566 + 12 * r.num("neck") };
 }
@@ -144,7 +146,15 @@ function lidColor(r: Reader): string {
 }
 const LINER: Record<string, { px: number; wing: number }> = { none: { px: 4.5, wing: 0 }, thin: { px: 6, wing: 0 }, winged: { px: 7, wing: 20 }, "bold-wing": { px: 10, wing: 32 }, kohl: { px: 8, wing: 7 } };
 const linerColor = (r: Reader) => (r.is("liner", "none") ? tone(r.text("skin"), -0.78) : r.text("linerColor"));
-const naturalLip = (skin: string) => blend(skin, "#a8413a", lightness(skin) > 0.45 ? 0.42 : 0.3);
+/** How much of the skin's own red, green and blue light the lips keep, so they follow every skin tone. */
+const LIP_KEEPS: Record<string, readonly [number, number, number]> = { muted: [0.68, 0.5, 0.62], pink: [0.92, 0.5, 0.68], brown: [0.5, 0.36, 0.4] };
+function naturalLip(r: Reader): string {
+  const skin = r.text("skin");
+  const keeps = LIP_KEEPS[r.text("lipTint")];
+  if (!keeps) return blend(skin, "#a8413a", lightness(skin) > 0.45 ? 0.42 : 0.3);
+  const light = toRgb(skin).map((v, i) => 255 * Math.pow(Math.pow(v / 255, 2.2) * keeps[i], 1 / 2.2));
+  return `#${light.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+}
 
 /** Where the face is, for the player that moves it (pictureFace.ts). */
 export function faceMapOf(r: Reader, l: Layout, chin: readonly Pt[], ground: number): PictureFaceMap {
@@ -152,7 +162,7 @@ export function faceMapOf(r: Reader, l: Layout, chin: readonly Pt[], ground: num
   const mirror = (p: readonly Pt[]) => [...p].reverse().map(flip);
   const mouth = mouthLine(r, l);
   const from = Math.min(...upper.map((p) => p[1])) - 2;
-  const lips = r.is("lipstick", "none") ? naturalLip(r.text("skin")) : r.text("lipColor");
+  const lips = r.is("lipstick", "none") ? naturalLip(r) : r.text("lipColor");
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -188,6 +198,13 @@ function skinLayers(r: Reader, l: Layout): string {
   o += oval(MID - 34, 208, 62, 36, light, 'opacity=".34" filter="url(#b14)"');
   o += mirrored(oval(MID + l.wide * 0.56, 372, 30, 20, rose, 'opacity=".2" filter="url(#b8)"'));
   o += oval(MID, l.chinY - 12, 30, 11, light, 'opacity=".22" filter="url(#b8)"');
+  if (r.is("shading", "sculpted")) {
+    // Light from above: the eyes lie deeper than the brow and the nose, and the cheekbones stand out.
+    const cx = MID + l.eyeX;
+    o += mirrored(oval(cx - 4, l.eyeY - 19, l.eyeW + 9, 17, deep, 'opacity=".5" filter="url(#b8)"') + oval(MID + 22, l.eyeY - 6, 13, 24, deep, 'opacity=".5" filter="url(#b8)"') + stroke(`M${n(cx - l.eyeW * 0.8)} ${n(l.eyeY + l.eye.low + 13)}Q${n(cx)} ${n(l.eyeY + l.eye.low + 25)} ${n(cx + l.eyeW * 0.7)} ${n(l.eyeY + l.eye.low + 13)}`, deep, 4, 'opacity=".4" filter="url(#b3)"'));
+    o += mirrored(oval(cx + 12, l.eyeY + 52, 30, 14, light, 'opacity=".32" filter="url(#b8)"') + fill(`M${n(MID + l.wide)} 344Q${n(MID + l.wide * 0.72)} 386 ${n(MID + l.mouthW + 20)} ${n(l.mouthY - 16)}Q${n(MID + l.wide * 0.66)} ${n(l.mouthY + 16)} ${n(MID + l.wide)} ${n(l.mouthY)}Z`, deep, 'opacity=".34" filter="url(#b14)"') + fill(`M${n(MID + l.wide + 8)} 180Q${n(MID + l.wide * 0.84)} 240 ${n(MID + l.wide * 0.94)} 330H${n(MID + l.wide + 8)}Z`, deep, 'opacity=".45" filter="url(#b8)"'));
+    o += oval(MID, l.eyeY - 66, 48, 20, light, 'opacity=".4" filter="url(#b14)"') + mirrored(stroke(`M${MID + 31} ${n(l.noseY - 2)}Q${n(MID + l.mouthW - 4)} ${n(l.noseY + 12)} ${n(MID + l.mouthW + 10)} ${n(l.mouthY - 8)}`, deep, 5, 'opacity=".35" filter="url(#b3)"'));
+  }
   const s = r.num("textureStrength");
   const noise = (id: string, freq: string, color: string, op: number) =>
     `<filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 3.6" result="a"/><feFlood flood-color="${color}"/><feComposite in2="a" operator="in"/></filter><rect x="${n(MID - l.wide - 20)}" y="120" width="${n(l.wide * 2 + 40)}" height="${n(l.chinY - 100)}" filter="url(#${id})" opacity="${op.toFixed(2)}"/>`;
@@ -257,6 +274,7 @@ function drawNose(r: Reader, l: Layout): string {
     long: { w: 21, tip: 12, bridge: 0.9, lift: -2, hump: 2 },
     upturned: { w: 21, tip: 13, bridge: 0.4, lift: 5, hump: -4 },
     rounded: { w: 28, tip: 20, bridge: 0.35, lift: 0, hump: 0 },
+    strong: { w: 27, tip: 17, bridge: 0.7, lift: -2, hump: 2 },
   };
   const k = kinds[r.text("nose")];
   const w = k.w * (1 + 0.28 * r.num("noseWidth"));
@@ -264,6 +282,12 @@ function drawNose(r: Reader, l: Layout): string {
   const dark = tone(skin, -0.45);
   const shade = tone(skin, -0.24);
   let o = "";
+  if (r.is("nose", "strong")) {
+    // Both sides of a high bridge, from the brows to the wings, and a round end that stands out.
+    o += fill(`M${MID - 13} ${n(l.eyeY - 26)}Q${MID - 9} ${n(l.eyeY + 14)} ${n(MID - w * 0.7)} ${n(y - 10)}L${n(MID - w * 0.36)} ${n(y - 16)}Q${MID - 6} ${n(l.eyeY + 20)} ${MID - 9} ${n(l.eyeY - 26)}Z`, shade, 'opacity=".5" filter="url(#b3)"');
+    o += stroke(`M${MID} ${n(l.eyeY - 6)}V${n(y - 20)}`, tone(skin, 0.4), 8, 'opacity=".4" filter="url(#b3)"');
+    o += mirrored(stroke(`M${n(MID + w * 0.34)} ${n(y - 19)}Q${n(MID + w * 0.66)} ${n(y - 12)} ${n(MID + w * 0.52)} ${n(y + 1)}`, dark, 2.6, 'opacity=".45"'));
+  }
   // The bridge is told by its shaded side, the end by the light on it.
   o += fill(`M${MID + 9} ${n(l.eyeY - 14)}Q${n(MID + 8 + k.hump)} ${n(lerp(l.eyeY, y, 0.45))} ${n(MID + w * 0.72)} ${n(y - 8)}Q${n(MID + w * 0.4)} ${n(y + 8)} ${MID + 4} ${n(y + 6)}Q${n(MID + 12)} ${n(y - 34)} ${MID + 9} ${n(l.eyeY - 14)}Z`, shade, `opacity="${(0.25 + 0.5 * k.bridge).toFixed(2)}" filter="url(#b3)"`);
   o += oval(MID - 3, y - 7 - k.lift * 0.5, k.tip * 0.7, k.tip * 0.55, tone(skin, 0.5), 'opacity=".55" filter="url(#b3)"');
@@ -280,7 +304,7 @@ function drawMouth(r: Reader, l: Layout): { defs: string; art: string } {
   const skin = r.text("skin");
   const line = mouthLine(r, l);
   const { lip } = l;
-  const bare = naturalLip(skin);
+  const bare = naturalLip(r);
   const painted = !r.is("lipstick", "none");
   const color = painted ? blend(bare, r.text("lipColor"), 0.15 + 0.85 * r.num("lipStrength")) : bare;
   const side = (h: number, bow: number, up: boolean): Pt[] =>
@@ -384,7 +408,7 @@ function drawEyes(r: Reader, l: Layout, lashes: boolean): { defs: string; art: s
 }
 
 function drawBrows(r: Reader, l: Layout): string {
-  const kinds: Record<string, { arch: number; peak: number; thick: number; long: number; rise: number; hair: number }> = {
+  const kinds: Record<string, { arch: number; peak: number; thick: number; long: number; rise: number; hair: number; low?: number }> = {
     "soft-arch": { arch: 13, peak: 0.6, thick: 8, long: 1, rise: -3, hair: 0 },
     straight: { arch: 3, peak: 0.55, thick: 9, long: 1, rise: 0, hair: 0 },
     "high-arch": { arch: 21, peak: 0.66, thick: 7.5, long: 1.04, rise: 0, hair: 0 },
@@ -392,20 +416,22 @@ function drawBrows(r: Reader, l: Layout): string {
     bushy: { arch: 10, peak: 0.6, thick: 13, long: 1.08, rise: -3, hair: 1 },
     thin: { arch: 15, peak: 0.55, thick: 3.6, long: 1.02, rise: -3, hair: 0 },
     angled: { arch: 15, peak: 0.74, thick: 9, long: 1.05, rise: 12, hair: 0 },
+    "full-tapered": { arch: 15, peak: 0.52, thick: 9.5, long: 1.16, rise: 1, hair: 2, low: 9 },
   };
   const k = kinds[r.text("brows")];
   if (!k) return "";
   const color = r.text("browColor") || tone(r.text("hairColor"), lightness(r.text("hairColor")) > 0.55 ? -0.35 : -0.12);
   const thick = k.thick * (1 + 0.5 * r.num("browThick"));
-  const base = l.eyeY - l.eye.up * 1.14 - 22 - 10 * r.num("browHeight");
-  const from = MID + l.eyeX - 37;
+  const base = l.eyeY - l.eye.up * 1.14 - 22 + (k.low ?? 0) - 10 * r.num("browHeight");
+  const from = Math.max(MID + 9, MID + l.eyeX - 37 - (k.low ? 7 : 0) + 14 * r.num("browSpace"));
   const long = 82 * k.long;
   const rise = k.rise + 14 * r.num("browTilt");
   const mid = (s: number): Pt => {
     const bump = s < k.peak ? Math.sin((s / k.peak) * 1.5708) : Math.cos(((s - k.peak) / (1 - k.peak)) * 1.5708);
     return [from + s * long, base - k.arch * (0.35 + 0.65 * bump) - rise * (s - 0.4)];
   };
-  const half = (s: number) => thick * (s < 0.12 ? 0.75 + s * 2 : 1 - 0.78 * Math.pow((s - 0.12) / 0.88, 1.7));
+  // A tapered brow is fullest a third of the way out and ends in a point.
+  const half = (s: number) => thick * (k.low ? 0.52 + 0.48 * Math.sin(Math.min(1, s / 0.36) * 1.5708) - 0.86 * Math.pow(clamp((s - 0.36) / 0.64, 0, 1), 1.5) : s < 0.12 ? 0.75 + s * 2 : 1 - 0.78 * Math.pow((s - 0.12) / 0.88, 1.7));
   const steps = Array.from({ length: 11 }, (_, i) => i / 10);
   const d = curve([...steps.map((s): Pt => [mid(s)[0], mid(s)[1] - half(s)]), ...[...steps].reverse().map((s): Pt => [mid(s)[0], mid(s)[1] + half(s) * 0.8])], true);
   const hairs = (count: number, seed: number, c: string, w: number) => {
@@ -419,12 +445,83 @@ function drawBrows(r: Reader, l: Layout): string {
     }
     return o;
   };
-  let o = fill(d, color) + (k.hair ? hairs(26, 5, color, 3.4) : "") + hairs(k.hair ? 20 : 12, 8, tone(color, 0.16), 1.7);
+  let o = fill(d, color) + (k.hair === 1 ? hairs(26, 5, color, 3.4) : "") + hairs(k.hair ? 20 : 12, 8, tone(color, 0.16), 1.7);
+  if (k.hair === 2) {
+    // Hairs that grow up at the inner end and lie down along the brow after it.
+    const rnd = seeded(31);
+    for (let i = 0; i < 40; i++) {
+      const s = rnd() * 0.8;
+      const [x, y] = mid(s);
+      const lie = clamp(s / 0.4, 0, 1);
+      o += stroke(`M${n(x)} ${n(y + (rnd() - 0.35) * half(s))}q${n(1 + lie * 5)} ${n(-6 + lie * 2)} ${n(2 + lie * 9)} ${n(-half(s) * 0.75 - 3 + lie * 5)}`, color, 1.8);
+    }
+  }
   const slit = (s: number) => stroke(`M${n(mid(s)[0] - 3)} ${n(mid(s)[1] + half(s) + 5)}L${n(mid(s)[0] + 5)} ${n(mid(s)[1] - half(s) - 5)}`, r.text("skin"), 4.6);
   const cuts = r.is("browDetail", "slit") ? slit(0.7) : r.is("browDetail", "two-slits") ? slit(0.62) + slit(0.76) : "";
   const ring = r.is("piercing", "brow") ? oval(mid(0.86)[0], mid(0.86)[1] - half(0.86) - 4, 3.4, 3.4, "#dfe2de", 'stroke="#6b6e69" stroke-width="1.2"') + oval(mid(0.9)[0], mid(0.9)[1] + half(0.9) + 5, 3.4, 3.4, "#dfe2de", 'stroke="#6b6e69" stroke-width="1.2"') : "";
   o = `${o}${cuts}${ring}<g transform="translate(${2 * MID} 0) scale(-1 1)">${o}</g>`;
+  if (!r.is("browBetween", "clear")) {
+    const joined = r.is("browBetween", "joined");
+    const rnd = seeded(41);
+    const wide = from - MID + 6;
+    if (joined) o += oval(MID, mid(0)[1], wide, half(0) * 0.8, color, 'opacity=".45" filter="url(#b3)"');
+    for (let i = 0; i < (joined ? 44 : 20); i++) {
+      const u = (rnd() - 0.5) * 2;
+      o += stroke(`M${n(MID + u * wide)} ${n(mid(0)[1] + (rnd() - 0.4) * half(0) * 1.7)}q${n(u * 2)} -4 ${n(u * 5)} -7`, color, joined ? 1.9 : 1.5, `opacity="${joined ? 0.8 : 0.5}"`);
+    }
+  }
   return o;
+}
+
+/** Cut close: dense on the jaw and the chin, thinner up the cheeks, with skin between the hairs at its edge. */
+function trimmedBeard(r: Reader, l: Layout, color: string, light: string): { art: string; edge: Pt[] } {
+  const my = l.mouthY;
+  const w = l.mouthW;
+  const lipLow = my + l.lip.low;
+  // A lighter beard is shorter, lets the skin show and leaves the chin under the lip free.
+  const amount = r.num("beardFill");
+  const less = Math.max(0, -amount);
+  const edge = lowerEdge(l, 3 + 2 * amount, 7 + 7 * amount);
+  const cheek = l.wide * 0.98;
+  const inner: Pt[] = [[MID + cheek - 14, 296], [MID + cheek * 0.86, 372], [MID + cheek * 0.72, my - 16], [MID + w + 24, my - 2], [MID + w + 13, my + 12], [MID + w * lerp(0.86, 1.15, less), lerp(lipLow + 9, l.chinY - 34, less)], [MID + w * lerp(0.42, 0.62, less), lerp(lipLow + 17, l.chinY - 20, less)], [MID, lerp(lipLow + 19, l.chinY - 22, less)]];
+  const area = `${poly(edge, false)}L${curve([...inner, ...inner.slice(0, -1).reverse().map(flip)]).slice(1)}Z`;
+  const outer = `${poly(edge, false)}L${n(MID + l.wide + 8)} 296H${n(MID - l.wide - 8)}Z`;
+  const rnd = seeded(29);
+  let o = `<clipPath id="beard"><path d="${outer}"/></clipPath><g clip-path="url(#beard)">${fill(area, color, 'opacity=".34" filter="url(#b8)"')}${fill(area, color, `opacity="${(0.76 + (amount > 0 ? 0.2 : 0.36) * amount).toFixed(2)}" filter="url(#b3)"`)}`;
+  // Single hairs outside the edge, so it does not end in a line.
+  const border = along(inner, 10);
+  for (let i = 0; i < 330; i++) {
+    const [x, y] = border[Math.floor(rnd() * border.length)];
+    const k = rnd() < 0.5 ? -1 : 1;
+    // Beside the ears it is a narrow strip, so its hairs stay near it.
+    const cheeky = clamp((y - 320) / 80, 0, 1);
+    const away = Math.pow(rnd(), 1.6) * lerp(5, 15, cheeky) - (1 - cheeky) * rnd() * 11;
+    const px = MID + k * (x - MID - away * 0.8);
+    o += stroke(`M${n(px)} ${n(y - away * (x - MID < w ? 0.5 : 0.8))}q${n(-k * 1.5)} 4 ${n(-k * 3)} 8`, color, 1.7, `opacity="${(0.8 - Math.abs(away) * 0.04).toFixed(2)}"`);
+  }
+  for (let i = 0; i < 260; i++) {
+    const u = (rnd() - 0.5) * 2;
+    const x = u * l.jawX * 1.04;
+    const y = lerp(lipLow + 16, l.chinY + 4, rnd()) - u * u * 96 * rnd();
+    if (Math.hypot(x / (w + 16), (y - my - 6) / 30) > 1) o += stroke(`M${n(MID + x)} ${n(y)}q${n(-u * 3)} 6 ${n(-u * 8)} 11`, i % 3 ? light : tone(color, -0.5), 1.6, 'opacity=".5"');
+  }
+  o += "</g>";
+  // A thin moustache that opens in the middle and meets the beard beside the lips.
+  const top = my - l.lip.up;
+  const half: Pt[] = [[MID - 1, top - 7], [MID + 12, top - 15], [MID + w * 0.55, top - 10], [MID + w + 4, my - 2], [MID + w + 21, my + 22], [MID + w + 7, my + 15], [MID + w * 0.72, top + 4], [MID + 16, top - 3], [MID - 1, top - 2]];
+  o += mirrored(fill(curve(half, true), color, 'opacity=".72" filter="url(#b2)"'));
+  for (let i = 0; i < 130; i++) {
+    const s = rnd();
+    const k = i % 2 ? 1 : -1;
+    const y = lerp(top - 16, my + 1, s * s) + rnd() * 9;
+    o += stroke(`M${n(MID + k * (4 + s * (w + 4)))} ${n(y)}q${n(k * 2)} 3 ${n(k * (3 + s * 4))} ${n(6 + s)}`, i % 5 ? color : light, 1.7, 'opacity=".8"');
+  }
+  // The small patch under the lower lip.
+  for (let i = 0; i < 26; i++) {
+    const x = (rnd() + rnd() - 1) * 13;
+    o += stroke(`M${n(MID + x)} ${n(lipLow + 3 + rnd() * 12)}q${n(-x * 0.1)} 3 ${n(-x * 0.2)} 7`, color, 1.8, 'opacity=".8"');
+  }
+  return { art: o, edge };
 }
 
 /** The beard, and the lower edge of the face with it, which is what moves with the jaw. */
@@ -460,6 +557,7 @@ function drawBeard(r: Reader, l: Layout): { art: string; edge: Pt[] } {
     }
     return { art: moustache() + o, edge: lowerEdge(l, 0, 0).map(([x, y]): Pt => [x, y + 15 * clamp(1 - Math.abs(x - MID) / (w * 0.9), 0, 1)]) };
   }
+  if (kind === "trimmed") return trimmedBeard(r, l, color, light);
   const k = full[kind];
   const edge = lowerEdge(l, k.out, k.drop);
   const cheekX = l.wide * 0.98;
@@ -498,6 +596,19 @@ const MARKS: Record<string, (l: Layout) => Pt> = {
   "under-eye": (l) => [MID + l.eyeX + 18, l.eyeY + l.eye.low + 16],
 };
 
+/** An ear with its folds: the rim, the inner fold, the bowl, the small flap in front of it and the lobe. */
+function detailedEar(skin: string, ink: string, ex: number, size: number, line: number): string {
+  const at = (x: number, y: number) => `${n(ex + x)} ${n(318 + y)}`;
+  const deep = tone(skin, -0.42);
+  let o = fill(`M${at(-8, -32)}C${at(4, -52)} ${at(32, -50)} ${at(35, -22)}C${at(37, 0)} ${at(26, 14)} ${at(21, 30)}C${at(16, 46)} ${at(2, 48)} ${at(-8, 36)}Z`, skin, `stroke="${ink}" stroke-width="${n(line)}" stroke-linejoin="round"`);
+  o += fill(`M${at(-6, -10)}C${at(4, -22)} ${at(18, -16)} ${at(16, 0)}C${at(15, 11)} ${at(7, 15)} ${at(5, 21)}C${at(0, 22)} ${at(-4, 20)} ${at(-7, 16)}Z`, deep, 'opacity=".6" filter="url(#b2)"');
+  o += stroke(`M${at(-2, -24)}C${at(6, -40)} ${at(26, -38)} ${at(27, -18)}C${at(28, -4)} ${at(21, 8)} ${at(17, 22)}`, deep, 3.2, 'opacity=".8"');
+  o += stroke(`M${at(0, -38)}C${at(12, -46)} ${at(29, -42)} ${at(31, -22)}`, tone(skin, 0.4), 3, 'opacity=".55"');
+  o += stroke(`M${at(6, -25)}C${at(18, -24)} ${at(22, -12)} ${at(18, 2)}C${at(16, 10)} ${at(10, 15)} ${at(9, 21)}`, tone(skin, -0.3), 2.8, 'opacity=".75"');
+  o += stroke(`M${at(-5, 0)}Q${at(3, 4)} ${at(-3, 12)}`, tone(skin, -0.5), 3) + oval(ex + 7, 318 + 33, 7, 6, tone(skin, 0.35), 'opacity=".4" filter="url(#b2)"');
+  return `<g transform="translate(${n(ex)} 318) scale(${n(size)}) translate(${n(-ex)} -318)">${o}</g>`;
+}
+
 /** The face without hair. `lashes` false leaves the upper lashes to the player. */
 export function drawFace(r: Reader, l: Layout, line: number, lashes: boolean): { defs: string; art: string; chin: Pt[]; face: string } {
   const skin = r.text("skin");
@@ -510,7 +621,9 @@ export function drawFace(r: Reader, l: Layout, line: number, lashes: boolean): {
   const ear = 1 + 0.3 * r.num("ears");
   const ex = MID + l.wide * 0.97;
   const oneEar = `<g transform="translate(${n(ex)} 318) scale(${n(ear)}) translate(${n(-ex)} -318)">${fill(`M${n(ex - 8)} 282C${n(ex + 16)} 266 ${n(ex + 33)} 286 ${n(ex + 27)} 316C${n(ex + 24)} 342 ${n(ex + 10)} 362 ${n(ex - 8)} 352Z`, skin, `stroke="${ink}" stroke-width="${n(line)}" stroke-linejoin="round"`)}${stroke(`M${n(ex + 4)} 292Q${n(ex + 21)} 290 ${n(ex + 15)} 316Q${n(ex + 5)} 322 ${n(ex + 7)} 338`, tone(skin, -0.38), 3.6)}</g>`;
-  let art = r.is("cover", "hijab") ? "" : mirrored(oneEar);
+  const ears = r.is("earShape", "detailed") ? detailedEar(skin, ink, ex, ear, line) : oneEar;
+  const low = -28 * r.num("earHeight");
+  let art = r.is("cover", "hijab") ? "" : mirrored(low ? `<g transform="translate(0 ${n(low)})">${ears}</g>` : ears);
   art += fill(face, skin, `stroke="${ink}" stroke-width="${n(line)}"`);
   art += `<g clip-path="url(#face)">${skinLayers(r, l)}</g>`;
   art += drawNose(r, l) + beard.art + mouth.art;

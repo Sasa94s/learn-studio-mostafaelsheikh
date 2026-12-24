@@ -1,10 +1,15 @@
 import { existsSync } from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import type { AvatarProfile } from "@/types/avatar";
+import { designPicture } from "./designer/draw";
 import { KIT_AVATARS, KIT_PRIMARY_AVATAR_ID } from "./library";
 import { faceBox, faceMapFor, faceMotion, partAngle, warpFace, type PictureFaceMap, type Pixels } from "./pictureFace";
 
 const cartoons = KIT_AVATARS.filter((a) => a.kind === "secondary-cartoon-3d");
+/** A picture of one part of an avatar: a file of the kit, or drawn from its design. */
+const hasPicture = (a: AvatarProfile, part: string) =>
+  a.design ? Boolean(part === "body" ? designPicture(a.design).body : designPicture(a.design).parts[part]) : existsSync(`public${a.imageUrl!.replace(".webp", `-${part}.webp`)}`);
 /** Every kit picture whose face moves: the Cartoon ones and the Real presenter's photo. */
 const speaking = KIT_AVATARS.filter((a) => faceMapFor(a));
 const SKIN = [200, 150, 120];
@@ -45,7 +50,7 @@ const middle = (points: PictureFaceMap["mouthUpper"]) => points[Math.floor(point
 
 describe("the kit's Cartoon pictures", () => {
   it("moves the face of every kit picture, Real and Cartoon", () => {
-    expect(cartoons.length).toBe(15);
+    expect(cartoons.length).toBe(16);
     for (const a of cartoons) expect(faceMapFor(a)).not.toBeNull();
     // Mostafa: the studio moves whichever avatar is picked, his Real photo too.
     expect(faceMapFor(KIT_AVATARS.find((a) => a.id === KIT_PRIMARY_AVATAR_ID)!)?.photo).toBe(true);
@@ -109,7 +114,7 @@ describe("the kit's Cartoon pictures", () => {
 
   it("keeps the shoulders still while a look talks and turns its head", () => {
     const withBody = cartoons.map((a) => faceMapFor(a)!).filter((m) => m.body && m.chin);
-    expect(withBody.length).toBe(12);
+    expect(withBody.length).toBe(13);
     for (const map of withBody) {
       const src = picture(map);
       for (let i = 0; i < src.data.length; i += 4) src.data[i] = ((i / 4 / map.width) | 0) % 256; // each row its own red
@@ -135,19 +140,19 @@ describe("the kit's Cartoon pictures", () => {
       const map = faceMapFor(a)!;
       expect(map.moving?.length).toBeGreaterThan(0);
       for (const part of map.moving!) {
-        expect(existsSync(`public${a.imageUrl!.replace(".webp", `-${part.part}.webp`)}`)).toBe(true);
+        expect(hasPicture(a, part.part)).toBe(true);
         const angles = Array.from({ length: 200 }, (_, k) => partAngle(part, k * 40));
         expect(angles[0]).toBe(0); // as drawn
         expect(Math.max(...angles.map(Math.abs))).toBeLessThanOrEqual((part.swingDeg * Math.PI) / 180);
         expect(new Set(angles).size).toBeGreaterThan(100);
       }
-      expect(existsSync(`public${a.imageUrl!.replace(".webp", "-body.webp")}`)).toBe(true);
+      expect(hasPicture(a, "body")).toBe(true);
     }
   });
 
   it.each(KIT_AVATARS.filter((a) => faceMapFor(a)?.moving?.length).map((a) => [a.name, a] as const))("no moving hand of %s crosses the edge of its picture", async (_, a) => {
     for (const part of faceMapFor(a)!.moving!) {
-      const { data, info } = await sharp(`public${a.imageUrl!.replace(".webp", `-${part.part}.webp`)}`).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+      const { data, info } = await sharp(a.design ? Buffer.from(designPicture(a.design).parts[part.part]) : `public${a.imageUrl!.replace(".webp", `-${part.part}.webp`)}`).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
       let outside = 0;
       for (const degrees of [-part.swingDeg, part.swingDeg]) {
         const angle = ((degrees + (part.leanDeg ?? 0)) * Math.PI) / 180;
