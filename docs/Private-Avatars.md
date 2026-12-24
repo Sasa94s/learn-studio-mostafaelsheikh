@@ -4,7 +4,9 @@
 experiments. Only the owner sees them, and nothing that uses one can be published or exported,
 even by the owner (Mostafa's decision, 2026-12-23).
 
-_Last reviewed: 2026-12-23._
+For cartoon characters that anyone may publish, see [Original Looks](Original-Looks.md).
+
+_Last reviewed: 2026-12-24._
 
 ## Use them
 

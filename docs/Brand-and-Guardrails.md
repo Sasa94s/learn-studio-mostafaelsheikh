@@ -46,6 +46,8 @@ kits may break. Reviewers should check every pull request against the
   card it sits in. Its missing body (hoodie, pockets, second hand) was drawn in with Stable
   Diffusion inpainting (`sd-legacy/stable-diffusion-inpainting`, run locally on CPU, so the image
   never left the machine), and the original face and upper body were pasted back over it.
+  `look-*.webp` are the [original looks](Original-Looks.md): our own characters, drawn in
+  `scripts/looks/`, not pictures of Mostafa.
 - `drone-renders/`: the cream sphere drone per lens (`studio-drone-all`, `-technical-lead`,
   `-solution-architect`) and the Concept quadcopter (`concept-drone`).
 

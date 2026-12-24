@@ -201,7 +201,7 @@ script:
 
 - **With a rigged model** for the avatar, chosen on this device or the kit's own, the posed model is drawn in the
   presenter's box, from its bottom edge like a cut-out.
-- **Without one, for the kit's two Cartoon pictures**, the lips, eyelids and head of the picture
+- **Without one, for the kit's Cartoon pictures**, the lips, eyelids and head of the picture
   itself move ([below](#the-cartoon-pictures)), and the whole picture follows the body.
 - **Without one, for any other picture** (a Real presenter or an uploaded portrait), the whole
   picture follows the script a little:
@@ -241,16 +241,20 @@ the glances of a thinking phrase are part of the script and stay. Captured scrip
 
 ## The Cartoon pictures
 
-**Concept AI avatar**, **AI avatar** when its 3D model cannot be loaded, and clones that keep
-their kit image, speak without a 3D model (`lib/avatars/pictureFace.ts`). The picture itself is bent; no AI model is used:
+**Concept AI avatar**, the five [original looks](Original-Looks.md), **AI avatar** when its 3D model
+cannot be loaded, and clones that keep their kit image, speak without a 3D model (`lib/avatars/pictureFace.ts`). The picture itself is bent; no AI model is used:
 
 - **Lips:** the jaw and lower lip drop with `jawOpen`, `mouthLowerDown` and `mouthFunnel`, the
   mouth narrows with `mouthPucker` and widens with `mouthStretch`, the corners follow the smile,
   and `mouthPress` or `mouthClose` shuts the lips fully (ب, م). The inside of the mouth is drawn
   with teeth and tongue; the Concept avatar's own teeth are kept.
-- **Eyelids:** `eyeBlinkLeft` and `eyeBlinkRight` pull the skin over each eye.
+- **Eyelids:** `eyeBlinkLeft` and `eyeBlinkRight` pull the skin over each eye. A drawn look with
+  flat colors gets a flat lid instead, with its own line along the edge.
 - **Head:** it turns on the neck with roll, yaw and pitch (at most 5 degrees), while the shoulders
   stay.
+
+A drawn look also keeps its own colors inside the mouth, and narrows its mouth less, so its outline
+does not bend.
 
 Where the lips, eyes and neck are was measured once for each picture and is kept in the code
 (`FACE_MAPS`). A new kit Cartoon picture needs its own entry; until then it follows as a whole.

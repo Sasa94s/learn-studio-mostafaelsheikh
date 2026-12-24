@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PRESETS } from "@/lib/defaults";
 import {
@@ -20,12 +21,17 @@ import { fitWithin, portraitFileProblem, safePortraitFileName } from "./portrait
 const preset = DEFAULT_PRESETS[0];
 
 describe("avatar library", () => {
-  it("ships read-only kit originals for both themes that name the kit portrait", () => {
-    expect(KIT_AVATARS.map((a) => a.kind)).toEqual(["primary-human-3d", "secondary-cartoon-3d", "primary-human-3d", "secondary-cartoon-3d"]);
+  it("ships read-only kit originals; the themes' presenters name the kit portrait", () => {
+    expect(KIT_AVATARS.map((a) => a.kind)).toEqual([
+      "primary-human-3d", "secondary-cartoon-3d", "primary-human-3d", "secondary-cartoon-3d", // the two themes
+      ...Array(5).fill("secondary-cartoon-3d"), // the original looks
+    ]);
     expect(KIT_AVATARS.every((a) => a.imageUrl?.startsWith("/brand-kit/derived/presenters/"))).toBe(true);
     for (const a of KIT_AVATARS) {
       expect(a.locked).toBe(true);
-      expect(a.portraitReferenceFile).toBe(KIT_PORTRAIT_FILE);
+      expect(existsSync(`public${a.imageUrl}`)).toBe(true);
+      if (a.themeId) expect(a.portraitReferenceFile).toBe(KIT_PORTRAIT_FILE);
+      else expect(existsSync(`../scripts/looks/${a.portraitReferenceFile}`)).toBe(true);
       expect(a.portrait).toBeUndefined();
       expect(validateAvatar(a)).toContain("Kit originals are read-only. Clone it and edit the clone.");
     }

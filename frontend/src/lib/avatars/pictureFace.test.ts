@@ -41,7 +41,7 @@ const middle = (points: PictureFaceMap["mouthUpper"]) => points[Math.floor(point
 
 describe("the kit's Cartoon pictures", () => {
   it("moves the face of kit Cartoon pictures only", () => {
-    expect(cartoons.length).toBe(2);
+    expect(cartoons.length).toBe(7);
     for (const a of cartoons) expect(faceMapFor(a)).not.toBeNull();
     for (const a of KIT_AVATARS.filter((x) => x.kind === "primary-human-3d")) expect(faceMapFor(a)).toBeNull();
     // An uploaded portrait can be a photo of a person: its face is never changed.
@@ -57,7 +57,10 @@ describe("the kit's Cartoon pictures", () => {
     const [ex, top] = middle(map.eyeRight.upper);
     const bottom = middle(map.eyeRight.lower)[1];
     const eyeY = (top + bottom) / 2;
-    const isSkin = (c: number[]) => c.slice(0, 3).every((v, i) => Math.abs(v - SKIN[i]) < 12);
+    const near = (c: number[], color: readonly number[]) => c.slice(0, 3).every((v, i) => Math.abs(v - color[i]) < 12);
+    const isSkin = (c: number[]) => near(c, SKIN);
+    // A drawing with flat lids closes the eye with the lid's own color.
+    const isLid = (c: number[]) => near(c, map.drawn?.lid ?? SKIN);
 
     // An empty frame is the picture as drawn, away from the lips' own edge.
     expect(rest.at(ex, eyeY)).toEqual([255, 255, 255, 255]);
@@ -73,9 +76,18 @@ describe("the kit's Cartoon pictures", () => {
 
     // The person's right eye is on the picture's left, and only that lid closes.
     const wink = draw(map, { "face.eyeBlinkRight": 1 });
-    expect(isSkin(wink.at(ex, eyeY))).toBe(true);
+    expect(isLid(wink.at(ex, eyeY))).toBe(true);
     const [lx, lt] = middle(map.eyeLeft.upper);
     expect(wink.at(lx, (lt + middle(map.eyeLeft.lower)[1]) / 2)[2]).toBe(255);
+  });
+
+  it("closes a big drawn eye down to its lower lid, with the lash line along it", () => {
+    const map = faceMapFor(cartoons.find((a) => a.id === "kit-look-bold")!)!;
+    const shut = draw(map, { "face.eyeBlinkRight": 1 });
+    const x = middle(map.eyeRight.upper)[0];
+    const bottom = middle(map.eyeRight.lower)[1];
+    for (let y = middle(map.eyeRight.upper)[1] + 2; y < bottom - 1; y++) expect(shut.at(x, y)[2]).toBeLessThan(200); // no white left
+    expect(shut.at(x, bottom - 5).slice(0, 3)).toEqual([...map.drawn!.lash!]);
   });
 
   it("joins the still part of the picture without a seam, whatever the head does", () => {

@@ -28,6 +28,7 @@ without the other is not finished.
 | Captions, `frontend/src/lib/captions/` or the on-device models | [Captions and Transcripts](Captions-and-Transcripts.md) |
 | Avatar personas, the voice library or the performance track | [Avatar Persona](Avatar-Persona.md) |
 | `frontend/src/lib/avatars/private*.ts`, `private_avatars` rules, or a new way to export or publish | [Private Avatars](Private-Avatars.md) |
+| `scripts/looks/` or the original looks in the avatar library | [Original Looks](Original-Looks.md) |
 | `shared/blueprint-schema.json` | Run `python3 scripts/docs/blueprint_reference.py`; update [Blueprint Studio](Blueprint-Studio.md) if behavior changed |
 | Guardrails, brand assets, tokens, Role Lens timing | [Brand and Guardrails](Brand-and-Guardrails.md) |
 | `frontend/src/types/timeline.ts` or `frontend/src/lib/timeline/` | [Timeline](Timeline.md) |

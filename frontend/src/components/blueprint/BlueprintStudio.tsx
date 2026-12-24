@@ -50,7 +50,7 @@ import { VoiceLibrary } from "@/components/avatars/VoiceLibrary";
 import { CloudStoragePanel } from "@/components/cloud/CloudStoragePanel";
 import type { VoiceModelVersion } from "@/types/persona";
 import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
-import { KIT_AVATARS, assignAvatar, cloneAvatar } from "@/lib/avatars/library";
+import { KIT_AVATARS, assignAvatar, cloneAvatar, isOriginalLookFile } from "@/lib/avatars/library";
 import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
 import { FloatingPanel } from "@/components/workspace/FloatingPanel";
 import { SideDock, type DockedContent } from "@/components/workspace/SideDock";
@@ -2040,7 +2040,7 @@ function PortraitStrip({
       <div className="min-w-0 flex-1">
         <div className="font-semibold text-ink">{avatar.name}</div>
         <div className="truncate font-mono text-[10px] text-ink-muted" title={avatar.portraitReferenceFile}>
-          {avatar.portraitReferenceFile} {avatar.portrait ? "" : "(not uploaded yet)"}
+          {avatar.portraitReferenceFile} {avatar.portrait || isOriginalLookFile(avatar.portraitReferenceFile) ? "" : "(not uploaded yet)"}
         </div>
         {avatar.locked && canManage && (
           <div className="text-[10px] text-ink-muted">Kit original: a new portrait goes on a clone, and the original stays as it is.</div>
