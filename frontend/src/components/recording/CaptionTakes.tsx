@@ -69,6 +69,7 @@ export function CaptionTakesHost() {
       name="the takes"
       label="Takes of a caption"
       maxWidth={1152}
+      atTop
       asked={asked}
       onMode={setMode}
       onClose={() => idle && openCaptionTakes(null)}
@@ -482,7 +483,7 @@ function CaptionTakes({ captionId, minimized, big }: { captionId: string; minimi
   return (
     <div className="text-xs text-ink">
         {/* Large for reading it out; with takes it is the top row of the comparison. */}
-        {(!idle || !scale) && (
+        {(!idle || (!scale && !loading)) && (
           <p dir={dir} className="my-3 text-center text-2xl font-semibold leading-relaxed" aria-label="The caption">
             {job?.replaces && !idle
               ? words.map((w, i) => (
@@ -497,7 +498,7 @@ function CaptionTakes({ captionId, minimized, big }: { captionId: string; minimi
         {/* In a big window the picture grows with it, and the takes keep the rest of the height. */}
         <div className="mt-1 grid gap-4 md:grid-cols-[minmax(0,var(--picture))_minmax(0,1fr)]" style={{ ["--picture" as string]: big ? "max(20rem, min(50%, calc(var(--frame-h) * 0.42 * 16 / 9)))" : "20rem" }}>
           <section aria-label="Record" className="space-y-2">
-            <div className={nextMode === "camera" || cameraTakes.length ? "" : "hidden"}>
+            <div className={nextMode === "camera" || takes.some(isCamera) ? "" : "hidden"}>
               <MediaBox name="the picture" id="caption-takes-picture">
               {camera && <video ref={live2} autoPlay muted playsInline aria-label="Your camera" className="absolute inset-0 h-full w-full -scale-x-100 object-cover" />}
               <div className={`absolute inset-0 ${camera ? "hidden" : ""} ${together ? "grid gap-0.5" : ""}`} style={together ? { gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(cameraTakes.length))}, 1fr)` } : undefined}>

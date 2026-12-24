@@ -11,6 +11,7 @@ import { takeKept, type RecordedTake } from "@/lib/recording/take";
 import { speakableText, speakableWords } from "@/lib/voice/egyptianText";
 import { alignWords, engineStatus } from "@/lib/voice/engine";
 import { timeWrittenWords } from "@/lib/voice/narration";
+import { released, watchPresses } from "@/lib/workspace/press";
 
 /** A take ready to compare: its sound without what was said again, its picture, and what was heard in it. */
 export interface ReadyTake {
@@ -81,6 +82,7 @@ export function useHeardTakes(takes: RecordedTake[], words: string[]): { ready: 
   const [timed, setTimed] = useState<{ key: string; words: TakeRange[] } | null>(null);
   const keys = takes.map(keyOf).join("\n");
 
+  useEffect(() => watchPresses(), []);
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -88,6 +90,8 @@ export function useHeardTakes(takes: RecordedTake[], words: string[]): { ready: 
         const key = keyOf(t);
         if (made.has(key)) continue;
         const r = await prepare(t);
+        // A take that is ready moves what is around it, and a button that moves while it is pressed misses the press.
+        await released();
         if (!live) return r.video ? URL.revokeObjectURL(r.video) : undefined;
         if (r.video) urls.current.push(r.video);
         setMade((m) => new Map(m).set(key, r));
