@@ -562,7 +562,8 @@ function supportsSystemAudio() {
 }
 
 async function captureSources() {
-  return desktopCapturer.getSources({ types: CAPTURE_TYPES, thumbnailSize: { width: 320, height: 200 }, fetchWindowIcons: false });
+  const from = standIns.desktopCapturer || desktopCapturer;
+  return from.getSources({ types: CAPTURE_TYPES, thumbnailSize: { width: 320, height: 200 }, fetchWindowIcons: false });
 }
 
 ipcMain.handle("desktop:recording-sources", async (event) => {
@@ -580,7 +581,8 @@ ipcMain.handle("desktop:recording-permissions", async (event, kinds) => {
   assertAppSender(event);
   const out = {};
   for (const kind of Array.isArray(kinds) ? kinds : []) {
-    if (process.platform !== "darwin") out[kind] = "granted";
+    if (standIns.mediaAccess) out[kind] = standIns.mediaAccess(kind);
+    else if (process.platform !== "darwin") out[kind] = "granted";
     else if (kind === "camera" || kind === "microphone") out[kind] = (await systemPreferences.askForMediaAccess(kind)) ? "granted" : "denied";
     else if (kind === "screen") out[kind] = systemPreferences.getMediaAccessStatus("screen");
   }
@@ -616,7 +618,7 @@ ipcMain.handle("desktop:cursor-stop", (event) => {
 // The menu bar item, the shortcuts in every app and the awake Mac while a take runs.
 let recordingAwake = null;
 const recordingControls = createRecordingControls({
-  globalShortcut,
+  globalShortcut: standIns.globalShortcut || globalShortcut,
   // Only macOS shows text in the menu bar; elsewhere the red bar in the window has the controls.
   makeTray: () => (process.platform === "darwin" && !standIns.hidden ? new Tray(nativeImage.createEmpty()) : null),
   buildMenu: (items) => Menu.buildFromTemplate(items),

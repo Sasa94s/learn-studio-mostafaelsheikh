@@ -168,6 +168,21 @@ test("reading the script, the line goes back to its start and the camera take ho
   await review.getByRole("button", { name: "Keep for later" }).click();
 });
 
+test("without Screen Recording allowed, the panel says what to do", async () => {
+  await openPanel();
+  const refuse = (on) => app.evaluate((_, v) => void (globalThis.e2e.screenRefused = v), on);
+  const again = async () => {
+    await page.getByRole("radio", { name: /Voice only/ }).click();
+    await page.getByRole("radio", { name: /Screen lesson/ }).click();
+  };
+  await refuse(true);
+  await again();
+  await page.getByText(/Allow Learn Studio in System Settings.*Screen Recording/).waitFor();
+  await refuse(false);
+  await again();
+  await page.getByRole("radio", { name: /Screen 1/ }).waitFor();
+});
+
 test("a recording the app died in comes back", async () => {
   await openPanel();
   await page.getByRole("radio", { name: /Me on camera/ }).click();

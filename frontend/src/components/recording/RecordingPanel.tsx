@@ -44,6 +44,7 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
   const settings = useRecordingSettings();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [desktopSources, setDesktopSources] = useState<DesktopCaptureSource[] | null>(null);
+  const [sourcesRefused, setSourcesRefused] = useState(false);
   const [desktopSystemAudio, setDesktopSystemAudio] = useState(true);
   const [chosen, setChosen] = useState<string | null>(null);
   const [preview, setPreview] = useState<RecordedTake | null>(null);
@@ -77,12 +78,17 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
   useEffect(() => {
     if (!bridge || !options.screen) return;
     let cancelled = false;
-    void bridge.sources().then(({ sources, systemAudio }) => {
-      if (cancelled) return;
-      setDesktopSources(sources);
-      setDesktopSystemAudio(systemAudio);
-      setChosen((c) => c ?? sources.find((s) => s.kind === "screen")?.id ?? sources[0]?.id ?? null);
-    });
+    void bridge.sources().then(
+      ({ sources, systemAudio }) => {
+        if (cancelled) return;
+        setSourcesRefused(false);
+        setDesktopSources(sources);
+        setDesktopSystemAudio(systemAudio);
+        setChosen((c) => c ?? sources.find((s) => s.kind === "screen")?.id ?? sources[0]?.id ?? null);
+      },
+      // macOS lists no screens until Screen Recording is allowed.
+      () => !cancelled && setSourcesRefused(true)
+    );
     return () => {
       cancelled = true;
     };
@@ -181,6 +187,11 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
         check(<><FileText className="h-3.5 w-3.5 text-accent" /> Read the script while I record</>, readScript, (v) => changeRecordingSettings({ readScript: v }), "The script moves on the screen beside the camera")
       )}
 
+      {bridge && options.screen && sourcesRefused && (
+        <p className="rounded border border-danger px-2 py-1 text-danger" role="alert">
+          The screens could not be listed. Allow Learn Studio in System Settings &gt; Privacy &amp; Security &gt; Screen Recording, then open it again.
+        </p>
+      )}
       {bridge && options.screen && desktopSources && (
         <div>
           <div className="mb-1 text-ink-muted">What to record</div>

@@ -142,9 +142,12 @@ sentences, each a tone, over and over. It takes about two minutes. It checks tha
 - **Say it again** leaves the mistake out of the review, of playback and of the timeline, where the
   two parts meet, and the saved file has its length;
 - in the script reader, **R** goes back to the line and the review names it;
+- when macOS does not list the screens, the panel says to allow Screen Recording;
 - after the app is killed in the middle of a take, the next start offers it and brings it back.
 
-The menu bar item, the shortcuts from other apps and macOS's permission questions need a try on a Mac.
+macOS's permission questions, the list of screens and the shortcuts are stand-ins, so a check after a build never asks
+the person at the Mac for the camera, the microphone or the screen, and never waits for an answer. Those three and the menu
+bar item need a try on a Mac.
 
 ### Space to play and pause, end to end
 
