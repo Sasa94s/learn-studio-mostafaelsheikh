@@ -62,8 +62,11 @@ import { StageTitles } from "@/components/media/StageTitles";
 import type { MediaItem } from "@/types/media";
 import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
-import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset, timelineInsets } from "@/lib/workspace/panels";
+import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, groupFront, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset, timelineInsets } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
+import { TalkMenu } from "@/components/cinema/TalkMenu";
+import { CinemaPanel } from "@/components/cinema/CinemaPanel";
+import { FinalPicture } from "@/components/cinema/FinalPicture";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
 import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
 import { ChangeAvatarDialog } from "@/components/avatars/ChangeAvatarDialog";
@@ -327,6 +330,9 @@ export function BlueprintStudio({
       : null;
 
   const parametersOpen = isPanelVisible(workspace.layout, "parameters");
+  // Behind another tab of its dock the Cinema panel is not being used, so the stage stays as it is edited.
+  const cinemaHome = panelHome(workspace.layout, "cinema");
+  const cinemaInFront = isPanelVisible(workspace.layout, "cinema") && (!cinemaHome || groupFront(workspace.layout, cinemaHome.group, workspace.available) === "cinema");
 
   // Track the canvas size so panels stay on it and the stage fits the free space.
   useEffect(() => {
@@ -837,7 +843,7 @@ export function BlueprintStudio({
     { label: "Reset workspace", onSelect: workspace.reset },
   ];
 
-  const layerItems = (layer: StageLayerId): MenuEntry[] => {
+  const layerItems = (layer: StageLayerId, talk: MenuEntry): MenuEntry[] => {
     const items: MenuEntry[] = [{ kind: "heading", label: layerLabel(layout, layer) }];
     const asset = findAsset(layout, layer);
     if (asset) {
@@ -876,6 +882,7 @@ export function BlueprintStudio({
           hint: readOnlyHint,
           onSelect: () => setChangeAvatarOpen(true),
         },
+        talk,
         {
           label: `Preview the ${other} avatar`,
           onSelect: () => setPreviewSource(previewSource === "human-supervised" ? "ai-generated" : "human-supervised"),
@@ -993,11 +1000,11 @@ export function BlueprintStudio({
     { label: "Select none", shortcut: "Esc", onSelect: () => setSelection([]) },
   ];
 
-  const menuEntries = (): MenuEntry[] => {
+  const menuEntries = (talk: MenuEntry): MenuEntry[] => {
     if (!menu) return [];
     if (!menu.layer) return canvasItems();
     if (selection.length > 1 && selection.includes(menu.layer)) return groupItems(selection);
-    return layerItems(menu.layer);
+    return layerItems(menu.layer, talk);
   };
 
   const handleSave = async () => {
@@ -1168,6 +1175,16 @@ export function BlueprintStudio({
                     )}
                   </SceneStage>
                   <RecordedMediaLayer />
+                  <FinalPicture
+                    preset={preset}
+                    avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar}
+                    stageTheme={theme}
+                    theme={previewTheme}
+                    presenter={previewSource === "human-supervised" ? "primary" : "secondary"}
+                    reducedMotion={reducedMotion}
+                    editing={cinemaInFront}
+                    off={player.open}
+                  />
                   <AudioMixPlayer />
                   <NarrationHost />
                   <AutoVoiceLayer canManageVoices={canManageVoices} />
@@ -1761,6 +1778,7 @@ export function BlueprintStudio({
               onChangePreset={canWrite ? onChangePreset : undefined}
             />
           )}
+          {panel("cinema", <Clapperboard className="h-3.5 w-3.5 text-accent" />, <CinemaPanel />)}
           {panel(
             "motion",
             <Move className="h-3.5 w-3.5 text-accent" />,
@@ -1932,13 +1950,17 @@ export function BlueprintStudio({
       )}
 
       {menu && (
-        <ContextMenu
-          entries={menuEntries()}
-          x={menu.x}
-          y={menu.y}
-          label={menu.layer ? `${layerLabel(layout, menu.layer)} options` : "Canvas options"}
-          onClose={closeMenu}
-        />
+        <TalkMenu avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar} onPick={() => openPanel("cinema", "presenter")}>
+          {(talk) => (
+            <ContextMenu
+              entries={menuEntries(talk)}
+              x={menu.x}
+              y={menu.y}
+              label={menu.layer ? `${layerLabel(layout, menu.layer)} options` : "Canvas options"}
+              onClose={closeMenu}
+            />
+          )}
+        </TalkMenu>
       )}
       {pickerTab && (
         <TemplatePicker

@@ -6,7 +6,7 @@
  */
 import type { ContentSourceType, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
 import type { Lesson, ScriptSegment } from "@/types/course";
-import type { LocalMediaRef } from "@/types/timeline";
+import type { LessonVideo, LocalMediaRef } from "@/types/timeline";
 import type { EmotionSettings, VisibleParts } from "@/types/animationScript";
 import { AI_BADGE_AR, AI_BADGE_EN, lessonGovernance } from "@/lib/bundle/compile";
 import { clipEnd, lessonDuration, sceneStarts } from "@/lib/timeline";
@@ -56,6 +56,15 @@ export interface ExportLayerClip {
   animation?: StageAnimationStyle;
 }
 
+/** The lesson's timeline, for the cinematic compositor (lib/cinema). */
+export interface CinemaSource {
+  video: LessonVideo;
+  /** One scene, or null for the whole lesson. */
+  sceneId: string | null;
+  /** Where this source starts in it, after a trim. */
+  offsetMs: number;
+}
+
 export interface ExportSource {
   id: string;
   title: string;
@@ -69,6 +78,8 @@ export interface ExportSource {
   layerClips?: ExportLayerClip[];
   /** Animation scripts the presenter plays (timeline exports only). */
   performances?: ExportPerformance[];
+  /** The timeline this source plays (timeline exports only); the picture and the mix come from it. */
+  cinema?: CinemaSource;
   /** The badge every frame carries. Comes from governance, never from the author's preview choice. */
   contentSource: ContentSourceType;
   badgeAr: string;
@@ -210,6 +221,7 @@ export function timelineExportSource(lesson: Lesson, sceneId: string | null = nu
     audio,
     layerClips,
     performances,
+    cinema: { video, sceneId, offsetMs: 0 },
     contentSource: gov.effectiveContentSource,
     badgeAr: gov.badgeAr,
     badgeEn: gov.badgeEn,
@@ -244,6 +256,7 @@ export function trimSource(source: ExportSource, startSec: number, endSec: numbe
   return {
     ...source,
     durationSec: end - start,
+    ...(source.cinema ? { cinema: { ...source.cinema, offsetMs: source.cinema.offsetMs + start * 1000 } } : {}),
     captions: source.captions
       .filter((c) => c.endSec > start && c.startSec < end)
       .map((c) => ({ ...c, startSec: Math.max(0, c.startSec - start), endSec: Math.min(end, c.endSec) - start })),

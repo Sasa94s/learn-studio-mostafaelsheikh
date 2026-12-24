@@ -154,6 +154,9 @@ Phase 1 uses ready-made libraries and plain code, with no generative model:
   looks to `lookAt` and `lookAtCamera`. TalkingHead blinks and sways by itself; its eye contact
   and head movement settings follow the style.
 
+A presenter who speaks, blinks, breathes and changes mood live from the voice, with moods as
+markers on the timeline, is built: see [Cinematic Animation](Cinematic-Animation.md).
+
 Still to do in phase 1: the editable performance lane on the lesson timeline, the Cartoon
 model pointing at the real stage box position, real word timings from Whisper, and the
 Real presenter's gesture clips with MuseTalk.

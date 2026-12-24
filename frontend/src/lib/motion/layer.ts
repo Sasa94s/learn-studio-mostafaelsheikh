@@ -5,7 +5,8 @@
  */
 import type { ClipMotion, Keyframe, LayerBehavior, LayerFrame, MotionPath, MotionProperty } from "@/types/motion";
 import { applyBehavior, BEHAVIOR_DURING, BEHAVIOR_IN, BEHAVIOR_OUT } from "./behaviors";
-import { isEasing } from "./easing";
+import { cleanBezier, isEasing } from "./easing";
+import { cleanSpring } from "./spring";
 import { removeKeyAt, sampleTrack, sortKeys, splitTrack, upsertKey } from "./keyframes";
 import { samplePath } from "./motionPath";
 
@@ -48,6 +49,10 @@ function cleanKeys(keys: unknown, prop: MotionProperty): Keyframe[] {
     const v = k as Keyframe;
     const key: Keyframe = { tMs: ms(v.tMs), value: round(num(v.value, p.min, p.max, p.rest)) };
     if (isEasing(v.easing)) key.easing = v.easing;
+    const bezier = key.easing === "bezier" ? cleanBezier(v.bezier) : undefined;
+    if (bezier) key.bezier = bezier;
+    const spring = key.easing === "spring" ? cleanSpring(v.spring) : undefined;
+    if (spring) key.spring = spring;
     out.push(key);
   }
   return sortKeys(out).filter((k, i, all) => i === 0 || k.tMs !== all[i - 1].tMs);
@@ -176,13 +181,15 @@ export function removeKeyframesAt(m: ClipMotion | undefined, tMs: number): ClipM
   return pack({ ...b, tracks });
 }
 
-/** Sets the easing of every key at tMs. */
-export function setKeyEasing(m: ClipMotion | undefined, tMs: number, easing: Keyframe["easing"]): ClipMotion | undefined {
+/** Sets the easing of every key at tMs, with the numbers of a custom curve or a spring. */
+export function setKeyEasing(m: ClipMotion | undefined, tMs: number, easing: Keyframe["easing"], shape: Pick<Keyframe, "bezier" | "spring"> = {}): ClipMotion | undefined {
+  const bezier = easing === "bezier" ? cleanBezier(shape.bezier) : undefined;
+  const spring = easing === "spring" ? cleanSpring(shape.spring) : undefined;
   const b = base(m);
   const tracks: ClipMotion["tracks"] = {};
   for (const p of MOTION_PROPERTIES) {
     const keys = b.tracks[p.id];
-    if (keys) tracks[p.id] = keys.map((k) => (Math.abs(k.tMs - tMs) < 16 ? { ...k, easing } : k));
+    if (keys) tracks[p.id] = keys.map((k) => (Math.abs(k.tMs - tMs) < 16 ? { tMs: k.tMs, value: k.value, easing, ...(bezier && { bezier }), ...(spring && { spring }) } : k));
   }
   return pack({ ...b, tracks });
 }

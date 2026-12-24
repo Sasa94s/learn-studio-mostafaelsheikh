@@ -74,6 +74,8 @@
 | Ripple delete | Removing a time range from every unlocked track and closing the gap. Text-based editing uses it to cut words. |
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
+| Final picture | The export's own drawing, shown on the stage while the Cinema panel is in front or a cinematic scene plays. See [Cinematic Animation](Cinematic-Animation.md). |
+| Project manifest | The lesson's timeline compiled into one checked, versioned JSON that the stage and the export both draw from. Never stored beside the lesson. |
 | Save in cloud | Linking your own OneDrive, Google Drive, Dropbox, S3-compatible store or WebDAV server and keeping cloud copies of media there. Media stays on the device by default. |
 | Script reader | The full-screen teleprompter in the Recording panel: shows the lesson's script while the camera and microphone, or the microphone alone, record. See [Recording](Recording.md#reading-the-script). |
 | Live bar | The bar at the bottom of the studio while a live runs: time, platforms connected, mute, Break and End. See [Live Streaming](Live-Streaming.md). |

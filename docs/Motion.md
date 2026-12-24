@@ -5,7 +5,7 @@ Camtasia's animations (PR H of [Camtasia Feature Parity](Camtasia-Parity.md)). M
 the lesson video [Timeline](Timeline.md), so it moves, splits and trims with its clips, and it is
 part of the lesson's reviewed content like any other timeline edit.
 
-_Last reviewed: 2026-12-21._
+_Last reviewed: 2026-12-23._
 
 ## Where it lives
 
@@ -48,7 +48,8 @@ _Last reviewed: 2026-12-21._
 
 Each property (Move X, Move Y, Scale, Rotate, Opacity) has its own sorted keys. Between two keys
 the value follows the first key's easing: ease in and out (default), brand, ease out, ease in,
-linear, or hold (jump at the next key). Before the first key and after the last the value holds.
+linear, spring (with its stiffness, damping and mass), a custom curve (two points, as in CSS
+`cubic-bezier`), or hold (jump at the next key). Before the first key and after the last the value holds.
 
 ## Behaviors
 

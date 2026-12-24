@@ -19,6 +19,7 @@ import "@/lib/recording/captionTakes";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { createScene, newId } from "@/lib/timeline";
 import { exportCaptions, parseCaptions, type CaptionFileFormat } from "@/lib/captions/format";
+import { parseWordTranscript } from "@/lib/cinema/subtitles";
 import { activeWordIndex, cueAt, cuesFromWords, DEFAULT_CUE_RULES, markFillers } from "@/lib/captions/words";
 import { deleteCue, deleteWords, fillerWordIds, insertCue, mergeWithNext, setCueText, setCueTiming, splitCue } from "@/lib/captions/edit";
 import {
@@ -146,7 +147,11 @@ export function CaptionsPanel({ user, maxCharsPerLine }: Props) {
 
   const importFile = (file: File) =>
     run("Importing", async () => {
-      const { cues, skipped } = parseCaptions(await file.text(), newId("cue"));
+      const text = await file.text();
+      // A word-level transcript (Whisper and most speech services write one) keeps its word times.
+      const read = /\.json$/i.test(file.name) ? parseWordTranscript(text, newId("cue")) : { words: [], ...parseCaptions(text, newId("cue")) };
+      const { skipped } = read;
+      const cues = read.cues.length ? read.cues : cuesFromWords(read.words, rules, newId("cue"));
       if (cues.length === 0) throw new Error("No captions found in that file.");
       const english = /\.en\.|[-_]en\./i.test(file.name);
         saveTrack(
@@ -274,7 +279,7 @@ export function CaptionsPanel({ user, maxCharsPerLine }: Props) {
             <Wand2 className="h-3.5 w-3.5" /> From script
           </button>
           <button type="button" className={btn} onClick={() => importRef.current?.click()}>
-            <Upload className="h-3.5 w-3.5" /> Import VTT / SRT
+            <Upload className="h-3.5 w-3.5" /> Import VTT / SRT / JSON
           </button>
           <button
             type="button"
@@ -300,7 +305,7 @@ export function CaptionsPanel({ user, maxCharsPerLine }: Props) {
           <input
             ref={importRef}
             type="file"
-            accept=".vtt,.srt,text/vtt"
+            accept=".vtt,.srt,.json,text/vtt,application/json"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];

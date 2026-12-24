@@ -5,7 +5,7 @@ work: scenes, tracks, clips, markers and transitions. Every feature that places 
 time (annotations, recordings, cursor effects, motion, effects, audio, captions, quizzes in the
 video, export, comments) builds on it. This page is the contract between those features.
 
-_Last reviewed: 2026-12-21._
+_Last reviewed: 2026-12-23._
 
 ## Where it lives
 
@@ -60,6 +60,8 @@ behavior, motion path), which follows splits and start trims through a clip edit
 
 Added by features: `performance` clips on a `performance` track, an animation script the presenter plays ([Motion Capture](Motion-Capture.md#on-the-timeline-and-in-the-export)).
 
+Added by features: `vfx` clips on `vfx` tracks, `acting` clips on an `acting` track, `mood` markers, `captionLook` on caption tracks and `mediaLook` on media clips ([Cinematic Animation](Cinematic-Animation.md)).
+
 Added by features: `keystroke` clips on a `keystroke` track and the `cursorEffects` clip setting ([Cursor Effects](Cursor-Effects.md)).
 
 Kinds added by other features:
@@ -108,6 +110,11 @@ registerClipEditHook("motion", {
 });
 ```
 
+**The playhead follows the sound.** While audio plays, the time comes from the audio device's own
+clock (`followSound` in `lib/audio/playbackGate.ts`); without sound it comes from
+`performance.now()`. During playback the tracks are not redrawn, only the playhead
+(`components/timeline/Still.tsx`), and `ClipWave.tsx` draws each audio clip's waveform.
+
 Settings added so far: `clip.audio` and `track.audioTrack` from
 `frontend/src/lib/audio/timelineAudio.ts`, with the `audio-volume-points` edit hook
 ([Audio Editing](Audio-Editing.md#on-the-timeline)). `kinds.ts` imports that module.
@@ -139,12 +146,14 @@ but the owner or a reviewer sends a supervised lesson back to `مولّد بال
 | `addClip`, `appendClip` | Put a clip on a track, or right after its last clip (with an optional gap). |
 | `moveClip` | Move a clip in time, or onto another track that accepts its kind. |
 | `splitClip` | Cut a clip in two at a time; the right half keeps its place in the source. |
+| `slipClip` | Show another part of the source in the same place and length. |
+| `duplicateClip` | Copy a clip right after itself. |
 | `trimClip` | Move a clip's start or end edge, within the media's length and its neighbours. |
 | `rippleDeleteRange` | Remove a time range on every unlocked track and close the gap; markers after it move left. Text-based editing uses it to cut words. |
 | `rippleDeleteClip` | Remove a clip and pull the later clips on its track left. |
 | `setClipSpeed` | Change speed; the clip keeps its source span, so its length changes. |
 | `insertFreezeFrame` | Hold a frame for a while inside a clip and push the rest of the track right. |
-| `snapTime` | The nearest clip edge, marker, playhead or scene edge within a threshold. |
+| `snapTime` | The nearest clip edge, marker, playhead, scene edge or grid line within a threshold. |
 | `createHistory`, `pushHistory`, `undo`, `redo` | Undo and redo, up to 200 steps. |
 
 The **Timeline** (`frontend/src/components/timeline/TimelinePanel.tsx`) is the editor for all of
@@ -196,7 +205,7 @@ at `EDIT_FPS` = 25, hours past one hour), `stepFrames`, `fitZoom`, `zoomStep`, `
 major tick every five).
 
 The tools and keys follow the common ground of Final Cut Pro, Premiere Pro, DaVinci Resolve and
-CapCut: Select `A`, Blade `B`, snapping `N`, split at the playhead `⌘B`, `Delete` leaves a gap
+CapCut: Select `A`, Blade `B`, Slip `Y`, snapping `N`, duplicate `⌘D`, split at the playhead `⌘B`, `Delete` leaves a gap
 and `⇧Delete` ripples, freeze frame `⌥F`, marker `M`, `K`/`L` to pause and play, the
 arrows to step frames, `⌘=`/`⌘−`/`⇧Z` to zoom. They act only while the timeline has focus, and
 stop there, so the canvas keeps its own keys elsewhere. `Space` is the exception: it plays and pauses

@@ -8,7 +8,9 @@ import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { layerLabel, resolveStageLayout } from "@/lib/stage/layout";
 import { clipEnd, removeClip } from "@/lib/timeline";
 import { BEHAVIOR_DURING, BEHAVIOR_IN, BEHAVIOR_OUT, DEFAULT_BEHAVIOR } from "@/lib/motion/behaviors";
-import { EASINGS } from "@/lib/motion/easing";
+import { Range } from "@/components/cinema/fields";
+import { EASINGS, EASING_POINTS } from "@/lib/motion/easing";
+import { DEFAULT_SPRING, SPRING_LIMITS } from "@/lib/motion/spring";
 import { KEY_EPSILON_MS } from "@/lib/motion/keyframes";
 import {
   MOTION_PROPERTIES,
@@ -75,9 +77,10 @@ export function MotionPanel({ preset, selectedLayer, reducedMotion, onStatus }: 
   const values = keyedValues(motion, local);
   const keyHere = (prop: MotionProperty) => Boolean(motion?.tracks[prop]?.some((k) => Math.abs(k.tMs - local) < KEY_EPSILON_MS));
   const anyKeyHere = times.some((t) => Math.abs(t - timeMs) < KEY_EPSILON_MS);
-  const easingHere =
-    MOTION_PROPERTIES.flatMap((p) => motion?.tracks[p.id] ?? []).find((k) => Math.abs(k.tMs - local) < KEY_EPSILON_MS)?.easing ??
-    "ease-in-out";
+  const keyAtPlayhead = MOTION_PROPERTIES.flatMap((p) => motion?.tracks[p.id] ?? []).find((k) => Math.abs(k.tMs - local) < KEY_EPSILON_MS);
+  const easingHere = keyAtPlayhead?.easing ?? "ease-in-out";
+  const bezier = keyAtPlayhead?.bezier ?? EASING_POINTS["ease-in-out"];
+  const spring = keyAtPlayhead?.spring ?? DEFAULT_SPRING;
 
   const camTrack = cameraTrack(scene);
   const camClips = (camTrack?.clips ?? []).filter((c) => c.kind === "camera") as CameraClip[];
@@ -218,6 +221,44 @@ export function MotionPanel({ preset, selectedLayer, reducedMotion, onStatus }: 
                 ))}
               </select>
             </div>
+            {anyKeyHere && easingHere === "bezier" ? (
+              <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+                {(["Start X", "Start Y", "End X", "End Y"] as const).map((label, i) => (
+                  <Range
+                    key={label}
+                    label={label}
+                    value={bezier[i]}
+                    min={i % 2 ? -1 : 0}
+                    max={i % 2 ? 2 : 1}
+                    step={0.01}
+                    disabled={!canEdit}
+                    onCommit={(v) => editMotion((m) => setKeyEasing(m, local, "bezier", { bezier: bezier.map((n, k) => (k === i ? v : n)) as typeof bezier }))}
+                  />
+                ))}
+              </div>
+            ) : null}
+            {anyKeyHere && easingHere === "spring" ? (
+              <div className="mt-2 grid grid-cols-3 gap-x-3">
+                {(
+                  [
+                    ["stiffness", "Stiffness", 500, 5],
+                    ["damping", "Damping", 60, 0.5],
+                    ["mass", "Mass", 5, 0.1],
+                  ] as const
+                ).map(([key, label, max, step]) => (
+                  <Range
+                    key={key}
+                    label={label}
+                    value={spring[key]}
+                    min={SPRING_LIMITS[key].min}
+                    max={max}
+                    step={step}
+                    disabled={!canEdit}
+                    onCommit={(v) => editMotion((m) => setKeyEasing(m, local, "spring", { spring: { ...spring, [key]: v } }))}
+                  />
+                ))}
+              </div>
+            ) : null}
           </>
         )}
       </section>

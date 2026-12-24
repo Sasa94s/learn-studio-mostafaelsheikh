@@ -99,9 +99,14 @@ export function scenePerformances(scene: Scene): Clip<"performance">[] {
 
 /** A script frame with its emotion, and only the parts the avatar shows. */
 export function visibleFrame(script: Pick<AnimationScript, "channels" | "emotions">, scriptMs: number, visible: VisibleParts, emotions?: EmotionSettings): Frame {
+  return onlyVisible(withEmotions(sampleScript(script, scriptMs), script.emotions, scriptMs, emotions), visible);
+}
+
+/** The channels of a frame that belong to the parts the avatar shows. */
+export function onlyVisible(frame: Frame, visible: VisibleParts): Frame {
   const parts = new Set(VISIBLE_PARTS[visible]);
   const out: Frame = {};
-  for (const [k, v] of Object.entries(withEmotions(sampleScript(script, scriptMs), script.emotions, scriptMs, emotions))) {
+  for (const [k, v] of Object.entries(frame)) {
     const part = partOf(k);
     if (part && parts.has(part)) out[k] = v;
   }

@@ -9,6 +9,7 @@
  * Editing follows the editors' standards: the Select (A) and Blade (B) tools, snapping (N),
  * split at the playhead (Cmd+B), Delete leaves a gap and Shift+Delete closes it (ripple), a
  * freeze frame (Option+F), markers (M), K / L to pause and play, arrow keys to step by frame,
+ * Slip (Y) to move what a clip shows, Cmd+D to duplicate,
  * and Cmd+= / Cmd+- / Shift+Z to zoom the timeline. Keys work while the timeline
  * has focus, so the same keys keep their canvas meaning elsewhere (H is the Hand tool on the stage).
  * Space plays and pauses from anywhere in the studio (SpacePlayback). Every edit is a single undo step.
@@ -20,18 +21,20 @@ import { AUTO_EMOTIONS } from "@/lib/avatars/emotions";
 import { EmotionControls } from "@/components/avatars/EmotionControls";
 import { MEDIA_DRAG_TYPE, dropItem } from "@/lib/media/timelineClips";
 import {
-  ChevronLeft, ChevronRight, Eye, EyeOff, Flag, Lock, Magnet, Mic, MousePointer2, Pause, Play, Plus, Redo2,
+  ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Eye, EyeOff, Flag, Lock, Magnet, Mic, MousePointer2, Pause, Play, Plus, Redo2,
   Scissors, SkipBack, SkipForward, Snowflake, StepBack, StepForward, Trash2, PanelBottom, PanelLeft, PanelRight, Undo2, Unlock, Volume2, VolumeX, X,
 } from "lucide-react";
 import type { Clip, Marker, Scene, Track, TransitionType } from "@/types/timeline";
 import {
-  FOLLOW_MODES, TRANSITION_TYPES, addScene, followScroll, type FollowMode, clampZoom, clipEnd, createScene, fitZoom, formatTimecode, insertFreezeFrame, locateClip, moveClip,
-  moveScene, newId, removeClip, removeScene, rippleDeleteClip, rulerTicks, setClipSpeed, snapTime, splitClip, stepFrames,
+  FOLLOW_MODES, TRANSITION_TYPES, addScene, canSlip, followScroll, type FollowMode, clampZoom, clipEnd, createScene, duplicateClip, fitZoom, formatTimecode, insertFreezeFrame, locateClip, moveClip,
+  moveScene, newId, removeClip, removeScene, rippleDeleteClip, rulerTicks, setClipSpeed, slipClip, snapTime, splitClip, stepFrames,
   trimClip, updateClip, updateScene, updateTrack, zoomStep,
 } from "@/lib/timeline";
 import { ANIMATION_STYLES, LAYER_LABELS, animationStylesFor } from "@/lib/stage/layout";
 import type { BuiltinLayerId, StageAnimationStyle } from "@/types/blueprint";
 import { VoiceNotice } from "@/components/voice/VoiceNotice";
+import { ClipWave } from "./ClipWave";
+import { Still } from "./Still";
 import { TIMELINE_EDGES, type TimelineEdge } from "@/lib/workspace/panels";
 import { WindowButtons, type WindowMode } from "@/components/workspace/WindowButtons";
 import { openCaptionTakes } from "@/components/recording/captionTakesStore";
@@ -49,6 +52,8 @@ const SNAP_PX = 8;
 const TRACK_H = 40;
 const FOLLOW_STORAGE_KEY = "learn-studio.timeline.follow";
 const FOLLOW_LABELS: Record<FollowMode, string> = { page: "Page", smooth: "Smooth", off: "Off" };
+/** Even steps the edges snap to, in ms; 0 is no grid. */
+const GRIDS = [0, 100, 250, 500, 1000];
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 
 /** Kept for other modules that show short times. */
@@ -89,8 +94,8 @@ function kindEdge(kind: string): string {
   return "border-l-edge";
 }
 
-type Tool = "select" | "blade";
-type Drag = { clipId: string; mode: "move" | "start" | "end"; x0: number; startMs: number; endMs: number; dx: number; noSnap: boolean };
+type Tool = "select" | "blade" | "slip";
+type Drag = { clipId: string; mode: "move" | "start" | "end" | "slip"; x0: number; startMs: number; endMs: number; dx: number; noSnap: boolean; /** The track the pointer is over, when a clip may move to it. */ over?: string };
 
 interface Props {
   mediaItems?: MediaItem[];
@@ -119,7 +124,11 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
   const [drag, setDrag] = useState<Drag | null>(null);
   const [tool, setTool] = useState<Tool>("select");
   const [snapping, setSnapping] = useState(true);
+  const [gridMs, setGridMs] = useState(0);
   const [bladeAt, setBladeAt] = useState<number | null>(null);
+  /** The playhead for handlers of tracks that are not drawn again while it moves. */
+  const playheadRef = useRef(timeMs);
+  playheadRef.current = timeMs;
   const tracksRef = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState<FollowMode>("page");
 
@@ -245,7 +254,7 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
   const widthPx = msToPx(scene.durationMs) + 80;
   const edit = (fn: (s: Scene) => Scene) => st.editScene(fn);
   const snap = (ms: number, ignoreClipId?: string, noSnap = false) =>
-    noSnap || !snapping ? Math.max(0, Math.round(ms)) : snapTime(scene, Math.max(0, ms), threshold, { playheadMs: timeMs, ignoreClipId });
+    noSnap || !snapping ? Math.max(0, Math.round(ms)) : snapTime(scene, Math.max(0, ms), threshold, { playheadMs: playheadRef.current, ignoreClipId, gridMs });
   const fit = () => setPxPerSec(fitZoom(scene.durationMs, (tracksRef.current?.clientWidth ?? 800) - labelW - 32));
   const seek = (ms: number) => st.setTimeMs(Math.min(scene.durationMs, Math.max(0, ms)));
 
@@ -261,6 +270,13 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
     if (!sel) return;
     edit((s) => rippleDeleteClip(s, sel.clip.id));
     setSelected(null);
+  };
+  const duplicate = () => {
+    if (!sel) return;
+    const made = duplicateClip(scene, sel.clip.id);
+    if (!made.copyId) return;
+    edit(() => made.scene);
+    setSelected(made.copyId);
   };
   const freeze = () => {
     if (sel && sel.clip.kind !== "stage-layer") edit((s) => insertFreezeFrame(s, sel.clip.id, timeMs, 1000));
@@ -314,6 +330,8 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
     else if (e.key === "End") seek(scene.durationMs);
     else if ((key === "a" || key === "v") && !mod) setTool("select");
     else if (key === "b" && !mod) setTool("blade");
+    else if (key === "y" && !mod) setTool("slip");
+    else if (key === "d" && mod && canEdit) duplicate();
     else if (key === "n" && !mod) setSnapping((v) => !v);
     else if (key === "m" && !mod && canEdit) addMarker();
     else if ((key === "b" && mod) || (key === "s" && !mod)) splitSelectedAt(timeMs);
@@ -340,15 +358,20 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
       return;
     }
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    setDrag({ clipId: clip.id, mode, x0: e.clientX, startMs: clip.startMs, endMs: clipEnd(clip), dx: 0, noSnap: false });
+    if (tool === "slip" && !canSlip(clip)) return;
+    setDrag({ clipId: clip.id, mode: tool === "slip" ? "slip" : mode, x0: e.clientX, startMs: clip.startMs, endMs: clipEnd(clip), dx: 0, noSnap: false });
   };
 
   const dragMove = (e: React.PointerEvent, clipId: string) => {
-    if (drag && drag.clipId === clipId) setDrag({ ...drag, dx: e.clientX - drag.x0, noSnap: e.metaKey || e.ctrlKey });
+    if (!drag || drag.clipId !== clipId) return;
+    // Over another track of the same kind, the clip moves there.
+    const lane = drag.mode === "move" ? document.elementsFromPoint(e.clientX, e.clientY).find((el) => el instanceof HTMLElement && el.dataset.trackId) : null;
+    setDrag({ ...drag, dx: e.clientX - drag.x0, noSnap: e.metaKey || e.ctrlKey, over: (lane as HTMLElement | null)?.dataset.trackId });
   };
 
   const dragPreview = (clip: Clip): { startMs: number; endMs: number } => {
     if (!drag || drag.clipId !== clip.id) return { startMs: clip.startMs, endMs: clipEnd(clip) };
+    if (drag.mode === "slip") return { startMs: drag.startMs, endMs: drag.endMs };
     const d = pxToMs(drag.dx);
     const len = drag.endMs - drag.startMs;
     if (drag.mode === "move") {
@@ -366,9 +389,14 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
   const finishDrag = () => {
     if (!drag) return;
     const at = locateClip(scene, drag.clipId);
-    if (at && drag.dx !== 0) {
+    if (at && (drag.dx !== 0 || (drag.over && drag.over !== at.track.id))) {
       const p = dragPreview(at.clip);
-      if (drag.mode === "move") edit((s) => moveClip(s, drag.clipId, p.startMs));
+      if (drag.mode === "slip") edit((s) => slipClip(s, drag.clipId, -pxToMs(drag.dx)));
+      else if (drag.mode === "move") edit((s) => {
+          // A track that cannot take the clip leaves it on its own.
+          const there = drag.over ? moveClip(s, drag.clipId, p.startMs, drag.over) : s;
+          return there === s ? moveClip(s, drag.clipId, p.startMs) : there;
+        });
       else if (drag.mode === "start") edit((s) => trimClip(s, drag.clipId, "start", p.startMs));
       else edit((s) => trimClip(s, drag.clipId, "end", p.endMs));
     }
@@ -447,10 +475,23 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
               <button type="button" className={toggleBtn(tool === "blade")} aria-pressed={tool === "blade"} onClick={() => setTool("blade")} title="Blade: click a clip to cut it (B)" aria-label="Blade tool">
                 <Scissors className="h-3 w-3" />
               </button>
+              <button type="button" className={toggleBtn(tool === "slip")} aria-pressed={tool === "slip"} onClick={() => setTool("slip")} title="Slip: drag a sound or video clip to change which part of its file it plays (Y)" aria-label="Slip tool">
+                <ArrowLeftRight className="h-3 w-3" />
+              </button>
             </span>
             <button type="button" className={toggleBtn(snapping)} aria-pressed={snapping} onClick={() => setSnapping((v) => !v)} title="Snapping (N); hold ⌘ or Ctrl while dragging to skip it">
               <Magnet className="h-3 w-3" /> Snap
             </button>
+            <label className="inline-flex items-center gap-1 text-ink-muted" title="Clip edges also snap to even steps of time">
+              Grid
+              <select aria-label="Snap grid" className="rounded border border-edge bg-surface px-1 py-0.5 text-ink" disabled={!snapping} value={gridMs} onChange={(e) => setGridMs(Number(e.target.value))}>
+                {GRIDS.map((g) => (
+                  <option key={g} value={g}>
+                    {g ? `${g / 1000} s` : "Off"}
+                  </option>
+                ))}
+              </select>
+            </label>
             <span className="mx-1 h-4 w-px bg-edge" />
             <button type="button" className={btn} disabled={!st.canUndo} onClick={st.undo} title="Undo (⌘Z / Ctrl+Z)" aria-label="Undo">
               <Undo2 className="h-3 w-3" />
@@ -460,6 +501,9 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
             </button>
             <button type="button" className={btn} disabled={!canEdit || !sel} onClick={() => splitSelectedAt(timeMs)} title="Split the selected clip at the playhead (⌘B or S)">
               <Scissors className="h-3 w-3" /> Split
+            </button>
+            <button type="button" className={btn} disabled={!canEdit || !sel} onClick={duplicate} title="Copy the selected clip into the next free place (⌘D)">
+              <Copy className="h-3 w-3" /> Duplicate
             </button>
             <button type="button" className={btn} disabled={!canEdit || !sel} onClick={lift} title="Delete the selected clip and leave a gap (Delete)">
               <Trash2 className="h-3 w-3" /> Delete
@@ -668,6 +712,7 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
                 </div>
               </div>
 
+              <Still deps={[scene, pxPerSec, selected, drag, tool, bladeAt, snapping, gridMs, canEdit, mediaItems, st.setVideo]}>
               {[...scene.tracks].reverse().map((track) => (
                 <div key={track.id} className={`flex border-b border-edge ${track.hidden ? "opacity-50" : ""}`} style={{ height: TRACK_H }}>
                   <div className="sticky left-0 z-10 flex shrink-0 items-center gap-0.5 border-r border-edge bg-surface px-1.5" style={{ width: labelW }}>
@@ -687,7 +732,8 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
                     ) : null}
                   </div>
                   <div
-                    className={`relative flex-1 ${tool === "blade" ? "cursor-crosshair" : ""}`}
+                    data-track-id={track.id}
+                    className={`relative flex-1 ${tool === "blade" ? "cursor-crosshair" : ""} ${drag?.mode === "move" && drag.over === track.id && !track.clips.some((c) => c.id === drag.clipId) ? "bg-raised" : ""}`}
                     onPointerDown={() => setSelected(null)}
                     onPointerMove={(e) => tool === "blade" && setBladeAt(e.clientX - e.currentTarget.getBoundingClientRect().left)}
                     onPointerLeave={() => setBladeAt(null)}
@@ -702,7 +748,7 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
                       if (!canEdit || !item) return;
                       e.preventDefault();
                       const at = pxToMs(e.clientX - e.currentTarget.getBoundingClientRect().left);
-                      edit((s) => dropItem(s, track.id, item, snapTime(s, Math.max(0, at), threshold, { playheadMs: timeMs })));
+                      edit((s) => dropItem(s, track.id, item, snapTime(s, Math.max(0, at), threshold, { playheadMs: playheadRef.current, gridMs })));
                     }}
                   >
                     {track.clips.map((clip) => {
@@ -717,7 +763,7 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
                           aria-label={`${clipLabel(clip)}, ${formatTimecode(p.startMs)} to ${formatTimecode(p.endMs)}`}
                           className={`absolute top-1 bottom-1 flex items-center overflow-hidden rounded border border-l-4 text-[10px] ${kindEdge(track.kind)} ${
                             isSel ? "border-accent bg-raised ring-2 ring-accent" : "border-edge bg-raised"
-                          } ${track.locked ? "cursor-not-allowed" : tool === "blade" ? "cursor-crosshair" : "cursor-grab"} ${
+                          } ${track.locked ? "cursor-not-allowed" : tool === "blade" ? "cursor-crosshair" : tool === "slip" ? (canSlip(clip) ? "cursor-ew-resize" : "cursor-not-allowed") : "cursor-grab"} ${
                             clip.freeze ? "bg-[repeating-linear-gradient(45deg,transparent,transparent_4px,rgba(0,0,0,0.06)_4px,rgba(0,0,0,0.06)_8px)]" : ""
                           }`}
                           style={{ left: msToPx(p.startMs), width: Math.max(4, msToPx(p.endMs - p.startMs)) }}
@@ -735,7 +781,14 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
                               aria-hidden
                             />
                           ) : null}
-                          <span className="truncate px-2 text-ink">
+                          {clip.kind === "audio" ? (
+                            <ClipWave
+                              clip={clip as Clip<"audio">}
+                              sourceInMs={drag?.mode === "slip" && drag.clipId === clip.id ? Math.max(0, clip.sourceInMs - pxToMs(drag.dx) * clip.speed) : clip.sourceInMs}
+                              widthPx={msToPx(clip.durationMs)}
+                            />
+                          ) : null}
+                          <span className="relative truncate px-2 text-ink">
                             {clipLabel(clip)}
                             {clip.speed !== 1 && !clip.freeze ? ` ${clip.speed}×` : ""}
                             {clip.freeze ? " (freeze)" : ""}
@@ -758,6 +811,7 @@ export function TimelinePanel({ mediaItems = [], edge = "bottom", onEdge, mode =
                   </div>
                 </div>
               ))}
+              </Still>
 
               {/* Playhead line */}
               <div className="pointer-events-none absolute top-0 bottom-0 z-30 w-0 border-l-2 border-danger" style={{ left: labelW + msToPx(timeMs) }} aria-hidden />

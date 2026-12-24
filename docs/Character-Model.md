@@ -1,7 +1,7 @@
 # The Cartoon Avatar's 3D Model
 
 The kit's **AI avatar** has a rigged 3D model of its own:
-`frontend/public/brand-kit/derived/models/studio-cartoon.glb` (5.4 MB). It is built for the studio
+`frontend/public/brand-kit/derived/models/studio-cartoon.glb` (5.7 MB). It is built for the studio
 from the avatar's own Cartoon picture. No ready-made character is used: no Mixamo, Ready Player Me
 or generated model.
 
@@ -19,7 +19,7 @@ from their picture.
 | --- | --- |
 | Face | The 51 ARKit blend shapes the studio reads, plus `tongueOut`. Brows, lids, cheeks, lips and jaw are strong on purpose, so a feeling can be read at stage size. |
 | Eyes | Separate eyeballs that turn; the lids ride on them. |
-| Mouth | Teeth, a tongue and a dark inside. The lower teeth and tongue follow the jaw. |
+| Mouth | Two rows of teeth on a curved arch almost as wide as the lips, with gums, a tongue and a dark inside. The lower teeth and tongue follow the jaw. The inside hangs on the back edge of the lips and moves with them in every shape, so a wide grin opens no gap in the corners. |
 | Head | Hair, ears and neck; the neck and head bones share each turn. |
 | Hands | Five fingers with three joints each, and a wrist that turns the palm. |
 | Body | Hips, three spine bones, shoulders, arms, legs and feet, in the kit's dark crew-neck. |
@@ -46,7 +46,10 @@ It takes a few seconds and always gives the same file.
 | `glb.py` | Writes the `.glb`. Offsets are stored as small numbers (`KHR_mesh_quantization`). |
 
 After a change, look at the face and hands from several sides and run
-`src/lib/avatars/performance.test.ts`, which checks the bones, the face shapes and the file size.
+`src/lib/avatars/performance.test.ts`, which checks the bones, the face shapes and the file size, and
+`src/lib/avatars/mouthModel.test.ts`, which checks that the inside of the mouth stays on the lips. For the mouth,
+look at a grin, a wide open grin, a stretch, an "O", a frown and a one-sided smile, each also from the side: a fault there does
+not show when the mouth is shut.
 
 ## Limits
 
