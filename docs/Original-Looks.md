@@ -24,7 +24,8 @@ dropped. They are kit originals: read-only, and **Clone** makes one you can chan
 glasses and use the brand palette, so no neon.
 
 The lips, eyelids and head follow an animation script, as on the other Cartoon pictures
-([Motion Capture](Motion-Capture.md#the-cartoon-pictures)). They have no 3D model, so the hands stay as drawn.
+([Motion Capture](Motion-Capture.md#the-cartoon-pictures)). The neck meets shoulders that stay still while the
+character talks; the Soft creature has no neck, so its body sways with its head. They have no 3D model, so the hands stay as drawn.
 
 ## The rule
 
@@ -43,7 +44,8 @@ The lips, eyelids and head follow an animation script, as on the other Cartoon p
 3. Add it to `ORIGINAL_LOOKS` in `frontend/src/lib/avatars/library.ts`. Keep it after the themes'
    avatars, because the first of each kind is the fallback.
 4. Add where its lips, eyes and head are to `FACE_MAPS` in `frontend/src/lib/avatars/pictureFace.ts`, with `drawn` for
-   its colors: the lid, the line along it, its thickness, and the inside of the mouth.
+   its colors: the lid, the line along it, its thickness, and the inside of the mouth. `chin` is the lower edge of the
+   face, so the jaw moves over the neck, and `body` is the line under which nothing follows the head.
 5. Look at it talking and blinking before you show it. The tests check that the mouth opens and shuts
    and that the eyes close, not that it looks right.
 
