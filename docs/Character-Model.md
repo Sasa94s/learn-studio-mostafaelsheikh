@@ -61,11 +61,28 @@ The lips have to make letters, so four shapes are drawn for that. `mouthPress` t
 corners and take the teeth back with them (و), which used to come out through the lips. Before 2026-12-24 the
 first two moved almost nothing, so ب looked like a mouth at rest and ف was hardly there. The resting face did not change.
 
+A turned face shows the mouth from the side, where three things used to look wrong. So: the teeth follow the
+curve of the lips and stay close behind them, so no hole opens at the far end of the row; the tongue stays
+behind the lower lip in every letter; and the inside of the lips gets dark right behind the edge, with no
+band of skin colour. In round letters (و, O) the upper teeth go up behind the lip, as in Mostafa's own
+recordings, where none of the round mouths shows them. `mouthModel.test.ts` looks at every mouth shape from
+seven sides, up to 45° to the left and right, and fails if a gap opens beside the teeth, if the upper teeth
+show in a round letter, or if the tongue lies over the lip. The model before this fails it. It also
+counts how much of the tongue is seen while the character talks: clearly in ل, less than half of that in ن ت د,
+and almost none in the rest.
+
 The picture shows the face from the front only, so `bake` paints the sides. Each row carries on the colour just
 inside the picture's edge, evened out and without the brow, into skin above and beard below, and the beard climbs
 to the sideburn. Before, the edge itself was stretched, which left pale and speckled patches on a turned head.
 The dark lining that `rigPlayer.ts` draws inside the head lies a little behind the skin, or it shows as a dotted
 line along the nose. Seen from the front the face is the same.
+
+**Nothing shows through the skin.** A wall of the mouth seen exactly from its edge is narrower than a pixel, and
+the graphics card has only a rough depth for it. It came through the skin as a dotted line from the corner of the
+mouth to the chin. `keepInside` in `rigPlayer.ts` sets the mouth, teeth, tongue and neck back by their slope, for
+every model whose parts carry such names, and the teeth are drawn from outside only. `desktop/e2e/face.e2e.js`
+looks for such spots in the real app: every mouth shape, 13 directions from one profile to the other. Before the
+fix most of 208 pictures had them, up to 34 in one; now three single spots are left in all of them.
 
 ## Limits
 

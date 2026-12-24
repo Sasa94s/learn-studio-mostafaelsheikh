@@ -116,7 +116,9 @@ the drawn people of an acted scene:
 | ش | Teeth together, lips pushed forward |
 | ه ح ع ء | An open, relaxed mouth: only breath comes out |
 | خ غ ك ق ج | Half open |
-| ل ن ت د ط ض ر | The tongue's tip up behind the upper teeth |
+| ل | Lips apart, the tongue's tip up behind the upper teeth |
+| ن ت د ط ض | Lips a little apart, and only a hint of the tongue behind the teeth |
+| ر | Half open, no tongue: it is not seen in life either |
 | ا, ي | Wide open; narrow and spread |
 
 - **The sound has the last word on when the mouth moves** (`lib/cinema/inStep.ts`). The aligner says which word
@@ -133,11 +135,14 @@ the drawn people of an acted scene:
 - A style that swaps drawings (`mouthStepMs`, `stepMs`) draws every ب, م and ف: the one whose middle falls
   in the step wins, otherwise the shape that fills most of it. Puppets and robots keep these letters too.
 - No smile, bared teeth or mood opens a contact, and round letters stay round in a smile (`keepLetters`).
+- The tongue is quicker than the jaw (`shapeShare`): it is down before the next vowel opens the mouth, so it is not
+  carried into a letter that is not made with it.
 - A ب, ت or ك before a pause lets go with a small breath.
 - Without word times there are no letters: the jaw follows the loudness. Speech made in the studio always has them.
 
-`mouthModel.test.ts` measures 13 letters on the real character in all 23 styles, in a happy mood, at 30
-pictures a second from three starting moments. `skits.test.ts` does the same for the drawn people.
+`mouthModel.test.ts` measures 14 letters on the real character in all 23 styles, in a happy mood, at 30
+pictures a second from three starting moments, and looks at every mouth shape on a face turned up to 45° to
+either side ([Character Model](Character-Model.md)). `skits.test.ts` does the same for the drawn people.
 `inStep.test.ts` takes three real lines with pauses (their loudness and word times, no sound) and checks every
 style: no letter in silence, and the mouth within 70 ms of the sound (a style drawn in steps gets half a step more).
 It also checks a line word by word: each word is said within 100 ms of when it is heard.

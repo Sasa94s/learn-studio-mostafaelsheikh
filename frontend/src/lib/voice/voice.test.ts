@@ -63,7 +63,12 @@ describe("Egyptian text for speech", () => {
   it("says يعدّي with a light ع wherever it means passes, and leaves its neighbours alone", () => {
     expect(say("ليلى بيعدّي على الجدول صف صف")).toContain("بيعَدّي على");
     expect(say("الطلب بيعدي على السيرفر")).toContain("بيعَدّي على");
+    // Measured: the narrator says هعدّي right by itself, and a written vowel makes its ع heavier.
+    expect(say("أنا هعدّي عليك بكرة الصبح")).toContain("هعدّي عليك");
+    // "Infects", "after me" and "count" are other words.
     expect(say("المرض بيعدي الناس")).toContain("بيعدي الناس");
+    expect(say("هييجي بعدي على طول")).toContain("بعدي على");
+    expect(say("عدّي معايا")).toBe("عدّي معايا");
     expect(say("ممكن يودّي الطلب ويغطّي كل الحالات")).toBe("ممكن يودّي الطلب ويغطّي كل الحالات");
   });
   it("tells two from many by what the word describes, and leaves the rest alone", () => {

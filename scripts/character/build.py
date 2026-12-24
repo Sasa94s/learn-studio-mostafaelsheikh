@@ -115,6 +115,13 @@ class Character:
         p = M @ q
         tri = t2
         shapes = {k: M @ d for k, d in shapes.items()}
+        shade = np.ones((n, 3))
+        for i, c in cage.shade.items():
+            shade[i] = c
+        shade = M @ shade
+        skin = (M @ (cage.rim >= 0).astype(float)) < 1e-6
+        self.skin = np.flatnonzero(skin & (np.abs(p[:, 0] - H.MOUTH[0]) < 90) & (np.abs(p[:, 1] - H.MOUTH[1]) < 60) & (p[:, 2] < cage.p[H.LIP_UP_IN][:, 2].max() + 60))
+        self.face_moves = {k: shapes[k][self.skin] for k in ("mouthPucker", "mouthFunnel")}
         self.mouth_edge = open_edge(tri, {*cage.mouth_ring})
         self.mouth_edge_shapes = {k: d[self.mouth_edge] for k, d in shapes.items()}
         nrm = H.normals(p, tri)
@@ -140,7 +147,7 @@ class Character:
         nm /= np.linalg.norm(nm, axis=1, keepdims=True)
         mo = {k: (a[src], b[src]) for k, (a, b) in morphs(p, t2, shapes).items()}
         mat = self.g.material("face", texture, rough=0.75)
-        self.g.mesh("Head", pos[src], nm[src], tri, {"Head": 1.0}, mat, uv=uv, morphs=mo)
+        self.g.mesh("Head", pos[src], nm[src], tri, {"Head": 1.0}, mat, uv=uv, color=shade[src], morphs=mo)
 
     def eyeballs(self):
         im = Image.new("RGB", (512, 512), (236, 232, 229))
@@ -184,9 +191,9 @@ class Character:
                 "jawForward": o * [0, 0, -7] * w, "jawLeft": o * [8, 0, 0] * w, "jawRight": o * [-8, 0, 0] * w,
             }
 
-        flat = self.g.material("mouth", rough=0.55, double=True)
+        flat = self.g.material("mouth", rough=0.55)
         # The dark inside: a bag that hangs on the edge behind the lips and moves with it, so no
-        # smile or grin can open a gap beside it.
+        # smile or grin can open a gap beside it.  (metal: it reflects no grey light, so it stays dark)
         z0 = self.lip_z(505)
         edge = self.surface[self.mouth_edge]
         turn = np.arctan2(*(edge[:, :2] - [505, H.seam_y(505) - 3]).T[::-1])
@@ -194,9 +201,11 @@ class Character:
         turn = np.where(below, np.abs(turn), -np.abs(turn))
         R, C = 14, len(edge)
         t = np.linspace(0, 1, R)[:, None]
+        full = lambda v: np.sign(v) * np.abs(v) ** 0.55  # room for the back teeth in its corners
         wide = np.sin(np.pi * (0.5 + 0.5 * np.maximum(0, (t - 0.45) / 0.55)))
-        bag = np.stack([505 + 42 * wide * np.cos(turn), 279 + 24 * wide * np.sin(turn), z0 + 12 + 22 * np.cos(turn) ** 2 + 44 * t], -1)
-        leave = smooth(0, 0.45, t)[..., None]
+        bag = np.stack([505 + 44 * wide * full(np.cos(turn)), 277 + 27 * wide * full(np.sin(turn)), z0 + 12 + 22 * np.cos(turn) ** 2 + 44 * t], -1)
+        # It opens out right behind the lips: a wall there would cut the teeth off when the face is turned.
+        leave = smooth(0, 0.16, t)[..., None]
         p = (edge * (1 - leave) + bag * leave).reshape(-1, 3)
         inner = jaw_shapes(p, smooth(272, 288, p[:, 1]) * np.repeat(1 - 0.7 * smooth(0.4, 0.9, t[:, 0]), C))  # the back stays clear of the neck
         still = np.zeros_like(p)
@@ -204,9 +213,9 @@ class Character:
         for k, d in self.mouth_edge_shapes.items():
             if np.abs(d).max() > 0.05:
                 shapes[k] = (d * (1 - leave)).reshape(-1, 3) + inner.get(k, still) * np.tile(leave, (1, C, 1)).reshape(-1, 1)
-        depth = np.repeat(smooth(0, 0.5, t[:, 0]), C)[:, None]
-        dark = np.array(lin((112, 48, 46)))[None] * (1 - depth) + np.array(lin((74, 26, 28)))[None] * 0.4 * depth
-        self.px_mesh("MouthInside", p, grid(R, C), {"Head": 1.0}, self.g.material("mouth-inside", rough=1.0, double=True), shapes, color=dark)
+        depth = np.repeat(smooth(0, 0.25, t[:, 0]), C)[:, None]
+        dark = np.array(lin((84, 30, 32)))[None] * (1 - depth) + np.array(lin((74, 26, 28)))[None] * 0.8 * depth
+        self.px_mesh("MouthInside", p, grid(R, C), {"Head": 1.0}, self.g.material("mouth-inside", rough=1.0, metal=1.0, double=True), shapes, color=dark)
 
         def teeth(name, gum, y0, y1, w, width):
             """A row along the jaw's arch, back to the molars. `gum` to `y0` is gum, `y0` to `y1` is teeth."""
@@ -220,23 +229,34 @@ class Character:
                 for n, row in enumerate(rows):
                     v = np.clip((row - y0) / (y1 - y0), 0, 1)
                     x = 505 + width * np.sin(u * 1.35) / np.sin(1.35)
-                    z = z0 + 12 + 30 * (1 - np.cos(u * 1.35)) + layer * 6 + 0.9 * (1 - tooth) - (0.6 if n < 2 else 0)
+                    # Close behind the lips all along: a wider gap at the sides is a hole when the face is turned.
+                    z = z0 + 10.5 + 0.8 * (self.lip_z(x) - z0) + 14 * smooth(0.75, 1, np.abs(u)) + layer * 6 + 0.9 * (1 - tooth) - (0.6 if n < 2 else 0)
                     end = 1 if y1 > y0 else -1
                     y = row - (y1 - y0) * v * 0.10 * (1 - tooth) - end * 3.5 * np.abs(u) ** 2 * v
+                    # The jaw turns about its hinge, so its back teeth stay high: they are low, and dark at both ends.
+                    y = y + (9 * smooth(0.4, 0.85, np.abs(u)) * np.ones(U) if name == "TeethLower" else 0)
                     pts.append(np.stack([x, y, z], 1))
-                    shade = (0.86 + 0.14 * tooth) * (1 - 0.6 * np.abs(u) ** 2.5)
+                    shade = (0.86 + 0.14 * tooth) * (1 - 0.75 * np.abs(u) ** 2.5)
                     col.append(np.array(lin((176, 88, 84) if n < 2 else (240, 233, 224)))[None] * shade[:, None])
             p = np.concatenate(pts)
             front, back = grid(V, U, wrap=False), grid(V, U, wrap=False) + V * U
             e = [(V - 1) * U + i for i in range(U)]
             edge = [[e[i], e[i] + V * U, e[i + 1]] for i in range(U - 1)] + [[e[i + 1], e[i] + V * U, e[i + 1] + V * U] for i in range(U - 1)]
             tri = np.concatenate([front, back[:, ::-1], np.array(edge)])
+            if y1 < y0:
+                tri = tri[:, ::-1]  # the lower row is built upside down; its outside still faces out
             shapes = jaw_shapes(p, w)
-            # Round lips are narrower than the teeth, which would come out through them: the row goes
-            # in with the lips, back into the dark and away from the opening.
-            way = -1 if name == "TeethUpper" else 1
-            for shape, side, off, back in (("mouthPucker", 0.55, 1.5, 12), ("mouthFunnel", 0.40, 3, 7)):
-                shapes[shape] = np.stack([-side * (p[:, 0] - 505), np.full(len(p), way * off), np.full(len(p), back)], 1)
+            # Round lips hide the upper teeth: they go up behind the lip, as in a real "oo". The row keeps
+            # nearly its width, so a turned face never shows where it ends, and stays behind the skin.
+            for shape, side, back, up, low in (("mouthPucker", 0.10, -7, -5.5, 4.0), ("mouthFunnel", 0.10, -5, -15.0, 5.0)):
+                down = up if name == "TeethUpper" else low
+                move = np.stack([-side * (p[:, 0] - 505), np.full(len(p), down), np.full(len(p), float(back))], 1)
+                skin = self.surface[self.skin] + self.face_moves[shape]
+                near = cKDTree(skin[:, :2]).query((p + move)[:, :2], k=6)[1]
+                wall = skin[near, 2].max(1) + 5
+                layer = np.repeat([0, 6], len(p) // 2)
+                move[:, 2] = np.maximum(move[:, 2], wall + layer - p[:, 2])
+                shapes[shape] = move
             self.px_mesh(name, p, tri, {"Head": 1.0}, flat, shapes, color=np.concatenate(col))
 
         teeth("TeethUpper", 254, 264, 280.5, 0.0, 38)
@@ -244,14 +264,15 @@ class Character:
 
         R, C = 18, 24
         th, ph = np.meshgrid(np.linspace(0, np.pi, R), np.linspace(0, 2 * np.pi, C, endpoint=False), indexing="ij")
-        p = np.stack([505 + 21 * np.sin(th) * np.cos(ph), 288 + 5.0 * np.sin(th) * np.sin(ph) - 2 * np.sin(th) * np.abs(np.cos(ph)), z0 + 40 - 24 * np.cos(th)], -1).reshape(-1, 3)
+        p = np.stack([505 + 21 * np.sin(th) * np.cos(ph), 290 + 4.5 * np.sin(th) * np.sin(ph) - 2 * np.sin(th) * np.abs(np.cos(ph)), z0 + 44 - 24 * np.cos(th)], -1).reshape(-1, 3)
         tri = outward(p, grid(R, C), p.mean(0))
         s = jaw_shapes(p, 1.0)
         tip = smooth(z0 + 62, z0 + 18, p[:, 2])
         # Not an ARKit name: the tip against the upper teeth, for L, N, T and D.
-        s["tongueUp"] = np.stack([0 * tip, -11 * tip, -16 * tip], 1)
+        s["tongueUp"] = np.stack([0 * tip, -14 * tip, -4 * tip], 1)
         s["mouthPucker"] = np.stack([-0.4 * (p[:, 0] - 505), 0 * tip + 3, 0 * tip + 8], 1)
-        s["tongueOut"] = np.stack([0 * tip, 7 * tip**2 - 3 * tip, -44 * tip], 1)
+        s["mouthFunnel"] = np.stack([0 * tip, 0 * tip + 6, 0 * tip + 10], 1)  # low and back, so an "o" is dark inside
+        s["tongueOut"] = np.stack([0 * tip, -10 * tip, -30 * tip], 1)
         self.px_mesh("Tongue", p, tri, {"Head": 1.0}, flat, s, color=np.tile(lin((186, 92, 90)), (len(p), 1)))
 
     def hair(self):

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Frame } from "./animationScript";
 import { avatarStateAt, channelsWithMood } from "@/lib/cinema/avatar";
-import { visemesFromWords } from "@/lib/cinema/lips";
+import { MOUTH_SHAPES, visemesFromWords } from "@/lib/cinema/lips";
 import { TALK_STYLES, posesFromWords } from "@/lib/cinema/talkStyles";
 import { poseRig, resetRig, type rigModel } from "./rigPose";
 import { loadCharacter } from "./testCharacter";
@@ -58,6 +58,25 @@ describe("the character's mouth", () => {
     expect(width(points("TeethLower")) / width(edge)).toBeGreaterThan(0.7);
   });
 
+  it("turns the outside of both rows of teeth to the viewer, because only that side is drawn", () => {
+    for (const name of ["TeethUpper", "TeethLower"]) {
+      const p = points(name);
+      const index = mesh(name).geometry.index!;
+      let front = 0;
+      let away = 0;
+      for (let t = 0; t < index.count; t += 3) {
+        const corners = [0, 1, 2].map((k) => index.getX(t + k));
+        const [a, b, c] = corners.map((i) => p[i]);
+        const n = b.clone().sub(a).cross(c.clone().sub(a));
+        // The middle teeth face straight ahead (+z). The model lists the front of a row before its back.
+        if (Math.abs(a.x) > 0.02 || corners.some((i) => i >= p.length / 2)) continue;
+        if (n.z > 0) front++;
+        else away++;
+      }
+      expect(front, name).toBeGreaterThan(away * 2);
+    }
+  });
+
   type Point = { x: number; y: number; by: number[] };
   /** Places along the lower lip's edge, each with the place of the upper one above it. */
   let lips: { lower: Point; upper: Point }[];
@@ -105,8 +124,47 @@ describe("the character's mouth", () => {
     expect(worst.by, `at ${worst.at} ms`).toBeLessThan(0.05);
   });
 
+  const PARTS = ["Head", "MouthInside", "TeethUpper", "TeethLower", "Tongue"] as const;
+  type Part = (typeof PARTS)[number];
+  type Drawn = { name: Part; at: THREE.Vector3[]; index: THREE.BufferAttribute };
+  /** Every part of the mouth as it is posed now. */
+  function drawn(): Drawn[] {
+    return PARTS.map((name) => {
+      const { geometry, morphTargetInfluences: on } = mesh(name);
+      const by = geometry.morphAttributes.position ?? [];
+      const at = points(name).map((p, i) => by.reduce((q, v, k) => (on![k] ? q.addScaledVector(new THREE.Vector3().fromBufferAttribute(v, i), on![k]) : q), p));
+      return { name, at, index: geometry.index! };
+    });
+  }
+  const [COLUMNS, ROWS] = [61, 25];
+  /** What is at each point of a grid over the mouth, seen from `degrees` to the side: the parts from front to back. */
+  function seen(parts: Drawn[], degrees: number): Part[][][] {
+    const middle = new THREE.Box3().setFromPoints(points("MouthInside")).getCenter(new THREE.Vector3());
+    const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+    const step = width / 40;
+    const hits: { name: Part; near: number }[][][] = Array.from({ length: ROWS }, () => Array.from({ length: COLUMNS }, () => []));
+    for (const { name, at, index } of parts) {
+      const flat = at.map((p) => {
+        const [x, z] = [p.x - middle.x, p.z - middle.z];
+        return [(x * cos + z * sin) / step + 30, (middle.y - p.y) / step + 10, z * cos - x * sin] as const;
+      });
+      for (let i = 0; i < index.count; i += 3) {
+        const [a, b, c] = [flat[index.getX(i)], flat[index.getX(i + 1)], flat[index.getX(i + 2)]];
+        const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+        if (!area) continue;
+        for (let y = Math.max(0, Math.ceil(Math.min(a[1], b[1], c[1]))); y <= Math.min(ROWS - 1, Math.max(a[1], b[1], c[1])); y++)
+          for (let x = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0]))); x <= Math.min(COLUMNS - 1, Math.max(a[0], b[0], c[0])); x++) {
+            const v = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / area;
+            const w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / area;
+            if (v >= 0 && w >= 0 && v + w <= 1) hits[y][x].push({ name, near: a[2] + v * (b[2] - a[2]) + w * (c[2] - a[2]) });
+          }
+      }
+    }
+    return hits.map((row) => row.map((list) => list.sort((p, q) => q.near - p.near).map((h) => h.name)));
+  }
+
   /** What a viewer sees of the mouth, in widths of the resting mouth. */
-  interface Look { gap: number; wide: number; upperRed: number; lowerRed: number; tongue: number; teeth: number }
+  interface Look { gap: number; wide: number; upperRed: number; lowerRed: number; teeth: number }
   let look: (channels: Record<string, number>) => Look;
   beforeAll(() => {
     const head = mesh("Head");
@@ -138,30 +196,27 @@ describe("the character's mouth", () => {
       const by = m.geometry.morphAttributes.position ?? [];
       const on = m.morphTargetInfluences!;
       const y = (i: number) => by.reduce((sum, v, k) => sum + v.getY(i) * on[k], pos.getY(i));
-      const z = (i: number) => by.reduce((sum, v, k) => sum + v.getZ(i) * on[k], pos.getZ(i));
       const list = Array.from({ length: pos.count }, (_, i) => i).filter((i) => Math.abs(pos.getX(i) - middle) < width * 0.1);
-      return { low: Math.min(...list.map(y)), high: Math.max(...list.map(y)), front: Math.max(...list.map(z)) };
+      return Math.min(...list.map(y));
     };
-    const rest = { tongue: 0 };
     look = (channels) => {
       poseRig(rig, channels as Frame, "face");
       const xs = edge.map((i) => place(i, "getX"));
       const up = mean(upper);
       const low = mean(lower);
       const teeth = lowest("TeethUpper");
-      const tongue = lowest("Tongue");
       return {
         gap: (up - low) / width,
         wide: (Math.max(...xs) - Math.min(...xs)) / width,
         upperRed: (mean(above) - up) / width,
         lowerRed: (low - mean(below)) / width,
-        // How far the tongue is up from the floor of the mouth, and out.
-        tongue: (tongue.high - low) / width + (tongue.front - rest.tongue) / width,
-        teeth: (up - Math.max(teeth.low, low)) / width,
+        teeth: (up - Math.max(teeth, low)) / width,
       };
     };
-    rest.tongue = (look({}), lowest("Tongue").front);
   });
+
+  /** How much of the tongue is seen from the front, in places of the grid. */
+  const tongueSeen = () => seen(drawn(), 0).flat().filter((p) => p[0] === "Tongue").length;
 
   /** Each letter in the middle of a word, said at a usual pace, with what must be seen of it. */
   const words: [letter: string, word: string, sound: string, seen: (now: Look, rest: Look) => boolean][] = [
@@ -176,8 +231,9 @@ describe("the character's mouth", () => {
     ["ح", "نحل", "H", (n) => n.gap > 0.12],
     ["خ", "نخله", "K", (n) => n.gap > 0.08],
     ["ك", "شكل", "K", (n) => n.gap > 0.08],
-    ["ل", "قلم", "L", (n) => n.tongue > 0.05],
-    ["ت", "كتير", "L", (n) => n.tongue > 0.05],
+    ["ل", "قلم", "L", () => tongueSeen() > 3],
+    ["ت", "كتير", "N", (n) => n.teeth > 0.05 && n.gap > 0.08],
+    ["ن", "كنز", "N", (n) => n.teeth > 0.05 && n.gap > 0.08],
   ];
   const JAW_ONLY = ["puppet", "robot"];
   const speech = (style: (typeof TALK_STYLES)[number], word: string, sharedMoves: boolean) => {
@@ -203,11 +259,60 @@ describe("the character's mouth", () => {
           for (let t = 500 + phase; t < 1250; t += 1000 / 30) {
             if (t < visemes[k].timeMs - 60 || t > visemes[k + 1].timeMs + 60) continue;
             const now = look(frame(t));
-            looks.push(`${Math.round(t)}: ${Object.entries(now).map(([a, b]) => `${a} ${b.toFixed(2)}`).join(" ")}`);
+            looks.push(`${sound === "L" ? `tongue ${tongueSeen()} ` : ""}${Math.round(t)}: ${Object.entries(now).map(([a, b]) => `${a} ${b.toFixed(2)}`).join(" ")}`);
             if (seen(now, rest)) shown++;
           }
           expect(shown, `${letter} in ${word}${shared ? " (shared moves)" : ""}\nrest ${JSON.stringify(rest)}\n${looks.join("\n")}`).toBeGreaterThan(0);
         }
       }
+  });
+
+  it.each(["natural", "news", "cartoon", "enthusiastic"] as const)("shows the tongue for ل, a little for ن ت د, and not for the other letters while %s talks", (style) => {
+    const said = "the left join is returning all the rows of the left table شكرا خبر قهوة نهار فوق كباب مكتب قلم كتير نحل".split(" ").map((text, i) => ({ text, startMs: i * 420, endMs: i * 420 + 400 }));
+    const visemes = visemesFromWords(said);
+    const data = { avatarId: "p", audioClipId: "a", audioClipIds: ["a"], lipSyncMode: "viseme" as const, visemes, ...(style === "natural" ? {} : { talkStyle: style, poses: posesFromWords(said, style) }), expressions: [], blinkSeed: 5, idleMotionIntensity: 0.6, frame: "none" as const, groundShadow: false };
+    const most: Record<string, number> = {};
+    for (let t = 0; t < said.length * 420; t += 1000 / 30) {
+      const state = avatarStateAt("c", data, t, () => 0.5);
+      // The letter of this picture: the shape that has most of the mouth.
+      const top = state.mouth.reduce((a, b) => (b.weight > a.weight ? b : a), { shape: "rest" as string, weight: 0 }).shape;
+      poseRig(rig, channelsWithMood(state) as Frame, "face");
+      most[top] = Math.max(most[top] ?? 0, tongueSeen());
+    }
+    const { L, N, TH, ...others } = most;
+    expect(L, "ل").toBeGreaterThan(25);
+    expect(N, "ن ت د").toBeLessThan(L / 2);
+    expect(TH, "th").toBeGreaterThan(3);
+    // An open "a" may show it lying low in the mouth.
+    for (const [shape, places] of Object.entries(others)) expect(places, shape).toBeLessThan(shape === "A" ? 18 : 15);
+  }, 20_000);
+
+  describe("when the face is turned", () => {
+    const TURNS = [-45, -30, -15, 0, 15, 30, 45];
+    const isTeeth = (p?: Part) => p === "TeethUpper" || p === "TeethLower";
+
+    it.each(Object.keys(MOUTH_SHAPES))("%s has no gap beside the teeth and no tongue over the lip", (shape) => {
+      const channels: Record<string, number> = {};
+      for (const [name, v] of Object.entries(MOUTH_SHAPES[shape as keyof typeof MOUTH_SHAPES]))
+        for (const n of name.endsWith("Both") ? [name.replace(/Both$/, "Left"), name.replace(/Both$/, "Right")] : [name]) channels[`face.${n}`] = v;
+      poseRig(rig, channels as Frame, "face");
+      const parts = drawn();
+      for (const degrees of TURNS) {
+        const rows = seen(parts, degrees);
+        const said = `${shape} at ${degrees}°`;
+        const all = rows.flat();
+        // The upper teeth where most of them show: how much of the opening is empty beside them.
+        const upper = rows.map((row) => row.map((p) => p[0])).reduce((a, b) => (b.filter((p) => p === "TeethUpper").length > a.filter((p) => p === "TeethUpper").length ? b : a));
+        const open = upper.filter((p) => p !== "Head" && p !== undefined).length;
+        const teeth = upper.filter(isTeeth).length;
+        const inside = all.filter((p) => p[0] !== "Head" && p[0] !== undefined).length;
+        if (["O", "U", "WQ"].includes(shape)) expect(all.filter((p) => p[0] === "TeethUpper").length / inside, `${said}: round lips hide the upper teeth`).toBeLessThan(0.1);
+        else if (teeth > 4) expect((open - teeth) / open, `${said}: empty beside the teeth`).toBeLessThan(0.25);
+        const tongue = all.filter((p) => p[0] === "Tongue");
+        // Over the lip: the very next thing behind the tongue is the face.
+        expect(tongue.filter((p) => p[1] === "Head").length, `${said}: tongue over the lip`).toBe(0);
+        if (shape === "TH") expect(tongue.length, `${said}: tongue between the teeth`).toBeGreaterThan(3);
+      }
+    });
   });
 });

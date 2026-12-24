@@ -70,7 +70,7 @@ const avatar = shape({
   audioClipId: is((v) => v === null || typeof v === "string", "must be a clip or null"),
   audioClipIds: list(id),
   lipSyncMode: oneOf("viseme", "amplitude"),
-  visemes: list(shape({ timeMs: num(), shape: oneOf("rest", "A", "E", "I", "O", "U", "MBP", "FV", "L", "TH", "WQ", "CH", "S", "K", "H"), weight: num(0, 1) })),
+  visemes: list(shape({ timeMs: num(), shape: oneOf("rest", "A", "E", "I", "O", "U", "MBP", "FV", "L", "N", "TH", "WQ", "CH", "S", "K", "H"), weight: num(0, 1) })),
   talkStyle: opt(oneOf(...TALK_STYLES)),
   sharedMoves: opt(flag),
   poses: opt(list(shape({ timeMs: num(), rest: flag }))),
