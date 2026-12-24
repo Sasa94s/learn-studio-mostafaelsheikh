@@ -1,5 +1,5 @@
 import re
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -55,7 +55,19 @@ class AvatarFramingModel(BaseModel):
     offsetYPercent: float = Field(0, ge=-50, le=50)
 
 
+PRIVATE_PREFIX = "private-"
+
+
+def refuse_private_avatars(selection: dict[str, str] | None) -> dict[str, str] | None:
+    """A preset that is shared, or a kit made from one, can never name one of the owner's private avatars."""
+    if any(str(v).startswith(PRIVATE_PREFIX) for v in (selection or {}).values()):
+        raise ValueError("this preset uses a private avatar, which cannot be shared or exported")
+    return selection
+
+
 class AvatarProfileModel(BaseModel):
+    _is_private: ClassVar[bool] = False
+
     id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     name: str = Field(min_length=1, max_length=120)
     kind: AvatarKind
@@ -80,6 +92,8 @@ class AvatarProfileModel(BaseModel):
     def _not_kit(cls, v: str) -> str:
         if v.startswith("kit-"):
             raise ValueError("kit originals are read-only; clone one instead")
+        if v.startswith(PRIVATE_PREFIX) is not cls._is_private:
+            raise ValueError("private avatars and shared avatars are kept apart")
         return v
 
     @field_validator("locked")
@@ -101,3 +115,19 @@ class AvatarProfileModel(BaseModel):
         if self.palette == "brand" and is_blue_purple(self.garmentColorHex):
             raise ValueError("blue or purple wardrobe needs the neon palette")
         return self
+
+
+class PrivateAvatarArchiveModel(BaseModel):
+    at: str = Field(max_length=40)
+    versionOf: str | None = Field(None, pattern=r"^private-[A-Za-z0-9_-]{0,72}$")
+
+
+class PrivateAvatarModel(AvatarProfileModel):
+    """The owner's private cartoon, or an archived version of one (docs/Private-Avatars.md)."""
+
+    _is_private: ClassVar[bool] = True
+
+    kind: Literal["secondary-cartoon-3d"]
+    portrait: AvatarPortraitModel
+    imageUrl: None = None
+    archive: PrivateAvatarArchiveModel | None = None

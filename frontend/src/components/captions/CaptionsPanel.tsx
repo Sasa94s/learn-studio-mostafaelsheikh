@@ -7,12 +7,15 @@
  * (`localAi.ts`), with no network; everything they make is `مولّد بالذكاء الاصطناعي` until an
  * owner or reviewer approves it.
  */
-import React, { useMemo, useRef, useState } from "react";
-import { Download, Languages, Merge, Scissors, Sparkles, Trash2, Upload, Wand2 } from "lucide-react";
+import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Download, Languages, Merge, Mic, Scissors, Sparkles, Trash2, Upload, Wand2 } from "lucide-react";
 import type { StudioUser } from "@/types/auth";
 import type { CaptionTrack, TranscriptSummary } from "@/types/captions";
 import type { Scene } from "@/types/timeline";
 import { useBusyWork } from "@/components/project/busyWork";
+import { openCaptionTakes } from "@/components/recording/captionTakesStore";
+import { recordingController } from "@/components/recording/recordingController";
+import "@/lib/recording/captionTakes";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { createScene, newId } from "@/lib/timeline";
 import { exportCaptions, parseCaptions, type CaptionFileFormat } from "@/lib/captions/format";
@@ -82,6 +85,14 @@ export function CaptionsPanel({ user, maxCharsPerLine }: Props) {
   const importRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLInputElement>(null);
   const timeSec = timeMs / 1000;
+  const { takes } = useSyncExternalStore(recordingController.subscribe, recordingController.getSnapshot, recordingController.getServerSnapshot);
+  const takeCount = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const t of takes) if (t.caption) count.set(t.caption.id, (count.get(t.caption.id) ?? 0) + 1);
+    return count;
+  }, [takes]);
+  /** Captions said by a recording. */
+  const recorded = useMemo(() => new Set((scene?.tracks ?? []).flatMap((t) => t.clips.flatMap((c) => c.captionTake?.captionId ?? []))), [scene]);
   const approver = canApproveHuman(user);
   const btn = "inline-flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1 text-ink hover:border-accent disabled:opacity-40";
 
@@ -384,6 +395,16 @@ export function CaptionsPanel({ user, maxCharsPerLine }: Props) {
                       <span className="flex-1" />
                       {!readOnly ? (
                         <>
+                          <button
+                            type="button"
+                            aria-label={`Takes of caption ${i + 1}`}
+                            title="Record this caption several times, compare the takes, and use one or the best part of each"
+                            className="flex items-center gap-0.5 p-0.5 hover:text-accent"
+                            onClick={() => openCaptionTakes(c.id)}
+                          >
+                            <Mic className={`h-3.5 w-3.5 ${recorded.has(c.id) ? "text-ok" : ""}`} />
+                            {takeCount.get(c.id) ?? ""}
+                          </button>
                           <button type="button" aria-label="Split at playhead" title="Split at the playhead" className="p-0.5 hover:text-accent" disabled={!isActive} onClick={() => saveTrack(splitCue(track, c.id, timeSec))}>
                             <Scissors className="h-3.5 w-3.5" />
                           </button>

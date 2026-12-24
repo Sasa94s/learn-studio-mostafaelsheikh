@@ -2,11 +2,14 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LessonVideo } from "@/types/timeline";
+import { SpacePlayback } from "@/components/timeline/SpacePlayback";
 import { StudioSceneProvider } from "@/components/timeline/useStudioScene";
 import { VideoExportPanel } from "@/components/export/VideoExportPanel";
 import { TimelinePanel } from "@/components/timeline/TimelinePanel";
 import { TimelineDock } from "@/components/timeline/TimelineDock";
 import { AudioPanel } from "@/components/audio/AudioPanel";
+import { PrivateAvatarNotice } from "@/components/avatars/PrivateAvatarNotice";
+import { usesPrivateAvatar } from "@/lib/avatars/privateAvatars";
 import { MotionCapturePanel } from "@/components/avatars/MotionCapturePanel";
 import { MOTION_CAPTURE_EVENT } from "@/lib/avatars/captureRequest";
 import { AudioMixPlayer, useMixPlayback } from "@/components/audio/AudioMixPlayer";
@@ -18,6 +21,7 @@ import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
 import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, RefreshCw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Drama, Film, PenTool, Wand2, MousePointerClick, ScanFace, Radio } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import { RecordingPanel } from "@/components/recording/RecordingPanel";
+import { CaptionTakesHost } from "@/components/recording/CaptionTakes";
 import { RecordingBar } from "@/components/recording/RecordingBar";
 import { LiveBar } from "@/components/live/LiveBar";
 import { LivePanel } from "@/components/live/LivePanel";
@@ -58,7 +62,7 @@ import { StageTitles } from "@/components/media/StageTitles";
 import type { MediaItem } from "@/types/media";
 import type { UserRole } from "@/types/auth";
 import { FILE_COMMAND_EVENT, type Workspace } from "@/components/workspace/useWorkspaceLayout";
-import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, clampDockHeight, dockInset, groupFront, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset } from "@/lib/workspace/panels";
+import { TOOLBAR_H, STAGE_COMMANDS, type FileCommandDetail, type StageCommand, type PanelId, groupFront, isDocked, isPanelVisible, panelDef, panelHome, panelInsets, placeRect, sideInset, timelineInsets } from "@/lib/workspace/panels";
 import { isTypingTarget, zoomLabel } from "@/lib/workspace/viewport";
 import { TalkMenu } from "@/components/cinema/TalkMenu";
 import { CinemaPanel } from "@/components/cinema/CinemaPanel";
@@ -154,6 +158,11 @@ interface Props {
   onSavePreset: (preset: BlueprintPreset) => Promise<void>;
   onClonePreset: (preset: BlueprintPreset) => Promise<void>;
   avatars?: AvatarProfile[];
+  /** The owner's private avatars with their archive; missing for anyone else. */
+  privateAvatars?: AvatarProfile[];
+  onRestorePrivateAvatar?: (id: string) => Promise<void>;
+  onDeletePrivateAvatar?: (id: string) => Promise<void>;
+  onKeepAvatarVersion?: (avatar: AvatarProfile) => Promise<void>;
   canManageAvatars?: boolean;
   onSaveAvatar?: (avatar: AvatarProfile) => Promise<void>;
   onDeleteAvatar?: (id: string) => Promise<void>;
@@ -207,6 +216,10 @@ export function BlueprintStudio({
   onSavePreset,
   onClonePreset,
   avatars = KIT_AVATARS,
+  privateAvatars,
+  onRestorePrivateAvatar,
+  onDeletePrivateAvatar,
+  onKeepAvatarVersion,
   canManageAvatars = false,
   onSaveAvatar = async () => {},
   onDeleteAvatar = async () => {},
@@ -259,6 +272,8 @@ export function BlueprintStudio({
   const [selectedBox, setSelectedBox] = useState<Box | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  /** The room the panels live in: the canvas without the timeline. */
+  const panelsRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [canvasSize, setCanvasSize] = useState({ width: 1280, height: 720 });
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -343,14 +358,19 @@ export function BlueprintStudio({
     return () => ro.disconnect();
   }, [hideUi]);
 
-  const insets = workspace.layout.hideAll
-    ? { left: 0, right: 0 }
-    : panelInsets(workspace.layout, workspace.available, canvasSize.width);
+  // The timeline is docked under the stage, as in video editors, or beside it; the stage, the
+  // panels and the status bar keep to the room it leaves.
+  const timelineRoom = fullscreen ? { left: 0, right: 0, bottom: 0 } : timelineInsets(workspace.layout, workspace.available, canvasSize);
+  const dockH = timelineRoom.bottom;
+  const panelCanvas = {
+    width: Math.max(200, canvasSize.width - timelineRoom.left - timelineRoom.right),
+    height: Math.max(200, canvasSize.height - dockH),
+  };
+  const panelRoom = hideUi ? { left: 0, right: 0 } : panelInsets(workspace.layout, workspace.available, panelCanvas.width);
+  const insets = { left: timelineRoom.left + panelRoom.left, right: timelineRoom.right + panelRoom.right };
+  const maximized = workspace.maximized;
+  const timelineMax = maximized && isDocked(maximized.id);
   const freeCenter = insets.left + (canvasSize.width - insets.left - insets.right) / 2;
-  // The timeline is docked under the stage, as in video editors; the stage, the floating panels
-  // and the status bar keep to the room above it.
-  const dockH = fullscreen ? 0 : dockInset(workspace.layout, workspace.available, canvasSize.height);
-  const panelCanvas = { width: canvasSize.width, height: Math.max(200, canvasSize.height - dockH) };
   const [dropHint, setDropHint] = useState<DropHint | null>(null);
   const nav = useCanvasView({
     canvasRef,
@@ -989,6 +1009,11 @@ export function BlueprintStudio({
   };
 
   const handleSave = async () => {
+    if (usesPrivateAvatar(preset)) {
+      setStatusMsg("This preset uses a private avatar, so it stays in your project and does not go into the shared preset vault.");
+      setTimeout(() => setStatusMsg(null), 6000);
+      return;
+    }
     await onSavePreset(preset);
     setStatusMsg(`Saved preset "${preset.name}" (v${preset.version})`);
     setTimeout(() => setStatusMsg(null), 3000);
@@ -1008,12 +1033,12 @@ export function BlueprintStudio({
   // side dock or to the canvas's left or right edge docks there (Premiere Pro's drop zones).
   const dockedContent: Partial<Record<PanelId, DockedContent>> = {};
   const trackDrop = (x: number, y: number) => {
-    const el = canvasRef.current;
-    setDropHint(el ? dockHintAt(x, y, el, dockH) : null);
+    const el = panelsRef.current;
+    setDropHint(el ? dockHintAt(x, y, el, 0) : null);
   };
   const dropPanel = (id: PanelId, x: number, y: number, floatIfMissed: boolean): boolean => {
-    const el = canvasRef.current;
-    const hint = el ? dockHintAt(x, y, el, dockH) : null;
+    const el = panelsRef.current;
+    const hint = el ? dockHintAt(x, y, el, 0) : null;
     setDropHint(null);
     if (hint) {
       workspace.dock(id, hint.target);
@@ -1044,6 +1069,8 @@ export function BlueprintStudio({
         onMove={(r) => workspace.move(id, r)}
         onFocus={() => workspace.focus(id)}
         onClose={() => workspace.hide(id)}
+        mode={workspace.modeOf(id)}
+        onMode={(m) => workspace.setMode(id, m)}
         onDragAt={trackDrop}
         onDragEnd={(x, y) => dropPanel(id, x, y, false)}
         onDockSide={(side) => workspace.dock(id, { kind: "new-group", side, index: workspace.layout.side[side].groups.length })}
@@ -1059,7 +1086,9 @@ export function BlueprintStudio({
 
   return (
     <StudioSceneProvider lesson={selectedLesson ?? null} preset={preset} canEdit={canWrite} memory={memory} onChangeLessonVideo={onChangeLessonVideo}>
-    <RecordingBar />
+    <SpacePlayback preview={player} />
+    <RecordingBar maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />
+    <CaptionTakesHost />
     <LiveBar
       preset={preset}
       avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar}
@@ -1071,7 +1100,8 @@ export function BlueprintStudio({
     />
     <div
       ref={canvasRef}
-      className="relative isolate h-full w-full overflow-hidden"
+      // In full screen the canvas covers the top bar too, so the panel gets the whole screen.
+      className={`isolate overflow-hidden ${maximized?.full ? "fixed inset-0 z-50" : "relative h-full w-full"}`}
       style={{
         backgroundColor: "var(--ground)",
         backgroundImage: "radial-gradient(var(--line) 1px, transparent 1px)",
@@ -1207,7 +1237,7 @@ export function BlueprintStudio({
             {(
               [
                 ["select", "Select (V)", MousePointer2],
-                ["hand", "Hand: drag to move the view (H, or hold Space)", Hand],
+                ["hand", "Hand: drag to move the view (H, or hold Space and drag)", Hand],
               ] as const
             ).map(([id, label, Icon]) => (
               <button
@@ -1370,7 +1400,11 @@ export function BlueprintStudio({
 
       {/* Panels */}
       {!hideUi && (
-        <div className="pointer-events-none absolute inset-0 z-20">
+        <div
+          ref={panelsRef}
+          className={`pointer-events-none absolute ${maximized && !timelineMax ? "z-[85]" : "z-20"}`}
+          style={maximized && !timelineMax ? { inset: 0 } : { top: 0, left: timelineRoom.left, right: timelineRoom.right, bottom: dockH }}
+        >
           {panel(
             "preset",
             <Save className="h-3.5 w-3.5 text-accent" />,
@@ -1707,6 +1741,9 @@ export function BlueprintStudio({
               onShow={showSlot}
               onSave={onSaveAvatar}
               onDelete={onDeleteAvatar}
+              privateAvatars={privateAvatars}
+              onRestorePrivate={onRestorePrivateAvatar}
+              onDeletePrivateForever={onDeletePrivateAvatar}
               voiceModels={voiceModels}
               canSeeVoices={canManageVoices}
             />
@@ -1741,6 +1778,7 @@ export function BlueprintStudio({
               previewPresenter={previewSource === "human-supervised" ? "primary" : "secondary"}
               reducedMotion={reducedMotion}
               canExport={canExport}
+              onChangePreset={canWrite ? onChangePreset : undefined}
             />
           )}
           {panel("cinema", <Clapperboard className="h-3.5 w-3.5 text-accent" />, <CinemaPanel />)}
@@ -1775,16 +1813,16 @@ export function BlueprintStudio({
           )}
           {reviewPanel && panel("review", <MessageSquare className="h-3.5 w-3.5 text-accent" />, reviewPanel)}
           {panel("recording", <Circle className="h-3.5 w-3.5 text-danger" />, <RecordingPanel maxCharsPerLine={preset.dialogueTheme.maxCharsPerCaptionLine} />)}
-          {panel("live", <Radio className="h-3.5 w-3.5 text-danger" />, <LivePanel />)}
+          {panel("live", <Radio className="h-3.5 w-3.5 text-danger" />, <><PrivateAvatarNotice preset={preset} onChangePreset={canWrite ? onChangePreset : undefined} /><LivePanel /></>)}
           {panel("audio", <AudioLines className="h-3.5 w-3.5 text-accent" />, <AudioPanel canManageVoices={canManageVoices} />)}
-          {panel("mocap", <ScanFace className="h-3.5 w-3.5 text-accent" />, <MotionCapturePanel avatars={avatars} />)}
+          {panel("mocap", <ScanFace className="h-3.5 w-3.5 text-accent" />, <MotionCapturePanel avatars={avatars} onKeepVersion={onKeepAvatarVersion} />)}
           {(["left", "right"] as const).map((side) => (
             <SideDock
               key={side}
               side={side}
               workspace={workspace}
               width={fullscreen ? 0 : sideInset(workspace.layout, side, workspace.available)}
-              bottom={dockH}
+              bottom={0}
               content={dockedContent}
               onTabDrag={(_id, x, y) => trackDrop(x, y)}
               onTabDrop={(id, x, y) => dropPanel(id, x, y, true)}
@@ -1801,19 +1839,27 @@ export function BlueprintStudio({
         </div>
       )}
 
-      {/* The timeline, docked under the stage */}
-      {dockH > 0 && (
+      {/* The timeline, docked under the stage or beside it */}
+      {(dockH || timelineRoom.left || timelineRoom.right) > 0 && (
         <TimelineDock
-          height={workspace.layout.dock.collapsed ? dockH : clampDockHeight(workspace.layout.dock.height, canvasSize.height)}
-          collapsed={workspace.layout.dock.collapsed}
-          canvasHeight={canvasSize.height}
-          onResize={(height) => workspace.setDock({ height, collapsed: false })}
+          edge={workspace.layout.dock.edge}
+          size={dockH || timelineRoom.left || timelineRoom.right}
+          canvas={canvasSize}
+          taken={sideInset(workspace.layout, "left", workspace.available) + sideInset(workspace.layout, "right", workspace.available)}
+          big={!!timelineMax}
+          onResize={(size) => workspace.setDock({ [workspace.layout.dock.edge === "bottom" ? "height" : "width"]: size, collapsed: false })}
+          onMove={(edge) => workspace.moveTimeline(edge, canvasSize.width)}
           onToggleCollapsed={() => workspace.setDock({ collapsed: !workspace.layout.dock.collapsed })}
         >
           <TimelinePanel
             mediaItems={mediaItems}
-            collapsed={workspace.layout.dock.collapsed}
-            onToggleCollapsed={() => workspace.setDock({ collapsed: !workspace.layout.dock.collapsed })}
+            edge={workspace.layout.dock.edge}
+            onEdge={(edge) => workspace.moveTimeline(edge, canvasSize.width)}
+            mode={timelineMax ? workspace.modeOf("timeline") : workspace.layout.dock.collapsed ? "min" : "normal"}
+            onMode={(m) => {
+              workspace.setDock({ collapsed: m === "min" });
+              if (timelineMax || m !== "min") workspace.setMode("timeline", m);
+            }}
             onHide={() => workspace.hide("timeline")}
             previewing={player.playing}
             canManageVoices={canManageVoices}
@@ -1866,7 +1912,7 @@ export function BlueprintStudio({
                     ? `${selection.length} layers selected: drag one to move them together. Shift-click adds or removes.`
                     : selectedLayer
                       ? `${layerLabel(layout, selectedLayer)} selected: drag to move, corner to resize, right-click for options.`
-                      : "Click a box to select it, drag on empty space to select several. Drop files to import. Space + drag pans, ⌘ + scroll zooms."
+                      : "Click a box to select it, drag on empty space to select several. Drop files to import. Space plays and pauses, Space + drag pans, ⌘ + scroll zooms."
                   : "Read-only for your role.")}
             </span>
             <span className="h-4 w-px bg-line" aria-hidden />

@@ -127,3 +127,20 @@ export function isTypingTarget(el: { tagName?: string; isContentEditable?: boole
   if (el.tagName === "INPUT") return !["checkbox", "radio", "button", "range", "color", "file"].includes(el.type ?? "text");
   return false;
 }
+
+/** Inputs where a space is not part of what is typed, so Space keeps playing and pausing. */
+const NO_SPACE_INPUTS = ["number", "checkbox", "radio", "button", "range", "color", "file"];
+
+/**
+ * True when Space belongs to the focused element and not to the studio (play, pause and pan):
+ * text being typed, a media player's own controls, and anything in an open dialog or menu.
+ */
+export function spaceIsTaken(target: EventTarget | null): boolean {
+  const el = target as (HTMLElement & { type?: string }) | null;
+  if (!el?.tagName) return false;
+  if (el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "VIDEO" || el.tagName === "AUDIO") return true;
+  if (el.tagName === "INPUT" && !NO_SPACE_INPUTS.includes(el.type ?? "text")) return true;
+  if (el.closest?.('[role="menu"], [role="alertdialog"]')) return true;
+  // A modal dialog keeps its keys even when nothing in it has the focus.
+  return !!el.ownerDocument?.querySelector('[aria-modal="true"]');
+}

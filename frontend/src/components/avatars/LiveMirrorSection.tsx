@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Square, Video } from "lucide-react";
+import { MediaBox } from "@/components/workspace/MediaBox";
 import type { AvatarProfile } from "@/types/avatar";
 import type { VisibleParts } from "@/types/animationScript";
 import { getMediaStore } from "@/lib/media/localStore";
@@ -159,7 +160,11 @@ export function LiveMirrorSection({ avatars, defaultVisible, blocked }: Props) {
       {error && <p className="text-danger">{error}</p>}
       {/* Always in the page, so the camera has somewhere to play while it starts. */}
       <div className={phase === "off" ? "hidden" : "grid grid-cols-2 gap-2"}>
-        <video ref={video} muted playsInline aria-label="Your camera" className="h-56 w-full -scale-x-100 rounded bg-surface object-contain" />
+        <div className="flex h-56 items-center">
+          <MediaBox name="your camera" id="mirror-camera">
+            <video ref={video} muted playsInline aria-label="Your camera" className="h-full w-full -scale-x-100 object-contain" />
+          </MediaBox>
+        </div>
         <div className="h-56 w-full overflow-hidden rounded bg-surface">
           {player ? (
             <RigView player={player} frame={frame} visible={visible} avatarId={avatarId} />

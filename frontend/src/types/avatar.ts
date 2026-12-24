@@ -67,6 +67,11 @@ export interface AvatarProfile {
   themeId?: string;
   /** How it speaks, teaches and performs. Missing means the defaults for its kind. */
   persona?: AvatarPersona;
+  /**
+   * Private avatars only: set while this record is in the owner's archive. `versionOf` names the
+   * avatar it is an earlier version of; without it, the avatar itself was removed.
+   */
+  archive?: { at: string; versionOf?: string };
   updatedAt: string;
 }
 

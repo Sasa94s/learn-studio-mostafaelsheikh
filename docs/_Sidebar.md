@@ -26,6 +26,7 @@
 - [Video Generator Kit](Video-Generator-Kit.md)
 - [Production Kit](Production-Kit.md)
 - [Avatar Persona](Avatar-Persona.md)
+- [Private Avatars](Private-Avatars.md)
 - [Avatar Motion](Avatar-Motion.md)
 - [Motion Capture](Motion-Capture.md)
 - [The Cartoon Avatar's 3D Model](Character-Model.md)

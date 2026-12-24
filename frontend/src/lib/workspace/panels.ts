@@ -278,7 +278,7 @@ export interface WorkspaceLayout {
   order: PanelId[];
   /** Hide every panel and the toolbar at once (Cmd/Ctrl + \), keeping which ones were open. */
   hideAll: boolean;
-  /** The bottom dock (the timeline): its height in px and whether only its header shows. */
+  /** The timeline's dock: which edge it sits at, its size there and whether only its header shows. */
   dock: DockState;
   /**
    * The left and right docks, as in Premiere Pro, After Effects and Photoshop: columns at the
@@ -297,6 +297,8 @@ export interface PanelGroup {
   active: PanelId;
   /** Only the tab row shows (double-click a tab, as in Photoshop). */
   collapsed: boolean;
+  /** Its share of the dock's height next to the other open groups; 1 when never resized. */
+  size?: number;
 }
 
 export interface SideDock {
@@ -309,15 +311,28 @@ export interface SideDock {
 /** Side dock sizes, in px. */
 export const SIDE = { minWidth: 240, maxWidth: 640, defaultWidth: 320, iconStrip: 44, minShare: 0.3 } as const;
 
+/** The canvas edges the timeline docks at: under the stage, or as a column at its left or right. */
+export const TIMELINE_EDGES = ["left", "bottom", "right"] as const;
+export type TimelineEdge = (typeof TIMELINE_EDGES)[number];
+
 export interface DockState {
+  edge: TimelineEdge;
+  /** Its height at the bottom. */
   height: number;
+  /** Its width at the left or right. */
+  width: number;
   collapsed: boolean;
+  /** The panel dock folded to icons to make room for it, opened again when the timeline moves away. */
+  folded?: DockSide;
 }
 
-/** Sizes of the bottom dock, in px. It never takes more than `maxShare` of the canvas height. */
-export const DOCK = { defaultHeight: 280, minHeight: 150, headerHeight: 36, maxShare: 0.7 } as const;
+/**
+ * Sizes of the timeline's dock, in px. It never takes more than `maxShare` of the canvas, and at a
+ * side it leaves the stage `minStage` between it and the panel docks while its own minimum allows.
+ */
+export const DOCK = { defaultHeight: 280, minHeight: 150, headerHeight: 36, maxShare: 0.7, defaultWidth: 440, minWidth: 280, minStage: 320, goodStage: 560 } as const;
 
-/** Whether a panel lives in the bottom dock instead of floating. */
+/** Whether a panel lives in the timeline's dock instead of floating. */
 export function isDocked(id: PanelId): boolean {
   return panelDef(id).docked === "bottom";
 }
@@ -328,15 +343,51 @@ export function clampDockHeight(height: number, canvasHeight: number): number {
   return Math.round(Math.min(max, Math.max(DOCK.minHeight, Number.isFinite(height) ? height : DOCK.defaultHeight)));
 }
 
-/** How much of the canvas bottom the dock covers now: 0 when hidden, the header when collapsed. */
+/** The width of a timeline at a side, kept within its limits. `taken` is the width of the side docks. */
+export function clampDockWidth(width: number, canvasWidth: number, taken = 0): number {
+  const max = Math.max(DOCK.minWidth, Math.round(Math.min(canvasWidth * DOCK.maxShare, canvasWidth - taken - DOCK.minStage)));
+  return Math.round(Math.min(max, Math.max(DOCK.minWidth, Number.isFinite(width) ? width : DOCK.defaultWidth)));
+}
+
+/** The room the timeline takes at each edge of the canvas now: at most one of them is not 0. */
+export function timelineInsets(
+  layout: WorkspaceLayout,
+  available: PanelId[],
+  canvas: { width: number; height: number }
+): Record<TimelineEdge, number> {
+  const none = { left: 0, right: 0, bottom: 0 };
+  const { edge, width, collapsed } = layout.dock;
+  if (edge === "bottom") return { ...none, bottom: dockInset(layout, available, canvas.height) };
+  if (!available.some((id) => isDocked(id) && isPanelVisible(layout, id))) return none;
+  const taken = sideInset(layout, "left", available) + sideInset(layout, "right", available);
+  return { ...none, [edge]: collapsed ? DOCK.headerHeight : clampDockWidth(width, canvas.width, taken) };
+}
+
+/** How much of the canvas bottom the dock covers now: 0 when hidden or at a side, the header when collapsed. */
 export function dockInset(layout: WorkspaceLayout, available: PanelId[], canvasHeight: number): number {
   const shown = available.some((id) => isDocked(id) && isPanelVisible(layout, id));
-  if (!shown) return 0;
+  if (!shown || layout.dock.edge !== "bottom") return 0;
   return layout.dock.collapsed ? DOCK.headerHeight : clampDockHeight(layout.dock.height, canvasHeight);
 }
 
 export function setDock(layout: WorkspaceLayout, patch: Partial<DockState>): WorkspaceLayout {
   return { ...layout, dock: { ...layout.dock, ...patch } };
+}
+
+/**
+ * Moves the timeline to an edge and opens it. At a side, when the stage would be left narrower than
+ * `goodStage`, the panel dock on that side folds to icons; it opens again when the timeline leaves.
+ */
+export function moveTimeline(layout: WorkspaceLayout, edge: TimelineEdge, available: PanelId[], canvasWidth: number): WorkspaceLayout {
+  const { folded, ...dock } = layout.dock;
+  if (edge === dock.edge) return setDock(layout, { collapsed: false });
+  let next: WorkspaceLayout = { ...layout, dock: { ...dock, edge, collapsed: false } };
+  if (folded && next.side[folded].iconsOnly) next = setSideDock(next, folded, { iconsOnly: false });
+  if (edge === "bottom") return next;
+  const [own, taken] = [sideInset(next, edge, available), sideInset(next, "left", available) + sideInset(next, "right", available)];
+  if (own <= SIDE.iconStrip || canvasWidth - taken - next.dock.width >= DOCK.goodStage) return next;
+  next = setSideDock(next, edge, { iconsOnly: true });
+  return setDock(next, { folded: edge });
 }
 
 /** Every panel closed and floating at its default place, with empty side docks. */
@@ -346,7 +397,7 @@ export function floatingLayout(): WorkspaceLayout {
     rects: Object.fromEntries(PANELS.map((p) => [p.id, { ...p.defaultRect }])) as Record<PanelId, PanelRect>,
     order: [...PANEL_IDS],
     hideAll: false,
-    dock: { height: DOCK.defaultHeight, collapsed: false },
+    dock: { edge: "bottom", height: DOCK.defaultHeight, width: DOCK.defaultWidth, collapsed: false },
     side: {
       left: { width: SIDE.defaultWidth, iconsOnly: false, groups: [] },
       right: { width: 380, iconsOnly: false, groups: [] },
@@ -382,7 +433,7 @@ export function arrangedLayout(arrangement: {
   return {
     ...base,
     open,
-    dock: { height: arrangement.timelineHeight ?? DOCK.defaultHeight, collapsed: arrangement.timeline === "collapsed" },
+    dock: { ...base.dock, height: arrangement.timelineHeight ?? DOCK.defaultHeight, collapsed: arrangement.timeline === "collapsed" },
     side: {
       left: { width: arrangement.leftWidth ?? SIDE.defaultWidth, iconsOnly: false, groups: left },
       right: { width: arrangement.rightWidth ?? 380, iconsOnly: false, groups: right },
@@ -499,6 +550,30 @@ export function setActiveTab(layout: WorkspaceLayout, groupId: string, id: Panel
 
 export function setGroupCollapsed(layout: WorkspaceLayout, groupId: string, collapsed: boolean): WorkspaceLayout {
   return mapSide(layout, (dock) => ({ ...dock, groups: dock.groups.map((g) => (g.id === groupId ? { ...g, collapsed } : g)) }));
+}
+
+/** The smallest a group gets when the line between two groups is dragged, in px. */
+export const GROUP_MIN_H = 90;
+
+/**
+ * Moves the line between two groups of a side dock by `dy` px. The two share the same room as
+ * before, so the groups around them stay where they are.
+ */
+export function resizeGroups(
+  layout: WorkspaceLayout,
+  above: { id: string; height: number },
+  below: { id: string; height: number },
+  dy: number
+): WorkspaceLayout {
+  const room = above.height + below.height;
+  const all = [...layout.side.left.groups, ...layout.side.right.groups];
+  const shares = [above.id, below.id].map((id) => all.find((g) => g.id === id)?.size ?? 1);
+  if (room <= 0) return layout;
+  const min = Math.min(GROUP_MIN_H, room / 2);
+  const top = Math.min(room - min, Math.max(min, above.height + dy));
+  const share = shares[0] + shares[1];
+  const next: Record<string, number> = { [above.id]: (share * top) / room, [below.id]: (share * (room - top)) / room };
+  return mapSide(layout, (dock) => ({ ...dock, groups: dock.groups.map((g) => (g.id in next ? { ...g, size: next[g.id] } : g)) }));
 }
 
 /** Closes every tab of a group; the group keeps its place for when a panel of it opens again. */
@@ -642,8 +717,11 @@ export function parseLayout(raw: string | null): WorkspaceLayout {
   if (d.dock && typeof d.dock === "object") {
     const k = d.dock as Partial<DockState>;
     dock = {
+      edge: TIMELINE_EDGES.includes(k.edge as TimelineEdge) ? (k.edge as TimelineEdge) : base.dock.edge,
+      width: typeof k.width === "number" && Number.isFinite(k.width) ? Math.max(DOCK.minWidth, Math.round(k.width)) : base.dock.width,
       height: typeof k.height === "number" && Number.isFinite(k.height) ? Math.max(DOCK.minHeight, Math.round(k.height)) : base.dock.height,
       collapsed: k.collapsed === true,
+      ...(k.folded === "left" || k.folded === "right" ? { folded: k.folded } : {}),
     };
   } else {
     for (const id of PANEL_IDS) if (isDocked(id)) open[id] = base.open[id];
@@ -672,7 +750,8 @@ function parseSide(raw: Record<string, unknown>, base: WorkspaceLayout): Record<
         panels.forEach((id) => seen.add(id));
         if (!panels.length) continue;
         const active = panels.includes(g.active as PanelId) ? (g.active as PanelId) : panels[0];
-        groups.push({ id: g.id.slice(0, 80), panels, active, collapsed: g.collapsed === true });
+        const size = typeof g.size === "number" && g.size > 0 && Number.isFinite(g.size) ? { size: g.size } : {};
+        groups.push({ id: g.id.slice(0, 80), panels, active, collapsed: g.collapsed === true, ...size });
       }
     }
     return {

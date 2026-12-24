@@ -19,6 +19,7 @@ import { wavWithRange } from "@/lib/audio/intonation";
 import { layoutSkit, lineSpans } from "@/lib/skits/scene";
 import { deliveryOf } from "@/lib/skits/skit";
 import type { Skit, SkitVoice } from "@/types/skit";
+import { recordedLines } from "@/lib/recording/captionTakes";
 import { speakableText, speakableWords, type SpokenWord } from "./egyptianText";
 import { DEFAULT_VOICE, alignWords, speak, type EngineTransport, type TimedWord, type VoiceReference } from "./engine";
 import { isOwnVoice } from "./ownVoices";
@@ -165,15 +166,17 @@ export function withLineStyle(scene: Scene, segmentId: string, style: string | n
 /** The lines with no speech yet, or whose text, voice or way of speaking changed since it was made. */
 export function staleLines(scene: Scene, lines: NarrationLine[], { voice, speaking, pitchOf, rangeOf, styleOf, trained, sungOf }: Manner): NarrationLine[] {
   const clips = narrationClips(scene);
+  const recorded = new Set(recordedLines(scene).map((l) => l.segmentId));
   return lines.filter((l) => {
+    if (recorded.has(l.segmentId)) return false;
     const own = clips.filter((c) => c.narration.segmentId === l.segmentId);
     return !own.length || own.some((c) => c.narration.spoken !== l.spoken || c.narration.voice !== forLine(voice, l) || c.narration.style !== styleOf?.(l) || c.narration.trained !== forLine(trained, l) || c.narration.sung !== sungOf?.(l)?.sha256 || (c.narration.pitch ?? 0) !== (pitchOf?.(l) ?? 0) || (c.narration.range ?? 1) !== (rangeOf?.(l) ?? 1) || !sameSpeaking(c.narration.speaking ?? NATURAL, speakingOf(speaking, l)));
   });
 }
 
-/** True when the scene has a voice that is not the narrator's, such as the owner's own recording. */
+/** True when the scene has a voice that is not the narrator's, such as the owner's own recording. A recording of one caption speaks for its line only. */
 export const hasRecordedVoice = (scene: Scene): boolean =>
-  scene.tracks.some((t) => t.clips.some((c) => c.kind === "audio" && !c.narration) && trackAudioSettings(t).role === "voice");
+  scene.tracks.some((t) => t.clips.some((c) => c.kind === "audio" && !c.narration && !c.captionTake) && trackAudioSettings(t).role === "voice");
 
 /**
  * The lines nobody says: no speech was made for them. None when the scene has another voice, such as
@@ -181,7 +184,7 @@ export const hasRecordedVoice = (scene: Scene): boolean =>
  */
 export function unvoicedLines(scene: Scene, lines: NarrationLine[]): NarrationLine[] {
   if (hasRecordedVoice(scene)) return [];
-  const said = new Set(narrationClips(scene).map((c) => c.narration.segmentId));
+  const said = new Set([...narrationClips(scene).map((c) => c.narration.segmentId), ...recordedLines(scene).map((l) => l.segmentId)]);
   return lines.filter((l) => !said.has(l.segmentId));
 }
 
@@ -337,14 +340,24 @@ function narrationTrack(scene: Scene): { scene: Scene; track: Track } {
   return { scene: { ...scene, tracks: [...scene.tracks, track] }, track };
 }
 
+/** When each line is said, by the narrator, a recording of its caption, or both. */
+function speechOf(scene: Scene): Map<string, { startMs: number; endMs: number }> {
+  const out = new Map<string, { startMs: number; endMs: number }>();
+  for (const s of [...narrationClips(scene).map((c) => ({ segmentId: c.narration.segmentId, startMs: c.startMs, endMs: clipEnd(c) })), ...recordedLines(scene)]) {
+    const was = out.get(s.segmentId);
+    out.set(s.segmentId, { startMs: Math.min(was?.startMs ?? Infinity, s.startMs), endMs: Math.max(was?.endMs ?? 0, s.endMs) });
+  }
+  return out;
+}
+
 /** Where each segment starts in the scene: its speech, else its marker, else null. */
 function segmentStarts(scene: Scene, segments: { id: string; shotCode: string }[]): (number | null)[] {
-  const clips = narrationClips(scene);
+  const speech = speechOf(scene);
   const used = new Set<string>();
   return segments.map((s) => {
     const marker = scene.markers.find((m) => !used.has(m.id) && m.kind === "marker" && m.label === s.shotCode);
     if (marker) used.add(marker.id);
-    return clips.find((c) => c.narration.segmentId === s.id)?.startMs ?? marker?.timeMs ?? null;
+    return speech.get(s.id)?.startMs ?? marker?.timeMs ?? null;
   });
 }
 
@@ -429,8 +442,9 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
  * the drone and the stage follow the speech. Without narration it is returned as it came.
  */
 export function narratedTimeline(timeline: Timeline, scene: Scene | null | undefined): Timeline {
-  const clips = narrationClips(scene);
-  if (!scene || !clips.length) return timeline;
+  if (!scene) return timeline;
+  const speech = speechOf(scene);
+  if (!speech.size) return timeline;
   let shift = 0;
   const placed = segmentStarts(scene, timeline.segments);
   const starts = timeline.segments.map((s, i) => {
@@ -440,7 +454,7 @@ export function narratedTimeline(timeline: Timeline, scene: Scene | null | undef
   });
   const segments = timeline.segments
     .map((s, i) => {
-      const speechEnd = clips.filter((c) => c.narration.segmentId === s.id).reduce((m, c) => Math.max(m, clipEnd(c) / 1000), 0);
+      const speechEnd = (speech.get(s.id)?.endMs ?? 0) / 1000;
       const next = i + 1 < starts.length ? starts[i + 1] : Infinity;
       const joined = i + 1 < starts.length && timeline.segments[i + 1].startSec <= s.endSec;
       const own = Math.max(starts[i] + (s.endSec - s.startSec), speechEnd);

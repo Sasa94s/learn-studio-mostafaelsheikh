@@ -35,6 +35,8 @@ flowchart LR
 | `desktop/src/main.js` | Creates the window, serves `app://studio/`, guards navigation, builds the menu (its **Window** menu shows and hides the canvas panels), answers the bridge. |
 | `desktop/src/preload.js` | Exposes `window.learnStudioDesktop` (`info`, `googleSignIn`, `checkForUpdates`, `onPanelCommand`, `cloudSignIn`, `cloudRefresh`, `secretStore`, `media`, `recording`, `social`) to the page. |
 | `desktop/src/media.js` | The local media folder (`Media/` in the app data folder) for recordings and uploads; only `<sha256>.<ext>` names, bytes checked against the name. |
+| `desktop/src/parts.js` | `Media/Recording/`: takes written to the disk while they record, so a crash does not lose them. |
+| `desktop/src/recordingControls.js` | The menu bar item with the time and the ⌃⌥⌘ shortcuts, only while a take records ([Recording](Recording.md#say-it-again)). The Mac stays awake, quitting asks first, and a new build waits. |
 | `desktop/src/recording.js` | Screen and window sources for the studio's own picker, and the whole-screen cursor sampling while a screen records. |
 | `desktop/src/staticFiles.js` | Maps URLs to export files the way the static host does (`/docs` to `docs.html`, unknown paths to `404.html`); refuses paths outside the export. |
 | `desktop/src/googleAuth.js` | Google sign-in through the system browser (OAuth 2.0 with PKCE and a loopback redirect). |

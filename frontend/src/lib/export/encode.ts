@@ -11,6 +11,7 @@ import { graphFor } from "@/lib/cinema/compositor";
 import { forgetFontWidths } from "@/lib/cinema/drawSubtitles";
 import { prepareCinema } from "@/lib/cinema/prepare";
 import { captionLookOf } from "@/lib/cinema/timeline";
+import { assertPublishable } from "@/lib/avatars/privateAvatars";
 import { drawStageFrame, type StageAssets, type StageFrameOptions } from "./frame";
 import { GIF_MAX_SECONDS, frameCount, frameSize, mimeType, videoBitrate, type VideoExportPreset } from "./presets";
 import { reflowForAspect } from "./reflow";
@@ -141,6 +142,7 @@ export async function mixAudio(req: Pick<RenderRequest, "source" | "resolveMedia
 
 /** One frame as a PNG (thumbnail). */
 export async function renderThumbnail(req: RenderRequest): Promise<Blob> {
+  assertPublishable(req.preset);
   const stage = await prepare(req);
   const { canvas, ctx } = makeCanvas(stage.size.width, stage.size.height);
   try {
@@ -155,6 +157,7 @@ export async function renderThumbnail(req: RenderRequest): Promise<Blob> {
 
 /** A looping GIF, at most GIF_MAX_SECONDS long, from atSec. */
 export async function renderGif(req: RenderRequest, opts: RenderOptions = {}): Promise<Blob> {
+  assertPublishable(req.preset);
   const { GIFEncoder, quantize, applyPalette } = await import("gifenc");
   const stage = await prepare(req);
   const start = req.atSec ?? 0;
@@ -185,6 +188,7 @@ export async function renderGif(req: RenderRequest, opts: RenderOptions = {}): P
 
 /** MP4 (H.264 + AAC) or WebM (VP9 + Opus), frame by frame. */
 export async function renderVideo(req: RenderRequest, opts: RenderOptions = {}): Promise<Blob> {
+  assertPublishable(req.preset);
   if (!supportsVideoEncoding()) throw new Error("This browser cannot encode video (no WebCodecs). Use Chrome, Edge, Safari 17+ or the Mac app.");
   const mb = await import("mediabunny");
   const fmt = req.exportPreset.format;

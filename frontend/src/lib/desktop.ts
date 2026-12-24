@@ -37,7 +37,27 @@ export interface DesktopMediaBridge {
   read(name: string): Promise<ArrayBuffer | null>;
   remove(name: string): Promise<void>;
   list(): Promise<string[]>;
+  /** Files too big to pass in one piece, and takes while they record. Older app builds do not have it. */
+  parts?: DesktopPartsBridge;
 }
+
+/** Files being written in `Media/Recording/`. Names must match `PART_NAME` in desktop/src/parts.js. */
+export interface DesktopPartsBridge {
+  /** Writes at `position`, or at the end when it is null. The bytes are on the disk when it answers. */
+  write(name: string, position: number | null, data: ArrayBuffer): Promise<void>;
+  put(name: string, text: string): Promise<void>;
+  read(name: string, from: number, to: number): Promise<ArrayBuffer>;
+  remove(name: string): Promise<void>;
+  list(): Promise<{ name: string; bytes: number }[]>;
+  /** Moves a finished file into the media folder under its SHA-256 name; refused when they do not match. */
+  keep(name: string, mediaName: string): Promise<void>;
+  /** The size of a media file, or null when it is not there. */
+  mediaSize(mediaName: string): Promise<number | null>;
+  readMedia(mediaName: string, from: number, to: number): Promise<ArrayBuffer>;
+  free(): Promise<number | null>;
+}
+
+export type RecordingCommand = "pause" | "again" | "mark" | "stop";
 
 export interface DesktopCaptureSource {
   id: string;
@@ -54,11 +74,20 @@ export interface DesktopRecordingBridge {
   /** The source the next getDisplayMedia call records. */
   choose(id: string, options: { systemAudio: boolean }): Promise<boolean>;
   permissions(kinds: ("camera" | "microphone" | "screen")[]): Promise<Record<string, string>>;
+  /** What macOS allows now, without asking. Missing in older versions of the app. */
+  permissionStatus?(): Promise<Record<"camera" | "microphone", string>>;
   /** Starts sampling the cursor over the chosen screen; false for a window source. */
   cursorStart(): Promise<boolean>;
   cursorPause(): Promise<void>;
   cursorResume(): Promise<void>;
   cursorStop(): Promise<{ width: number; height: number; scale: number; samples: { t: number; x: number; y: number }[] } | null>;
+  /**
+   * While a take runs, tells the Mac app about it: it shows the time and the controls in the menu
+   * bar, takes the recording shortcuts in every app and keeps the Mac awake. null when it ends.
+   * Older app builds do not have it.
+   */
+  status?(status: { paused: boolean; elapsedMs: number; warning: string | null } | null): Promise<void>;
+  onCommand?(listener: (command: RecordingCommand) => void): () => void;
 }
 
 export type LiveShape = "landscape" | "portrait";

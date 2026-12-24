@@ -51,6 +51,7 @@
 | Lesson | A unit of a course: `standard` or `project`. |
 | Lesson preview | Playing a lesson's video segments on the canvas with their subtitles and animations. |
 | Mac app | The Electron app in `desktop/` that wraps the static export. **Learn Studio Preview** is its twin that shows the local web preview. |
+| Media box | A picture (camera, screen, take, live) with its own minimize, maximize and full-screen buttons. See [Window controls](Blueprint-Studio.md#window-controls). |
 | Media bin | The Stage Canvas panel listing a project's video, audio, images and titles; files stay on the device, records in Firestore `media_items`. See [Media Bin and Asset Library](Media-Library.md). |
 | Media library | Media bin items kept for reuse in every project (`inLibrary`). |
 | Motion path | A smooth curve a layer follows over time, from a template or its own points. |
@@ -64,6 +65,7 @@
 | Persona | How an avatar speaks, teaches and performs: rules, real examples of Mostafa's explanations, a voice version and a gesture style. Not a trained model. |
 | Package (`.lspkg`) | A zip of library items and their files, checked by SHA-256 on import. |
 | Primary presenter | The human stylized 3D likeness of Mostafa, for human-supervised lessons. |
+| Playhead | The vertical line on the timeline that marks the current moment. The stage shows that moment, and `Space` plays from it. |
 | Portrait reference file | The photo of Mostafa the 3D likeness is modeled on. Uploaded per avatar; named in the prompts. |
 | Project | What the canvas has open: its own copy of a stage and a timeline, with a name, saved on this device. Several can be open, each in its own tab. See [Projects](Projects.md). |
 | Project file | One `.lstudio` file (a zip) with a project, its template, its imported files and its recordings. |
@@ -96,7 +98,7 @@
 | Studio | `studio.learn.mostafaelsheikh.com`, where staff author content. |
 | Subtitle edge | The stage edge the subtitles sit on; they move only along it and never reach the centre. |
 | Timecode | A time shown as minutes:seconds:frames (MM:SS:FF, hours added past one hour) at the timeline's 25 frames per second. |
-| Timeline dock | The bottom of the Stage Canvas where the timeline lives, across the whole width, as in video editors: resize it from its top edge, collapse it to its header or hide it (`Alt+9`). |
+| Timeline dock | The bottom of the Stage Canvas where the timeline lives, across the whole width, as in video editors, or a column at its left or right edge: drag its header to move it, resize it from its inner edge, minimize it to its header or hide it (`Alt+9`). |
 | Template | A starting stage: which layers show, where they sit, and their zones. **Lesson frame**, **Blank**, or one saved with **Save as template**. |
 | Treatment | One of the four pilot renders: primary or secondary presenter, in light or dark theme. |
 | Video Generator Kit | The deterministic `.zip` exported for a preset and lesson. |

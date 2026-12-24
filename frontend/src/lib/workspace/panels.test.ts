@@ -177,9 +177,9 @@ describe("bottom dock", () => {
   it("opens the dock for layouts saved before it existed, and keeps its size after", () => {
     const old = JSON.stringify({ ...defaultLayout(), open: { ...defaultLayout().open, timeline: false }, dock: undefined });
     expect(parseLayout(old).open.timeline).toBe(true);
-    const saved = serializeLayout({ ...togglePanel(defaultLayout(), "timeline"), dock: { height: 320, collapsed: true } });
+    const saved = serializeLayout({ ...togglePanel(defaultLayout(), "timeline"), dock: { edge: "right", height: 320, width: 500, collapsed: true } });
     const back = parseLayout(saved);
     expect(back.open.timeline).toBe(false);
-    expect(back.dock).toEqual({ height: 320, collapsed: true });
+    expect(back.dock).toEqual({ edge: "right", height: 320, width: 500, collapsed: true });
   });
 });

@@ -2,7 +2,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { app, BrowserWindow, Menu, desktopCapturer, dialog, ipcMain, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require("electron");
+const { app, BrowserWindow, Menu, Tray, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require("electron");
 const { resolveConfig, isAppUrl } = require("./config");
 const { resolveStaticPath, mimeType } = require("./staticFiles");
 const { signInWithBrowser } = require("./googleAuth");
@@ -14,9 +14,11 @@ const { measureUpload } = require("./live/uploadSpeed");
 const { checkForUpdate, stageUpdate } = require("./updater");
 const { readBuildInfo, isNewBuild } = require("./buildInfo");
 const { createMediaFolder } = require("./media");
+const { createPartsFolder } = require("./parts");
 const { createEngineStarter, trainerRequest, voiceRequest } = require("./voice");
 const { EMPTY: EMPTY_PROJECT_MENU, parseProjectMenu, fileMenu } = require("./projectMenu");
 const { CAPTURE_TYPES, describeSources, pickSource, displayFor, createCursorPoller } = require("./recording");
+const { createRecordingControls } = require("./recordingControls");
 
 // The end-to-end tests (desktop/e2e) put stand-ins for the network, the keychain and the browser
 // here, so that no test reaches a real account. A packaged app never reads this.
@@ -86,8 +88,8 @@ It reloads by itself as soon as the preview is up again.</p></body>`;
 function watchPreview(win) {
   let up = true;
   const timer = setInterval(async () => {
-    // Reloading would cut a live off.
-    if (live && live.active) return;
+    // Reloading would cut a live or a recording off.
+    if ((live && live.active) || recordingControls.active) return;
     let nowUp = false;
     try {
       const res = await fetch(config.previewUrl, { method: "HEAD", cache: "no-store" });
@@ -143,8 +145,13 @@ function createWindow() {
     watchPreview(mainWindow);
   }
 
+  // The page that was recording is gone; its take is on the disk and is offered when the page is back.
+  mainWindow.webContents.on("did-start-loading", () => recordingControls.end());
+  mainWindow.webContents.on("render-process-gone", () => recordingControls.end());
+
   mainWindow.loadURL(config.startUrl);
   mainWindow.on("closed", () => {
+    recordingControls.end();
     mainWindow = null;
   });
 }
@@ -394,6 +401,16 @@ ipcMain.handle("desktop:media-list", (event) => {
   return media().list();
 });
 
+// Takes while they record, and media files too big for one message.
+let partsFolder = null;
+const parts = () => (partsFolder ??= createPartsFolder(media().dir));
+const PART_CALLS = ["write", "put", "read", "remove", "list", "keep", "mediaSize", "readMedia", "free"];
+ipcMain.handle("desktop:media-parts", (event, method, ...args) => {
+  assertAppSender(event);
+  if (!PART_CALLS.includes(method)) throw new Error("Refused: unknown request.");
+  return parts()[method](...args);
+});
+
 // The local voice engine: only its own loopback address and calls (voice.js).
 if (standIns.hidden) app.dock?.hide();
 const sendToEngine = standIns.voice?.fetch || fetch;
@@ -486,7 +503,7 @@ function liveActive(on) {
     powerSaveBlocker.stop(liveAwake);
     liveAwake = null;
   }
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.setBackgroundThrottling(!on);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.setBackgroundThrottling(!on && !recordingControls.active);
 }
 
 function startLive() {
@@ -547,7 +564,8 @@ function supportsSystemAudio() {
 }
 
 async function captureSources() {
-  return desktopCapturer.getSources({ types: CAPTURE_TYPES, thumbnailSize: { width: 320, height: 200 }, fetchWindowIcons: false });
+  const from = standIns.desktopCapturer || desktopCapturer;
+  return from.getSources({ types: CAPTURE_TYPES, thumbnailSize: { width: 320, height: 200 }, fetchWindowIcons: false });
 }
 
 ipcMain.handle("desktop:recording-sources", async (event) => {
@@ -565,11 +583,18 @@ ipcMain.handle("desktop:recording-permissions", async (event, kinds) => {
   assertAppSender(event);
   const out = {};
   for (const kind of Array.isArray(kinds) ? kinds : []) {
-    if (process.platform !== "darwin") out[kind] = "granted";
+    if (standIns.mediaAccess) out[kind] = standIns.mediaAccess(kind);
+    else if (process.platform !== "darwin") out[kind] = "granted";
     else if (kind === "camera" || kind === "microphone") out[kind] = (await systemPreferences.askForMediaAccess(kind)) ? "granted" : "denied";
     else if (kind === "screen") out[kind] = systemPreferences.getMediaAccessStatus("screen");
   }
   return out;
+});
+
+ipcMain.handle("desktop:recording-permission-status", (event) => {
+  assertAppSender(event);
+  const status = (kind) => (standIns.mediaAccess ? standIns.mediaAccess(kind) : process.platform === "darwin" ? systemPreferences.getMediaAccessStatus(kind) : "granted");
+  return { camera: status("camera"), microphone: status("microphone") };
 });
 
 ipcMain.handle("desktop:cursor-start", async (event) => {
@@ -596,6 +621,45 @@ ipcMain.handle("desktop:cursor-stop", (event) => {
   const result = cursorPoller ? cursorPoller.stop() : null;
   cursorPoller = null;
   return result;
+});
+
+// The menu bar item, the shortcuts in every app and the awake Mac while a take runs.
+let recordingAwake = null;
+const recordingControls = createRecordingControls({
+  globalShortcut: standIns.globalShortcut || globalShortcut,
+  // Only macOS shows text in the menu bar; elsewhere the red bar in the window has the controls.
+  makeTray: () => (process.platform === "darwin" && !standIns.hidden ? new Tray(nativeImage.createEmpty()) : null),
+  buildMenu: (items) => Menu.buildFromTemplate(items),
+  send: (command) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("studio:recording-command", command);
+  },
+  keepAwake: (on) => {
+    if (on && recordingAwake === null) recordingAwake = powerSaveBlocker.start("prevent-display-sleep");
+    if (!on && recordingAwake !== null) {
+      powerSaveBlocker.stop(recordingAwake);
+      recordingAwake = null;
+    }
+    // The studio is behind what is being recorded, and has to keep its clock and meters running there.
+    if (mainWindow && !mainWindow.isDestroyed() && !standIns.hidden) mainWindow.webContents.setBackgroundThrottling(!on && !(live && live.active));
+  },
+});
+ipcMain.handle("desktop:recording-status", (event, status) => {
+  assertAppSender(event);
+  recordingControls.update(status);
+});
+app.on("before-quit", (event) => {
+  // A test that failed while it recorded must not leave this question on the screen.
+  if (!recordingControls.active || standIns.hidden) return;
+  const choice = dialog.showMessageBoxSync({
+    type: "warning",
+    message: "A recording is running",
+    detail: "What is recorded so far is on this Mac, and Learn Studio offers it when it opens again.",
+    buttons: ["Keep Recording", "Quit"],
+    defaultId: 0,
+    cancelId: 0,
+  });
+  if (choice !== 1) event.preventDefault();
+  else recordingControls.end();
 });
 
 function setUpCapture() {
@@ -626,7 +690,7 @@ function watchInstalledBuild() {
   let offered = null;
   setInterval(async () => {
     const current = readBuildInfo(WEB_ROOT);
-    if (!isNewBuild(launched, current) || !mainWindow || mainWindow.isDestroyed()) return;
+    if (!isNewBuild(launched, current) || !mainWindow || mainWindow.isDestroyed() || recordingControls.active) return;
     const key = `${current.commit}@${current.builtAt}`;
     if (offered === key) return;
     offered = key;

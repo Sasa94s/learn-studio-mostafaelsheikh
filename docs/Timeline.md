@@ -180,14 +180,20 @@ A lesson with no video concepts (a blank project) gets no scenes.
 ### The docked timeline
 
 As in video editors, the timeline is not a floating panel: `TimelineDock` docks it under the
-stage across the whole canvas. In `frontend/src/lib/workspace/panels.ts` the timeline entry has
+stage across the whole canvas, or as a column at the left or right edge. Drag its header out of
+the dock towards an edge to move it (a highlight shows where it lands, Esc calls it off), use the
+dock buttons in its header, or the **Window** menu. At a side it takes the canvas's outer edge and
+the panel dock of that side stands beside it. In `frontend/src/lib/workspace/panels.ts` the timeline entry has
 `docked: "bottom"`, so `panelInsets` leaves it out and the dock is laid out on its own:
 
 | Piece | What it does |
 | --- | --- |
-| `layout.dock` | `{ height, collapsed }`, saved with the panel layout. A layout saved before the dock opens the timeline once. |
-| `DOCK` | Default height 280 px, at least 150 px, header 36 px, at most 70% of the canvas. |
-| `dockInset(layout, available, canvasHeight)` | The room the dock takes at the bottom: 0 when hidden or with the whole interface hidden, the header when collapsed. The stage's free area, the status bar, the lesson preview bar and the floating panels all keep above it. |
+| `layout.dock` | `{ edge, height, width, collapsed }`, saved with the panel layout; `height` is used at the bottom and `width` at a side. A layout saved before the edges opens at the bottom. A layout saved before the dock opens the timeline once. |
+| `DOCK` | Default height 280 px, at least 150 px, header 36 px, at most 70% of the canvas. At a side: default width 440 px, at least 280 px, and it always leaves the stage 320 px. |
+| `dockInset(layout, available, canvasHeight)` | The room the dock takes at the bottom: 0 when hidden, at a side or with the whole interface hidden, the header when collapsed. The stage's free area, the status bar, the lesson preview bar and the floating panels all keep above it. |
+| `timelineInsets(layout, available, canvas)` | The same room for each edge; at most one is not 0. |
+| `moveTimeline(layout, edge, available, canvasWidth)` | Moves it. If the stage would be left with less than 560 px, that side's panel dock folds to icons, and opens again when the timeline leaves. |
+| `timelineEdgeAt(x, y, area)` | The edge a dragged header would dock to (`lib/workspace/windows.ts`). |
 | `setDock(layout, patch)` | Resize or collapse; `Workspace.setDock` in `useWorkspaceLayout`. |
 
 While the playhead moves, `followScroll(mode, playing, x, scrollLeft, viewPx)` in the same
@@ -202,6 +208,9 @@ major tick every five).
 
 The tools and keys follow the common ground of Final Cut Pro, Premiere Pro, DaVinci Resolve and
 CapCut: Select `A`, Blade `B`, Slip `Y`, snapping `N`, duplicate `⌘D`, split at the playhead `⌘B`, `Delete` leaves a gap
-and `⇧Delete` ripples, freeze frame `⌥F`, marker `M`, `Space`/`K`/`L` to play and pause, the
+and `⇧Delete` ripples, freeze frame `⌥F`, marker `M`, `K`/`L` to pause and play, the
 arrows to step frames, `⌘=`/`⌘−`/`⇧Z` to zoom. They act only while the timeline has focus, and
-stop there, so the canvas keeps its own keys elsewhere.
+stop there, so the canvas keeps its own keys elsewhere. `Space` is the exception: it plays and pauses
+from the playhead anywhere in the studio (`components/timeline/SpacePlayback.tsx`; `spaceIsTaken` in
+`lib/workspace/viewport.ts` names the text fields, dialogs and menus that keep it). It acts on release,
+and a pointer press while it is held makes it a canvas pan instead.

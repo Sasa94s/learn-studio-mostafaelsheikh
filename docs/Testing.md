@@ -69,7 +69,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/stage/projectFile.test.ts` | The `.lstudio` file round trip (project, the template it uses, imported files, timeline recordings once each); no sign-off in the file; version 1 files; refusing other files and newer versions; ignoring paths outside `assets/`. |
 | `src/lib/stage/snap.test.ts` | Snapping to the stage centre and to another layer's edges, Shift's axis lock, distances in video pixels, the X/Y range inside a zone, and the snap distance at any zoom. |
 | `src/lib/stage/playback.test.ts` | Reading a lesson's segments, the segment at a time, one-shot styles playing once, and the drone presenting its box on a concept cue. |
-| `src/lib/workspace/viewport.test.ts` | Canvas navigation: fit for every aspect ratio, zoom against the video's real width, zoom steps and limits, zooming toward the pointer, wheel and pinch factors, keeping the stage on the canvas, the zoom shortcuts, and ignoring keys while typing. |
+| `src/lib/workspace/viewport.test.ts` | Canvas navigation: fit for every aspect ratio, zoom against the video's real width, zoom steps and limits, zooming toward the pointer, wheel and pinch factors, keeping the stage on the canvas, the zoom shortcuts, ignoring keys while typing, and which focused elements keep Space from playing the timeline. |
 | `src/lib/workspace/panels.test.ts` | Canvas panels: default open set, toggle, hide-all keeping the open list, show or close all, front-to-back order, clamping to the canvas, anchoring to the nearer edge, stored layout repair, fitting the stage between panels for every aspect ratio, zoom steps, Mac menu commands, the Mac app menu matching the panel list, and the File menu sending only known file commands. |
 | `src/lib/workspace/workspaces.test.ts` | Side docks: docking as a tab or a new group, floating out, empty groups dropped, the timeline never in a side dock, a docked panel behind a tab coming to the front, closing a group, icons-only width, storage and old layouts opening in Edit. Workspaces: built-ins use real panels once each, switching keeps changes until reset, save as new and delete, a malformed store, and the Mac app's Workspaces menu matching. |
 | `src/lib/cloud/cloud.test.ts` | Save in cloud: SHA-256 and PKCE; SigV4 against AWS's published example; least-access OAuth URLs, callback parsing, code exchange without a secret, refresh in the browser and through the Mac app, reconnect when no refresh token; device connection validation (no plain http to remote servers, no secrets shown); the SHA-256 location index; each connector's upload (OneDrive simple and chunked, Google Drive multipart with appProperties and reuse, Dropbox, signed S3 PUT, WebDAV folders) with a fake fetch; hash mismatch refused on save and on open; refreshed tokens stored back. |
@@ -77,6 +77,8 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/cursor/cursor.test.ts` | Cursor settings repair and the blue/purple colour guard; interpolation, jitter removal, smoothing, stops, straight moves, path edits and idle fade; shortcut labels (Mac and Windows), joined typing with Backspace, repeat counts, redacted keys, Arabic right to left; click effects, clicks landing on their recorded spot, the demo track. |
 | `src/lib/cursor/timeline.test.ts` | Recording-to-timeline time through trim and speed; `cursorEffects` on a screen clip survives a save and load; keystroke clips placed where the keys play, made again without duplicates, locked tracks left alone, broken payloads dropped. |
 | `src/lib/recording/prompter.test.ts` | Script reader: a lesson's scripts, Arabic direction, position by words per minute, line steps, the script track (skipped and repeated lines), captions from it, the voice gate, settings repair. |
+| `src/lib/recording/lineUp.test.ts`, `follow.test.ts`, `montage.test.ts`, `captionTakes.test.ts` | Several takes of a caption: the same words found in a slower, later and quieter take, words estimated from pauses, where a caption splits; choosing, splitting, moved cuts and one level; on the timeline, room made and given back, the AI voice and the avatar leaving and coming back, one shared track, locked tracks; numbers and layers of takes, a part that was said again in its place; a picture that waits for its word and never goes back. |
+| `src/lib/recording/devices.test.ts` | Devices kept ready: opened together, a copy for each recording, closed when not wanted, unplugged ones noticed, Bluetooth microphones not held. |
 | `src/lib/live/live.test.ts` | Live streaming: platforms start switched off, stored settings repaired, what stops a platform from going live, upload needed and the quality that fits, the quality following the internet, and the picture layouts for wide and upright. |
 | `src/lib/interactive/player.test.ts` | In-video quizzes stop forward playback and long seeks, the seek limit, grading, hotspot timing and link safety, chapters, Arabic transcript search, authoring problems, and the round trip through timeline markers and hotspot clips. |
 | `src/lib/scorm/scorm.test.ts` | SCORM 1.2 manifest, badge, script-safe lesson data, identical zip bytes, and the package player's rules matching the studio player's. |
@@ -155,6 +157,43 @@ minute and a half.
 speech from the stand-in engine. It pastes a shorter script and undoes it, gives a part to another person
 and then to the presenter, as their Cartoon version and as the picture on the stage, checks that a moment is drawn the same after going elsewhere and back, and
 exports two seconds with their sound. It takes about a minute and a half.
+
+### Recording, end to end
+
+`e2e/recording.e2e.js` records with Chromium's fake camera and a microphone made in the page
+(`e2e/microphone.js`) that "says" three sentences, each a tone, over and over. No real device is opened. It takes about six minutes. It checks that:
+
+- the sound check says *Sounds good*, and a running take is already on the disk;
+- **Say it again** leaves the mistake out of the review, of playback and of the timeline, where the
+  two parts meet, and the saved file has its length;
+- in the script reader, **R** goes back to the line and the review names it;
+- when macOS does not list the screens, the panel says to allow Screen Recording;
+- several takes of one caption, by voice and on camera, line up; parts of two are joined and meet on the timeline; the choice
+  opens again as it was, a whole take replaces it, and it comes off again;
+- a picked part is recorded again in its place only, by voice and on camera, and stops by itself; with nothing picked a new take
+  goes right above the one stood on, and the numbers stay when a take is deleted;
+- the takes window maximizes with its picture, stays maximized for the next caption, and closes on Esc one thing at a time;
+  minimized while it records, the take still lands in it;
+- after the app is killed in the middle of a take, the next start offers it and brings it back.
+
+macOS's permission questions, the list of screens and the shortcuts are stand-ins, so a check after a build never asks
+the person at the Mac for the camera, the microphone or the screen, and never waits for an answer. Those three and the menu
+bar item need a try on a Mac.
+
+### Space to play and pause, end to end
+
+`e2e/space.e2e.js` presses Space with the focus on the stage, a button, a list, a slider and a dock
+tab, and checks that it plays and pauses from the playhead, that Space and drag pans instead, and
+that text fields and dialogs keep the key.
+
+### Windows, end to end
+
+`e2e/windows.e2e.js` takes about a minute. It drags the timeline to a side and back, resizes it and
+opens the app again; resizes docked groups and a floating panel; maximizes panels and takes them
+full screen with the buttons and the keys; and, with the fake camera, moves and resizes the self
+view during a take and puts it behind the script, then resizes, maximizes and minimizes the review.
+`LEARN_STUDIO_E2E_SHOTS=<folder>` keeps screenshots. A real camera and macOS's own full screen
+need a try on a Mac.
 
 ### Social publishing, end to end
 

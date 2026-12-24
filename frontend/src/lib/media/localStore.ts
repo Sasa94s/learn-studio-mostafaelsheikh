@@ -9,6 +9,7 @@
  */
 
 import { getDesktopBridge, type DesktopMediaBridge } from "@/lib/desktop";
+import { Sha256 } from "./sha256";
 
 export type MediaSource = "recording" | "upload" | "step-capture" | "ai-image" | "ai-voice";
 
@@ -96,7 +97,16 @@ export function mediaIdFor(sha256: string): string {
   return `med_${sha256.slice(0, 24)}`;
 }
 
-export async function sha256Hex(data: Blob | ArrayBuffer): Promise<string> {
+/** Files above this are hashed, written and read in pieces instead of being held in memory. */
+export const BIG_FILE = 64 * 1024 * 1024;
+const PIECE = 16 * 1024 * 1024;
+
+export async function sha256Hex(data: Blob | ArrayBuffer, bigFile = BIG_FILE): Promise<string> {
+  if (data instanceof Blob && data.size > bigFile) {
+    const hash = new Sha256();
+    for (let at = 0; at < data.size; at += PIECE) hash.update(new Uint8Array(await data.slice(at, at + PIECE).arrayBuffer()));
+    return hash.hex();
+  }
   const buf = data instanceof ArrayBuffer ? data : await data.arrayBuffer();
   const digest = await crypto.subtle.digest("SHA-256", buf);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -286,9 +296,19 @@ export function desktopBackend(bridge: DesktopMediaBridge): FileBackend {
   return {
     kind: "desktop",
     async write(name, data) {
-      await bridge.write(name, await data.arrayBuffer());
+      if (!bridge.parts || data.size <= BIG_FILE) return bridge.write(name, await data.arrayBuffer());
+      const part = `${name.slice(0, 64)}.part`;
+      await bridge.parts.remove(part);
+      for (let at = 0; at < data.size; at += PIECE) await bridge.parts.write(part, at, await data.slice(at, at + PIECE).arrayBuffer());
+      await bridge.parts.keep(part, name);
     },
     async read(name) {
+      const size = bridge.parts ? await bridge.parts.mediaSize(name) : null;
+      if (bridge.parts && size !== null && size > BIG_FILE) {
+        const pieces: Blob[] = [];
+        for (let at = 0; at < size; at += PIECE) pieces.push(new Blob([await bridge.parts.readMedia(name, at, Math.min(size, at + PIECE))]));
+        return new Blob(pieces);
+      }
       const buf = await bridge.read(name);
       return buf ? new Blob([buf]) : null;
     },

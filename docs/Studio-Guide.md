@@ -48,7 +48,7 @@ Export) arranges them for the job. Covered in depth on
   fonts, preset `.json` or `.lstudio` files anywhere on the app, paste an image with `⌘V`, or use
   **Import…** (`⌘⇧I`). See
   [Templates, Import and Project Files](Templates-and-Projects.md).
-- **Lesson preview:** **Preview** (or `K`) plays the selected lesson's video on the canvas with its
+- **Lesson preview:** **Preview** (or `K`; then `Space` pauses and plays) plays the selected lesson's video on the canvas with its
   segments, subtitles and animations, with a timeline to jump between segments.
 - **Moving the view:** hold **Space** and drag (or the **Hand** tool, **H**) to pan; **⌘** or
   **Ctrl** + scroll, or a trackpad pinch, zooms toward the pointer; `⌘ 0` fits and `⌘ 1` shows
@@ -71,7 +71,7 @@ Export) arranges them for the job. Covered in depth on
   Secondary), **Animation** (style of the selected layer, with **Apply**, **Revert** and
   **Replay**; also in the options bar), **Typography** (the font library and every text setting), **Effects** (color, filters, background removal, device frames,
   shadows and the animated background of the selected layer and its timeline clip; see
-  [Visual Effects](Visual-Effects.md)), **Avatars** (**New real avatar**, **New cartoon avatar**,
+  [Visual Effects](Visual-Effects.md)), **Avatars** (**New real avatar**, **New cartoon avatar**, the owner's [private avatars](Private-Avatars.md),
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),
   **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer),
   **Timeline** (the lesson video's scenes and clips, docked under the stage; see below), **Video export** (**One file** or
@@ -99,23 +99,27 @@ Export) arranges them for the job. Covered in depth on
   recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), **Review**
   (comments pinned to a time, review files, review links and the verdict; owner, reviewer,
   author and AI pipeline; see [Review and Collaboration](Review-and-Collaboration.md)),
-  **Recording** (screen, camera, microphone, system audio and the cursor track, layouts,
-  **Record**, **Pause**, **Stop** and the takes on this device, and a script reader for recording
-  yourself on video or voice only while reading the lesson; see [Recording](Recording.md)) and **Live stream** (go live on several
+  **Recording** (a screen lesson, yourself on camera or your voice only, with the lesson's script to
+  read from, a check of the sound, several takes of one caption to compare and join, and the takes on this device; see [Recording](Recording.md)) and **Live stream** (go live on several
   platforms at the same time, in the Mac app; see [Live Streaming](Live-Streaming.md)).
-  While a take records, a red bar near the bottom shows the time with **Pause**, **Resume** and
-  **Stop**.
+  While a take records, a red bar near the bottom shows the time with **Say it again** (fixes a
+  mistake without stopping), **Pause**, **Mark** and **Stop**. The take's review opens after it.
 
   The Edit workspace is open the first time.
 - **Docks and tabs:** panels sit as tabs in groups in the left and right docks. Click a tab to
   show it, drag it onto another group's tabs, between groups, or out onto the canvas to float it,
   and drag a floating panel to the left or right edge (or onto a dock's tabs) to dock it again.
   `«`/`»` folds a dock to icons. See [Canvas and panels](Blueprint-Studio.md#canvas-and-panels).
+  Drag the line between two groups to make one taller.
+- **Minimize, maximize, full screen:** the same three buttons are on every panel, on the timeline
+  and on the camera and take pictures, also while recording. `` ` `` maximizes the panel under the
+  pointer, ``Ctrl+` `` takes it full screen, and **Esc** goes back.
+  See [Window controls](Blueprint-Studio.md#window-controls).
 - **Workspaces:** the **Workspace** button in the top bar (`Alt+Shift+1` to `Alt+Shift+6`) switches
   between Edit, Design, Record, Audio, Review and Export; each keeps your changes until **Reset to
   saved layout**, and **Save as new workspace…** keeps your own.
-- **Moving floating panels:** drag a panel's title bar to move it, drag its bottom-right corner to resize
-  it, double-click the title (or the arrow) to collapse it to its title, and **×** to hide it.
+- **Moving floating panels:** drag a panel's title bar to move it, drag any edge or corner to resize
+  it, double-click the title to minimize it to its title, and **×** to hide it.
   A panel dropped on the right half sticks to the right edge when the window resizes.
 - **Window menu:** a check per panel to show or hide it, **Show all panels**, **Close all
   panels**, **Hide interface (canvas only)** and **Reset workspace to saved layout**. Shortcuts:
@@ -125,7 +129,7 @@ Export) arranges them for the job. Covered in depth on
 
 ### Timeline
 
-The **Timeline** is docked under the stage, across the whole canvas, as in video editors (Final
+The **Timeline** is docked under the stage (or [at a side](#timeline)), across the whole canvas, as in video editors (Final
 Cut Pro, Premiere Pro, DaVinci Resolve, CapCut). It is open by default; the stage, the floating
 panels and the status bar keep to the room above it. It edits the selected lesson's video as
 scenes on a timeline ([Timeline](Timeline.md)). A project over a course lesson edits
@@ -139,10 +143,13 @@ that lesson's video; any other project has a timeline of its own ([Projects](Pro
   saved until you change something; the first edit saves it as the lesson's video. A blank
   lesson with no video concepts opens empty.
 - **The dock:** drag its top edge to make it taller or shorter (or focus the edge and press the
-  up and down arrows); double-click the edge, or use the arrow at the right of its header, to
-  collapse it to the header and open it again; **×** or `Alt+9` (Window menu, **Timeline**) hides
+  up and down arrows); double-click the edge, or use **Minimize** in its header, to
+  fold it to the header and open it again; **×** or `Alt+9` (Window menu, **Timeline**) hides
   and shows it. Its height and state are kept with the panel layout. It is hidden in full screen
   and when the whole interface is hidden (`⌘\`).
+- **At a side:** drag the header to the left or right edge of the canvas to make the timeline a
+  column there, and back to the bottom the same way. The two dock buttons in the header and the
+  Window menu do the same. If the stage would get too narrow, the panels on that side fold to icons.
 - **Header:** a tab per scene and **+ Scene**; the transport (go to start, previous frame,
   play/pause, next frame, go to end); and the playhead and scene length as timecode
   (minutes:seconds:frames at 25 fps).
@@ -166,10 +173,15 @@ that lesson's video; any other project has a timeline of its own ([Projects](Pro
   markers and the playhead, and holding `⌘` or `Ctrl` while dragging skips snapping. Each track
   header can hide, lock and (audio and video) mute its track. Drag an item from the media bin onto
   a track to add it at that time.
-- **Keys while the timeline has focus** (click in it first): `Space` plays and pauses, `K` pauses,
+- **Space plays and pauses** from wherever the playhead (the vertical line) stands, whatever has
+  the focus: the stage, a panel, the timeline or full screen. The key acts when you let go of it, so
+  holding **Space** and dragging still pans the stage. While the lesson preview is open, `Space`
+  plays and pauses the preview. It types a space in text fields, and keeps its normal use in open
+  dialogs and menus. Buttons and dock tabs are pressed with `Enter`.
+- **Keys while the timeline has focus** (click in it first): `K` pauses,
   `L` plays, the left and right arrows step one frame (with `Shift`, one second), `Home` and
   `End` go to the start and end, `⌘=` and `⌘−` (or `Ctrl` or `⌥` with the scroll wheel) zoom the
-  timeline. Outside the timeline the same keys keep their canvas meaning (`Space` pans the stage).
+  timeline. Outside the timeline the same keys keep their canvas meaning (`K` plays the lesson preview).
   Undo and redo (`⌘Z`, `⇧⌘Z`) work anywhere on the canvas.
 - **Stage:** while a scene is open the stage shows the moment at the playhead: a layer with no
   clip there is hidden, and a clip's animation style applies. Playing moves the playhead.

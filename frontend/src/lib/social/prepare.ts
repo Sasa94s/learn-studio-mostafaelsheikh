@@ -7,6 +7,7 @@ import type { AvatarProfile } from "@/types/avatar";
 import type { Lesson } from "@/types/course";
 import type { StudioProject } from "@/types/project";
 import type { DraftMedia, StoredFile } from "@/types/social";
+import { assertPublishable } from "@/lib/avatars/privateAvatars";
 import { loadActor, loadPerformer, mediaOnDevice } from "@/lib/avatars/loadPerformer";
 import { loadStageAssets } from "@/lib/export/assets";
 import { ExportCancelled, renderExport, type RenderOptions } from "@/lib/export/encode";
@@ -210,6 +211,8 @@ export async function prepareFile(file: Blob, name: string, opts: RenderOptions 
 
 /** One of a project's outputs, rendered or read from this device. */
 export async function prepareOutput(r: ProjectRender, output: ProjectOutput, opts: RenderOptions = {}): Promise<DraftMedia> {
+  // Also for a project's own files, which may show the avatar.
+  assertPublishable(r.project.preset);
   const { source } = output;
   const name = `${r.project.name}: ${output.label.replace(/^(Scene|Picture): /, "")}`;
   const synthetic = renderSource(r.lesson, null).contentSource !== "human-supervised";

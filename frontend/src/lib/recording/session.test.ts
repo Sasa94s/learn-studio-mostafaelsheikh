@@ -116,8 +116,9 @@ describe("recording session", () => {
   it("leaves a countdown out of the take", async () => {
     const f = fakeEnv();
     const s = new RecordingSession(f.env, { screen: true, camera: false, mic: false, systemAudio: false, cursor: false });
-    await s.start();
-    s.pause();
+    await s.start({ hold: true });
+    expect(f.recorders.every((r) => r.state === "inactive")).toBe(true);
+    expect(s.elapsed()).toBe(0);
     f.tick(3000);
     s.beginNow();
     f.tick(250);
@@ -173,5 +174,22 @@ describe("recording session", () => {
     await s.start();
     expect(s.streamFor("camera")?.getVideoTracks()).toHaveLength(1);
     expect(s.streamFor("screen")).toBeNull();
+  });
+
+  it("opens the camera and the microphone together, and closes the one that opened when the other fails", async () => {
+    const asked: string[] = [];
+    const mic = track("audio");
+    let refuse = () => {};
+    const { env } = fakeEnv();
+    env.getUserMedia = (c) => {
+      asked.push(c.video ? "camera" : "mic");
+      return c.video ? new Promise((_, no) => (refuse = () => no(Object.assign(new Error("denied"), { name: "NotAllowedError" })))) : Promise.resolve(stream([mic]));
+    };
+    const s = new RecordingSession(env, { screen: false, camera: true, mic: true, systemAudio: false, cursor: false });
+    const started = s.start();
+    expect(asked).toEqual(["camera", "mic"]);
+    refuse();
+    await expect(started).rejects.toThrow(/Camera: permission/);
+    expect(mic.stopped).toBe(true);
   });
 });
