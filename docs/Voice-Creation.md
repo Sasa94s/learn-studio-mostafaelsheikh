@@ -145,8 +145,27 @@ trained further. The training stops by itself when less than 1.5 GB is free, and
 It does not read text. The narrator says the line first, with the chosen voice and way of speaking, and
 the trained voice then says the same thing again: pace, pauses and tone stay, the sound of the voice
 changes. So the best base for speech is your own quick copy, whose ways of speaking still pick themselves line by
-line. **Trained voice** in **Audio > Narration** turns it on or off, and a change marks the lines for
-**Update the voice**. With a voice of another pitch, the first line sets one shift for all lines.
+line. **Trained voice** in **Audio > Narration** turns it on or off, and picking another one
+says the scene's lines in it at once. With a voice of another pitch, the first line sets one shift for all lines.
+
+### Versions of one voice
+
+Each saved round of the training is a version, and all of them are in the **Trained voice** list. Of
+`MostafaV2`, Mostafa heard rounds 150 and 200 on 2026-12-24 and called both good, so both are offered and
+neither is a default. Each is asked for the way he heard it (`HEARD_AS` in `frontend/src/lib/voice/trainer.ts`):
+
+| Version | Pitch above the narrator | Index |
+| --- | --- | --- |
+| 150 rounds | 4 semitones | not used |
+| 200 rounds | none | 0.4 |
+
+Changing version is quick for three reasons:
+
+- The narrator's speech and its word times are kept while the studio is open, so only the last step is done again.
+- A version that was made before is on this device and comes back without the trainer.
+- Every version is as long as the narrator's line, so the picture stays and [the export](Video-Export.md#exporting-again) only mixes the sound again.
+
+**Make all again** starts from nothing, for a new take.
 
 ### What is tried and what is not
 

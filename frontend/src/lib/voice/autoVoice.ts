@@ -25,8 +25,8 @@ export const KEPT_SPEECH_CHANGED = "learn-studio:kept-speech";
 const MAX_KEPT = 600;
 
 const keyOf = (narrator: Narrator, scene: Scene, line: NarrationLine) => {
-  const { voice, style, trained, sung, speaking, pitch } = narrator.lineVoice(scene, line);
-  return JSON.stringify([line.spoken, voice, style?.id ?? "", speaking.pace, speaking.pauses, trained ? trainedKey(trained) : "", ...(sung ? [sung.sha256] : []), ...(pitch ? [`${pitch} st`] : [])]);
+  const { voice, style, trained, sung, speaking, pitch, range } = narrator.lineVoice(scene, line);
+  return JSON.stringify([line.spoken, voice, style?.id ?? "", speaking.pace, speaking.pauses, trained ? trainedKey(trained) : "", ...(sung ? [sung.sha256] : []), ...(pitch ? [`${pitch} st`] : []), ...(range !== 1 ? [`${range} wide`] : [])]);
 };
 
 type Kept = [key: string, speech: KeptSpeech][];
@@ -92,7 +92,7 @@ export function linesToVoice(scene: Scene, lines: NarrationLine[], here: MediaHe
 function speechFor(narrator: Narrator, scene: Scene, line: NarrationLine, here: MediaHere): NarrationTake | null {
   const speech = keptSpeech().get(keyOf(narrator, scene, line));
   if (!speech || !here(speech.media.mediaId)) return null;
-  const { voice, style, trained, sung, speaking, pitch } = narrator.lineVoice(scene, line);
+  const { voice, style, trained, sung, speaking, pitch, range } = narrator.lineVoice(scene, line);
   return {
     segmentId: line.segmentId,
     voice,
@@ -100,10 +100,14 @@ function speechFor(narrator: Narrator, scene: Scene, line: NarrationLine, here: 
     ...(style ? { style: style.id } : {}),
     ...(speaking.pace !== NATURAL.pace || speaking.pauses !== NATURAL.pauses ? { speaking } : {}),
     ...(pitch ? { pitch } : {}),
+    ...(range !== 1 ? { range } : {}),
     ...(trained ? { trained: trainedKey(trained) } : {}),
     ...(sung ? { sung: sung.sha256 } : {}),
   };
 }
+
+/** The speech that is already on this device for these lines, said the way this narrator says them. */
+export const keptTakes = (narrator: Narrator, scene: Scene, lines: NarrationLine[], here: MediaHere): NarrationTake[] => lines.flatMap((l) => speechFor(narrator, scene, l, here) ?? []);
 
 /** The lines that still have to be spoken for this scene. */
 export const linesToSpeak = (narrator: Narrator, scene: Scene, concepts: Concept[], here: MediaHere): NarrationLine[] =>

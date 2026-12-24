@@ -12,6 +12,8 @@ import { forgetFontWidths } from "@/lib/cinema/drawSubtitles";
 import { prepareCinema } from "@/lib/cinema/prepare";
 import { captionLookOf } from "@/lib/cinema/timeline";
 import { assertPublishable } from "@/lib/avatars/privateAvatars";
+import type { EncodedPacket, VideoCodec } from "mediabunny";
+import { PART_SEC, digest, exportedParts, loudnessThatShows, sameEncoder, type EncodedPart } from "./reuse";
 import { drawStageFrame, type StageAssets, type StageFrameOptions } from "./frame";
 import { GIF_MAX_SECONDS, frameCount, frameSize, mimeType, videoBitrate, type VideoExportPreset } from "./presets";
 import { reflowForAspect } from "./reflow";
@@ -27,11 +29,18 @@ export interface RenderRequest {
   atSec?: number;
   /** Looks up a file of the timeline; missing means this device's media store. */
   resolveMedia?: (ref: LocalMediaRef) => Promise<Blob | null>;
+  /**
+   * Names the pictures in `assets` (avatar, model, light, background), which are loaded anew each time.
+   * With it, parts of the video that look the same as in an earlier export are used again.
+   */
+  assetsKey?: string;
 }
 
 export interface RenderProgress {
   frame: number;
   frames: number;
+  /** Frames taken from an earlier export. */
+  reused?: number;
 }
 
 export interface RenderOptions {
@@ -84,12 +93,21 @@ async function prepare(req: RenderRequest) {
   await loadFonts(preset, req.source.cinema?.video);
   const cinema = req.source.cinema ? await prepareCinema(req.source, preset, { resolveMedia: req.resolveMedia }) : null;
   const assets = cinema ? { ...req.assets, cinema } : req.assets;
+  let loudness: ReturnType<typeof loudnessThatShows> | undefined;
   return {
     size,
     async draw(ctx: CanvasRenderingContext2D, source: ExportSource, t: number) {
       const graph = cinema && graphFor(source, preset, size, t, cinema);
       if (graph) await cinema!.load(graph);
       drawStageFrame(ctx, preset, source, assets, t, req.frame);
+    },
+    /** What frames `from` to `to` show, as text; the same text is the same picture. Null when it is not known. */
+    shows(source: ExportSource, from: number, to: number, fps: number): string | null {
+      if (!cinema) return null;
+      const still = { ...cinema, analysis: (loudness ??= loudnessThatShows(source, cinema.analysis)) };
+      const graphs = [];
+      for (let i = from; i < to; i++) graphs.push(graphFor(source, preset, size, i / fps, still));
+      return JSON.stringify(graphs);
     },
     dispose: () => cinema?.dispose(),
   };
@@ -206,36 +224,129 @@ export async function renderVideo(req: RenderRequest, opts: RenderOptions = {}):
   if (audio && !audioCodec) throw new Error("This browser cannot encode the sound. Use Chrome, Edge, Safari 17+ or the Mac app.");
 
   const { canvas, ctx } = makeCanvas(width, height);
-  const output = new mb.Output({
-    format: fmt === "mp4" ? new mb.Mp4OutputFormat({ fastStart: "in-memory" }) : new mb.WebMOutputFormat(),
-    target: new mb.BufferTarget(),
-  });
-  const video = new mb.CanvasSource(canvas, { codec, bitrate, keyFrameInterval: 2 });
-  output.addVideoTrack(video, { frameRate: fps });
-  const audioSource = audio && audioCodec ? new mb.AudioBufferSource({ codec: audioCodec, bitrate: 160_000 }) : null;
-  if (audioSource) output.addAudioTrack(audioSource);
+  const frames = frameCount(req.source.durationSec, fps);
+  const perPart = Math.max(1, Math.round(fps * PART_SEC));
+  const partCount = Math.ceil(frames / perPart);
   const stage = await prepare(req);
   try {
+    const keys = await partKeys(req, stage, { frames, perPart, fps, codec, width, height, bitrate });
+    const draw = async (reuse: boolean): Promise<EncodedPart[]> => {
+      const parts: (EncodedPart | undefined)[] = Array.from({ length: partCount }, (_, p) => (reuse && keys[p] ? exportedParts.get(keys[p]!) : undefined));
+      const framesOf = (p: number) => Math.min(frames, (p + 1) * perPart) - p * perPart;
+      const reused = parts.reduce((n, part, p) => n + (part ? framesOf(p) : 0), 0);
+      let done = reused;
+      if (reused) opts.onProgress?.({ frame: done, frames, reused });
+      for (let p = 0; p < partCount; p++) {
+        if (parts[p]) continue;
+        // Parts next to each other go through one encoder.
+        let end = p;
+        while (end < partCount && !parts[end]) end++;
+        const made = await encodeRun(mb, { canvas, codec, bitrate, fps, perPart, from: p * perPart, to: Math.min(frames, end * perPart) }, async (i) => {
+          checkAbort(opts.signal);
+          await stage.draw(ctx, req.source, i / fps);
+        }, () => opts.onProgress?.({ frame: ++done, frames, reused }));
+        made.forEach((part, k) => {
+          parts[p + k] = part;
+          const key = keys[p + k];
+          if (key) exportedParts.set(key, part);
+        });
+        p = end - 1;
+      }
+      return parts as EncodedPart[];
+    };
+    let parts = await draw(true);
+    // The browser changed its encoder since the earlier export.
+    if (!parts.every((p) => sameEncoder(p.meta, parts[0].meta))) {
+      exportedParts.clear();
+      parts = await draw(false);
+    }
+    checkAbort(opts.signal);
+
+    const output = new mb.Output({
+      format: fmt === "mp4" ? new mb.Mp4OutputFormat({ fastStart: "in-memory" }) : new mb.WebMOutputFormat(),
+      target: new mb.BufferTarget(),
+    });
+    const video = new mb.EncodedVideoPacketSource(codec);
+    output.addVideoTrack(video, { frameRate: fps });
+    const audioSource = audio && audioCodec ? new mb.AudioBufferSource({ codec: audioCodec, bitrate: 160_000 }) : null;
+    if (audioSource) output.addAudioTrack(audioSource);
+    try {
+      await output.start();
+      const sound = audioSource && audio ? audioSource.add(audio).then(() => audioSource.close()) : null;
+      for (const part of parts) for (const packet of part.packets) await video.add(packet, part.meta);
+      video.close();
+      await sound;
+      await output.finalize();
+    } catch (err) {
+      await output.cancel().catch(() => {});
+      throw err;
+    }
+    const buffer = output.target.buffer;
+    if (!buffer) throw new Error("The encoder returned no file.");
+    return new Blob([buffer], { type: mimeType(fmt) });
+  } finally {
+    stage.dispose();
+  }
+}
+
+/** A name for what each part of the video shows, or null for parts that cannot be used again. */
+async function partKeys(req: RenderRequest, stage: Awaited<ReturnType<typeof prepare>>, how: { frames: number; perPart: number; fps: number; codec: VideoCodec; width: number; height: number; bitrate: number }): Promise<(string | null)[]> {
+  const count = Math.ceil(how.frames / how.perPart);
+  if (req.assetsKey === undefined || !req.source.cinema) return Array(count).fill(null);
+  const { cinema: _cinema, audio: _audio, durationSec: _length, ...source } = req.source;
+  void [_cinema, _audio, _length];
+  const all = JSON.stringify([req.assetsKey, req.preset, req.exportPreset, req.frame, source, how.codec, how.width, how.height, how.bitrate]);
+  const keys: (string | null)[] = [];
+  for (let p = 0; p < count; p++) {
+    const from = p * how.perPart;
+    const to = Math.min(how.frames, from + how.perPart);
+    const shows = stage.shows(req.source, from, to, how.fps);
+    keys.push(shows && (await digest(`${all}|${from}-${to}|${shows}`)));
+  }
+  return keys;
+}
+
+/** Draws and encodes frames `from` to `to`, and gives them back in parts that each start with a key frame. */
+async function encodeRun(
+  mb: typeof import("mediabunny"),
+  run: { canvas: HTMLCanvasElement | OffscreenCanvas; codec: VideoCodec; bitrate: number; fps: number; perPart: number; from: number; to: number },
+  draw: (frame: number) => Promise<void>,
+  onFrame: () => void
+): Promise<EncodedPart[]> {
+  const packets: EncodedPacket[] = [];
+  let meta: EncodedVideoChunkMetadata | undefined;
+  // The file itself is thrown away; only the encoded frames are taken from it.
+  const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: "in-memory" }), target: new mb.NullTarget() });
+  const source = new mb.CanvasSource(run.canvas, {
+    codec: run.codec,
+    bitrate: run.bitrate,
+    keyFrameInterval: PART_SEC,
+    onEncodedPacket: (packet, m) => {
+      packets.push(packet);
+      if (m?.decoderConfig) meta ??= m;
+    },
+  });
+  output.addVideoTrack(source, { frameRate: run.fps });
+  try {
     await output.start();
-    if (audioSource && audio) await audioSource.add(audio);
-    const frames = frameCount(req.source.durationSec, fps);
-    for (let i = 0; i < frames; i++) {
-      checkAbort(opts.signal);
-      const t = i / fps;
-      await stage.draw(ctx, req.source, t);
-      await video.add(t, 1 / fps);
-      opts.onProgress?.({ frame: i + 1, frames });
+    for (let i = run.from; i < run.to; i++) {
+      await draw(i);
+      await source.add(i / run.fps, 1 / run.fps, { keyFrame: (i - run.from) % run.perPart === 0 });
+      onFrame();
     }
     await output.finalize();
   } catch (err) {
     await output.cancel().catch(() => {});
     throw err;
-  } finally {
-    stage.dispose();
   }
-  const buffer = output.target.buffer;
-  if (!buffer) throw new Error("The encoder returned no file.");
-  return new Blob([buffer], { type: mimeType(fmt) });
+  if (!meta) throw new Error("The encoder returned no picture.");
+  const parts: EncodedPart[] = [];
+  for (const packet of packets) {
+    const p = Math.floor((Math.round(packet.timestamp * run.fps) - run.from) / run.perPart);
+    if (!parts[p] && packet.type !== "key") throw new Error("The encoder did not start a part with a whole picture.");
+    (parts[p] ??= { packets: [], meta }).packets.push(packet);
+  }
+  return parts;
 }
 
 /** Renders whatever the export preset says (video, GIF or thumbnail). */

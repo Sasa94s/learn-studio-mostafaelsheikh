@@ -284,26 +284,41 @@ test("a chosen way of speaking, then the trained voice on top: what Try it says 
   await narration.getByRole("button", { name: "Open", exact: true }).click();
 
   await narration.getByLabel("Speaking", { exact: true }).selectOption("Storytelling");
-  await narration.getByLabel("Trained voice").selectOption({ label: "Test voice, 200 rounds" });
   const tone = (line) => toneOf(line, says.Storytelling) + TRAINED_HZ;
-  await quiet();
-  const now = (await spoken()).length;
-  const tried = await tryIt();
-  const [line] = (await spoken()).slice(now);
-  assert.ok(Math.abs(tried - tone(line)) < 13, `Try it was heard at ${tried} Hz instead of ${tone(line)}`);
-
+  // Picking the trained voice is enough: the lines are made again in it at once.
+  const matches = () => until("every line is made again", async () => (await narration.getByText("The voice matches the script.").count()) > 0);
   await quiet();
   const before = (await spoken()).length;
-  await narration.getByRole("button", { name: /^Update the voice/ }).click();
-  await until("every line is made again", async () => (await narration.getByText("The voice matches the script.").count()) > 0);
-  const lines = (await spoken()).slice(before);
+  await narration.getByLabel("Trained voice").selectOption({ label: "Test voice, 200 rounds" });
+  await matches();
+  // The shown scene is said first; the other tabs follow in the background.
+  const lines = (await spoken()).slice(before, before + lesson.length);
   assert.equal(lines.length, lesson.length);
+  await quiet();
+
+  // Another version starts from the speech that is there, and going back needs nobody at all.
+  const converted = () => app.evaluate(() => globalThis.e2e.voice.converted);
+  const said = (await spoken()).length;
+  const first = (await converted()).length;
+  await narration.getByLabel("Trained voice").selectOption({ label: "Test voice, 150 rounds" });
+  await matches();
+  assert.deepEqual((await converted()).slice(first, first + lesson.length), Array(lesson.length).fill(150));
+  await quiet();
+  const second = (await converted()).length;
+  await narration.getByLabel("Trained voice").selectOption({ label: "Test voice, 200 rounds" });
+  await matches();
+  assert.equal((await converted()).length, second, "the first version was made a second time");
+  assert.equal((await spoken()).length, said, "the narrator said the lines again");
+
+  const tried = await tryIt();
+  assert.ok(Math.abs(tried - tone(lines[0])) < 13, `Try it was heard at ${tried} Hz instead of ${tone(lines[0])}`);
   const spots = (await clips()).slice(0, 2);
   assertHeard(await listen(0, spots[1].to), spots, lines.slice(0, 2), tone);
   // Back to how it was, for the next test.
-  await narration.getByLabel("Trained voice").selectOption("");
   await narration.getByLabel("Voice", { exact: true }).selectOption(DEFAULT_VOICE);
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await narration.getByLabel("Trained voice").selectOption("");
+  await matches();
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Undo", exact: true }).click();
   await until("the first voice is back", async () => (await clips()).length === lesson.length);
 });
 
@@ -336,7 +351,7 @@ test("one caption is sung: its style decides the voices on offer, and Play has t
   await narration.getByLabel("Caption", { exact: true }).selectOption({ index: 2 });
   const caption = narration.getByRole("group", { name: "Settings for this caption" });
   const offered = (label) => caption.getByLabel(label, { exact: true }).locator("option").allInnerTexts();
-  assert.deepEqual(await offered("Trained voice"), ["Same as the lesson", "Off", "Test voice, 200 rounds"]);
+  assert.deepEqual(await offered("Trained voice"), ["Same as the lesson", "Off", "Test voice, 200 rounds", "Test voice, 150 rounds"]);
   await caption.getByLabel("Style").selectOption({ label: "I sing it myself" });
   assert.deepEqual(await offered("Trained singing voice"), ["None yet", "Test singer, 200 rounds"]);
   const use = caption.getByRole("button", { name: "Use it for this caption" });
