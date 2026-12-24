@@ -109,22 +109,23 @@ test("the motion model moves the presenter with the voice, and each scene can se
     return pictureAt(4);
   };
   const source = cinema().getByLabel("Movement comes from");
+  const simple = () => until("the simple movement plays", async () => (await page.locator("[data-voice-motion=simple]").count()) === 1);
   assert.equal(await source.inputValue(), "avatar");
+  await simple();
+  const start = await pictureAt(4);
+  await source.selectOption("model");
   const first = await moved("the voice was listened to");
-  await cinema().getByRole("button", { name: "Another take" }).click();
-  assert.equal(await source.inputValue(), "model", "the scene now has settings of its own");
+  assert.equal(first.at, start.at);
+  assert.notEqual(first.image, start.image);
   if (SHOTS) {
-    await cinema().getByLabel("Blinks a minute").scrollIntoViewIfNeeded();
+    await cinema().getByLabel("Strength", { exact: true }).scrollIntoViewIfNeeded();
     await cinema().screenshot({ path: path.join(SHOTS, "movement-settings.png") });
   }
-  const other = await moved("another take is ready");
-  assert.equal(other.at, first.at);
-  assert.notEqual(other.image, first.image);
-  await source.selectOption("simple");
-  await until("the simple movement plays", async () => (await page.locator("[data-voice-motion=simple]").count()) === 1);
-  assert.notEqual((await pictureAt(4)).image, other.image);
+  await cinema().getByRole("button", { name: "Another take" }).click();
+  assert.notEqual((await moved("another take is ready")).image, first.image);
   await source.selectOption("avatar");
-  assert.equal((await moved("the first movement is back")).image, first.image);
+  await simple();
+  assert.equal((await pictureAt(4)).image, start.image);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "voice-motion.png") });
 });
 
@@ -252,12 +253,11 @@ test("a short export has the picture and the voice, and moves the way the scene 
   assert.ok(film.loudest > 0.01, "the voice is in the file");
 
   // The same moment of the same scene, exported with each choice: only the movement can differ.
-  const films = { model: film };
-  await page.keyboard.press("Escape");
-  await source.selectOption("simple");
-  films.simple = await exportClip();
+  const films = { simple: film };
   await page.keyboard.press("Escape");
   await source.selectOption("model");
+  films.model = await exportClip();
+  await page.keyboard.press("Escape");
   await cinema().getByLabel("Strength", { exact: true }).selectOption("lively");
   films.lively = await exportClip();
   const moved = (a, b) => a.frame.filter((v, i) => i % 4 === 0 && Math.abs(v - b.frame[i]) > 40).length;

@@ -17,7 +17,8 @@ export const STRENGTHS = [
 export const BLINK_LIMITS = { min: 4, max: 40 };
 const MAX_TAKE = 9999;
 
-export const AVATAR_VOICE_MOTION: AvatarVoiceMotion = { source: "model", head: 1, body: 1, brow: 1, eyes: 1 };
+/** Mostafa chose the simple movement as the start; the model is a choice. */
+export const AVATAR_VOICE_MOTION: AvatarVoiceMotion = { source: "simple", head: 1, body: 1, brow: 1, eyes: 1 };
 
 /** The strength these amounts are, or nothing when a part was set by hand. */
 export const strengthOf = (s: MotionAmounts) => STRENGTHS.find(({ amounts }) => MOTION_PARTS.every(({ id }) => s[id] === amounts[id]));
@@ -28,7 +29,7 @@ const obj = (raw: unknown) => (raw && typeof raw === "object" && !Array.isArray(
 export function cleanAvatarVoiceMotion(raw: unknown): AvatarVoiceMotion {
   const o = obj(raw) ?? {};
   const amount = (id: keyof MotionAmounts) => Math.round(num(o[id], AMOUNT_LIMITS.min, AMOUNT_LIMITS.max, 1) * 100) / 100;
-  return { source: o.source === "simple" ? "simple" : "model", head: amount("head"), body: amount("body"), brow: amount("brow"), eyes: amount("eyes") };
+  return { source: o.source === "model" ? "model" : "simple", head: amount("head"), body: amount("body"), brow: amount("brow"), eyes: amount("eyes") };
 }
 
 export function cleanVoiceMotion(raw: unknown): VoiceMotionSettings | null {
