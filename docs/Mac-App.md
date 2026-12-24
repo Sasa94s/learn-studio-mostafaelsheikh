@@ -37,6 +37,7 @@ flowchart LR
 | `desktop/src/media.js` | The local media folder (`Media/` in the app data folder) for recordings and uploads; only `<sha256>.<ext>` names, bytes checked against the name. |
 | `desktop/src/parts.js` | `Media/Recording/`: takes written to the disk while they record, so a crash does not lose them. |
 | `desktop/src/recordingControls.js` | The menu bar item with the time and the ⌃⌥⌘ shortcuts, only while a take records ([Recording](Recording.md#say-it-again)). The Mac stays awake, quitting asks first, and a new build waits. |
+| `desktop/src/fullScreen.js` | Follows the window in and out of full screen. macOS animates it for under a second, and a page that leaves (or goes back in) before the end gets stuck, so the page asks `fullScreenSettled`, waits for its turn, and then does only the last thing that was asked for (`frontend/src/lib/workspace/fullScreenQueue.ts`). Esc on the way in goes to the page, which leaves on arrival. |
 | `desktop/src/recording.js` | Screen and window sources for the studio's own picker, and the whole-screen cursor sampling while a screen records. |
 | `desktop/src/staticFiles.js` | Maps URLs to export files the way the static host does (`/docs` to `docs.html`, unknown paths to `404.html`); refuses paths outside the export. |
 | `desktop/src/googleAuth.js` | Google sign-in through the system browser (OAuth 2.0 with PKCE and a loopback redirect). |

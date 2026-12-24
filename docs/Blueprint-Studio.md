@@ -209,7 +209,8 @@ reader's self view, a take in the review, the motion mirror and the live picture
 (`MediaBox.tsx`). The take review, the takes of a caption and the bigger dialogs (`WindowFrame.tsx`, `Modal` with `wide`)
 have the buttons too. See [Recording](Recording.md#bigger-and-smaller-pictures).
 
-For code: `useWindowMode` holds a window's state and full screen, `ResizeHandles` gives grips on
+For code: `useWindowMode` holds a window's state and full screen, `fullScreen.ts` is the only place
+that asks the browser for full screen (one step at a time, as macOS needs; see [Mac App](Mac-App.md)), `ResizeHandles` gives grips on
 every edge, `lib/workspace/windows.ts` has the size rules, and `remember.ts` keeps sizes in this
 browser's localStorage under `learn-studio.windows.v1`. A dialog that listens for Esc itself
 checks `mediaBoxIsBig()` and `pointerIsTracked()` first, so Esc shrinks a picture or calls off a

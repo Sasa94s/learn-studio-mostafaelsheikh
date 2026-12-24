@@ -52,6 +52,7 @@ import type { VoiceModelVersion } from "@/types/persona";
 import { AvatarPortraitView } from "@/components/avatars/AvatarPortraitView";
 import { KIT_AVATARS, assignAvatar, cloneAvatar, isOriginalLookFile } from "@/lib/avatars/library";
 import { DRONE_STYLES, THEMES, resolveTheme, stageDroneStyle, themeAvatar } from "@/lib/themes/themes";
+import { enterElement, fullScreenElement, leaveElement } from "@/components/workspace/fullScreen";
 import { FloatingPanel } from "@/components/workspace/FloatingPanel";
 import { SideDock, type DockedContent } from "@/components/workspace/SideDock";
 import { OptionsBar } from "@/components/stage/OptionsBar";
@@ -410,8 +411,9 @@ export function BlueprintStudio({
 
   const toggleFullscreen = async () => {
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await stageBox.current?.requestFullscreen();
+      const now = fullScreenElement();
+      if (now) await leaveElement(now);
+      else if (stageBox.current) await enterElement(stageBox.current);
     } catch {
       setStatusMsg("This browser refused full screen.");
     }
