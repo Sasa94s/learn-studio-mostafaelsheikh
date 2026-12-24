@@ -45,7 +45,7 @@ module.exports = (app) => {
     openExternal,
     // Not encryption: it stands in for the keychain, which would ask the person. It must only not look like plain text.
     safeStorage: { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from([...Buffer.from(s)].map((b) => b ^ 0x5a)), decryptString: (b) => Buffer.from([...b].map((x) => x ^ 0x5a)).toString("utf8") },
-    // The camera and the microphone are Chromium's own fakes. macOS must not be asked about them: it would ask the person
+    // The camera is Chromium's fake one and the microphone is made in the page (microphone.js). macOS must not be asked about them: it would ask the person
     // at the Mac and wait, and a test would take the recording shortcuts from the studio they have open.
     mediaAccess: () => "granted",
     desktopCapturer: {
