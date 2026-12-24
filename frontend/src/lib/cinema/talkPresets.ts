@@ -139,6 +139,20 @@ const NEWS: TalkPreset = {
 export const TALK_PRESETS: Record<TalkStyle, TalkPreset> = {
   natural: { ...NEWS, label: "Natural", hint: "Small, smooth moves" },
   news: NEWS,
+  // Measured on Mostafa's own online session: docs/Recording-Studies.md. The hands are a proposal, because no recording shows them.
+  slides: {
+    label: "At the slides", group: "People", hint: "Calm head, turns to the slide for a new point, back to the viewer to close it",
+    rest: [h(-0.28, -1.3, 0.72, IN_BACK, "soft"), h(0.1, -1.72, 0.32, IN_BACK, "loose", { elbow: 0.3 })],
+    gestures: [
+      { hand: h(1.3, -0.42, 0.62, UP_FRONT, "soft"), head: [0, 0.34, 0.03], lean: -0.02, face: { oneBrow: 0.4, squint: 0.25, look: [0.75, 0] } },
+      { hand: h(0.3, -0.92, 0.88, UP, "cup"), head: [0.03, -0.03, 0.02], lean: 0.03, face: { oneBrow: 0.35, smile: 0.35, squint: 0.1 } },
+      { hand: h(1.52, -0.12, 0.6, DOWN_FRONT, "point"), move: { kind: "pump", size: 0.05, ms: 1500 }, head: [-0.04, 0.38, 0.02], lean: -0.02, face: { squint: 0.4, frown: 0.15, look: [0.8, 0.15] } },
+      { hand: h(0.34, -0.72, 0.8, UP_IN, "soft"), other: h(0.3, -1.02, 0.78, UP_IN, "soft"), head: [0.05, 0, -0.02], lean: 0.03, face: { innerBrows: 0.45, smile: 0.25, squint: 0.1 } },
+    ],
+    inOrder: true,
+    face: { squint: 0.18, lids: 0.16, smile: 0.1 }, blink: { everyMs: 3500, shutMs: 160 }, gaze: 0.1, lips: { jaw: 0.75, spread: 0.9, round: 1, teeth: 0.7 },
+    holdMs: 2800, afterPauseMs: 1500, slotMs: 3200, moveMs: 820, spring: 0, arc: [0.08, 0.05, 0.12], drift: 0.35, nod: 0.6, right: 1,
+  },
   enthusiastic: {
     label: "Enthusiastic", group: "People", hint: "Fists up high, thumbs up, beaming face",
     rest: [h(0.2, -0.95, 0.85, IN, "fist"), h(0.2, -0.95, 0.85, IN, "fist")],

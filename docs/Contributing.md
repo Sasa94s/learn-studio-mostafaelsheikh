@@ -63,6 +63,7 @@ without the other is not finished.
 | Stage templates, zones, import, project files or the lesson preview | [Templates, Import and Project Files](Templates-and-Projects.md) |
 | `desktop/src/social/`, `frontend/src/lib/social/`, `frontend/src/components/social/`, or a platform's limits | [Social Publishing](Social-Publishing.md) and the platform's own page (`Social-<Platform>.md`). Run the [end-to-end tests](Testing.md#social-publishing-end-to-end) |
 | A cartoon or film watched for its motion, delivery or speech | [Cartoon Studies](Cartoon-Studies.md) |
+| One of Mostafa's own recordings studied for motion, lips, speech or avatars | [Recording Studies](Recording-Studies.md) |
 | A new screen or button | [Studio Guide](Studio-Guide.md) |
 | A new term | [Glossary](Glossary.md) |
 | A new page | Add it to `docs/README.md`, `docs/_Sidebar.md` and `mkdocs.yml` |
