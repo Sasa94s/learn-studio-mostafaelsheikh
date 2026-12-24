@@ -133,7 +133,7 @@ file per annotator and day.
 
 | Source | What | Licence | Trained on |
 | --- | --- | --- | --- |
-| Mistakes Mostafa heard | 6 lines with their cure |
+| Mistakes Mostafa heard | 7 lines with their cure |
 | Words read two ways (`senses.ts`) | 28 example sentences, 14 words | Own | Yes, and tested forever | Own | Yes, and tested forever |
 | Accepted acted scenes | 23 lines as the narrator said them | Own | Yes, and tested forever |
 | The 13 ready acted scenes | 127 lines with mood, beat and gesture written by the author | Own | Yes |
