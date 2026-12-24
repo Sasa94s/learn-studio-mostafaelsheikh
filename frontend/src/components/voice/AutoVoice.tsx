@@ -49,9 +49,21 @@ export function useAutoVoiceWork(): AutoVoiceWork {
   );
 }
 
-/** Stops the line being spoken, for work the owner asked for. It goes on by itself afterwards. */
-export function yieldAutoVoice(): void {
+/** How much of the owner's own work is with the engine now. */
+let owners = 0;
+
+/**
+ * Stops the line being spoken, for work the owner asked for, and speaks nothing until that work calls
+ * the answer. It goes on by itself afterwards.
+ */
+export function yieldAutoVoice(): () => void {
   abort?.abort();
+  owners++;
+  let held = true;
+  return () => {
+    if (held) owners--;
+    held = false;
+  };
 }
 
 export interface OpenLesson {
@@ -107,7 +119,7 @@ export function AutoVoiceMaker({ open, canManageVoices }: { open: OpenLesson[]; 
     const speakAll = async (): Promise<number | null> => {
       for (;;) {
         if (gone || !autoVoiceOn()) return null;
-        if (busyWork()) return WAIT_MS;
+        if (owners || busyWork()) return WAIT_MS;
         if (!(await next())) return null;
         const trainer = await trainerStatus().catch(() => null);
         if (trainer?.run?.state === "running") {
@@ -131,6 +143,8 @@ export function AutoVoiceMaker({ open, canManageVoices }: { open: OpenLesson[]; 
           publish({ state: "failed", lessonId: null, message: missing });
           return LONG_MS;
         }
+        // The owner may have started something while the engine was being asked.
+        if (owners || busyWork()) return WAIT_MS;
         const own = new AbortController();
         abort = own;
         const say = (step: string, done: number, total: number) => publish({ state: "working", lessonId, message: `Making the voice by itself: ${step} ${done + 1} of ${total}…` });
@@ -182,7 +196,7 @@ export function AutoVoiceMaker({ open, canManageVoices }: { open: OpenLesson[]; 
       gone = true;
       clearTimeout(timer);
       window.removeEventListener(CHOICE_CHANGED, onChange);
-      yieldAutoVoice();
+      abort?.abort();
       publish(IDLE);
     };
   }, []);

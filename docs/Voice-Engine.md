@@ -98,7 +98,7 @@ sound ready. Nothing has to be pressed. It uses the voice and the way of speakin
 - With a [trained voice](Voice-Creation.md#training) chosen, every line is said again with it, so the
   trainer has to be running too (`voice-engine/start.sh`). While a voice is being trained, nothing is
   spoken in the background, so the training keeps the graphics chip.
-- It waits while the timeline plays and while you make a voice yourself. When the engine is off or
+- It waits while the timeline plays and while you try a line or make a voice yourself. When the engine is off or
   busy it tries again later.
 - Turn it off with **Make the voice of every open project by itself** in the **Narration** section.
 

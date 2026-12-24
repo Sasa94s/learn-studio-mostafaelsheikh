@@ -150,8 +150,9 @@ Start these tests only this way: `node --test e2e/…` by hand is neither record
 
 `e2e/voice.e2e.js` follows a lesson's voice from an open tab to the speakers. Only the engine is a
 stand-in (`e2e/voiceEngine.js`): it says every line as a tone of its own, and the test measures the
-sound the app plays, so it knows which line is heard and when. It takes about four minutes,
-most of it listening. It checks that:
+sound the app plays, so it knows which line is heard and when. It takes about five minutes,
+most of it listening. Before it counts lines it waits until the background has nothing left to say,
+because a new choice of voice is made for every open tab. It checks that:
 
 - an open project gets its voice with nothing pressed, starting an engine that was off, and **Play**
   is heard line by line, each in its place on the timeline, in the
@@ -162,6 +163,7 @@ most of it listening. It checks that:
 - nothing is spoken while a voice is being trained;
 - with a way of speaking picked and a trained voice on top (a stand-in too), **Try it** and **Play** are
   heard in the same result;
+- the background speaks nothing while a line is being tried, and goes on afterwards;
 - a caption set to singing offers singing voices only, is not said by the narrator, and is heard with the
   recording's own tone in the trained voice, while the next caption stays spoken;
 - after a restart without an engine the voice is still there and heard.
