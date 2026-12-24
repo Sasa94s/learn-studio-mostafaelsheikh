@@ -562,7 +562,16 @@ function drawFace(ctx: Ctx, look: CharacterLook, f: FacePose, rx: number, ry: nu
   const open = clamp(f.open, 0, 1);
   const w = lerp(3.5 + Math.max(0, f.smile) * 1.2, 1.7, clamp(f.round, 0, 1)) * k;
   const curve = f.smile * 1.9 * k * (1 - clamp(f.round, 0, 1) * 0.7);
-  if (open < 0.07) line(ctx, "#5a2a22", 0.85 * k, () => (ctx.moveTo(fx - w, my - curve * 0.45), ctx.quadraticCurveTo(fx, my + curve, fx + w, my - curve * 0.45)));
+  if (f.press > 0.5) {
+    // Lips held together: a short, straight, heavier line with the lower lip pushed up under it.
+    line(ctx, "#5a2a22", 1.25 * k, () => (ctx.moveTo(fx - w * 0.8, my), ctx.lineTo(fx + w * 0.8, my)));
+    line(ctx, dark, 0.5 * k, () => (ctx.moveTo(fx - w * 0.42, my + 1.7 * k), ctx.quadraticCurveTo(fx, my + 2.1 * k, fx + w * 0.42, my + 1.7 * k)));
+  } else if (f.bite > 0.5) {
+    // The upper teeth on the lower lip.
+    shape(ctx, "#fdfcf7", () => ctx.roundRect(fx - w * 0.8, my - 0.9 * k, w * 1.6, 1.5 * k, 0.5 * k));
+    line(ctx, "#5a2a22", 0.6 * k, () => (ctx.moveTo(fx - w, my - 0.7 * k), ctx.quadraticCurveTo(fx, my - 1.3 * k, fx + w, my - 0.7 * k)));
+    line(ctx, "#5a2a22", 0.6 * k, () => (ctx.moveTo(fx - w * 0.85, my + 0.5 * k), ctx.quadraticCurveTo(fx, my + 1 * k, fx + w * 0.85, my + 0.5 * k)));
+  } else if (open < 0.07) line(ctx, "#5a2a22", 0.85 * k, () => (ctx.moveTo(fx - w, my - curve * 0.45), ctx.quadraticCurveTo(fx, my + curve, fx + w, my - curve * 0.45)));
   else {
     const h = open * 4.4 * k;
     const mouth = () => {
@@ -578,7 +587,10 @@ function drawFace(ctx: Ctx, look: CharacterLook, f: FacePose, rx: number, ry: nu
     ctx.fill();
     ctx.clip();
     if (f.round < 0.55) shape(ctx, "#fdfcf7", () => ctx.rect(fx - w, my - h, w * 2, h * 0.9 + 0.35 * k));
-    shape(ctx, "#c65f56", () => oval(ctx, fx, my + h * 0.72, w * 0.62, h * 0.36));
+    if (f.teeth > 0.5) {
+      shape(ctx, "#fdfcf7", () => ctx.rect(fx - w, my - h, w * 2, h * 2));
+      line(ctx, "#8d6f63", 0.35 * k, () => (ctx.moveTo(fx - w, my + h * 0.22), ctx.lineTo(fx + w, my + h * 0.22)));
+    } else shape(ctx, "#c65f56", () => oval(ctx, fx, my + h * 0.72, w * 0.62, h * 0.36));
     ctx.restore();
     line(ctx, "#5a2a22", 0.45 * k, mouth);
   }

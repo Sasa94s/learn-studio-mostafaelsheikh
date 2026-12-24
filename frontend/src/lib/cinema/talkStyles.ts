@@ -8,6 +8,7 @@
 import type { MouthShape, SubtitleWord, TalkPose, TalkStyle } from "@/types/cinema";
 import { armChannels, handValues, mixHands, type HandPose, type HandValues } from "./arms";
 import { clearHands, clearOfBody } from "./clearance";
+import { MOUTH_SHAPES, isContact } from "./lips";
 import { clamp, smoothstep } from "./interpolate";
 import { drift, randomAt } from "./random";
 import { TALK_PRESETS, type Face, type Gesture, type HandMove, type TalkPreset } from "./talkPresets";
@@ -221,19 +222,18 @@ export function cartoonActing(poses: TalkPose[], seed: number, t: number, live: 
 
 /** Few, big mouth shapes: open, round or shut, with the upper teeth showing. Consonants nearly shut it. */
 export const CARTOON_SHAPES: Record<MouthShape, Record<string, number>> = {
-  rest: {},
+  ...MOUTH_SHAPES,
   A: { jawOpen: 0.78, mouthLowerDownBoth: 0.4, mouthUpperUpBoth: 0.35 },
   E: { jawOpen: 0.5, mouthStretchBoth: 0.3, mouthLowerDownBoth: 0.35, mouthUpperUpBoth: 0.35 },
   I: { jawOpen: 0.3, mouthStretchBoth: 0.5, mouthLowerDownBoth: 0.3, mouthUpperUpBoth: 0.35 },
-  O: { jawOpen: 0.6, mouthFunnel: 0.8, mouthPucker: 0.3 },
-  U: { jawOpen: 0.28, mouthPucker: 0.85, mouthFunnel: 0.45 },
-  MBP: { mouthClose: 1, mouthPressBoth: 0.45 },
-  FV: { jawOpen: 0.06, mouthRollLower: 0.5, mouthUpperUpBoth: 0.3 },
-  L: { jawOpen: 0.12, mouthUpperUpBoth: 0.15 },
-  TH: { jawOpen: 0.12, tongueOut: 0.2, mouthUpperUpBoth: 0.15 },
-  WQ: { jawOpen: 0.14, mouthPucker: 0.55, mouthFunnel: 0.25 },
-  CH: { jawOpen: 0.1, mouthFunnel: 0.25, mouthUpperUpBoth: 0.2 },
+  O: { jawOpen: 0.6, mouthFunnel: 0.75, mouthPucker: 0.45 },
+  U: { jawOpen: 0.2, mouthPucker: 1 },
+  K: { jawOpen: 0.32, mouthLowerDownBoth: 0.15, mouthUpperUpBoth: 0.2 },
+  H: { jawOpen: 0.54, mouthFunnel: 0.12, mouthUpperUpBoth: 0.1 },
 };
 
-/** The jaw alone, for a puppet: as far as each shape opens it, and a little more. */
-export const JAW_SHAPES = Object.fromEntries(Object.entries(CARTOON_SHAPES).map(([shape, v]) => [shape, v.jawOpen ? { jawOpen: v.jawOpen * 1.1 } : {}])) as Record<MouthShape, Record<string, number>>;
+/**
+ * The jaw alone, for a puppet: as far as each shape opens it, and a little more. The lips still
+ * meet for ب and م, and the teeth for ف: without them those letters are not there at all.
+ */
+export const JAW_SHAPES = Object.fromEntries(Object.entries(CARTOON_SHAPES).map(([shape, v]) => [shape, isContact(shape as MouthShape) ? v : v.jawOpen ? { jawOpen: v.jawOpen * 1.1 } : {}])) as Record<MouthShape, Record<string, number>>;

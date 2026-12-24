@@ -145,7 +145,10 @@ describe("a drawn person's hands", () => {
             if (seen.left > -20 || seen.right < 20) return;
             const body = bodyOf(m);
             const { pose } = s.members[i];
-            const kept = handsIn(pose, seen, faceUp(body.size, body.head));
+            const tall = faceUp(body.size, body.head);
+            // A half that closes while the other person has the card shows a face only: the arms hang out of it.
+            if (split && -seen.bottom > 0.68 * tall) return;
+            const kept = handsIn(pose, seen, tall);
             for (const h of [kept.left, kept.right]) {
               expect(h.y - HAND, `${template.id} ${camera} ${t}`).toBeGreaterThanOrEqual(-seen.bottom);
               expect(h.x - HAND).toBeGreaterThanOrEqual(seen.left);

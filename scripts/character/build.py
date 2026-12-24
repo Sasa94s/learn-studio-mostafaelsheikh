@@ -231,7 +231,13 @@ class Character:
             e = [(V - 1) * U + i for i in range(U)]
             edge = [[e[i], e[i] + V * U, e[i + 1]] for i in range(U - 1)] + [[e[i + 1], e[i] + V * U, e[i + 1] + V * U] for i in range(U - 1)]
             tri = np.concatenate([front, back[:, ::-1], np.array(edge)])
-            self.px_mesh(name, p, tri, {"Head": 1.0}, flat, jaw_shapes(p, w), color=np.concatenate(col))
+            shapes = jaw_shapes(p, w)
+            # Round lips are narrower than the teeth, which would come out through them: the row goes
+            # in with the lips, back into the dark and away from the opening.
+            way = -1 if name == "TeethUpper" else 1
+            for shape, side, off, back in (("mouthPucker", 0.55, 1.5, 12), ("mouthFunnel", 0.40, 3, 7)):
+                shapes[shape] = np.stack([-side * (p[:, 0] - 505), np.full(len(p), way * off), np.full(len(p), back)], 1)
+            self.px_mesh(name, p, tri, {"Head": 1.0}, flat, shapes, color=np.concatenate(col))
 
         teeth("TeethUpper", 254, 264, 280.5, 0.0, 38)
         teeth("TeethLower", 299, 292, 281.5, 1.0, 35)
@@ -242,6 +248,9 @@ class Character:
         tri = outward(p, grid(R, C), p.mean(0))
         s = jaw_shapes(p, 1.0)
         tip = smooth(z0 + 62, z0 + 18, p[:, 2])
+        # Not an ARKit name: the tip against the upper teeth, for L, N, T and D.
+        s["tongueUp"] = np.stack([0 * tip, -11 * tip, -16 * tip], 1)
+        s["mouthPucker"] = np.stack([-0.4 * (p[:, 0] - 505), 0 * tip + 3, 0 * tip + 8], 1)
         s["tongueOut"] = np.stack([0 * tip, 7 * tip**2 - 3 * tip, -44 * tip], 1)
         self.px_mesh("Tongue", p, tri, {"Head": 1.0}, flat, s, color=np.tile(lin((186, 92, 90)), (len(p), 1)))
 

@@ -65,7 +65,7 @@ export async function digest(text: string): Promise<string> {
 export function loudnessThatShows(source: ExportSource, analysis: ReadonlyMap<string, AudioAnalysis>): ReadonlyMap<string, AudioAnalysis> {
   const clips = (source.cinema?.video.scenes ?? []).flatMap((s) => s.tracks.flatMap((t) => t.clips));
   if (clips.some((c) => c.kind === "vfx" && c.payload.react)) return analysis;
-  const voiced = new Set(clips.flatMap((c) => (c.kind === "audio" && c.narration?.trained && c.narration.words?.length ? [c.payload.media.mediaId] : [])));
+  const voiced = new Set(clips.flatMap((c) => (c.kind === "audio" && c.narration?.trained && c.narration.inStep && c.narration.words?.length ? [c.payload.media.mediaId] : [])));
   return new Map([...analysis].filter(([id]) => !voiced.has(id)));
 }
 

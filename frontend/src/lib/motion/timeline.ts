@@ -5,7 +5,7 @@
  * registers the camera clip kind, samples a whole scene at a time and makes the scene edits.
  */
 import type { StageLayerId } from "@/types/blueprint";
-import type { CameraClipPayload, ClipMotion, CursorEvent, MotionFrame } from "@/types/motion";
+import type { CameraClipPayload, CameraFocus, ClipMotion, CursorEvent, MotionFrame } from "@/types/motion";
 import type { Clip, Scene, Track } from "@/types/timeline";
 import { clipEnd, createTrack, newId, registerClipEditHook, registerClipKind, removeClip, updateClip } from "@/lib/timeline";
 import { CAMERA_LIMITS, DEFAULT_CAMERA, sampleCamera, type CameraSpan } from "./camera";
@@ -26,6 +26,13 @@ declare module "@/types/timeline" {
   }
 }
 
+function cleanFocus(raw: unknown): CameraFocus | undefined {
+  const o = raw as { on?: unknown; lookers?: unknown } | null | undefined;
+  if (!o || typeof o !== "object" || typeof o.on !== "string" || !o.on) return undefined;
+  const lookers = Array.isArray(o.lookers) ? o.lookers.filter((id): id is string => typeof id === "string" && id !== "" && id !== o.on) : [];
+  return { on: o.on, lookers: [...new Set(lookers)] };
+}
+
 function num(v: unknown, min: number, max: number, fallback: number): number {
   const n = typeof v === "number" && Number.isFinite(v) ? v : fallback;
   return Math.min(max, Math.max(min, n));
@@ -34,6 +41,7 @@ function num(v: unknown, min: number, max: number, fallback: number): number {
 export function cleanCameraPayload(raw: unknown): CameraClipPayload | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
+  const focus = cleanFocus(o.focus);
   return {
     x: Number(num(o.x, 0, 100, 50).toFixed(2)),
     y: Number(num(o.y, 0, 100, 50).toFixed(2)),
@@ -42,6 +50,7 @@ export function cleanCameraPayload(raw: unknown): CameraClipPayload | null {
     outMs: Math.round(num(o.outMs, 0, CAMERA_LIMITS.outMs.max, DEFAULT_CAMERA.outMs)),
     easing: isEasing(o.easing) ? o.easing : DEFAULT_CAMERA.easing,
     source: o.source === "smartfocus" ? "smartfocus" : "manual",
+    ...(focus ? { focus } : {}),
   };
 }
 
@@ -150,7 +159,7 @@ export function addCameraClip(scene: Scene, startMs: number, durationMs: number,
     durationMs: length,
     sourceInMs: 0,
     speed: 1,
-    label: payload.source === "smartfocus" ? "SmartFocus" : "Zoom-n-pan",
+    label: payload.source === "smartfocus" ? "SmartFocus" : payload.focus ? "Focus on a character" : "Zoom-n-pan",
   } as CameraClip;
   const clips = [...track.clips, clip].sort((a, b) => a.startMs - b.startMs);
   const tracks = withTrack.tracks.map((t) => (t.id === trackId ? ({ ...t, clips } as Track) : t));

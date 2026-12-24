@@ -36,6 +36,7 @@ somebody who never speaks, a scene that runs long. They never stop anything.
 | **Wrong way, right way** (الغلط والصح) | Adults | The same moment played twice, so the difference is seen |
 | **Phone call (split screen)** (مكالمة تليفون) | Adults | Two people in two places. Good for safety and customer support. |
 | **Grandparent and grandchild** (الجد والحفيدة) | Children | Why things happen, for curious children |
+| **Two presenters** (اتنين بيقدّموا) | Adults | Explaining to the camera in turns, like news anchors. Turn on **Listen to the speaker** for it. |
 
 ### Settings
 
@@ -67,7 +68,7 @@ these people, the topic, the audience's limits, and this format. The studio send
 It is a normal scene on the [Timeline](Timeline.md). Add music, a [reaction sound](Reaction-Sounds.md), titles or
 [effects](Cinematic-Animation.md); what you add moves with the line it was put on when the lines get
 longer or shorter. A zoom of your own from the [Motion](Motion.md) panel replaces the scene's camera
-while it lasts. The export is the usual one, vertical 9:16 included.
+while it lasts; **Focus on a character** there goes in on one person. The export is the usual one, vertical 9:16 included.
 
 ## Rules
 
@@ -138,6 +139,27 @@ information with no explanation. `deliveryOf` in `lib/skits/skit.ts` holds the n
 `lib/audio/intonation.ts` widens the melody in the finished speech without changing whose voice it is or
 when the words are said. The owner's trained voice comes after it, so it says the wider melody too.
 
+## The camera and who is in the picture
+
+A person leaves the picture only because the frame moved past them, or at a cut. They never vanish while the
+camera moves. Until 2026-12-24 everyone but the nearest was hidden once the zoom passed 1.3, which showed in
+the closing zoom of every template. The close-up now works out how near it must go for the frame to leave the
+others out. `skits.test.ts` checks every template with every camera in 16:9, 1:1 and 9:16.
+
+Two options under *Scene* set where people look. Both are off until they are turned on, and each asks who does it.
+
+- **Look at the zoomed character** (`lookAtZoom`): while the camera goes to one person, the others picked turn
+  their heads and eyes to them as long as the frame still has them. It works on the scene's own zooms (the
+  closing one, and the camera that follows the speaker) and on a [Focus on a character](Motion.md#zoom-and-pan) clip.
+- **Listen to the speaker** (`listen`, `lib/skits/listen.ts`): for people who explain to the camera in turns.
+  Whoever is silent turns to the speaker 0.45 s after they begin, eyes first, with the mouth shut. In a long
+  line they look back at the camera for 1.5 s, and nod slowly. They face the camera again just before their own
+  line, and after the last one. **Looks back at the camera** and **Nods** set how often, from never to whenever
+  there is time. The times come from a [real newscast](Cartoon-Studies.md#two-anchors-in-a-newscast). The
+  template **Two presenters** is made for it.
+- When the presenter turns to look or listen, the face moves as [a drawn one does](Cartoon-Studies.md#how-a-face-turns):
+  eyes first, a blink in the middle and a small dip of the head.
+
 ## Voices
 
 - **The presenter's part** is in the owner's own voice: the one picked for the lesson, with its trained
@@ -174,6 +196,8 @@ The voice is for drafts, so these are not for publishing.
 | --- | --- |
 | `acted-two-countries.mp4` | Two people from two countries, time zones |
 | `acted-expert-and-know-it-all.mp4` | The presenter's Cartoon version playing the expert beside a drawn character |
+| `lips-and-zoom/expert-look-off.mp4`, `expert-look-on.mp4` | The same expert scene with the repaired letters and closing zoom, without and with **Look at the zoomed character** |
+| `lips-and-zoom/presenters-listen-off.mp4`, `presenters-listen-on.mp4` | The same two explaining to the camera, without and with **Listen to the speaker** |
 | `acted-parent-and-child-vertical.mp4` | Parent and child, 9:16, with children's subtitles |
 
 These have no laughs. `learn-studio/reactions/` has the first and the last again with a laugh of the library mixed

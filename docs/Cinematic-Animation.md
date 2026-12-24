@@ -102,9 +102,49 @@ Validation is written by hand, as in the rest of the studio.
 - The Captions panel imports SRT, VTT and word-level JSON (Whisper's, or a list of words with
   times). Another transcriber plugs in as a `TranscriptProvider`. SRT and VTT export is unchanged.
 
+### The lips
+
+`lib/cinema/lips.ts` is the one list of what each letter looks like, for the 3D model, the pictures and
+the drawn people of an acted scene:
+
+| Letters | What is seen |
+| --- | --- |
+| ب م پ | Lips pressed together, thinner than at rest |
+| ف ڤ | The upper teeth on the lower lip |
+| و | Small round lips, pushed forward, no teeth |
+| س ص ز, and ث ذ ظ the Egyptian way | Teeth together, lips apart and wide |
+| ش | Teeth together, lips pushed forward |
+| ه ح ع ء | An open, relaxed mouth: only breath comes out |
+| خ غ ك ق ج | Half open |
+| ل ن ت د ط ض ر | The tongue's tip up behind the upper teeth |
+| ا, ي | Wide open; narrow and spread |
+
+- **The sound has the last word on when the mouth moves** (`lib/cinema/inStep.ts`). The aligner says which word
+  comes where, but it lets a word run on into the silence after it. So each word is fitted to the loudness of the
+  finished speech: cut where the voice stops, started where it starts, and split when there is a silence of
+  100 ms or more inside it. The mouth is shut in every such silence. This is done when the speech is made, and
+  for older speech when it is drawn. The words lit in new captions use the same times.
+- **A sound after the sentence says no word.** If the last word was timed on a quieter sound on its own after the
+  speech (a gasp, a breath), it goes back into the speech, and the word before it is no longer drawn out.
+- A gesture is held 450 ms after its last word, so the hands do not start a move that the next cut breaks off.
+- The lips are 40 ms ahead of the voice, as in the cartoons studied and in life.
+- ب, م and ف last at least 100 ms: they take what they miss from the shapes beside them, so they are fully
+  formed for a frame or more at 25 and 30 pictures a second.
+- A style that swaps drawings (`mouthStepMs`, `stepMs`) draws every ب, م and ف: the one whose middle falls
+  in the step wins, otherwise the shape that fills most of it. Puppets and robots keep these letters too.
+- No smile, bared teeth or mood opens a contact, and round letters stay round in a smile (`keepLetters`).
+- A ب, ت or ك before a pause lets go with a small breath.
+- Without word times there are no letters: the jaw follows the loudness. Speech made in the studio always has them.
+
+`mouthModel.test.ts` measures 13 letters on the real character in all 22 styles, in a happy mood, at 30
+pictures a second from three starting moments. `skits.test.ts` does the same for the drawn people.
+`inStep.test.ts` takes three real lines with pauses (their loudness and word times, no sound) and checks every
+style: no letter in silence, and the mouth within 70 ms of the sound (a style drawn in steps gets half a step more).
+It also checks a line word by word: each word is said within 100 ms of when it is heard.
+
 ### Presenter
 
-- Mouth shapes come from the words and turn into each other over 40 to 80 ms.
+- Mouth shapes come from the words and turn into each other over 40 to 80 ms. [The lips](#the-lips) has the rules.
 - Blinks come every 2.5 to 5.5 s and last 120 ms. Breathing, small head moves on loud syllables
   and eye moves are seeded. A 3D model stands with its arms by its body, and a hand rises a little
   while the voice is strong. It listens over 3 seconds that fade in and out, and the

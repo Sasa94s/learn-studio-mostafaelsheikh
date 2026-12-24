@@ -34,7 +34,8 @@ import { clipEnd, lessonDuration, sceneStarts } from "@/lib/timeline";
 import { lineSpans } from "@/lib/skits/scene";
 import type { ManifestSkit, Skit, SkitEmotion } from "@/types/skit";
 import { narrationClips } from "@/lib/voice/narration";
-import { visemesFromWords } from "./avatar";
+import { wordsInStep } from "./inStep";
+import { visemesFromWords } from "./lips";
 import { posesBySeed, posesFromWords } from "./talkStyles";
 import { vfxDef } from "./effects";
 import { hashSeed } from "./random";
@@ -79,14 +80,20 @@ const TYPE: Partial<Record<Track["kind"], ManifestTrackType>> = {
 };
 
 /** The words said in a scene, in lesson time, from the narration's own word times. */
-function spokenWords(scene: Scene, off: number): SubtitleWord[] {
+function spokenWords(scene: Scene, off: number, analysis?: CompileOptions["analysis"]): SubtitleWord[] {
   const heard = new Set(scene.tracks.filter((t) => !t.hidden && !t.muted).flatMap((t) => t.clips.map((c) => c.id)));
   return narrationClips(scene).flatMap((c) => {
     if (!heard.has(c.id) || c.freeze) return [];
     const at = (ms: number) => Math.round(off + c.startMs + (ms - c.sourceInMs) / c.speed);
     const end = off + clipEnd(c);
-    return (c.narration.words ?? [])
-      .map((w) => ({ text: w.text, startMs: Math.max(off + c.startMs, at(w.startMs)), endMs: Math.min(end, at(w.endMs)) }))
+    const sound = c.narration.inStep ? undefined : analysis?.get(c.payload.media.mediaId);
+    const words = c.narration.words ?? [];
+    return (sound ? wordsInStep(words, sound) : words)
+      .map((w): SubtitleWord => ({ text: w.text, startMs: Math.max(off + c.startMs, at(w.startMs)), endMs: Math.min(end, at(w.endMs)), ...(w.gaps ? { gaps: w.gaps.map(([a, b]) => [at(a), at(b)]) } : {}) }))
+      .map(({ gaps, ...w }) => {
+        const inside = gaps?.filter(([a, b]) => a > w.startMs && b < w.endMs);
+        return inside?.length ? { ...w, gaps: inside } : w;
+      })
       .filter((w) => w.endMs > w.startMs);
   });
 }
@@ -222,7 +229,7 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
       durationMs: scene.durationMs,
       ...(overlap > 0 && t ? { transition: { type: t.type, durationMs: overlap, scope: t.scope, layerIds: t.scope === "layers" ? (t.layerIds ?? []) : [], seed: hashSeed(scene.id) } } : {}),
     });
-    const spoken = spokenWords(scene, off);
+    const spoken = spokenWords(scene, off, opts.analysis);
     if (scene.skit) scenes[scenes.length - 1].skit = skitData(scene, scene.skit, off, spoken);
     const captions = new Map(scene.tracks.filter((x) => x.kind === "caption").map((x) => [x.id, segmentsOf(x, off, spoken, aspect)]));
     const shownCaptions = scene.tracks.find((x) => x.kind === "caption" && !x.hidden);

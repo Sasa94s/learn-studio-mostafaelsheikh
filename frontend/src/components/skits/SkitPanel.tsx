@@ -5,6 +5,7 @@
  * start your own, then change the script, the cast and how it is filmed. Every change is one
  * undoable step; the timeline, the camera and the acting follow it. See docs/Acted-Scenes.md.
  */
+import { Lookers, WhoDoes } from "./Lookers";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardCopy, Lightbulb, Play, Plus, Trash2 } from "lucide-react";
 import type { CharacterLook, Skit, SkitLine, SkitMember } from "@/types/skit";
@@ -14,7 +15,7 @@ import { TALK_PRESETS, TALK_STYLES } from "@/lib/cinema/talkStyles";
 import { addLine, addMember, castAs, moveLine, moveMember, ownSkit, removeLine, removeMember, setLine, setMember } from "@/lib/skits/edit";
 import { HAIR_COLORS, LOOK_COLORS, LOOK_OPTIONS, PEOPLE, SKINS, lookColor } from "@/lib/skits/looks";
 import { LEAD_MS, editSkit, lineSpans, sceneFromSkit } from "@/lib/skits/scene";
-import { AUDIENCES, BEATS, CAMERAS, EMOTIONS, GESTURES, MAX_CAST, MAX_LINES, PACE, PITCH, PLACES, TELL_PACE, adviceFor, scriptText, withScript, writingBrief } from "@/lib/skits/skit";
+import { AUDIENCES, BEATS, CAMERAS, EMOTIONS, GESTURES, LISTENING, MAX_CAST, MAX_LINES, PACE, PITCH, PLACES, TELL_PACE, adviceFor, scriptText, withScript, writingBrief } from "@/lib/skits/skit";
 import { OWN_SHAPE, SKIT_TEMPLATES, skitFromTemplate, skitTemplate } from "@/lib/skits/templates";
 import { addScene, newId } from "@/lib/timeline";
 import { engineVoices } from "@/lib/voice/narrator";
@@ -141,6 +142,31 @@ function Setting({ skit, edit, disabled }: PartProps) {
       <Check label="Show the information on a card while it is said" checked={skit.card} disabled={disabled} onChange={(card) => set({ card })} />
       <Range label="Pace of the explanation, against the acting" value={skit.tellPace} min={TELL_PACE.min} max={TELL_PACE.max} step={0.05} unit="×" disabled={disabled} onCommit={(tellPace) => set({ tellPace })} />
       <Check label="Exciting ending: the information and the last words win the viewer over" checked={skit.ending === "exciting"} disabled={disabled} onChange={(on) => set({ ending: on ? "exciting" : "calm" })} />
+      {!split && skit.cast.length > 1 && (
+        <Lookers
+          people={skit.cast}
+          picked={skit.lookAtZoom ?? []}
+          disabled={disabled}
+          onChange={(ids) => set({ lookAtZoom: ids.length ? ids : undefined })}
+        />
+      )}
+      {!split && skit.cast.length > 1 && (
+        <WhoDoes
+          label="Listen to the speaker"
+          legend="Who listens while somebody else speaks"
+          people={skit.cast}
+          picked={skit.listen?.who ?? []}
+          disabled={disabled}
+          onChange={(who) => set({ listen: who.length ? { ...LISTENING, ...skit.listen, who } : undefined })}
+        >
+          {skit.listen && (
+            <>
+              <Range label="Looks back at the camera" value={skit.listen.camera} min={0} max={1} step={0.1} disabled={disabled} onCommit={(camera) => set({ listen: { ...skit.listen!, camera } })} />
+              <Range label="Nods" value={skit.listen.nods} min={0} max={1} step={0.1} disabled={disabled} onCommit={(nods) => set({ listen: { ...skit.listen!, nods } })} />
+            </>
+          )}
+        </WhoDoes>
+      )}
       <Words label="The information" value={skit.point} max={240} lines={2} disabled={disabled} onCommit={(point) => set({ point })} />
     </Section>
   );

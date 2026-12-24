@@ -334,11 +334,18 @@ def face_shapes(p, lip, loft, ball_z):
     add("jawRight", dx=-8 * chin)
 
     narrow = -(x - MOUTH[0]) * near
-    add("mouthPucker", dx=0.40 * narrow, dy=-1.5 * edge_up + 2.0 * edge_low, dz=-9 * near * (1 - 0.6 * np.minimum(1, au)))
-    add("mouthFunnel", dx=0.24 * narrow, dy=-5.5 * edge_up + 8.5 * edge_low, dz=-7 * near * (1 - 0.5 * np.minimum(1, au)))
+    # The seam of the resting mouth curves up to its corners; round lips have them level with the middle.
+    level = (seam_y(MOUTH[0]) - seam_y(x)) * near
+    rel = y - seam_y(x)
+    # The red of a lip and the skin beside it: 1 on the lip, 0 where the face stays still.
+    red_up = np.where(up, near * (1 - smooth(12, 34, -rel)), 0)
+    red_low = np.where(low, near * (1 - smooth(16, 44, rel)), 0)
+    add("mouthPucker", dx=0.52 * narrow, dy=0.9 * level - 2.0 * edge_up + 2.5 * edge_low, dz=-13 * near * (1 - 0.6 * np.minimum(1, au)))
+    add("mouthFunnel", dx=0.34 * narrow, dy=0.6 * level - 4.0 * edge_up + 9.0 * edge_low, dz=-9 * near * (1 - 0.5 * np.minimum(1, au)))
     add("mouthLeft", dx=14 * near)
     add("mouthRight", dx=-14 * near)
-    add("mouthRollLower", dy=-3.5 * edge_low * (1 - smooth(0, 0.35, dv)), dz=5 * edge_low * (1 - smooth(0.05, 0.4, dv)))
+    # The lower lip goes in under the upper teeth, so most of its red is gone (the letter F).
+    add("mouthRollLower", dy=-0.62 * rel * red_low - 2.0 * edge_low, dz=6 * red_low * lips)
     add("mouthRollUpper", dy=2.0 * edge_up * (1 - smooth(0, 0.3, -dv)), dz=4 * edge_up * (1 - smooth(0.05, 0.35, -dv)))
     add("mouthShrugLower", dy=-5 * np.where(low, near * (1 - smooth(0.9, 1.5, au)), 0) * smooth(0.0, 0.5, dv), dz=-3 * edge_low)
     add("mouthShrugUpper", dy=-3 * edge_up, dz=-3 * edge_up)
@@ -351,7 +358,8 @@ def face_shapes(p, lip, loft, ball_z):
         add(f"mouthFrown{side}", dx=s * 1.5 * corner, dy=19 * corner, dz=2.5 * corner)
         add(f"mouthDimple{side}", dx=s * 4 * corner, dy=-1 * corner, dz=5 * corner)
         add(f"mouthStretch{side}", dx=s * 9 * corner, dy=2.5 * corner, dz=3 * corner)
-        add(f"mouthPress{side}", dy=(1.4 * edge_up - 2.6 * edge_low) * half, dz=(1.5 * edge_up + 2 * edge_low) * half)
+        # Pressed lips are thin: their red goes in, and the skin above and below comes nearer (B, M, P).
+        add(f"mouthPress{side}", dy=-0.55 * rel * (red_up + red_low) * half, dz=(3.0 * red_up + 3.5 * red_low) * lips * half)
         add(f"mouthLowerDown{side}", dy=8 * edge_low * half, dz=1.0 * edge_low * half)
         add(f"mouthUpperUp{side}", dy=-6.5 * edge_up * half, dz=0.5 * edge_up * half)
         add(f"cheekSquint{side}", dy=-7 * spot(CX + s * 52, 212, 26, 14), dz=-4 * spot(CX + s * 52, 212, 26, 14))
@@ -392,6 +400,30 @@ def face_shapes(p, lip, loft, ball_z):
 # ------------------------------------------------------------------ pictures
 
 
+def clean_lids(rgb):
+    """A shut lid is the few pixels above the open eye, drawn out over the whole ball. Its pale rim and
+    ragged lashes would become streaks, so the rim takes the lid's own skin and the lashes one even line."""
+    y, x = np.mgrid[: rgb.shape[0], : rgb.shape[1]].astype(float)
+    for U, L in (EYE_R, EYE_L):
+        U, L = np.array(U), np.array(L)
+        cols = np.arange(int(U[0, 0]) - 3, int(U[-1, 0]) + 4)
+        edge = ndimage.gaussian_filter1d(np.interp(cols, U[:, 0], U[:, 1]), 1.5)
+        low = ndimage.gaussian_filter1d(np.interp(cols, L[:, 0], L[:, 1]), 1.5)
+        above = np.stack([rgb[np.round(edge - 9 + k).astype(int), cols] for k in range(3)]).mean(0)
+        lid = ndimage.gaussian_filter1d(above, 5, axis=0) * 1.04
+        part = np.s_[int(edge.min()) - 8 : int(low.max()) + 5, cols[0] : cols[-1] + 1]
+        dy = y[part] - edge
+        ends = smooth(U[0, 0] - 3, U[0, 0] + 5, x[part]) * (1 - smooth(U[-1, 0] - 5, U[-1, 0] + 3, x[part]))
+        over = dy < (low - edge) / 2
+        rim = np.where(over, smooth(-5.5, -3.5, dy) * ends, 0)[..., None]
+        lash = np.where(over, smooth(-1.3, -0.3, dy) * ends, 0)[..., None]
+        below = np.where(over, 0, (1 - smooth(1.0, 2.5, y[part] - low)) * ends)[..., None]
+        under = ndimage.gaussian_filter1d(rgb[np.round(low + 4).astype(int), cols], 4, axis=0)
+        out = rgb[part] * (1 - rim) + lid * rim
+        out = out * (1 - lash) + np.array([52, 30, 22.0]) * lash
+        rgb[part] = out * (1 - below) + under * below
+
+
 def picture():
     im = Image.open(PICTURES / "studio-cartoon.webp").convert("RGBA")
     a = np.asarray(im).astype(float)
@@ -411,6 +443,7 @@ def picture():
             rows = np.flatnonzero(hole[:, x])
             if len(rows):
                 rgb[rows, x] = skin
+    clean_lids(rgb)
     return rgb, a[..., 3] / 255
 
 
@@ -456,14 +489,32 @@ def bake(p, nrm, tri, uv, width=2048, height=1024):
     # The face's edges on each row, a little inside the outline, so the sides carry on its edge colors.
     left = np.interp(y, [60, 130, 165, 250, 285, 310, 330, 345, 352], [420, 418, 408, 408, 418, 434, 452, 478, 498])
     right = np.interp(y, [60, 130, 165, 250, 285, 310, 330, 345, 352], [586, 588, 600, 598, 588, 572, 552, 528, 508])
-    # Past the edges, short random steps break up the carried-on colors into stubble.
+    past = np.maximum(smooth(-11, 7, left - x), smooth(-11, 7, x - right))
+    out = np.stack([ndimage.map_coordinates(rgb[..., k], [np.clip(y, 64, 350), np.clip(x, left, right)], order=1) for k in range(3)], -1)
+    # A turned head shows its side, so the side is painted, not stretched: each row carries on the
+    # colour just inside the edge, evened out up and down, and settles into skin above and beard below.
+    rows = np.arange(rgb.shape[0])
+    edge_l = np.interp(rows, [60, 130, 165, 250, 285, 310, 330, 345, 352], [420, 418, 408, 408, 418, 434, 452, 478, 498])
+    edge_r = np.interp(rows, [60, 130, 165, 250, 285, 310, 330, 345, 352], [586, 588, 600, 598, 588, 572, 552, 528, 508])
+    clear = np.r_[64:118, 205:351]  # without the brow and the corner of the eye
+
+    def tone(edge, way):
+        inside = np.mean([[rgb[r, int(edge[r] + way * k)] for r in clear] for k in range(14, 28)], 0)
+        return ndimage.gaussian_filter1d(np.stack([np.interp(rows, clear, inside[:, k]) for k in range(3)], -1), 7, axis=0)
+
+    tones = tone(edge_l, 1), tone(edge_r, -1)
+    at = np.clip(y, 64, 350)
+    side = np.where((x < CX)[..., None], np.stack([np.interp(at, rows, tones[0][:, k]) for k in range(3)], -1), np.stack([np.interp(at, rows, tones[1][:, k]) for k in range(3)], -1))
+    away = np.maximum(left - x, x - right)
+    # The beard's upper edge climbs from the cheek to the sideburn in front of the ear.
     rng = np.random.default_rng(3)
     grain = lambda s: (lambda g: g / g.std())(ndimage.gaussian_filter(rng.normal(size=x.shape), s))
-    past = np.maximum(smooth(0, 6, left - x), smooth(0, 6, x - right))
-    inward = np.abs(grain((2.5, 1.0))) * 7 * past
-    px = np.clip(x, left, right) + np.where(x < CX, inward, -inward)
-    py = np.clip(y, 64, 350) + np.clip(grain((5, 1.0)), -2, 2) * 4 * past
-    out = np.stack([ndimage.map_coordinates(rgb[..., k], [py, px], order=1) for k in range(3)], -1)
+    top = 262 - 75 * smooth(20, 74, z) + 2.5 * grain((3, 3))
+    hairy = smooth(-14, 16, y - top)[..., None]
+    settled = np.array([192, 133, 98.0]) * (1 - hairy) + np.array([74, 51, 41.0]) * hairy
+    side += (settled - side) * smooth(-4, 16, away)[..., None]
+    side *= 1 + (0.05 * hairy + 0.008) * grain((3, 0.9))[..., None]
+    out = out * (1 - past[..., None]) + side * past[..., None]
     skin = np.array([196, 138, 102.0])
     beard = np.array([66, 46, 38.0])
     # Behind the ear and on the neck side the beard ends; the scalp under the hair is dark.

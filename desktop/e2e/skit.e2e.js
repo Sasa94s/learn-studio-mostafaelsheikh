@@ -120,6 +120,23 @@ test("the listener laughs out loud after the joke, and the library adds any othe
   await page.getByRole("button", { name: /^(Hide|Close) Reaction sounds$/ }).first().click();
 });
 
+test("where people look is off until it is turned on, and turning it off puts the scene back", async () => {
+  const look = panel().getByLabel("Look at the zoomed character");
+  const listen = panel().getByLabel("Listen to the speaker");
+  assert.equal(await look.isChecked(), false);
+  assert.equal(await listen.isChecked(), false);
+  const before = await pictureAtLine(2);
+  await listen.check();
+  await panel().getByRole("slider", { name: /^Looks back at the camera/ }).waitFor();
+  await until("the silent one listens", async () => (await pictureAtLine(2)) !== before);
+  await shot("skit-listen");
+  await listen.uncheck();
+  await until("the scene is as it was", async () => (await pictureAtLine(2)) === before);
+  await look.check();
+  await panel().getByText("Who turns their head").waitFor();
+  await look.uncheck();
+});
+
 test("the script, the cast and one line change, and only what changed is said again", async () => {
   const n = await lines().count();
   const script = panel().getByLabel("Whole script");

@@ -3,9 +3,9 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Frame } from "./animationScript";
-import { avatarStateAt, visemesFromWords } from "@/lib/cinema/avatar";
-import { TALK_STYLES } from "@/lib/cinema/talkStyles";
-import { posesFromWords } from "@/lib/cinema/talkStyles";
+import { avatarStateAt, channelsWithMood } from "@/lib/cinema/avatar";
+import { visemesFromWords } from "@/lib/cinema/lips";
+import { TALK_STYLES, posesFromWords } from "@/lib/cinema/talkStyles";
 import { poseRig, resetRig, type rigModel } from "./rigPose";
 import { loadCharacter } from "./testCharacter";
 
@@ -103,5 +103,111 @@ describe("the character's mouth", () => {
       if (by > worst.by) worst = { by, at: t };
     }
     expect(worst.by, `at ${worst.at} ms`).toBeLessThan(0.05);
+  });
+
+  /** What a viewer sees of the mouth, in widths of the resting mouth. */
+  interface Look { gap: number; wide: number; upperRed: number; lowerRed: number; tongue: number; teeth: number }
+  let look: (channels: Record<string, number>) => Look;
+  beforeAll(() => {
+    const head = mesh("Head");
+    const at = head.geometry.getAttribute("position");
+    const shapes = head.geometry.morphAttributes.position!;
+    const inside = points("MouthInside");
+    const all = points("Head");
+    const edge = all.flatMap((p, i) => (inside.some((q) => q.distanceTo(p) < 1e-5) ? [i] : []));
+    const place = (i: number, axis: "getX" | "getY") => {
+      const on = head.morphTargetInfluences!;
+      return shapes.reduce((sum, m, k) => sum + m[axis](i) * on[k], at[axis](i));
+    };
+    const middle = edge.reduce((s, i) => s + at.getX(i), 0) / edge.length;
+    const jaw = shapes[head.morphTargetDictionary!.jawOpen];
+    const centre = edge.filter((i) => Math.abs(at.getX(i) - middle) < width * 0.12);
+    const lower = centre.filter((i) => jaw.getY(i) < -1e-3);
+    const upper = centre.filter((i) => jaw.getY(i) >= -1e-3);
+    // The outer edge of each lip's red: the skin straight above and below, on the front of the face.
+    const front = Math.max(...edge.map((i) => at.getZ(i)));
+    const seam = lower.reduce((s, i) => s + at.getY(i), 0) / lower.length;
+    const skin = (from: number, to: number) =>
+      all.flatMap((p, i) => (Math.abs(p.x - middle) < width * 0.12 && p.z > front - 0.004 && p.y - seam > from * width && p.y - seam < to * width ? [i] : []));
+    const above = skin(0.08, 0.16);
+    const below = skin(-0.22, -0.12);
+    const mean = (list: number[]) => list.reduce((s, i) => s + place(i, "getY"), 0) / list.length;
+    const lowest = (name: string) => {
+      const m = mesh(name);
+      const pos = m.geometry.getAttribute("position");
+      const by = m.geometry.morphAttributes.position ?? [];
+      const on = m.morphTargetInfluences!;
+      const y = (i: number) => by.reduce((sum, v, k) => sum + v.getY(i) * on[k], pos.getY(i));
+      const z = (i: number) => by.reduce((sum, v, k) => sum + v.getZ(i) * on[k], pos.getZ(i));
+      const list = Array.from({ length: pos.count }, (_, i) => i).filter((i) => Math.abs(pos.getX(i) - middle) < width * 0.1);
+      return { low: Math.min(...list.map(y)), high: Math.max(...list.map(y)), front: Math.max(...list.map(z)) };
+    };
+    const rest = { tongue: 0 };
+    look = (channels) => {
+      poseRig(rig, channels as Frame, "face");
+      const xs = edge.map((i) => place(i, "getX"));
+      const up = mean(upper);
+      const low = mean(lower);
+      const teeth = lowest("TeethUpper");
+      const tongue = lowest("Tongue");
+      return {
+        gap: (up - low) / width,
+        wide: (Math.max(...xs) - Math.min(...xs)) / width,
+        upperRed: (mean(above) - up) / width,
+        lowerRed: (low - mean(below)) / width,
+        // How far the tongue is up from the floor of the mouth, and out.
+        tongue: (tongue.high - low) / width + (tongue.front - rest.tongue) / width,
+        teeth: (up - Math.max(teeth.low, low)) / width,
+      };
+    };
+    rest.tongue = (look({}), lowest("Tongue").front);
+  });
+
+  /** Each letter in the middle of a word, said at a usual pace, with what must be seen of it. */
+  const words: [letter: string, word: string, sound: string, seen: (now: Look, rest: Look) => boolean][] = [
+    ["ب", "كباب", "MBP", (n, r) => n.gap < r.gap + 0.03 && n.lowerRed < r.lowerRed * 0.75],
+    ["م", "سمك", "MBP", (n, r) => n.gap < r.gap + 0.03 && n.lowerRed < r.lowerRed * 0.75],
+    ["ف", "تفاح", "FV", (n, r) => n.teeth > 0.04 && n.lowerRed < r.lowerRed * 0.75],
+    ["و", "صوره", "U", (n) => n.wide < 0.75 && n.gap > 0.02],
+    ["س", "رسمه", "S", (n) => n.teeth > 0.05 && n.gap > 0.08 && n.wide > 0.98],
+    ["ث", "الثانية", "S", (n) => n.teeth > 0.05 && n.gap > 0.08 && n.wide > 0.98],
+    ["ش", "رشه", "CH", (n) => n.teeth > 0.05 && n.gap > 0.08 && n.wide < 0.9],
+    ["ه", "نهار", "H", (n) => n.gap > 0.12],
+    ["ح", "نحل", "H", (n) => n.gap > 0.12],
+    ["خ", "نخله", "K", (n) => n.gap > 0.08],
+    ["ك", "شكل", "K", (n) => n.gap > 0.08],
+    ["ل", "قلم", "L", (n) => n.tongue > 0.05],
+    ["ت", "كتير", "L", (n) => n.tongue > 0.05],
+  ];
+  const JAW_ONLY = ["puppet", "robot"];
+  const speech = (style: (typeof TALK_STYLES)[number], word: string, sharedMoves: boolean) => {
+    const said = ["يا", word, "تاني"].map((text, i) => ({ text, startMs: 300 + i * 420, endMs: 300 + i * 420 + 400 }));
+    const visemes = visemesFromWords(said);
+    const data = { avatarId: "p", audioClipId: "a", audioClipIds: ["a"], lipSyncMode: "viseme" as const, visemes, ...(style === "natural" ? {} : { talkStyle: style, poses: posesFromWords(said, style, sharedMoves), ...(sharedMoves ? { sharedMoves } : {}) }), expressions: [{ startMs: 0, endMs: 3000, mood: "happy" as const, intensity: 1 }], blinkSeed: 5, idleMotionIntensity: 0.6, frame: "none" as const, groundShadow: false };
+    return { visemes, frame: (t: number) => channelsWithMood(avatarStateAt("c", data, t, () => 0.5)) };
+  };
+
+  it.each(TALK_STYLES)("shows every letter on the lips while %s talks", (style) => {
+    const rest = look({});
+    for (const shared of style === "natural" ? [false] : [false, true])
+      for (const [letter, word, sound, seen] of words) {
+        // A puppet has only a jaw: the letters made by the lips are all it can add.
+        if (JAW_ONLY.includes(style) && sound !== "MBP" && sound !== "FV") continue;
+        const { visemes, frame } = speech(style, word, shared);
+        const k = visemes.findIndex((v) => v.shape === sound && v.timeMs > 600 && v.timeMs < 1150);
+        expect(k, `${letter} in ${word}`).toBeGreaterThan(-1);
+        // At 30 pictures a second, whichever moment the first one falls on.
+        for (const phase of [0, 11, 22]) {
+          let shown = 0;
+          const looks: string[] = [];
+          for (let t = 500 + phase; t < 1250; t += 1000 / 30) {
+            if (t < visemes[k].timeMs - 60 || t > visemes[k + 1].timeMs + 60) continue;
+            const now = look(frame(t));
+            looks.push(`${Math.round(t)}: ${Object.entries(now).map(([a, b]) => `${a} ${b.toFixed(2)}`).join(" ")}`);
+            if (seen(now, rest)) shown++;
+          }
+          expect(shown, `${letter} in ${word}${shared ? " (shared moves)" : ""}\nrest ${JSON.stringify(rest)}\n${looks.join("\n")}`).toBeGreaterThan(0);
+        }
+      }
   });
 });

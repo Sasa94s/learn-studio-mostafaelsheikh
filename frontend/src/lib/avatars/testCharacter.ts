@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { ARKIT_BLENDSHAPES } from "./animationScript";
-import { rigModel } from "./rigPose";
+import { TONGUE_SHAPES, rigModel } from "./rigPose";
 
 /** The character without its pictures, which Node cannot decode. */
 export async function loadCharacter(): Promise<ReturnType<typeof rigModel>> {
@@ -25,5 +25,5 @@ export async function loadCharacter(): Promise<ReturnType<typeof rigModel>> {
   head.writeUInt32LE(padded.length, 12);
   const all = new Uint8Array(Buffer.concat([head, padded, rest]));
   const model = await new GLTFLoader().parseAsync(all.buffer, "");
-  return rigModel(model.scene, [...ARKIT_BLENDSHAPES]);
+  return rigModel(model.scene, [...ARKIT_BLENDSHAPES, ...TONGUE_SHAPES]);
 }

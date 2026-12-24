@@ -12,7 +12,10 @@ import type { MotionStyleSettings, VisemeKey, Viseme, WordTiming } from "@/types
 
 type Dialect = "egyptian" | "msa";
 
-const ARABIC_CONSONANTS: Record<string, Viseme> = {
+/** What the lips say: a viseme, or the open breath of ه and ح, which Oculus counts as the back of the tongue. */
+export type LipSound = Viseme | "HH";
+
+const ARABIC_CONSONANTS: Record<string, LipSound> = {
   "ب": "PP",
   "م": "PP",
   "ف": "FF",
@@ -29,15 +32,16 @@ const ARABIC_CONSONANTS: Record<string, Viseme> = {
   "ص": "SS",
   "ز": "SS",
   "ش": "CH",
+  "ج": "CH",
   "ر": "RR",
   "ك": "kk",
   "ق": "kk",
   "غ": "kk",
   "خ": "kk",
-  "ه": "kk",
-  "ح": "kk",
-  "ع": "kk",
-  "ء": "kk",
+  "ه": "HH",
+  "ح": "HH",
+  "ع": "HH",
+  "ء": "HH",
   "ئ": "I",
   "ؤ": "U",
   "پ": "PP",
@@ -45,6 +49,9 @@ const ARABIC_CONSONANTS: Record<string, Viseme> = {
   "چ": "CH",
   "گ": "kk",
 };
+
+/** Egyptian speech has no tongue between the teeth: "الثانية" is said "السانية". */
+const EGYPTIAN: Record<string, LipSound> = { "ج": "kk", "ث": "SS", "ذ": "SS", "ظ": "SS" };
 
 /** Letters that are vowels (or vowel-like) on their own. */
 const ARABIC_VOWEL_LETTERS: Record<string, Viseme> = {
@@ -86,7 +93,7 @@ const ENGLISH_DIGRAPHS: [string, Viseme][] = [
   ["ow", "O"],
 ];
 
-const ENGLISH_LETTERS: Record<string, Viseme> = {
+const ENGLISH_LETTERS: Record<string, LipSound> = {
   a: "aa",
   e: "E",
   i: "I",
@@ -105,7 +112,7 @@ const ENGLISH_LETTERS: Record<string, Viseme> = {
   g: "kk",
   q: "kk",
   x: "SS",
-  h: "kk",
+  h: "HH",
   j: "CH",
   s: "SS",
   z: "SS",
@@ -161,7 +168,7 @@ export const VISEME_DURATION: Record<Viseme, number> = {
   RR: 0.88,
 };
 
-const VOWELS = new Set<Viseme>(["aa", "E", "I", "O", "U"]);
+const VOWELS = new Set<LipSound>(["aa", "E", "I", "O", "U"]);
 
 /** Shapes where the lips touch or the teeth meet the lip; always fully formed. */
 const CLOSED = new Set<Viseme>(["PP", "FF"]);
@@ -174,7 +181,7 @@ function expandDigits(word: string): string {
 }
 
 interface Segment {
-  viseme: Viseme;
+  viseme: LipSound;
   vowel: boolean;
   /** Vowel mark on a consonant, or "none" for sukun. */
   mark?: Viseme | "none";
@@ -182,7 +189,7 @@ interface Segment {
   tanween: boolean;
 }
 
-function arabicWordVisemes(word: string, dialect: Dialect): Viseme[] {
+function arabicWordVisemes(word: string, dialect: Dialect): LipSound[] {
   const segs: Segment[] = [];
   for (const ch of word) {
     const mark = HARAKAT[ch];
@@ -196,7 +203,7 @@ function arabicWordVisemes(word: string, dialect: Dialect): Viseme[] {
       }
       continue;
     }
-    const consonant = ch === "ج" ? (dialect === "egyptian" ? "kk" : "CH") : ARABIC_CONSONANTS[ch];
+    const consonant = (dialect === "egyptian" ? EGYPTIAN[ch] : undefined) ?? ARABIC_CONSONANTS[ch];
     if (consonant) {
       segs.push({ viseme: consonant, vowel: VOWELS.has(consonant), doubled: false, tanween: false });
       continue;
@@ -208,7 +215,7 @@ function arabicWordVisemes(word: string, dialect: Dialect): Viseme[] {
       segs.push({ viseme: vowel, vowel: true, doubled: false, tanween: false });
     }
   }
-  const out: Viseme[] = [];
+  const out: LipSound[] = [];
   segs.forEach((seg, i) => {
     out.push(seg.viseme);
     if (seg.doubled && !seg.vowel) out.push(seg.viseme);
@@ -225,9 +232,9 @@ function arabicWordVisemes(word: string, dialect: Dialect): Viseme[] {
   return out;
 }
 
-function englishWordVisemes(word: string): Viseme[] {
+function englishWordVisemes(word: string): LipSound[] {
   const w = word.toLowerCase().replace(/[^a-z]/g, "");
-  const out: Viseme[] = [];
+  const out: LipSound[] = [];
   let i = 0;
   while (i < w.length) {
     const pair = ENGLISH_DIGRAPHS.find(([g]) => w.startsWith(g, i));
@@ -246,11 +253,17 @@ function englishWordVisemes(word: string): Viseme[] {
   return out;
 }
 
-/** Mouth shapes for one word, Arabic or English. */
+const oculus = (sound: LipSound): Viseme => (sound === "HH" ? "kk" : sound);
+
+/** Mouth shapes for one word, Arabic or English, in the names TalkingHead knows. */
 export function wordToVisemes(word: string, dialect: Dialect = "egyptian"): Viseme[] {
+  return wordToLipSounds(word, dialect).map(oculus);
+}
+
+function wordToLipSounds(word: string, dialect: Dialect): LipSound[] {
   const expanded = expandDigits(word.trim());
   const parts = expanded.split(/\s+/).filter(Boolean);
-  const out: Viseme[] = [];
+  const out: LipSound[] = [];
   for (const part of parts) {
     if (/[\u0600-\u06FF]/.test(part)) out.push(...arabicWordVisemes(part.replace(/\u0640/g, ""), dialect));
     else out.push(...englishWordVisemes(part));
@@ -259,33 +272,32 @@ export function wordToVisemes(word: string, dialect: Dialect = "egyptian"): Vise
 }
 
 /**
- * Viseme keyframes for timed words. Each word's shapes share its duration by their relative
- * lengths; a word that is long for its letters is spoken at most 200 ms a shape and the rest is
- * held as the last shape, as TalkingHead does.
+ * The sounds of timed words. Each word's sounds share its duration by their relative lengths; a
+ * word that is long for its letters is spoken at most 200 ms a sound and the rest is held as the
+ * last one, as TalkingHead does.
  */
-export function visemesForWords(
-  words: WordTiming[],
-  style: Pick<MotionStyleSettings, "lipStrength">,
-  dialect: Dialect = "egyptian",
-): VisemeKey[] {
-  const keys: VisemeKey[] = [];
-  const level = 0.35 + 0.65 * style.lipStrength;
+export function lipSoundsForWords(words: Pick<WordTiming, "word" | "startMs" | "durationMs">[], dialect: Dialect = "egyptian"): { sound: LipSound; startMs: number; durationMs: number }[] {
+  const out: { sound: LipSound; startMs: number; durationMs: number }[] = [];
   for (const w of words) {
-    const vs = wordToVisemes(w.word, dialect);
-    if (!vs.length || w.durationMs <= 0) continue;
-    const spoken = Math.min(w.durationMs, vs.length * 200);
-    const total = vs.reduce((s, v) => s + VISEME_DURATION[v], 0);
+    const sounds = wordToLipSounds(w.word, dialect);
+    if (!sounds.length || w.durationMs <= 0) continue;
+    const spoken = Math.min(w.durationMs, sounds.length * 200);
+    const total = sounds.reduce((s, v) => s + VISEME_DURATION[oculus(v)], 0);
     let t = w.startMs;
-    for (const v of vs) {
-      const d = (VISEME_DURATION[v] / total) * spoken;
-      keys.push({
-        viseme: v,
-        startMs: Math.round(t),
-        durationMs: Math.max(20, Math.round(d)),
-        weight: CLOSED.has(v) ? 0.9 : Math.round(level * 100) / 100,
-      });
+    for (const sound of sounds) {
+      const d = (VISEME_DURATION[oculus(sound)] / total) * spoken;
+      out.push({ sound, startMs: Math.round(t), durationMs: Math.max(20, Math.round(d)) });
       t += d;
     }
   }
-  return keys;
+  return out;
+}
+
+/** Viseme keyframes for timed words, for TalkingHead. */
+export function visemesForWords(words: WordTiming[], style: Pick<MotionStyleSettings, "lipStrength">, dialect: Dialect = "egyptian"): VisemeKey[] {
+  const level = 0.35 + 0.65 * style.lipStrength;
+  return lipSoundsForWords(words, dialect).map(({ sound, startMs, durationMs }) => {
+    const viseme = oculus(sound);
+    return { viseme, startMs, durationMs, weight: CLOSED.has(viseme) ? 0.9 : Math.round(level * 100) / 100 };
+  });
 }

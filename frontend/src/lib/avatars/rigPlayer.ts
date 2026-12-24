@@ -8,7 +8,7 @@ import * as THREE from "three";
 import type { VisibleParts } from "@/types/animationScript";
 import { ARKIT_BLENDSHAPES, type Frame } from "./animationScript";
 import { keepHandsIn, type Seen, type View } from "./handsInFrame";
-import { poseRig, resetRig, rigModel, type RigModel } from "./rigPose";
+import { TONGUE_SHAPES, poseRig, resetRig, rigModel, type RigModel } from "./rigPose";
 import { FRAMING, WIDTH_SHARE, type Room } from "./rigFraming";
 import { DEFAULT_LIGHTING_PRESET, lightDirection, lightingKey, presetLighting, type RigLighting } from "./rigLighting";
 
@@ -30,13 +30,14 @@ export function cameraView({ min, max }: THREE.Box3, visible: VisibleParts, aspe
 
 /**
  * Draws the inside of the head dark. A wide open grin can pull the lips past the model's own mouth
- * lining, and the background would show through the corners.
+ * lining, and the background would show through the corners. It lies a little behind the skin, or it
+ * would draw a dotted line along the nose and the cheek of a turned head.
  */
 function lineMouth(rig: RigModel): void {
   for (const { mesh } of rig.morphs.get("jawOpen") ?? []) {
     if (Array.isArray(mesh.material) || mesh.material.side !== THREE.FrontSide) continue;
     const lining = mesh.clone(false);
-    lining.material = new THREE.MeshBasicMaterial({ color: 0x2b0f0d, side: THREE.BackSide });
+    lining.material = new THREE.MeshBasicMaterial({ color: 0x2b0f0d, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 40 });
     lining.morphTargetInfluences = mesh.morphTargetInfluences;
     mesh.parent?.add(lining);
   }
@@ -102,8 +103,7 @@ export class RigPlayer {
     const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
     const data = await file.arrayBuffer();
     const gltf = await new GLTFLoader().parseAsync(data, "");
-    // MediaPipe does not report the tongue, but a script may.
-    const rig = rigModel(gltf.scene, [...ARKIT_BLENDSHAPES, "tongueOut"]);
+    const rig = rigModel(gltf.scene, [...ARKIT_BLENDSHAPES, ...TONGUE_SHAPES]);
     if (!rig.bones.has("Head") && rig.morphs.size === 0) {
       throw new Error("This model has no skeleton (Mixamo or Ready Player Me bone names) and no ARKit blend shapes.");
     }

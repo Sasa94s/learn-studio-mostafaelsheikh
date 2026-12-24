@@ -5,89 +5,13 @@
  * Cartoon picture and a flat picture all follow it with what they already do.
  */
 import type { EmotionId, EmotionSettings } from "@/types/animationScript";
-import type { AvatarState, AvatarTrackData, Mood, MoodSpan, MouthShape, SubtitleWord, VisemePoint } from "@/types/cinema";
-import type { Viseme } from "@/types/avatarMotion";
-import { visemesForWords } from "@/lib/avatars/arabicVisemes";
+import type { AvatarState, AvatarTrackData, Mood, MoodSpan, MouthShape } from "@/types/cinema";
 import { AUTO_EMOTIONS, withEmotions } from "@/lib/avatars/emotions";
 import { SHARED_PRESETS, sharedActing } from "./talkShared";
 import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing, talkPreset, type TalkPreset } from "./talkStyles";
 import { clamp, smoothstep } from "./interpolate";
+import { MOUTH_SHAPES, drawnMouthAt, isContact, keepLetters, mouthAt } from "./lips";
 import { drift, randomAt } from "./random";
-
-const FROM_OCULUS: Record<Viseme, [MouthShape, number]> = {
-  sil: ["rest", 1], aa: ["A", 1], E: ["E", 1], I: ["I", 1], O: ["O", 1], U: ["U", 1], PP: ["MBP", 1], FF: ["FV", 1],
-  TH: ["TH", 1], DD: ["L", 0.8], nn: ["L", 0.7], kk: ["CH", 0.5], CH: ["CH", 1], SS: ["CH", 0.75], RR: ["WQ", 0.55],
-};
-
-/** Mouth shapes for timed words. A pause longer than a breath closes the mouth. */
-export function visemesFromWords(words: SubtitleWord[]): VisemePoint[] {
-  const keys = visemesForWords(words.map((w) => ({ word: w.text, startMs: w.startMs, durationMs: w.endMs - w.startMs, beat: 0 })), { lipStrength: 1 });
-  const out: VisemePoint[] = [];
-  let end = -Infinity;
-  for (const k of keys) {
-    if (k.startMs - end > 60 && out.length) out.push({ timeMs: end, shape: "rest", weight: 1 });
-    const [shape, weight] = FROM_OCULUS[k.viseme];
-    out.push({ timeMs: k.startMs, shape, weight: Math.round(weight * k.weight * 100) / 100 });
-    end = k.startMs + k.durationMs;
-  }
-  if (out.length) out.push({ timeMs: end, shape: "rest", weight: 1 });
-  return out;
-}
-
-/** The blend between two mouth shapes: 40 to 80 ms, shorter when the shapes are. */
-const BLEND_MS = { min: 40, max: 80 };
-
-function lastBefore(points: { timeMs: number }[], t: number): number {
-  let lo = 0;
-  let hi = points.length;
-  while (lo < hi) {
-    const m = (lo + hi) >> 1;
-    if (points[m].timeMs <= t) lo = m + 1;
-    else hi = m;
-  }
-  return lo - 1;
-}
-
-/** The mouth at a time: one shape, or two while one turns into the next. Weights add up to 1 with the rest shape. */
-export function mouthAt(points: VisemePoint[], t: number): { shape: MouthShape; weight: number }[] {
-  const at = (i: number): { shape: MouthShape; weight: number; timeMs: number } => points[i] ?? { shape: "rest", weight: 1, timeMs: i < 0 ? -Infinity : Infinity };
-  const i = lastBefore(points, t);
-  const mix = (a: number, b: number, edge: number) => {
-    const gap = Math.min(edge - at(a).timeMs, at(b + 1).timeMs - edge);
-    const half = clamp(gap * 0.6, BLEND_MS.min, BLEND_MS.max) / 2;
-    return smoothstep(edge - half, edge + half, t);
-  };
-  let from = i;
-  let to = i;
-  let p = 0;
-  if (i >= 0) {
-    const k = mix(i - 1, i, points[i].timeMs);
-    if (k < 1) [from, to, p] = [i - 1, i, k];
-  }
-  if (from === to && i + 1 < points.length) {
-    const k = mix(i, i + 1, points[i + 1].timeMs);
-    if (k > 0) [to, p] = [i + 1, k];
-  }
-  const out = [{ shape: at(from).shape, weight: at(from).weight * (1 - p) }];
-  if (to !== from && p > 0) out.push({ shape: at(to).shape, weight: at(to).weight * p });
-  return out.filter((m) => m.weight > 1e-4);
-}
-
-/** What each mouth shape does to the face (ARKit names). "Both" is the left and the right side. */
-const SHAPES: Record<MouthShape, Record<string, number>> = {
-  rest: {},
-  A: { jawOpen: 0.58, mouthLowerDownBoth: 0.35, mouthUpperUpBoth: 0.15 },
-  E: { jawOpen: 0.32, mouthStretchBoth: 0.35, mouthLowerDownBoth: 0.3, mouthUpperUpBoth: 0.15 },
-  I: { jawOpen: 0.18, mouthStretchBoth: 0.55, mouthLowerDownBoth: 0.3, mouthUpperUpBoth: 0.2 },
-  O: { jawOpen: 0.42, mouthFunnel: 0.7, mouthPucker: 0.3 },
-  U: { jawOpen: 0.18, mouthPucker: 0.85, mouthFunnel: 0.35 },
-  MBP: { mouthClose: 1, mouthPressBoth: 0.45 },
-  FV: { jawOpen: 0.08, mouthRollLower: 0.55, mouthUpperUpBoth: 0.25 },
-  L: { jawOpen: 0.24, tongueOut: 0.1, mouthLowerDownBoth: 0.2 },
-  TH: { jawOpen: 0.2, tongueOut: 0.35, mouthLowerDownBoth: 0.2 },
-  WQ: { jawOpen: 0.16, mouthPucker: 0.65, mouthFunnel: 0.25 },
-  CH: { jawOpen: 0.15, mouthFunnel: 0.4, mouthStretchBoth: 0.15, mouthUpperUpBoth: 0.15 },
-};
 
 function add(out: Record<string, number>, name: string, v: number) {
   if (name.endsWith("Both")) for (const side of ["Left", "Right"]) add(out, `${name.slice(0, -4)}${side}`, v);
@@ -201,6 +125,12 @@ function speak(out: Record<string, number>, name: string, v: number, lips: TalkP
   add(out, `${name.slice(0, -4)}Right`, v * size * (1 - lips.crooked));
 }
 
+/** A style may make a letter bigger, but never so small that it is not seen. */
+function letterLips(shape: MouthShape, lips: TalkPreset["lips"]): TalkPreset["lips"] {
+  if (isContact(shape)) return { ...lips, jaw: 1, teeth: 1 };
+  return { ...lips, round: Math.max(1, lips.round), ...(shape === "S" || shape === "CH" ? { teeth: Math.max(1, lips.teeth) } : {}) };
+}
+
 /** Below this the voice is a breath, not speech. */
 const QUIET = 0.06;
 
@@ -226,23 +156,24 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
     const all = mouth.reduce((s, m) => s + m.weight, 0);
     mouth = mouth.map((m) => ({ ...m, weight: (m.weight / all) * open })).filter((m) => m.weight > 1e-4);
   }
+  if (how.stepMs && data.lipSyncMode === "viseme") mouth = drawnMouthAt(data.visemes, t, how.stepMs);
   if (how.mouthStepMs) {
     // One drawing at a time: the strongest shape of the step, whole or not at all.
     const from = Math.floor(t / how.mouthStepMs) * how.mouthStepMs;
-    const open = data.lipSyncMode === "viseme" ? mouthAt(data.visemes, from) : level(from, 60) > 0.3 ? [{ shape: from % (3 * how.mouthStepMs) ? ("A" as const) : ("E" as const), weight: 1 }] : [];
+    const open = data.lipSyncMode === "viseme" ? drawnMouthAt(data.visemes, from, how.mouthStepMs) : level(from, 60) > 0.3 ? [{ shape: from % (3 * how.mouthStepMs) ? ("A" as const) : ("E" as const), weight: 1 }] : [];
     const top = open.reduce<(typeof open)[number] | null>((a, b) => (a && a.weight >= b.weight ? a : b), null);
     mouth = top ? [{ ...top, weight: 1 }] : [];
   }
   const shapes = how.jawOnly ? JAW_SHAPES : CARTOON_SHAPES;
   if (data.sharedMoves) {
-    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) add(channels, name, v * m.weight * SHARED_PRESETS[style].mouth);
+    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) add(channels, name, v * m.weight * (isContact(m.shape) ? 1 : SHARED_PRESETS[style].mouth));
     for (const [name, v] of Object.entries(natural.channels)) {
       if (name.startsWith("face.eyeLook")) channels[name] = v;
       else if (name.startsWith("face.eyeBlink")) channels[name] = Math.max(v, channels[name] ?? 0);
     }
   } else {
     const { lips, gaze } = TALK_PRESETS[style];
-    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) speak(channels, name, v * m.weight, lips);
+    for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) speak(channels, name, v * m.weight, letterLips(m.shape, lips));
     // The eyes go where the pose looks, and wander as much as the style lets them.
     const wander = gazeAt(data.blinkSeed, t);
     const side = clamp(channels["look.side"] + wander.x * gaze * data.idleMotionIntensity, -1, 1);
@@ -251,6 +182,7 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
     delete channels["look.up"];
     lookTo(channels, side, up);
   }
+  keepLetters(channels, mouth);
   return { ...natural, channels, mouth, flat: how.stepMs ? naturalStateAt(clipId, data, at, level).channels : natural.channels };
 }
 
@@ -265,7 +197,7 @@ function naturalStateAt(clipId: string, data: AvatarTrackData, t: number, level:
     const round = 0.5 + 0.5 * drift(data.blinkSeed ^ 0x9d, t / 170);
     mouth = open > 0.01 ? [{ shape: "A", weight: open * (1 - 0.6 * round) }, { shape: "O", weight: open * 0.6 * round }] : [];
   }
-  for (const m of mouth) for (const [name, v] of Object.entries(SHAPES[m.shape])) add(channels, name, v * m.weight);
+  for (const m of mouth) for (const [name, v] of Object.entries(MOUTH_SHAPES[m.shape])) add(channels, name, v * m.weight);
 
   const live = data.idleMotionIntensity;
   const blink = blinkAt(data.blinkSeed, t);
@@ -290,12 +222,13 @@ function naturalStateAt(clipId: string, data: AvatarTrackData, t: number, level:
 }
 
 /** The channels with the mood on the face, by the avatar's own emotion settings. */
-export function channelsWithMood(state: Pick<AvatarState, "channels" | "moods">, settings: EmotionSettings = AUTO_EMOTIONS): Record<string, number> {
+export function channelsWithMood(state: Pick<AvatarState, "channels" | "moods"> & Partial<Pick<AvatarState, "mouth">>, settings: EmotionSettings = AUTO_EMOTIONS): Record<string, number> {
   let out = state.channels;
   for (const m of state.moods) {
     // A moment long enough that only its own strength counts, not its fades.
     const moment = { startMs: -10_000, endMs: 10_000, emotion: MOOD_EMOTION[m.mood] };
     out = withEmotions(out, [moment], 0, { ...settings, strength: (settings.strength * m.weight) / 0.85 });
   }
+  if (out !== state.channels && state.mouth) keepLetters(out, state.mouth);
   return out;
 }

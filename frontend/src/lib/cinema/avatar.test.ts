@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AvatarTrackData } from "@/types/cinema";
 import { analyzeAudio, levelAt, smoothLevelAt } from "./audioAnalysis";
-import { BLINK_MS, avatarStateAt, blinkAt, blinkTime, channelsWithMood, gazeAt, moodsAt, mouthAt, visemesFromWords } from "./avatar";
+import { BLINK_MS, avatarStateAt, blinkAt, blinkTime, channelsWithMood, gazeAt, moodsAt } from "./avatar";
+import { mouthAt, visemesFromWords } from "./lips";
 
 const data = (over: Partial<AvatarTrackData> = {}): AvatarTrackData => ({
   avatarId: "presenter", audioClipId: "a", audioClipIds: ["a"], lipSyncMode: "viseme", visemes: [], expressions: [], blinkSeed: 42, idleMotionIntensity: 0.6, frame: "none", groundShadow: false, ...over,

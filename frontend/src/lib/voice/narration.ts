@@ -14,6 +14,8 @@ import type { Timeline } from "@/lib/stage/playback";
 import { addClip, clipEnd, createTrack, newId, rippleInsertTime } from "@/lib/timeline";
 import { defaultTrackSettings } from "@/lib/audio/mix";
 import { trackAudioSettings, withTrackAudio } from "@/lib/audio/timelineAudio";
+import { analyzeAudio } from "@/lib/cinema/audioAnalysis";
+import { wordsInStep } from "@/lib/cinema/inStep";
 import { decodeWav, encodeWav, pitchShift } from "@/lib/audio/voicePreview";
 import { wavWithRange } from "@/lib/audio/intonation";
 import { layoutSkit, lineSpans } from "@/lib/skits/scene";
@@ -31,6 +33,8 @@ export interface NarrationWord {
   /** From the start of the clip's audio. */
   startMs: number;
   endMs: number;
+  /** Silences inside the word, when it is said in parts. */
+  gaps?: [from: number, to: number][];
 }
 
 export interface NarrationInfo {
@@ -56,6 +60,8 @@ export interface NarrationInfo {
   contentSource: "ai-generated";
   /** Missing when the engine could not time the words. */
   words?: NarrationWord[];
+  /** The word times were put in step with the sound (inStep.ts). Older speech gets it when it is drawn. */
+  inStep?: true;
 }
 
 declare module "@/types/timeline" {
@@ -287,6 +293,11 @@ function beforeKey(line: NarrationLine, opts: Manner): string | null {
   return JSON.stringify([line.spoken, line.written, forLine(opts.voice, line), opts.styleOf?.(line) ?? "", speakingOf(opts.speaking, line), opts.rangeOf?.(line) ?? 1]);
 }
 
+function loudnessOf(wav: ArrayBuffer) {
+  const { samples, sampleRate } = decodeWav(new Uint8Array(wav));
+  return analyzeAudio([samples], sampleRate);
+}
+
 /** Exactly as long as the speech it was made from: every version of a voice then fits the same picture. */
 function asLongAs(wav: ArrayBuffer, from: ArrayBuffer): ArrayBuffer {
   const [a, b] = [decodeWav(new Uint8Array(wav)), decodeWav(new Uint8Array(from))];
@@ -364,7 +375,8 @@ export async function makeNarration(lines: NarrationLine[], opts: MakeNarrationO
     }
     opts.onProgress?.("timing", i, made.length);
     try {
-      m.take.words = timeWrittenWords(m.line.words, await alignWords(m.wav, m.line.spoken, opts.transport, opts.signal));
+      const timed = timeWrittenWords(m.line.words, await alignWords(m.wav, m.line.spoken, opts.transport, opts.signal));
+      m.take.words = timed && wordsInStep(timed, loudnessOf(m.wav));
       if (said) said.words = m.take.words;
     } catch {
       // The speech is good without word times; the caller says how many lines have none.
@@ -424,7 +436,7 @@ function withWords(scene: Scene, line: NarrationLine, startMs: number, take: Nar
       // The old take's times would be wrong for the new one.
       const { words: _old, ...payload } = c.payload;
       void _old;
-      const words = take.words?.map((w): CaptionClipWord => ({ id: newId("word"), ...w }));
+      const words = take.words?.map(({ text, startMs, endMs }): CaptionClipWord => ({ id: newId("word"), text, startMs, endMs }));
       const next = { ...c, durationMs, payload: { ...payload, ...(words ? { words } : {}) } } as Clip;
       return { ...t, clips: t.clips.map((x, n) => (n === i ? next : x)) };
     }),
@@ -469,7 +481,7 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
       speed: 1,
       label: line.shotCode ? `${line.shotCode} (AI voice)` : "AI voice",
       payload: { media: take.media, volume: 1, fadeInMs: 0, fadeOutMs: 0 },
-      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.voice && take.voice !== DEFAULT_VOICE && !isOwnVoice(take.voice) ? { voicePicked: true } : {}), ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.pitch ? { pitch: take.pitch } : {}), ...(take.range ? { range: take.range } : {}), ...(take.trained ? { trained: take.trained } : {}), ...(take.sung ? { sung: take.sung } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words } : {}) },
+      narration: { segmentId: line.segmentId, spoken: line.spoken, voice: take.voice, ...(take.voice && take.voice !== DEFAULT_VOICE && !isOwnVoice(take.voice) ? { voicePicked: true } : {}), ...(take.style ? { style: take.style } : {}), ...(take.speaking ? { speaking: take.speaking } : {}), ...(take.pitch ? { pitch: take.pitch } : {}), ...(take.range ? { range: take.range } : {}), ...(take.trained ? { trained: take.trained } : {}), ...(take.sung ? { sung: take.sung } : {}), contentSource: "ai-generated", ...(take.words ? { words: take.words, inStep: true } : {}) },
     } as Clip<"audio">;
     scene = withWords(addClip(scene, trackId, clip), line, startMs, take);
   });

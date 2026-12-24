@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { Diamond, Pause, Play, SkipBack, SkipForward, Trash2, ZoomIn, Wand2 } from "lucide-react";
+import { Diamond, Pause, Play, SkipBack, SkipForward, Trash2, UserRound, ZoomIn, Wand2 } from "lucide-react";
 import type { BlueprintPreset, StageLayerId } from "@/types/blueprint";
-import type { BehaviorDuring, BehaviorIn, BehaviorOut, CameraClipPayload, ClipMotion, MotionEasing, MotionProperty } from "@/types/motion";
+import type { BehaviorDuring, BehaviorIn, BehaviorOut, CameraClipPayload, CameraFocus, ClipMotion, MotionEasing, MotionProperty } from "@/types/motion";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { layerLabel, resolveStageLayout } from "@/lib/stage/layout";
 import { clipEnd, removeClip } from "@/lib/timeline";
@@ -26,6 +26,8 @@ import {
 import { PATH_TEMPLATES, templatePath } from "@/lib/motion/motionPath";
 import { SAMPLE_CURSOR_TRACK } from "@/lib/motion/smartFocus";
 import { deliverTarget } from "@/lib/motion/anchors";
+import { Lookers } from "@/components/skits/Lookers";
+import { focusFor } from "@/lib/skits/focus";
 import {
   addCameraClip,
   applySmartFocus,
@@ -86,6 +88,9 @@ export function MotionPanel({ preset, selectedLayer, reducedMotion, onStatus }: 
   const camClips = (camTrack?.clips ?? []).filter((c) => c.kind === "camera") as CameraClip[];
   const camHere = camClips.find((c) => timeMs >= c.startMs && timeMs < clipEnd(c));
 
+  const camFocus = camHere?.payload.focus;
+  const setFocus = (focus: CameraFocus) => camHere && editScene((s) => setCameraPayload(s, camHere.id, { focus }));
+
   const editMotion = (fn: (m: ClipMotion | undefined) => ClipMotion | undefined) => {
     if (!clip) return;
     editScene((s) => setClipMotion(s, clip.id, fn(clip.motion)));
@@ -98,6 +103,19 @@ export function MotionPanel({ preset, selectedLayer, reducedMotion, onStatus }: 
 
   const zoomHere = () => {
     const res = addCameraClip(scene, timeMs, 3000, { x: 50, y: 50 });
+    if (!res.clipId) {
+      onStatus?.("There is no free room on the camera track at the playhead.");
+      return;
+    }
+    editScene(() => res.scene);
+  };
+
+  // An acted scene has people to go to; a split screen has no camera to move.
+  const cast = scene.skit && scene.skit.layout !== "split" && scene.skit.cast.length > 1 ? scene.skit.cast : null;
+  const focusHere = () => {
+    const made = focusFor(scene, timeMs);
+    if (!made) return;
+    const res = addCameraClip(scene, timeMs, made.durationMs, { inMs: 1100, outMs: 700, easing: "ease-in-out", focus: made.focus });
     if (!res.clipId) {
       onStatus?.("There is no free room on the camera track at the playhead.");
       return;
@@ -373,6 +391,17 @@ export function MotionPanel({ preset, selectedLayer, reducedMotion, onStatus }: 
           <button type="button" className={btn} disabled={!canEdit || Boolean(camHere)} onClick={zoomHere}>
             <ZoomIn className="h-3 w-3" /> Zoom here
           </button>
+          {cast && (
+            <button
+              type="button"
+              className={btn}
+              disabled={!canEdit || Boolean(camHere)}
+              onClick={focusHere}
+              title="The camera goes to one person until the others are out of the frame."
+            >
+              <UserRound className="h-3 w-3" /> Focus on a character
+            </button>
+          )}
           <button
             type="button"
             className={btn}
@@ -386,9 +415,29 @@ export function MotionPanel({ preset, selectedLayer, reducedMotion, onStatus }: 
         {camHere ? (
           <div className="mt-2 space-y-1">
             <p className="text-ink-muted">
-              {camHere.payload.source === "smartfocus" ? "SmartFocus" : "Zoom-n-pan"} clip, {fmt(camHere.startMs)} to {fmt(clipEnd(camHere))}
+              {camHere.payload.source === "smartfocus" ? "SmartFocus" : camFocus ? "Focus on a character" : "Zoom-n-pan"} clip, {fmt(camHere.startMs)} to {fmt(clipEnd(camHere))}
             </p>
-            {(
+            {cast && camFocus && (
+              <div className="space-y-1.5">
+                <label className="grid grid-cols-[64px_1fr] items-center gap-1.5">
+                  <span className="text-ink-body">Go to</span>
+                  <select
+                    className={field}
+                    disabled={!canEdit}
+                    value={camFocus.on}
+                    onChange={(e) => setFocus({ on: e.target.value, lookers: camFocus.lookers.length ? cast.filter((m) => m.id !== e.target.value).map((m) => m.id) : [] })}
+                  >
+                    {cast.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Lookers people={cast.filter((m) => m.id !== camFocus.on)} picked={camFocus.lookers} disabled={!canEdit} onChange={(lookers) => setFocus({ ...camFocus, lookers })} />
+              </div>
+            )}
+            {!(cast && camFocus) && (
               [
                 ["x", "Look at X", 0, 100, 0.5],
                 ["y", "Look at Y", 0, 100, 0.5],

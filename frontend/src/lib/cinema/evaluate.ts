@@ -17,7 +17,9 @@ import type {
   RenderGraph,
   SceneState,
 } from "@/types/cinema";
-import { skitStateAt } from "@/lib/skits/acting";
+import { focusAt, focusSpan, lookAtZoom, turnHead } from "@/lib/skits/focus";
+import { lookSide, skitStateAt } from "@/lib/skits/acting";
+import { listenAt, presenterListens } from "@/lib/skits/listen";
 import type { CameraView } from "@/types/motion";
 import { clampCamera, mixCamera, sampleCamera, type CameraSpan } from "@/lib/motion/camera";
 import { ease } from "@/lib/motion/easing";
@@ -166,13 +168,21 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
       }
     }
   }
-  if (scene.skit) {
-    state.skit = { of: scene.skit, state: skitStateAt(scene.skit, t, m.width / m.height) };
-    if (scene.skit.presenter) state.avatar = avatarStateAt(scene.skit.presenter.memberId, scene.skit.presenter.data, t, () => 0);
-  }
   // A camera clip the author put there wins over the acted scene's own shots.
-  const own = !state.skit || spans.some((s) => t >= s.startMs && (t < s.startMs + s.durationMs || s.payload.outMs === 0));
-  state.camera = cameraAt(spans, state.effects, t, own ? undefined : state.skit!.state.camera);
+  const own = !scene.skit || spans.some((s) => t >= s.startMs && (t < s.startMs + s.durationMs || s.payload.outMs === 0));
+  if (scene.skit) {
+    const { skit } = scene;
+    const attention = own ? focusAt(skit, spans, t) : lookAtZoom(skit, t);
+    state.skit = { of: skit, state: skitStateAt(skit, t, m.width / m.height, own, attention) };
+    if (skit.presenter) {
+      const { memberId, data } = skit.presenter;
+      const part = skit.cast.findIndex((c) => c.id === memberId);
+      state.avatar = presenterListens(avatarStateAt(memberId, data, t, () => 0), listenAt(skit, part, t));
+      const side = lookSide(skit, part, attention);
+      if (side) state.avatar = turnHead(state.avatar, side, attention!.share);
+    }
+  }
+  state.camera = cameraAt(scene.skit ? spans.map((s) => focusSpan(scene.skit!, s, m.width / m.height)) : spans, state.effects, t, own ? undefined : state.skit!.state.camera);
   return state;
 }
 
