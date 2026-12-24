@@ -22,9 +22,9 @@ export interface Renderer {
 /** How far acting arms may reach outside the presenter's box, as shares of its width and height. */
 const ACTING_ROOM = { side: 0.45, top: 0.22 };
 
-/** Draws a kit Cartoon picture with the face of a frame (PictureFacePlayer). */
+/** Draws a kit Cartoon picture with the face of a frame, at a time of its script or, in live acting, of the video (PictureFacePlayer). */
 export interface FaceRenderer {
-  render(frame: Frame): CanvasImageSource & { width: number; height: number };
+  render(frame: Frame, timeMs: number): CanvasImageSource & { width: number; height: number };
 }
 
 /**
@@ -54,7 +54,7 @@ export function makePerformer(scripts: Map<string, AnimationScript>, avatarParts
         return { image, width: image.width, height: image.height, ...(room ? { room } : {}) };
       }
       if (face) {
-        const image = face.render(frame);
+        const image = face.render(frame, hit && script ? hit.scriptMs : t * 1000);
         return { pose: bodyPose(frame), picture: { image, width: image.width, height: image.height } };
       }
       return { pose: presenterPose(frame) };

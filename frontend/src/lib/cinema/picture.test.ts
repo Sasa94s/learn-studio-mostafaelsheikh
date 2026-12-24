@@ -112,6 +112,10 @@ describe("live acting without a script", () => {
     expect(pose).toHaveProperty("pose");
     expect(who.at({} as ExportSource, 1.5, box, scene)).toEqual(pose);
     expect(who.at({} as ExportSource, 1.5, box, { ...scene, avatar: null, performance: null } as never)).toBeNull();
+    // A picture's own moving arm keeps the video's time while the presenter acts without a script.
+    const times: number[] = [];
+    makePerformer(new Map(), parts, null, { render: (_, ms) => (times.push(ms), { width: 1, height: 1 }) as never }).at({} as ExportSource, 1.5, box, scene);
+    expect(times).toEqual([1500]);
   });
 });
 

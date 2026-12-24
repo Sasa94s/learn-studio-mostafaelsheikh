@@ -54,6 +54,8 @@ export interface PresenterPerformance {
   rig: React.ReactNode | null;
   /** The script frame for a kit Cartoon picture's own face; null when the picture's face stays still. */
   face: Frame | null;
+  /** The script's time of that frame, for what a picture moves by itself. */
+  timeMs?: number;
 }
 
 export function usePresenterPerformance(scene: Scene | null, timeMs: number, avatar: AvatarProfile | undefined, off: boolean): PresenterPerformance | null {
@@ -97,7 +99,7 @@ export function usePresenterPerformance(scene: Scene | null, timeMs: number, ava
   const frame = visibleFrame(script.s, hit.scriptMs, visible, hit.clip.payload.emotions ?? delivery.emotions);
   const p = rigId && player?.id === rigId ? player.p : null;
   if (p) return { pose: null, rig: <RigView player={p} frame={frame} visible={visible} avatarId={avatar.id} />, face: null };
-  if (faceMapFor(avatar)) return { pose: bodyPose(frame), rig: null, face: frame };
+  if (faceMapFor(avatar)) return { pose: bodyPose(frame), rig: null, face: frame, timeMs: hit.scriptMs };
   return { pose: presenterPose(frame), rig: null, face: null };
 }
 

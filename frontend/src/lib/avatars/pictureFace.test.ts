@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { KIT_AVATARS } from "./library";
-import { faceBox, faceMapFor, faceMotion, warpFace, type PictureFaceMap, type Pixels } from "./pictureFace";
+import { faceBox, faceMapFor, faceMotion, partAngle, warpFace, type PictureFaceMap, type Pixels } from "./pictureFace";
 
 const cartoons = KIT_AVATARS.filter((a) => a.kind === "secondary-cartoon-3d");
 const SKIN = [200, 150, 120];
@@ -110,6 +111,21 @@ describe("the kit's Cartoon pictures", () => {
         }
       }
       expect(moved).toEqual([]);
+    }
+  });
+
+  it("keeps a raised arm out of the picture the face moves, with a sway of its own", () => {
+    for (const a of cartoons.filter((c) => c.id.startsWith("kit-look-"))) {
+      const map = faceMapFor(a)!;
+      expect(map.moving?.length).toBeGreaterThan(0);
+      for (const part of map.moving!) {
+        expect(existsSync(`public${a.imageUrl!.replace(".webp", `-${part.part}.webp`)}`)).toBe(true);
+        const angles = Array.from({ length: 200 }, (_, k) => partAngle(part, k * 40));
+        expect(angles[0]).toBe(0); // as drawn
+        expect(Math.max(...angles.map(Math.abs))).toBeLessThanOrEqual((part.swingDeg * Math.PI) / 180);
+        expect(new Set(angles).size).toBeGreaterThan(100);
+      }
+      expect(existsSync(`public${a.imageUrl!.replace(".webp", "-body.webp")}`)).toBe(true);
     }
   });
 

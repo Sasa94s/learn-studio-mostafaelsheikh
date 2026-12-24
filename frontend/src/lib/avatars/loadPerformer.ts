@@ -9,7 +9,7 @@ import { actingClip } from "@/lib/cinema/timeline";
 import { getMediaStore } from "@/lib/media/localStore";
 import { loadSourceScripts, makePerformer } from "./performer";
 import { personaFor } from "./persona";
-import { PictureFacePlayer, faceMapFor } from "./pictureFace";
+import { faceMapFor, loadPictureFace } from "./pictureFace";
 import { lightingFor } from "./rigLighting";
 import { rigSourceFor } from "./rigStore";
 
@@ -43,7 +43,7 @@ export async function loadPerformer(
   }
   const faceMap = player ? null : faceMapFor(avatar);
   const picture = faceMap ? await presenter() : null;
-  const face = faceMap && picture ? new PictureFacePlayer(picture.image, faceMap) : null;
+  const face = faceMap && picture ? await loadPictureFace(picture.image, avatar.imageUrl, faceMap) : null;
   return makePerformer(scripts, personaFor(avatar).delivery.visibleParts, player, face, personaFor(avatar).delivery.emotions);
 }
 

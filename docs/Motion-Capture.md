@@ -254,7 +254,8 @@ cannot be loaded, and clones that keep their kit image, speak without a 3D model
   stay.
 
 A drawn look also keeps its own colors inside the mouth, and narrows its mouth less, so its outline
-does not bend. Its jaw moves over the neck, and its shoulders stay still.
+does not bend. Its jaw moves over the neck, its shoulders stay still, and a
+raised arm is a separate picture that sways by itself, whatever the face does.
 
 Where the lips, eyes and neck are was measured once for each picture and is kept in the code
 (`FACE_MAPS`). A new kit Cartoon picture needs its own entry; until then it follows as a whole.

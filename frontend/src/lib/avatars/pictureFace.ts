@@ -21,6 +21,19 @@ interface EyeMap {
   skinFromY: number;
 }
 
+/** An arm or hand drawn as its own picture, so that it never follows the face. It sways by itself around its joint. */
+export interface MovingPart {
+  /** `look-x-<part>.webp` next to `look-x.webp`. */
+  part: string;
+  /** In front of the body and face, or behind them. */
+  over: boolean;
+  pivot: Point;
+  swingDeg: number;
+  periodMs: number;
+  /** The joint is on the part that turns, for a body with no neck. */
+  onHead?: boolean;
+}
+
 /** Where the face is in a picture, in its own pixels. Left to right means as seen on the picture. */
 export interface PictureFaceMap {
   width: number;
@@ -40,6 +53,8 @@ export interface PictureFaceMap {
    * which stay still. Without it, what is under the chin stretches a little with the jaw.
    */
   chin?: readonly Point[];
+  /** The parts that move by themselves. The rest of the picture is then `look-x-body.webp`. */
+  moving?: readonly MovingPart[];
   /** For a drawing with its own lines and flat colors. Left out, the face is shaded like a 3D render. */
   drawn?: {
     /** A flat lid that covers the eye from its upper edge. Without it, the skin above the eye is pulled down. */
@@ -111,6 +126,10 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
     head: { cx: 459, cy: 385, rx: 300, ry: 325, pivotX: 459, pivotY: 690 },
     body: [[0, 700], [900, 700]],
     chin: [[271.5, 442.1], [272.9, 469.6], [275.7, 495.4], [279.9, 519.6], [285.5, 542.1], [292.6, 563.1], [301, 582.4], [310.9, 600], [321.6, 615.2], [334.3, 629.6], [347.7, 641.7], [363.2, 652.8], [380.1, 662.2], [397.3, 669.4], [416.9, 675.4], [437.8, 679.6], [459.2, 682.1], [480.9, 679.6], [502.1, 675.4], [521.9, 669.4], [540.4, 661.7], [557.4, 652.3], [572.2, 641.7], [585.7, 629.7], [598.6, 615.2], [609.4, 600], [619.4, 582.4], [627.9, 563.1], [634.9, 542.1], [640.3, 520.8], [644.5, 496.7], [647.3, 471], [648.7, 443.6]],
+    moving: [
+      { part: "arm", over: false, pivot: [556, 769], swingDeg: 4, periodMs: 2300 },
+      { part: "hand", over: true, pivot: [556, 769], swingDeg: 4, periodMs: 2300 },
+    ],
     drawn: { lid: [201, 130, 80], lash: [35, 26, 18], lashPx: 12, teeth: [255, 250, 240], cavity: [109, 31, 26], tongue: [201, 86, 72] },
   },
   "/brand-kit/derived/presenters/look-paper.webp": {
@@ -131,6 +150,9 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
     head: { cx: 450, cy: 440, rx: 215, ry: 290, pivotX: 450, pivotY: 690 },
     body: [[0, 620], [240, 620], [340, 720], [450, 750], [560, 720], [640, 640], [900, 640]],
     chin: [[262, 432], [275, 598], [356, 714], [454, 750], [550, 712], [632, 598], [646, 432]],
+    moving: [
+      { part: "arm", over: false, pivot: [245, 830], swingDeg: 4, periodMs: 2700 },
+    ],
     drawn: { lid: [217, 156, 108], lash: [150, 96, 58], lashPx: 4, teeth: [246, 234, 208], cavity: [84, 32, 22], tongue: [176, 88, 66] },
   },
   "/brand-kit/derived/presenters/look-ink.webp": {
@@ -149,8 +171,12 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       skinFromY: 370,
     },
     head: { cx: 446, cy: 380, rx: 160, ry: 300, pivotX: 446, pivotY: 700 },
-    body: [[0, 600], [290, 600], [395, 690], [900, 690]],
-    chin: [[388.1, 646], [396.2, 653.2], [404.5, 659.3], [412.8, 664.4], [421.3, 668.2], [429.9, 671], [438.3, 672.5], [447, 673], [455.3, 672.2], [463.4, 670.2], [471.9, 667], [480.4, 662.6], [488.9, 657], [497.5, 650.3], [506.4, 642.1], [515.5, 632.8], [524.2, 622.8], [534.1, 602.8], [542.8, 579.3], [550.2, 552.5], [556.4, 521.6], [561, 488.2], [564.4, 451.4], [566.6, 410.2], [567.3, 366.8]],
+    body: [[0, 690], [900, 690]],
+    chin: [[325, 330], [325.1, 370.8], [326.1, 410.2], [328, 445.8], [330.8, 477.7], [334.6, 508.2], [339.3, 536.2], [344.9, 561.5], [351.3, 583.6], [358.8, 604], [367.3, 621.9], [374.6, 631.4], [383.4, 641.2], [396.2, 653.2], [409.4, 662.4], [422.7, 668.7], [429.4, 670.9], [436.2, 672.3], [449, 672.9], [455.3, 672.2], [461.7, 670.8], [474.7, 665.7], [488.1, 657.6], [496.7, 650.9], [505.4, 643.2], [523, 624.2], [528, 615.7], [534.1, 602.8], [541.9, 582.2], [548.6, 559.1], [554.2, 533.5], [558.9, 505.3], [562.5, 474.5], [565.1, 441.2], [566.7, 405.3], [567.3, 366.8]],
+    moving: [
+      { part: "arm", over: false, pivot: [235, 800], swingDeg: 2, periodMs: 3100 },
+      { part: "hand", over: true, pivot: [235, 800], swingDeg: 2, periodMs: 3100 },
+    ],
     drawn: { lid: [223, 176, 138], lash: [43, 39, 34], lashPx: 5, teeth: [240, 230, 212], cavity: [70, 34, 30], tongue: [176, 98, 84] },
   },
   "/brand-kit/derived/presenters/look-flow.webp": {
@@ -171,6 +197,9 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
     head: { cx: 485, cy: 440, rx: 215, ry: 330, pivotX: 480, pivotY: 720 },
     body: [[0, 690], [900, 690]],
     chin: [[340, 400], [342.5, 422.5], [346.2, 444.3], [350.9, 465.4], [356.8, 485.5], [363.7, 504.7], [372.1, 523.8], [381, 540.7], [390.9, 556.4], [401.6, 570.7], [413.2, 583.5], [425.6, 594.8], [438, 603.9], [451.1, 611.5], [464.8, 617.4], [479.1, 621.6], [494, 624], [505.1, 621.2], [515.9, 616.9], [526.9, 610.9], [537.6, 603.4], [547.9, 594.6], [558.3, 583.9], [567.6, 572.5], [576.9, 559.4], [585.7, 545.1], [594.2, 529.1], [601.6, 512.9], [608.6, 495.1], [614.6, 477.5], [620, 458.4], [624.5, 438.9], [628, 420]],
+    moving: [
+      { part: "arm", over: true, pivot: [225, 905], swingDeg: 4, periodMs: 2500 },
+    ],
     drawn: { lashPx: 26, teeth: [255, 247, 234], cavity: [84, 24, 22], tongue: [186, 84, 74] },
   },
   "/brand-kit/derived/presenters/look-soft.webp": {
@@ -189,6 +218,10 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       skinFromY: 330,
     },
     head: { cx: 452, cy: 430, rx: 300, ry: 370, pivotX: 452, pivotY: 880 },
+    moving: [
+      { part: "arm-right", over: false, pivot: [215, 600], swingDeg: 7, periodMs: 2100, onHead: true },
+      { part: "arm-left", over: false, pivot: [715, 700], swingDeg: 5, periodMs: 2900, onHead: true },
+    ],
     drawn: { lid: [213, 138, 44], lash: [122, 61, 16], lashPx: 6, teeth: [255, 240, 214], cavity: [90, 23, 18], tongue: [226, 114, 91] },
   },
 };
@@ -588,6 +621,55 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
 
 // ------------------------------------------------------------------ drawing
 
+/** The angle of a moving part at a time of the script, in radians. It starts where it was drawn. */
+export function partAngle(part: Pick<MovingPart, "swingDeg" | "periodMs">, timeMs: number): number {
+  const a = (timeMs / part.periodMs) * 2 * Math.PI;
+  // Two waves that do not repeat together, so it does not look like a pendulum.
+  return (part.swingDeg * (0.7 * Math.sin(a) + 0.3 * Math.sin(a * 2.3)) * Math.PI) / 180;
+}
+
+/** Where a point of the turning part goes, and how much it turns there. */
+function headMove(map: PictureFaceMap, m: FaceMotion, [x, y]: Point): { dx: number; dy: number; roll: number } {
+  const { head } = map;
+  const far = Math.hypot((x - head.cx) / head.rx, (y - head.cy) / head.ry);
+  const w = 1 - smooth(1, 1 + HEAD_FADE, far);
+  const [px, py] = [x - head.pivotX, y - head.pivotY];
+  const [cos, sin] = [Math.cos(m.roll), Math.sin(m.roll)];
+  return {
+    dx: w * (cos * px - sin * py - px + m.shiftX * head.rx),
+    dy: w * (sin * px + cos * py - py + m.shiftY * head.rx),
+    roll: w * m.roll,
+  };
+}
+
+interface LoadedPart extends MovingPart {
+  image: CanvasImageSource;
+}
+
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  return image;
+}
+
+/**
+ * The player of an avatar's picture. A look with an arm of its own loads the body and the arm
+ * apart; if they cannot be read, the whole picture is used and the arm stays part of it.
+ */
+export async function loadPictureFace(whole: CanvasImageSource, imageUrl: string | undefined, map: PictureFaceMap): Promise<PictureFacePlayer> {
+  if (map.moving && imageUrl) {
+    const file = (part: string) => imageUrl.replace(/\.webp$/, `-${part}.webp`);
+    try {
+      const [body, ...images] = await Promise.all(["body", ...map.moving.map((p) => p.part)].map((p) => loadImage(file(p))));
+      return new PictureFacePlayer(body, map, map.moving.map((p, i) => ({ ...p, image: images[i] })));
+    } catch {
+      /* the whole picture below */
+    }
+  }
+  return new PictureFacePlayer(whole, map);
+}
+
 /** Keeps a kit picture's pixels and draws it with the face of a script frame. */
 export class PictureFacePlayer {
   readonly canvas: HTMLCanvasElement;
@@ -598,7 +680,8 @@ export class PictureFacePlayer {
 
   constructor(
     image: CanvasImageSource,
-    private readonly map: PictureFaceMap
+    private readonly map: PictureFaceMap,
+    private readonly parts: readonly LoadedPart[] = []
   ) {
     this.canvas = document.createElement("canvas");
     this.canvas.width = map.width;
@@ -612,10 +695,25 @@ export class PictureFacePlayer {
     this.patch = ctx.createImageData(this.box.w, this.box.h);
   }
 
-  /** The whole picture at a frame. The same canvas every time: draw it before the next call. */
-  render(frame: Frame): HTMLCanvasElement {
-    warpFace(this.pixels, this.map, faceMotion(frame), this.patch.data);
+  /** The whole picture at a frame and time of the script. The same canvas every time: draw it before the next call. */
+  render(frame: Frame, timeMs = 0): HTMLCanvasElement {
+    const motion = faceMotion(frame);
+    warpFace(this.pixels, this.map, motion, this.patch.data);
+    if (this.parts.length) this.ctx.putImageData(this.pixels, 0, 0); // clears the arms of the last frame
     this.ctx.putImageData(this.patch, this.box.x, this.box.y);
+    for (const part of this.parts) this.drawPart(part, motion, timeMs);
     return this.canvas;
+  }
+
+  private drawPart(part: LoadedPart, motion: FaceMotion, timeMs: number) {
+    const { ctx, map } = this;
+    const [x, y] = part.pivot;
+    const on = part.onHead ? headMove(map, motion, part.pivot) : { dx: 0, dy: 0, roll: 0 };
+    ctx.save();
+    ctx.globalCompositeOperation = part.over ? "source-over" : "destination-over";
+    ctx.translate(x + on.dx, y + on.dy);
+    ctx.rotate(on.roll + partAngle(part, timeMs));
+    ctx.drawImage(part.image, -x, -y, map.width, map.height);
+    ctx.restore();
   }
 }
