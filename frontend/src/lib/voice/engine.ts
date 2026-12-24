@@ -123,6 +123,13 @@ export async function engineStatus(transport: EngineTransport = defaultTransport
   };
 }
 
+/**
+ * The narrator's voice until the owner picks another: VoiceTut's speaker "Mostafa" (a stock speaker who
+ * shares the name). Mostafa ElSheikh chose it by ear, so it changes only when they choose again, and no
+ * other voice stands in when it is missing (docs/Voice-Engine.md#the-default-voice).
+ */
+export const DEFAULT_VOICE = "VoiceTut-Mostafa";
+
 /** A recording to imitate, sent with each line: the engine keeps nothing. */
 export interface VoiceReference {
   wavBase64: string;

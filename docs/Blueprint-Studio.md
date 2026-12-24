@@ -239,6 +239,7 @@ The canvas moves like Adobe XD, Photoshop, Illustrator or Pixelmator
 | Do this | To |
 | --- | --- |
 | Hold **Space** and drag | Pan the view; the pointer turns into a hand |
+| Tap **Space** | Play or pause the timeline from the playhead ([Studio Guide](Studio-Guide.md)) |
 | **H** (Hand tool), then drag; **V** goes back to Select | Pan without holding a key |
 | Drag with the **middle mouse button** | Pan from anywhere |
 | Scroll, or two fingers on a trackpad (Shift + scroll for sideways) | Pan |

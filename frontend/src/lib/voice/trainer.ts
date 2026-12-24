@@ -6,7 +6,9 @@
 import { decodeWav } from "@/lib/audio/voicePreview";
 import { getDesktopBridge } from "@/lib/desktop";
 import { getMediaStore } from "@/lib/media/localStore";
+import { parseTrainedChoice } from "./lineVoice";
 import { measureManner } from "./manner";
+import type { VoiceModelKind } from "@/types/persona";
 import { trainingMs, type TrainingSet } from "./trainingSet";
 
 export const VOICE_TRAINER_URL = "http://127.0.0.1:8179";
@@ -41,6 +43,8 @@ export interface TrainingRun {
 export interface TrainedModel {
   id: string;
   label: string;
+  /** A trainer from before kinds sends none; its voices were all recorded speech. */
+  kind?: VoiceModelKind;
   setId: string;
   /** Which recordings it learned from. */
   fingerprint: string;
@@ -54,6 +58,14 @@ export interface TrainedModel {
   prepared: boolean;
 }
 
+/** A voice that is in Applio but was not made in the studio. Listed only; its folder is never changed. */
+export interface OtherModel {
+  id: string;
+  /** null until the owner says what it is for. */
+  kind: VoiceModelKind | null;
+  epochs: number[];
+}
+
 export interface TrainerStatus {
   ready: boolean;
   problem: string | null;
@@ -61,6 +73,16 @@ export interface TrainerStatus {
   needMb: number;
   run: TrainingRun | null;
   voices: TrainedModel[];
+  others?: OtherModel[];
+}
+
+/** The trained voices for speech, or for singing. One that nobody has sorted yet is in neither. */
+export function modelsFor(status: TrainerStatus | null, kind: VoiceModelKind): Pick<TrainedModel, "id" | "label" | "kind" | "epochs" | "medianHz">[] {
+  if (!status) return [];
+  return [
+    ...status.voices.filter((v) => (v.kind ?? "speaking") === kind),
+    ...(status.others ?? []).filter((v) => v.kind === kind).map((v) => ({ id: v.id, label: v.id, kind, epochs: v.epochs, medianHz: null })),
+  ];
 }
 
 export class VoiceTrainerOffError extends Error {
@@ -144,7 +166,7 @@ function pitchOf(wav: ArrayBuffer): number | null {
  * Hands the recordings to the trainer and starts. Recordings added since the last training make a
  * new voice beside the old one, so a version that was good stays as it is.
  */
-export async function startTraining(set: TrainingSet, rounds: number, voices: TrainedModel[], onProgress?: (done: number, total: number) => void, transport: TrainerTransport = defaultTransport): Promise<string> {
+export async function startTraining(set: TrainingSet, rounds: number, voices: TrainedModel[], onProgress?: (done: number, total: number) => void, transport: TrainerTransport = defaultTransport, kind: VoiceModelKind = "speaking"): Promise<string> {
   const fingerprint = await fingerprintOf(set);
   const mine = voices.filter((v) => v.setId === set.id);
   const same = mine.find((v) => v.fingerprint === fingerprint);
@@ -165,7 +187,7 @@ export async function startTraining(set: TrainingSet, rounds: number, voices: Tr
     wavs.push(await got.blob.arrayBuffer());
   }
   const hz = median(wavs.filter((_, i) => i % Math.ceil(wavs.length / 12) === 0).flatMap((w) => pitchOf(w) ?? []));
-  await call({ method: "POST", path: "/v1/voices", json: { id, label: set.name, setId: set.id, fingerprint, minutes: Math.round(trainingMs(set) / 6000) / 10, medianHz: hz, ownVoice: true } }, transport);
+  await call({ method: "POST", path: "/v1/voices", json: { id, label: set.name, setId: set.id, fingerprint, minutes: Math.round(trainingMs(set) / 6000) / 10, medianHz: hz, ownVoice: true, kind } }, transport);
   for (const [i, wav] of wavs.entries()) {
     onProgress?.(i, wavs.length);
     await call({ method: "PUT", path: at(id, `/clips/${String(i + 1).padStart(4, "0")}.wav`), wav }, transport);
@@ -178,6 +200,10 @@ export const continueTraining = (id: string, rounds: number, transport: TrainerT
 export const stopTraining = (transport: TrainerTransport = defaultTransport) => call({ method: "POST", path: "/v1/stop", json: {} }, transport);
 /** Deletes the other versions and what only training needs. The voice cannot be trained further after it. */
 export const keepVersion = (id: string, epoch: number, transport: TrainerTransport = defaultTransport) => call({ method: "POST", path: at(id, "/keep"), json: { epoch } }, transport);
+/** Tells open lists that a voice changed its kind. */
+export const VOICES_SORTED = "learn-studio:voices-sorted";
+/** `ownVoice`: the owner's word, needed before a voice the studio did not record may be used. */
+export const setVoiceKind = (id: string, kind: VoiceModelKind, ownVoice: boolean, transport: TrainerTransport = defaultTransport) => call({ method: "POST", path: at(id, "/kind"), json: { kind, ownVoice } }, transport);
 export const removeTrained = (id: string, transport: TrainerTransport = defaultTransport) => call({ method: "DELETE", path: at(id) }, transport);
 
 // ---- the version the narrator uses
@@ -187,6 +213,8 @@ export interface TrainedChoice {
   epoch: number;
   label: string;
   medianHz: number | null;
+  /** Missing means speaking. */
+  kind?: VoiceModelKind;
 }
 
 const TRAINED_KEY = "learn-studio.narration-trained.v1";
@@ -195,9 +223,7 @@ export const trainedKey = (c: TrainedChoice) => `${c.id}@${c.epoch}`;
 
 export function loadTrainedChoice(): TrainedChoice | null {
   try {
-    const c = JSON.parse(localStorage.getItem(TRAINED_KEY) ?? "null");
-    if (typeof c?.id !== "string" || !Number.isInteger(c.epoch) || typeof c.label !== "string") return null;
-    return { id: c.id, epoch: c.epoch, label: c.label, medianHz: Number.isFinite(c.medianHz) ? c.medianHz : null };
+    return parseTrainedChoice(JSON.parse(localStorage.getItem(TRAINED_KEY) ?? "null"));
   } catch {
     return null;
   }
@@ -223,6 +249,6 @@ export function trainedFinish(choice: TrainedChoice, ownPitch: boolean, transpor
   let shift: number | null = ownPitch ? 0 : null;
   return (wav, signal) => {
     shift ??= pitchShift(pitchOf(wav), choice.medianHz);
-    return call({ method: "POST", path: at(choice.id, `/speak?epoch=${choice.epoch}&pitch=${shift}`), wav }, transport, signal);
+    return call({ method: "POST", path: at(choice.id, `/speak?epoch=${choice.epoch}&pitch=${shift}${choice.kind === "singing" ? "&kind=singing" : ""}`), wav }, transport, signal);
   };
 }

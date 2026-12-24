@@ -17,7 +17,7 @@ import { seedProjectVideo } from "@/lib/stage/scriptScenes";
 import { KEPT_SPEECH_CHANGED, keepSpeech, linesToSpeak, withKeptSpeech } from "@/lib/voice/autoVoice";
 import { engineStatus, holdEngine, releaseEngine, startEngine } from "@/lib/voice/engine";
 import { makeNarration, type NarrationLine } from "@/lib/voice/narration";
-import { CHOICE_CHANGED, autoVoiceOn, rememberEngineVoices, savedNarrator, voiceOptions } from "@/lib/voice/narrator";
+import { CHOICE_CHANGED, autoVoiceOn, rememberEngineVoices, savedNarrator, voiceMissing, voiceOptions } from "@/lib/voice/narrator";
 import { trainerStatus } from "@/lib/voice/trainer";
 import type { Scene } from "@/types/timeline";
 
@@ -65,8 +65,8 @@ const SETTLE_MS = 1500;
 const WAIT_MS = 5_000;
 /** While the engine is not running. */
 const OFF_MS = 15_000;
-/** While a voice is being trained, which needs the graphics chip for itself. */
-const TRAINING_MS = 60_000;
+/** While a voice is being trained, which needs the graphics chip for itself, or the narrator's voice is not installed. */
+const LONG_MS = 60_000;
 /** After an error; it doubles each time. */
 const FAILED_MS = 60_000;
 
@@ -112,7 +112,7 @@ export function AutoVoiceMaker({ open, canManageVoices }: { open: OpenLesson[]; 
         const trainer = await trainerStatus().catch(() => null);
         if (trainer?.run?.state === "running") {
           publish({ state: "waiting", lessonId: null, message: "The voice of open projects waits until the training ends." });
-          return TRAINING_MS;
+          return LONG_MS;
         }
         let status = await engineStatus();
         if (status.state === "off" && (await startEngine())) status = await engineStatus();
@@ -126,14 +126,18 @@ export function AutoVoiceMaker({ open, canManageVoices }: { open: OpenLesson[]; 
         if (!job || gone) return null;
         const { lessonId, scene, lines } = job;
         const narrator = savedNarrator(latest.current.canManageVoices);
+        const missing = voiceMissing(narrator, status.voices);
+        if (missing) {
+          publish({ state: "failed", lessonId: null, message: missing });
+          return LONG_MS;
+        }
         const own = new AbortController();
         abort = own;
         const say = (step: string, done: number, total: number) => publish({ state: "working", lessonId, message: `Making the voice by itself: ${step} ${done + 1} of ${total}…` });
         say("line", 0, lines.length);
         spoke = true;
         const { takes, error } = await makeNarration(lines, {
-          ...voiceOptions(narrator.own ?? narrator.voice, (l) => narrator.styleFor(scene, l)?.name ?? null, narrator.trained),
-          speaking: narrator.speaking,
+          ...voiceOptions(narrator, scene),
           canAlign: status.canAlign,
           signal: own.signal,
           save: async (wav, name) => (await importAudioFile(new File([wav], name, { type: "audio/wav" }), "ai-voice")).ref,

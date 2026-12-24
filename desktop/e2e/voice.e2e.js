@@ -14,7 +14,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { after, before, test } = require("node:test");
 const { _electron } = require("playwright-core");
-const { toneOf } = require("./voiceEngine");
+const { DEFAULT_VOICE, RATE, TRAINED_HZ, secondsOf, toneOf, toneWav } = require("./voiceEngine");
 
 const ROOT = path.join(__dirname, "..");
 const SHOTS = process.env.LEARN_STUDIO_E2E_SHOTS;
@@ -36,6 +36,15 @@ function putEar() {
       window.__ear = ear;
     }
     return connect.call(this, to, ...rest);
+  };
+  // **Try it** plays a file of its own: that one goes past the ear too.
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (this instanceof HTMLAudioElement && this.src.startsWith("blob:")) {
+      const context = new AudioContext();
+      context.createMediaElementSource(this).connect(context.destination);
+    }
+    return play.call(this);
   };
 }
 
@@ -90,7 +99,7 @@ async function listen(fromSec = 0, sec = 120) {
     const total = seconds(await page.getByLabel("Transport").innerText().then((t) => t.split("/")[1]));
     await ruler.click({ position: { x: (width * fromSec) / total, y: 4 } });
   }
-  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.getByLabel("Transport").getByRole("button", { name: "Play", exact: true }).click();
   return page.evaluate(async (ms) => {
     const heard = [];
     const label = (name) => document.querySelector(`[aria-label="Transport"] [aria-label="${name}"]`);
@@ -107,12 +116,33 @@ async function listen(fromSec = 0, sec = 120) {
   }, sec * 1000);
 }
 
+/** Presses a line's **Try it** and returns the tone that is heard most. */
+async function tryIt() {
+  const narration = page.getByRole("region", { name: "Narration", exact: true });
+  await narration.getByRole("button", { name: "Try it", exact: true }).click();
+  await narration.getByRole("button", { name: "Stop trying" }).waitFor();
+  return page.evaluate(async () => {
+    const count = new Map();
+    while (document.querySelector('[aria-label="Stop trying"]')) {
+      await new Promise((r) => setTimeout(r, 50));
+      const ear = window.__ear;
+      if (!ear || ear.context.state !== "running") continue;
+      const bins = new Float32Array(ear.frequencyBinCount);
+      ear.getFloatFrequencyData(bins);
+      const top = bins.reduce((best, v, i) => (v > bins[best] ? i : best), 0);
+      if (bins[top] > -60) count.set(top, (count.get(top) ?? 0) + 1);
+    }
+    const [top] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [0];
+    return (top * window.__ear.context.sampleRate) / window.__ear.fftSize;
+  });
+}
+
 /** The drawn playhead may be this far behind the sound on a busy machine, in seconds. */
 const BEHIND = 1.5;
 
 /** Each line is heard while its clip plays, in order, with quiet before the first and after the last. */
-function assertHeard(heard, spots, lines) {
-  const sounds = (h, i) => Math.abs(h.hz - toneOf(lines[i])) < 13;
+function assertHeard(heard, spots, lines, tone = toneOf) {
+  const sounds = (h, i) => Math.abs(h.hz - tone(lines[i])) < 13;
   spots.forEach(({ from, to }, i) => {
     const there = heard.filter((h) => seconds(h.at) > from + 0.5 && seconds(h.at) < to - BEHIND);
     assert.ok(there.length > 5, `line ${i + 1} was played`);
@@ -150,6 +180,8 @@ test("a project that opens gets its voice by itself, and Play is heard line by l
   lesson = await spoken();
   const spots = await clips();
   assert.equal(spots.length, lesson.length);
+  // In the voice Mostafa chose, though the engine lists others before it.
+  assert.deepEqual([...new Set(await app.evaluate(() => globalThis.e2e.voice.voices))], [DEFAULT_VOICE]);
   await assertUntouched();
   assertHeard(await listen(), spots, lesson);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "voice.png") });
@@ -189,12 +221,12 @@ test("a line whose script changes is spoken again, alone", async () => {
   const values = await texts.evaluateAll((els) => els.map((e) => e.value));
   // The lesson's second line.
   const box = texts.nth(values.findIndex((v) => v.startsWith(lesson[1].slice(0, 20))));
-  const line = "السطر ده اتغيّر، والصوت لازم يتغيّر معاه لوحده.";
+  const line = "السطر ده اتغيّر، والصوت لازم يتغيّر معاه لوحده، من غير ما أي سطر تاني في الدرس يتقال من الأول.";
   await box.fill(line);
   await box.blur();
   await page.getByRole("button", { name: "Stage Canvas" }).click();
   await until("the changed line is spoken", async () => (await spoken()).includes(line));
-  await until("the new speech took the old one's place", async () => (await clips())[1].to - (await clips())[1].from < 4);
+  await until("the new speech took the old one's place", async () => Math.abs((await clips())[1].to - (await clips())[1].from - secondsOf(line)) < 0.1);
   assert.deepEqual((await spoken()).slice(count), [line]);
   const [, spot] = await clips();
   assertHeard(await listen(spot.from - 1, spot.to - spot.from + 3), [spot], [line]);
@@ -211,6 +243,78 @@ test("a running voice training is left alone", async () => {
   await page.waitForTimeout(4000);
   assert.equal((await spoken()).length, count);
   await app.evaluate(() => (globalThis.e2e.voice.training = false));
+});
+
+test("a chosen way of speaking, then the trained voice on top: what Try it says is what Play says", async () => {
+  await app.evaluate(() => (globalThis.e2e.voice.trained = true));
+  await projectTab("The copy").click();
+  await until("the copy is shown with its voice", async () => (await clips()).length === lesson.length);
+  await page.getByRole("button", { name: "Window", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: /^Audio/ }).click();
+  const narration = page.getByRole("region", { name: "Narration", exact: true });
+
+  // The owner's voice, from a voice file with two ways of speaking.
+  const says = { Explaining: "ده شرح بهدوء.", Storytelling: "وفي يوم من الأيام." };
+  const names = Object.keys(says);
+  const file = {
+    format: "learn-studio-voice",
+    version: 1,
+    id: "own:test",
+    name: "Test recordings",
+    styles: names.map((name) => ({ id: `style:${name.toLowerCase()}`, name, text: says[name], clip: name })),
+    clips: Object.fromEntries(names.map((name, i) => [name, toneWav(200 + i * 40, RATE * 5).toString("base64")])),
+  };
+  await narration.getByRole("button", { name: "Open voice file" }).click();
+  await narration.getByLabel("Voice file", { exact: true }).setInputFiles({ name: "test.lsvoice", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await narration.getByRole("checkbox", { name: /my own voice/ }).check();
+  await narration.getByRole("button", { name: "Open", exact: true }).click();
+
+  await narration.getByLabel("Speaking", { exact: true }).selectOption("Storytelling");
+  await narration.getByLabel("Trained voice").selectOption({ label: "Test voice, 200 rounds" });
+  const tone = (line) => toneOf(line, says.Storytelling) + TRAINED_HZ;
+  const now = (await spoken()).length;
+  const tried = await tryIt();
+  const [line] = (await spoken()).slice(now);
+  assert.ok(Math.abs(tried - tone(line)) < 13, `Try it was heard at ${tried} Hz instead of ${tone(line)}`);
+
+  const before = (await spoken()).length;
+  await narration.getByRole("button", { name: /^Update the voice/ }).click();
+  await until("every line is made again", async () => (await narration.getByText("The voice matches the script.").count()) > 0);
+  const lines = (await spoken()).slice(before);
+  assert.equal(lines.length, lesson.length);
+  const spots = (await clips()).slice(0, 2);
+  assertHeard(await listen(0, spots[1].to), spots, lines.slice(0, 2), tone);
+  // Back to how it was, for the next test.
+  await narration.getByLabel("Trained voice").selectOption("");
+  await narration.getByLabel("Voice", { exact: true }).selectOption(DEFAULT_VOICE);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await until("the first voice is back", async () => (await clips()).length === lesson.length);
+});
+
+test("one caption is sung: its style decides the voices on offer, and Play has the owner's melody", async () => {
+  const narration = page.getByRole("region", { name: "Narration", exact: true });
+  await narration.getByText("Advanced settings for one caption").click();
+  await narration.getByLabel("Caption", { exact: true }).selectOption({ index: 2 });
+  const caption = narration.getByRole("group", { name: "Settings for this caption" });
+  const offered = (label) => caption.getByLabel(label, { exact: true }).locator("option").allInnerTexts();
+  assert.deepEqual(await offered("Trained voice"), ["Same as the lesson", "Off", "Test voice, 200 rounds"]);
+  await caption.getByLabel("Style").selectOption({ label: "I sing it myself" });
+  assert.deepEqual(await offered("Trained singing voice"), ["None yet", "Test singer, 200 rounds"]);
+  const use = caption.getByRole("button", { name: "Use it for this caption" });
+  assert.equal(await use.isDisabled(), true);
+
+  const MELODY = 1700;
+  await caption.getByLabel("Sung recording").setInputFiles({ name: "sung.wav", mimeType: "audio/wav", buffer: toneWav(MELODY, RATE * 5) });
+  await caption.getByText("Sung, 5.0 s").waitFor();
+  await caption.getByLabel("Trained singing voice").selectOption({ label: "Test singer, 200 rounds" });
+  const count = (await spoken()).length;
+  await use.click();
+  await until("the sung line is on the timeline", async () => Math.abs((await clips())[1].to - (await clips())[1].from - 5) < 0.1);
+  assert.equal((await spoken()).length, count, "the narrator does not say a sung line");
+  const [, spot, after] = await clips();
+  const lines = ["sung", (await app.evaluate(() => globalThis.e2e.voice.spoken)).find((l) => l.startsWith(lesson[2].slice(0, 20)))];
+  assertHeard(await listen(spot.from - 1, after.to - spot.from + 2), [spot, after], lines, (l) => (l === "sung" ? MELODY + TRAINED_HZ : toneOf(l)));
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "sung-caption.png") });
 });
 
 test("after a restart, with no engine on this Mac, the voice is still there", async () => {

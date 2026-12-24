@@ -48,6 +48,9 @@ speaks with in its persona.
   `.index` file name and SHA-256, notes, and the owner's consent that the model was trained only
   on his own voice. The hashes are computed in the browser; **the model files are not
   uploaded**. They stay on Mostafa's Mac, where the local media service uses them.
+- Each version is for **speaking** or for **singing**. An avatar's persona offers speaking versions
+  only. A version saved before kinds shows **Kind not set** and has to be given one before an avatar
+  can use it. See [Speaking and singing](Voice-Creation.md#speaking-and-singing).
 - A version without own-voice consent cannot be saved (Firestore rules, FastAPI and the app all
   check it). This is how `forbidUnauthorizedVoiceClone: true` holds: the only voices are
   Mostafa's own, with a recorded consent per model file.

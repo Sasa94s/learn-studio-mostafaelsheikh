@@ -4,7 +4,10 @@ import { decodeWav, encodeWav } from "@/lib/audio/voicePreview";
 import { getMediaStore, resetMediaStoreForTests } from "@/lib/media/localStore";
 import { CONSENT_LINE, DELIVERIES, deliveryOf, lineLanguage, trainingLines } from "./readingLines";
 import { checkTake, cutClips, levelled, trimEnds, type Pcm } from "./takes";
-import { VoiceTrainerOffError, pitchShift, startTraining, trainedFinish, trainerStatus, type TrainedModel, type TrainerRequest } from "./trainer";
+import { narratorOf } from "./narrator";
+import type { OwnVoice } from "./ownVoices";
+import { NATURAL } from "./speaking";
+import { VoiceTrainerOffError, modelsFor, pitchShift, startTraining, trainedFinish, trainerStatus, type TrainedModel, type TrainerRequest, type TrainerStatus } from "./trainer";
 import { TRAINING_SAMPLE_RATE, addTrainingAudio, createTrainingSet, exportTrainingSet, linesRead, loadTrainingSets, parseTrainingSets, removeTrainingClip, removeTrainingSet, trainingMs } from "./trainingSet";
 
 const RATE = 16000;
@@ -148,7 +151,7 @@ describe("a training set", () => {
     expect(first).toMatch(/^My-voice-[a-z0-9]{4}-v1$/);
     expect(calls.map((c) => `${c.method} ${c.path.replace(first, "ID")}`)).toEqual(["POST /v1/voices", "PUT /v1/voices/ID/clips/0001.wav", "PUT /v1/voices/ID/clips/0002.wav", "POST /v1/voices/ID/train"]);
     const sent = calls[0].json as { ownVoice: boolean; fingerprint: string; medianHz: number };
-    expect(sent.ownVoice).toBe(true);
+    expect(sent).toMatchObject({ ownVoice: true, kind: "speaking" });
     expect(sent.medianHz).toBeGreaterThan(110);
     expect(sent.medianHz).toBeLessThan(130);
 
@@ -178,6 +181,23 @@ describe("speaking with a trained voice", () => {
     await trainedFinish(choice, true, transport)(line(240));
     expect(paths).toEqual(["/v1/voices/Me-v1/speak?epoch=150&pitch=-12", "/v1/voices/Me-v1/speak?epoch=150&pitch=-12", "/v1/voices/Me-v1/speak?epoch=150&pitch=0"]);
     expect([pitchShift(130, 120), pitchShift(null, 120), pitchShift(120, null)]).toEqual([0, 0, 0]);
+  });
+
+  it("keeps speaking and singing voices apart", async () => {
+    const model = (id: string, kind?: "speaking" | "singing"): TrainedModel => ({ id, kind, label: id, setId: "s", fingerprint: "f", minutes: 1, medianHz: 120, epochs: [100], canContinue: false, prepared: true });
+    const status = { voices: [model("old"), model("song", "singing")], others: [{ id: "MostafaV1", kind: "singing", epochs: [200] }, { id: "MostafaV2", kind: "speaking", epochs: [200] }, { id: "unsorted", kind: null, epochs: [10] }] } as unknown as TrainerStatus;
+    expect(modelsFor(status, "speaking").map((v) => v.id)).toEqual(["old", "MostafaV2"]);
+    expect(modelsFor(status, "singing").map((v) => v.id)).toEqual(["song", "MostafaV1"]);
+    expect(modelsFor({ voices: [] } as unknown as TrainerStatus, "speaking")).toEqual([]);
+
+    const paths: string[] = [];
+    await trainedFinish({ ...choice, kind: "singing" }, true, async (r) => (paths.push(r.path), { status: 200, body: r.wav! }))(line(200));
+    expect(paths).toEqual(["/v1/voices/Me-v1/speak?epoch=150&pitch=0&kind=singing"]);
+
+    const mine = [{ id: "own:1", name: "x", styles: [{ id: "style:1", name: "شرح" }, { id: "style:2", name: "غنا", kind: "singing" }] }] as OwnVoice[];
+    const using = (pickedStyle: string | null, kind?: "singing") => narratorOf({ picked: "own:1", pickedStyle, speaking: NATURAL, voices: [], mine, trained: { ...choice, kind } }).trained;
+    expect([using(null), using("شرح"), using("غنا", "singing")].every(Boolean)).toBe(true);
+    expect([using("غنا"), using(null, "singing"), using("شرح", "singing")]).toEqual([null, null, null]);
   });
 
   it("says when the trainer is off, and passes on why it refused", async () => {

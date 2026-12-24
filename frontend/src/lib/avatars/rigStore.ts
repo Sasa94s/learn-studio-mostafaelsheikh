@@ -82,6 +82,23 @@ export async function setRig(store: MediaStore, avatarId: string, file: File, st
   return rig;
 }
 
+/** Gives one avatar the model of another, or none when that one has none. The file is shared, not copied. */
+export function copyRig(fromId: string, toId: string, storage: Storage2 = localStorage): void {
+  const all = readRigs(storage);
+  if (all[fromId]) all[toId] = all[fromId];
+  else delete all[toId];
+  storage.setItem(RIGS_STORAGE_KEY, JSON.stringify(all));
+  changed(toId);
+}
+
+/** Forgets an avatar's model and deletes its file, unless another avatar still plays it. */
+export async function deleteRig(store: MediaStore, avatarId: string, storage: Storage2 = localStorage): Promise<void> {
+  const rig = rigFor(avatarId, storage);
+  if (!rig) return;
+  clearRig(avatarId, storage);
+  if (!Object.values(readRigs(storage)).some((r) => r.mediaId === rig.mediaId)) await store.deleteMedia(rig.mediaId);
+}
+
 export function clearRig(avatarId: string, storage: Storage2 = localStorage): void {
   const all = readRigs(storage);
   delete all[avatarId];

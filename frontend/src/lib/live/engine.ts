@@ -34,6 +34,8 @@ export interface LiveStage {
   draw(ctx: CanvasRenderingContext2D, tSec: number): void;
   /** The lesson's sound, mixed; null when it has none. */
   audio(): Promise<AudioBuffer | null>;
+  /** Why this stage must not go live, if it must not. */
+  blocked?: string;
 }
 
 interface Picture {

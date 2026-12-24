@@ -163,6 +163,10 @@ export function validatePersona(p: AvatarPersona, voiceModels?: VoiceModelVersio
   if (voiceModels && p.delivery.voiceModelId && !voiceModels.some((v) => v.id === p.delivery.voiceModelId)) {
     problems.push("The picked voice version is no longer in the voice library.");
   }
+  const picked = voiceModels?.find((v) => v.id === p.delivery.voiceModelId);
+  if (picked && picked.kind !== "speaking") {
+    problems.push("The picked voice version is not a speaking voice. Pick another, or set what it is for in the voice library.");
+  }
   return problems;
 }
 
@@ -184,6 +188,7 @@ export function validateVoiceModel(v: VoiceModelVersion): string[] {
   if (!v.name.trim() || v.name.length > 120) problems.push("Give the voice a name (up to 120 characters).");
   if (!v.versionLabel.trim() || v.versionLabel.length > 40) problems.push("Give the version a label like v2 (up to 40 characters).");
   if (v.engine !== "rvc-applio") problems.push("Only RVC models from Applio are supported.");
+  if (v.kind !== "speaking" && v.kind !== "singing") problems.push("Say if the voice is for speaking or for singing.");
   if (!VOICE_MODEL_FILE.test(v.modelFileName) || !SHA256.test(v.modelSha256)) problems.push("Pick the voice's .pth model file.");
   if ((v.indexFileName || v.indexSha256) && !(v.indexFileName && VOICE_INDEX_FILE.test(v.indexFileName) && v.indexSha256 && SHA256.test(v.indexSha256))) {
     problems.push("The .index file is not valid. Pick it again or leave it out.");

@@ -105,7 +105,7 @@ export function PlaybackBar({ playback, timelines, timeline, onPickTimeline }: P
           type="button"
           onClick={playback.toggle}
           aria-label={playing ? "Pause preview" : "Play preview"}
-          title={playing ? "Pause (K)" : "Play (K)"}
+          title={playing ? "Pause (Space or K)" : "Play (Space or K)"}
           className="rounded bg-accent p-1.5 text-accent-ink"
         >
           {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}

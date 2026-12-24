@@ -77,6 +77,7 @@ Custom avatars only; the kit originals live in the front end. Validated by
 | `GET /api/avatars` | `blueprint:read` | Custom avatars, newest first. |
 | `POST /api/avatars` | `avatar:manage` | Body: an avatar. 422 for a `kit-` id, `locked: true`, blue or purple wardrobe without `palette: "neon"`, an `imageUrl` outside `/brand-kit/derived/presenters/`, out-of-range framing, or a portrait that is not a PNG, JPEG or WebP data URL. Returns all custom avatars. |
 | `DELETE /api/avatars/{avatar_id}` | `avatar:manage` | Returns all custom avatars. |
+| `GET`, `POST /api/private-avatars`, `DELETE /api/private-avatars/{avatar_id}` | `avatar:manage` | The owner's [private avatars](Private-Avatars.md), reads included. `POST` takes a list. Presets and kits that name one get 422. |
 
 An avatar may carry a `persona` (`app/models/persona.py`): out-of-range pace, English share,
 pitch or gesture intensity, more than 10 examples or 20 phrases, or an unknown dialogue role

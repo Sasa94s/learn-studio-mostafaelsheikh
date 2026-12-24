@@ -19,6 +19,9 @@ _Last reviewed: 2026-12-21._
 - [x] **Demo auth guarded:** off in production builds unless explicitly allowlisted per host; never on the real domains.
 - [x] **Documentation:** full English wiki in `docs/`, kept in sync with every change; owner-only `/docs` pages in the studio, published to Firestore.
 - [x] **Avatar library:** read-only kit avatars, owner-only create, edit, clone and delete, portrait browse and replace, in local storage, Firestore and FastAPI.
+- [x] **Private avatars and archive:** existing cartoons for the owner's previews only, with earlier versions kept, blocked from every export and publishing path ([Private Avatars](Private-Avatars.md)).
+- [x] **Reference voice clips in the archive:** short clips from the owner's own files next to a private avatar, to listen to and note the delivery. Never a voice to clone, speak with or train on ([Private Avatars](Private-Avatars.md#reference-voice-clips)).
+- [ ] **Original avatar looks:** drawing traits (proportions, line, eye shapes) as presets anyone may use, with no existing character copied.
 - [x] **Stage editor:** the kit's drone SVGs on stage; select, drag and resize boxes within schema ranges; parameter highlighting both ways; layers panel with order, visibility and animation styles; full screen; side panels as a tab group (now floating panels).
 - [x] **Typography panel and font library (PR B):** fonts, size, weight, line height, alignment, color and direction per text layer; pick, upload, or load fonts from a direct URL; brand fonts locked as defaults.
 - [x] **Themes and kit images:** Studio and Concept themes per track, kit presenter cut-outs and drone renders per lens, Real and Cartoon avatar sections, glasses and neon palette as settings.
@@ -72,6 +75,7 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [x] **Docked timeline:** the timeline is docked under the stage like a video editor (resize, collapse, hide), with a transport, timecode, Select and Blade tools, snapping toggle, lift and ripple delete, zoom slider and Fit, ruler scrubbing, and the editors' shortcuts.
 - [x] **Timeline from the script:** a lesson with no scenes opens with its script on the timeline (subtitle track, segment markers, layer clips with the script's animations), and a stage-layer clip's animation can be changed from the timeline.
 - [x] **Timeline follows the playhead:** auto-scroll while playing (Page, Smooth or Off), and the playhead brought back into view after a seek.
+- [x] **Space plays and pauses everywhere:** from the playhead, whatever has the focus, except while typing or in a dialog; Space and drag still pans.
 - [ ] **PR D + E, part 2:** render transitions on the stage during playback, transitions for chosen layers that carry over, marker editing, clip copy and paste, and keyboard trimming.
 - [x] **PR C, annotations:** callouts (emoji kept as one character), arrows, lines, rectangles, ellipses, highlights, spotlights, sketch motion, blur and pixelate, as clips on the timeline with an Annotations panel and drag editing on the stage ([Annotations](Annotations.md)).
 - [ ] **PR C follow-up:** Lottie layers with theme colors; annotations in the kit and video export (with PR M).
@@ -111,6 +115,9 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **Ways of speaking from recordings:** a voice holds several manners, each from its own clip, picked for the lesson or for one line and tried before the voice is made ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
 - [x] **Voice wizard:** a quick copy, heard before it is saved, or a checked training recording with files ready for Applio ([Voice Creation](Voice-Creation.md)).
 - [x] **Training from the wizard:** a trainer on the Mac started from the wizard, versions to pick by ear, and the trained voice speaking in the narrator ([Voice Creation](Voice-Creation.md#training)).
+- [x] **Speaking and singing voices kept apart:** a kind on every style and trained voice, and only matching ones are offered together ([Voice Creation](Voice-Creation.md#speaking-and-singing)).
+- [x] **Singing for one caption:** a caption's advanced settings pick a style, then a trained voice of its kind, and take a sung recording ([Voice Engine](Voice-Engine.md#advanced-settings-for-one-caption)).
+- [ ] **Real singing tried on the Mac:** a caption Mostafa sang, through a trained singing voice, judged by ear.
 - [ ] **First real voice from the wizard:** a training on the Mac with Mostafa's own recordings, judged by ear, and the settings it proves.
 - [x] **Silent scenes say so:** playing a scene without a voice shows why and makes it from there ([Voice Engine](Voice-Engine.md#make-a-lessons-voice)).
 - [x] **A fitting way of speaking for each line:** picked from what the line says, and changeable ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
@@ -118,6 +125,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **A way of speaking from the settings:** a slider from calm to lively picks the nearest of the owner's recordings, with its own pace and pauses ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 - [x] **Voice ready in every open project:** made in the background, with the engine started by the Mac app ([Voice Engine](Voice-Engine.md#voice-made-by-itself)).
 - [x] **Voice tested end to end:** from the project tab to the sound that is heard, after every build on the Mac ([Testing](Testing.md#voice-end-to-end)).
+- [x] **The default voice is Mostafa's choice:** VoiceTut's speaker "Mostafa", with nothing standing in for it, and lines in a voice nobody chose made again ([Voice Engine](Voice-Engine.md#the-default-voice)).
 - [x] **Voice file:** one file with a voice and all its ways of speaking, for backup and for moving it between the preview and the Mac app ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 - [ ] **AI script drafting** with the local LLM, returning a performance track, always saved as `ai-generated`.
 - [ ] **Own voice:** the engine's speech converted to Mostafa's own voice with Applio, per avatar voice version and pitch; Piper on CPU as a draft-only fallback.

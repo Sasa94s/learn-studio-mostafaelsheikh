@@ -14,6 +14,7 @@ import { InteractionsEditor } from "@/components/interactive/InteractionsEditor"
 import { emptyInteractions } from "@/lib/interactive/player";
 import { hasAiNarration } from "@/lib/voice/narration";
 import { interactionsForConcept, interactionsFromScene } from "@/lib/interactive/timeline";
+import { PrivateAvatarError } from "@/lib/avatars/privateAvatars";
 import { exportScormPackage } from "@/lib/scorm/package";
 import { CodeProblemEditor, ExerciseEditor, ProjectSpecEditor, QuizEditor, RowActions, VideoMetaEditor } from "./ConceptEditors";
 import { CodeProblemRunner, ExerciseView, Markdown, ProjectSubmissionPortal, QuizRunner, VideoReadingPlayer } from "./LearnerViews";
@@ -29,6 +30,8 @@ interface Props {
   onSaveCourse: (course: Course) => Promise<void>;
   onSaveSubmission: (record: ProjectSubmissionRecord) => Promise<void>;
   onSelectLessonForStudio: (lesson: Lesson) => void;
+  /** Lessons a project on this device shows with a private avatar; they cannot be packaged. */
+  privateLessonIds?: ReadonlySet<string>;
 }
 
 const CONCEPT_ICONS: Record<ConceptType, React.ComponentType<{ className?: string }>> = {
@@ -53,6 +56,7 @@ export function CourseWorkspace({
   onSaveCourse,
   onSaveSubmission,
   onSelectLessonForStudio,
+  privateLessonIds,
 }: Props) {
   const [courseIdx, setCourseIdx] = useState(0);
   const activeCourse = courses[courseIdx] || courses[0];
@@ -347,6 +351,7 @@ export function CourseWorkspace({
                       type="button"
                       onClick={async () => {
                         try {
+                          if (privateLessonIds?.has(activeLesson.id)) throw new PrivateAvatarError();
                           const res = await exportVideoGeneratorBundle(linkedPreset, activeLesson);
                           notify(`Downloaded ${res.filename}`);
                         } catch (err) {
@@ -378,6 +383,7 @@ export function CourseWorkspace({
                         type="button"
                         onClick={async () => {
                           try {
+                            if (privateLessonIds?.has(activeLesson.id)) throw new PrivateAvatarError();
                             const res = await exportScormPackage(activeLesson, { masteryScore: passMark.trim() ? Number(passMark) : undefined });
                             notify(`Downloaded ${res.filename}`);
                           } catch (err) {

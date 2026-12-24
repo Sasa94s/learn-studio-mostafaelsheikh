@@ -9,6 +9,7 @@
  */
 import { bytesToBase64, encodeWav, resample, toMono } from "@/lib/audio/voicePreview";
 import { getMediaStore } from "@/lib/media/localStore";
+import type { VoiceModelKind } from "@/types/persona";
 import type { VoiceReference } from "./engine";
 import { NATURAL, parseSpeaking, sameSpeaking, type Speaking } from "./speaking";
 
@@ -25,7 +26,11 @@ export interface VoiceStyle {
   consent: { ownVoice: true; confirmedAt: string };
   /** Its own pace and pauses, for a style made from the settings with another style's clip. */
   speaking?: Speaking;
+  /** Missing means speaking. A singing style is used with singing voices only. */
+  kind?: VoiceModelKind;
 }
+
+export const styleKind = (style: Pick<VoiceStyle, "kind"> | null | undefined): VoiceModelKind => style?.kind ?? "speaking";
 
 export interface OwnVoice {
   /** `own:` and a random part. It is also what a narration clip keeps as its voice. */
@@ -34,6 +39,9 @@ export interface OwnVoice {
   /** At least one. The first is used when a lesson asks for a style this voice does not have. */
   styles: VoiceStyle[];
 }
+
+/** Whether a narration clip's or a saved choice's voice is one of the owner's, and not the engine's. */
+export const isOwnVoice = (id: string): boolean => id.startsWith("own:");
 
 /** Offered while naming a style; any other name is fine. */
 export const STYLE_IDEAS = ["Explaining", "Storytelling", "Excited", "Serious", "Curious", "Summing up"];
@@ -69,6 +77,7 @@ function parseStyle(raw: unknown): VoiceStyle | null {
     durationMs: v.durationMs as number,
     consent: { ownVoice: true, confirmedAt: consent.confirmedAt },
     ...(sameSpeaking(speaking, NATURAL) ? {} : { speaking }),
+    ...(v.kind === "singing" ? { kind: v.kind } : {}),
   };
 }
 
@@ -131,6 +140,7 @@ export interface NewVoiceStyle {
   /** The owner ticked that this is their own voice. */
   ownVoice: boolean;
   file: File;
+  kind?: VoiceModelKind;
 }
 
 async function makeStyle(input: NewVoiceStyle, decode: typeof decodeClip): Promise<VoiceStyle> {
@@ -150,6 +160,7 @@ async function makeStyle(input: NewVoiceStyle, decode: typeof decodeClip): Promi
     sha256: rec.sha256,
     durationMs,
     consent: { ownVoice: true, confirmedAt: new Date().toISOString() },
+    ...(input.kind === "singing" ? { kind: input.kind } : {}),
   };
 }
 

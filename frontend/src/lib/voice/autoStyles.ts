@@ -4,6 +4,7 @@
  * each one. Nothing is saved here: the owner hears the drafts, corrects them and confirms that the
  * voice is their own, and only then does `addVoiceStyle` keep one.
  */
+import type { VoiceModelKind } from "@/types/persona";
 import { encodeWav } from "@/lib/audio/voicePreview";
 import type { MannerKind } from "./autoStyle";
 import { engineStatus, writeWords } from "./engine";
@@ -27,6 +28,8 @@ export interface StyleDraft {
 export interface AutoStylesOptions {
   /** Names the voice already uses, so a new one gets a number. */
   taken?: string[];
+  /** What the owner says the recording is. A song's clips are named as songs, not by how they are spoken. */
+  recorded?: VoiceModelKind;
   onProgress?: (message: string) => void;
   signal?: AbortSignal;
   /** Both can be replaced in tests. */
@@ -75,7 +78,7 @@ function mostDifferent(clips: Clip[]): Clip[] {
 }
 
 export async function stylesFromRecording(recording: Blob, options: AutoStylesOptions = {}): Promise<StyleDraft[]> {
-  const { taken = [], onProgress, signal, decode = decodeRecording } = options;
+  const { taken = [], recorded = "speaking", onProgress, signal, decode = decodeRecording } = options;
   onProgress?.("Looking for the clearest parts…");
   const pcm = await decode(recording, REFERENCE_SAMPLE_RATE);
   const floor = noiseFloor(pcm);
@@ -97,13 +100,14 @@ export async function stylesFromRecording(recording: Blob, options: AutoStylesOp
     const text = (await transcribe(new Blob([wav], { type: "audio/wav" }))).replace(/\s+/g, " ").trim();
     const measure = measureManner(clip, text);
     const kind = kindOfClip(measure, text);
-    const name = freeName(kind, [...taken, ...drafts.map((d) => d.name)]);
-    const doubtful = measure.wordsPerSec < 0.8 || measure.wordsPerSec > 6;
+    const name = freeName(recorded === "singing" ? recorded : kind, [...taken, ...drafts.map((d) => d.name)]);
+    // Sung words are held longer.
+    const doubtful = measure.wordsPerSec < (recorded === "singing" ? 0.3 : 0.8) || measure.wordsPerSec > 6;
     drafts.push({ kind, name, text, measure, doubtful, file: new File([wav], `${name}.wav`, { type: "audio/wav" }) });
   }
   signal?.throwIfAborted();
   // The surest first: another clip of the same kind, or one whose words look wrong, comes later.
-  const again = (d: StyleDraft) => drafts.findIndex((o) => o.kind === d.kind) !== drafts.indexOf(d);
+  const again = (d: StyleDraft) => recorded === "speaking" && drafts.findIndex((o) => o.kind === d.kind) !== drafts.indexOf(d);
   const rank = new Map(drafts.map((d) => [d, Number(d.doubtful) * 2 + Number(again(d))]));
   return drafts.sort((a, b) => rank.get(a)! - rank.get(b)!);
 }

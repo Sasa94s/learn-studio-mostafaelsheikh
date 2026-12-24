@@ -18,6 +18,7 @@ All data goes through one interface, so the UI does not know or care where it is
 | `listAvatars()` | The two read-only kit avatars, then the custom avatars, newest first. |
 | `saveAvatar(avatar)` | The updated list. Refuses kit originals, blue or purple wardrobe and portraits over 700,000 characters. |
 | `deleteAvatar(id)` | The updated list. Avatars carry `noGlassesEnforced` and `palette` settings; blue or purple wardrobe needs `palette: "neon"`. An optional `persona` holds how the avatar speaks, teaches and performs ([Avatar Persona](Avatar-Persona.md)). |
+| `listPrivateAvatars()`, `savePrivateAvatars(avatars)`, `deletePrivateAvatar(id)` | The owner's [private avatars](Private-Avatars.md) with their archive. Empty for anyone but the owner. A save writes all of its avatars or none. |
 | `listVoiceModels()` | Versions of the owner's own voice, newest first. Empty for anyone but the owner. |
 | `saveVoiceModel(voice)` | The updated list. Refuses a version without own-voice consent, a `.pth` file name and its SHA-256. |
 | `deleteVoiceModel(id)` | The updated list. |
@@ -87,6 +88,10 @@ text per lesson). See [Recording](Recording.md#where-recordings-are-kept). Anima
 from motion capture are kept the same way: the JSON in the media store and an index in
 `learn-studio.animation-scripts.v1` ([Motion Capture](Motion-Capture.md#where-it-is-stored)). Each avatar's rigged model (`.glb`) is a file there too, with the avatar-to-file map in
 `learn-studio.avatar-rigs.v1`.
+The owner's private avatars are in the IndexedDB database `learn-studio-private-avatars`
+([Private Avatars](Private-Avatars.md#where-they-are-kept)).
+Reference voice clips are in `learn-studio-reference-clips`, on the device only
+([Private Avatars](Private-Avatars.md#reference-voice-clips)).
 
 ## Firestore (Option A)
 
@@ -100,6 +105,7 @@ network is back. The website keeps the default in-memory cache.
 | --- | --- | --- |
 | `presets` | preset `id` | A full preset. |
 | `avatars` | avatar `id` | A custom avatar, with its portrait as a data URL (kept small enough for Firestore's 1 MiB document limit, so no paid Cloud Storage is needed). Kit originals are never stored. |
+| `private_avatars` | `private-...` | One of the owner's [private avatars](Private-Avatars.md), or an archived version of one (`archive.at`, `archive.versionOf`). Same fields as an avatar. |
 | `voice_models` | voice `id` | One version of the owner's own voice: name, version label, `.pth` (and optional `.index`) file name and SHA-256, own-voice consent, notes, and an optional preview clip (16-bit mono WAV data URL, at most 10 seconds). The model files are not stored. |
 | `media_items` | the file's SHA-256, or `title-...` for a title | One media bin or library item: name, kind, origin, project (preset id, or null for the library), library and favourite flags, folder, tags, licence, the AI-generated label, file size, type, length and pixel size, and a preview image of at most 60,000 characters. Never the file itself, which stays on the user's device ([Media Bin and Asset Library](Media-Library.md)). |
 | `courses` | course `id` | A full course with lessons and concepts. |
@@ -129,6 +135,7 @@ Never commit a real address there. A signed-in user means `request.auth` with a 
 | `studio_roles` | Own document, or the owner | Owner only; the document may hold only `role`, with an assignable value. |
 | `presets` | Owner, reviewer, author, AI pipeline | Owner and author; the document `id` must match. |
 | `avatars` | Owner, reviewer, author, AI pipeline | Owner only. The `id` must match and must not start with `kit-`; `locked` false, `noGlassesEnforced` a boolean, `palette` brand or neon, an `imageUrl` only under `/brand-kit/derived/presenters/`, a known `kind`, a hex wardrobe color, bounded text, and a portrait that is a PNG, JPEG or WebP data URL of at most 700,000 characters. An optional `persona` must have its three parts, at most 10 examples and 20 phrases per list, pace 115 to 165, English share 0 to 0.6, pitch -12 to 12, gesture intensity 0 to 1, a known dialogue role and a safe voice id. An optional `persona.delivery.motion` needs a known preset, 6 to 30 blinks a minute, a left or right main hand, every other value 0 to 1 and a note of at most 200 characters. An optional `persona.delivery.visibleParts` must be `face`, `face-hands`, `upper-body` or `full-body`. Delete: owner. |
+| `private_avatars` | Owner only | Owner only. The avatar checks above, an `id` that starts with `private-`, a Cartoon `kind`, a portrait and no kit image. `presets` refuses a preset whose `avatars` name one, and `avatars` refuses the prefix. |
 | `voice_models` | Owner only | Owner only. The `id` must match; engine `rvc-applio`, a `.pth` file name, hex SHA-256 hashes, `consent.ownVoice == true` with a date, bounded text, and an optional preview clip that is a `data:audio/wav` URL of at most 700,000 characters, 0 to 10 seconds, with a hex SHA-256. |
 | `fonts` | Owner, reviewer, author, AI pipeline | Owner and author. The `id` must match and must not start with `brand-` or `catalog-`; `locked` false, a known `script`, a CSS-safe family name, and either an upload as a `data:font/...` URL of at most 700,000 characters or an `https` link to a font file or to a stylesheet on `fonts.googleapis.com`, `fonts.bunny.net` or `api.fontshare.com`. Delete: owner and author. |
 | `media_items` | Owner, reviewer, author, AI pipeline | Owner, author and AI pipeline. The `id` is the SHA-256 for files or `title-...` for titles; known kind and origin; a project id or the library; bounded name, folder and up to 12 tags; a known licence with an `https` source; music and sound only with CC0, CC BY or Pixabay and a source page; AI images, and anything the pipeline saves, `aiGenerated: true`; a preview image only as an image data URL of at most 60,000 characters; files at most 4 GB. Delete: owner and author. |

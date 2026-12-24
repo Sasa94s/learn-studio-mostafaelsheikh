@@ -95,6 +95,51 @@ describe("avatar library", () => {
   });
 });
 
+describe("private avatars", () => {
+  const mine = (id, over = {}) => ({
+    id,
+    name: "Private cartoon",
+    kind: "secondary-cartoon-3d",
+    locked: false,
+    portraitReferenceFile: "toon.png",
+    portrait: { fileName: "toon.png", mimeType: "image/png", dataUrl: "data:image/png;base64,iVBORw0KGgo=", width: 1, height: 1 },
+    lookDescription: "",
+    garmentColorHex: "#2B2D2F",
+    noGlassesEnforced: true,
+    ...over,
+  });
+  const STAFF = ["rev@example.test", "author@example.test", "bot@example.test", "l1@example.test"];
+  it("only the owner reads, lists, writes and deletes them", async () => {
+    await assertSucceeds(setDoc(doc(as(OWNER), "private_avatars", "private-1"), mine("private-1")));
+    await assertSucceeds(getDocs(collection(as(OWNER), "private_avatars")));
+    for (const email of STAFF) {
+      await assertFails(getDoc(doc(as(email), "private_avatars", "private-1")));
+      await assertFails(getDocs(collection(as(email), "private_avatars")));
+      await assertFails(setDoc(doc(as(email), "private_avatars", "private-2"), mine("private-2")));
+      await assertFails(deleteDoc(doc(as(email), "private_avatars", "private-1")));
+    }
+    await assertSucceeds(deleteDoc(doc(as(OWNER), "private_avatars", "private-1")));
+  });
+  it("one never lands in the shared library, and a shared one never here", async () => {
+    await assertFails(setDoc(doc(as(OWNER), "avatars", "private-1"), mine("private-1")));
+    await assertFails(setDoc(doc(as(OWNER), "private_avatars", "avatar_1"), mine("avatar_1")));
+    await assertFails(setDoc(doc(as(OWNER), "private_avatars", "private-3"), mine("private-3", { kind: "primary-human-3d" })));
+  });
+  it("keeps an archive of removed ones and earlier versions", async () => {
+    const at = "2026-12-23T16:00:00Z";
+    await assertSucceeds(setDoc(doc(as(OWNER), "private_avatars", "private-4"), mine("private-4", { archive: { at } })));
+    await assertSucceeds(setDoc(doc(as(OWNER), "private_avatars", "private-5"), mine("private-5", { archive: { at, versionOf: "private-4" } })));
+    await assertFails(setDoc(doc(as(OWNER), "private_avatars", "private-6"), mine("private-6", { archive: { at, versionOf: "avatar_1" } })));
+  });
+  it("a shared preset cannot name one, even the owner's", async () => {
+    const preset = (id, secondaryId) => ({ id, avatars: { primaryId: "kit-primary-presenter", secondaryId } });
+    await assertSucceeds(setDoc(doc(as(OWNER), "presets", "pa1"), preset("pa1", "avatar_1")));
+    await assertSucceeds(setDoc(doc(as(OWNER), "presets", "pa2"), { id: "pa2" }));
+    for (const email of [OWNER, "author@example.test"]) await assertFails(setDoc(doc(as(email), "presets", "pa3"), preset("pa3", "private-1")));
+    await assertSucceeds(deleteDoc(doc(as(OWNER), "presets", "pa1")));
+  });
+});
+
 describe("avatar persona and voice library", () => {
   const persona = (over = {}) => ({
     speaking: { pacingWpm: 140, englishTermsShare: 0.25, signaturePhrases: [], avoidPhrases: [] },
@@ -168,6 +213,8 @@ describe("avatar persona and voice library", () => {
     await assertFails(setDoc(doc(as(OWNER), "voice_models", "v4"), voice("v4", { modelFileName: "someone.wav" })));
     await assertFails(setDoc(doc(as(OWNER), "voice_models", "v5"), voice("v5", { modelSha256: "nope" })));
     await assertFails(setDoc(doc(as(OWNER), "voice_models", "v6"), voice("v6", { engine: "other" })));
+    await assertSucceeds(setDoc(doc(as(OWNER), "voice_models", "v10"), voice("v10", { kind: "singing" })));
+    await assertFails(setDoc(doc(as(OWNER), "voice_models", "v11"), voice("v11", { kind: "other" })));
   });
 });
 

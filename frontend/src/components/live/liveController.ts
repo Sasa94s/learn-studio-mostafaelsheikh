@@ -176,6 +176,8 @@ export const liveController = {
     const bridge = liveBridge();
     const e = engine;
     if (!bridge || !e || snapshot.phase !== "preview") return;
+    // Whatever the picture shows: a shared screen could show the stage too.
+    if (stage?.blocked) return set({ error: stage.blocked });
     liveController.refresh(settings);
     set({ phase: "starting", error: null, failures: {}, watch: {}, outputs: [] });
     const quality = liveQuality(settings.quality);

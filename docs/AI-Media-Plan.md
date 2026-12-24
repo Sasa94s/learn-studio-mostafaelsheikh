@@ -234,6 +234,10 @@ Not sampled: an Egyptian XTTS fine-tune (Coqui licence is non-commercial) and Ma
 all sound very good to him. VoiceTut and NAMAA are therefore both acceptable base voices, with
 VoiceTut first because it handles English terms and needs one model for male and female voices.
 
+**Mostafa's choice (confirmed 2026-12-23):** the VoiceTut male sample is the studio's
+[default voice](Voice-Engine.md#the-default-voice). It is the speaker "Mostafa" (`spk_07_male`), with the
+package's default settings. No other voice replaces it unless Mostafa chooses it.
+
 **Governance note.** VoiceTut's built-in voices are reference clips of real speakers from
 Egyptian podcasts. We do not publish lessons in those voices. They are used only as the input
 to the voice conversion step below, so what learners hear is Mostafa's own voice.

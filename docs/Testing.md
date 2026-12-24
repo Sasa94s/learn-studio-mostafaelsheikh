@@ -53,6 +53,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/voice/training.test.ts` | The voice wizard's recordings: trimming, level, what is refused and why, cutting long recordings between phrases, the lines to read; a training set only with a recorded agreement, saved clip by clip, and the files it gives. |
 | `src/lib/voice/manner.test.ts` | Pitch movement, pace and pauses measured from a clip, the name suggested from them, and ways of speaking made from one recording with a stand-in for the speech model. |
 | `src/lib/voice/autoStyle.test.ts` | The manner read from a line's words, ways of speaking known by Arabic and English names, and only manners the voice has. |
+| `src/lib/voice/lineVoice.test.ts` | One caption's own settings: its style and trained voice on that line alone, never a voice of the other kind, singing only with a recording and a singing voice, nobody but the owner, and what is saved. |
 | `src/lib/audio/playbackGate.test.ts` | The playheads' time stands still while the sound is prepared and loses nothing when frames come late. |
 | `src/lib/audio/timelineAudio.test.ts` | Reading timeline audio clips (volume, fades, trim, speed, track roles) into the mixer, writing edits back through the timeline's own cleaning, gain above +6 dB, mute on the track, volume points through split and front trim. |
 | `src/lib/typography/fonts.test.ts` | Brand fonts locked and first; stored copies of built-in fonts ignored; https font files and allowed stylesheet hosts only; CSS-safe family names; uploads checked by their bytes and data URL; every catalog font shipped in the app and no network font in the app layout. |
@@ -68,7 +69,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/stage/projectFile.test.ts` | The `.lstudio` file round trip (project, the template it uses, imported files, timeline recordings once each); no sign-off in the file; version 1 files; refusing other files and newer versions; ignoring paths outside `assets/`. |
 | `src/lib/stage/snap.test.ts` | Snapping to the stage centre and to another layer's edges, Shift's axis lock, distances in video pixels, the X/Y range inside a zone, and the snap distance at any zoom. |
 | `src/lib/stage/playback.test.ts` | Reading a lesson's segments, the segment at a time, one-shot styles playing once, and the drone presenting its box on a concept cue. |
-| `src/lib/workspace/viewport.test.ts` | Canvas navigation: fit for every aspect ratio, zoom against the video's real width, zoom steps and limits, zooming toward the pointer, wheel and pinch factors, keeping the stage on the canvas, the zoom shortcuts, and ignoring keys while typing. |
+| `src/lib/workspace/viewport.test.ts` | Canvas navigation: fit for every aspect ratio, zoom against the video's real width, zoom steps and limits, zooming toward the pointer, wheel and pinch factors, keeping the stage on the canvas, the zoom shortcuts, ignoring keys while typing, and which focused elements keep Space from playing the timeline. |
 | `src/lib/workspace/panels.test.ts` | Canvas panels: default open set, toggle, hide-all keeping the open list, show or close all, front-to-back order, clamping to the canvas, anchoring to the nearer edge, stored layout repair, fitting the stage between panels for every aspect ratio, zoom steps, Mac menu commands, the Mac app menu matching the panel list, and the File menu sending only known file commands. |
 | `src/lib/workspace/workspaces.test.ts` | Side docks: docking as a tab or a new group, floating out, empty groups dropped, the timeline never in a side dock, a docked panel behind a tab coming to the front, closing a group, icons-only width, storage and old layouts opening in Edit. Workspaces: built-ins use real panels once each, switching keeps changes until reset, save as new and delete, a malformed store, and the Mac app's Workspaces menu matching. |
 | `src/lib/cloud/cloud.test.ts` | Save in cloud: SHA-256 and PKCE; SigV4 against AWS's published example; least-access OAuth URLs, callback parsing, code exchange without a secret, refresh in the browser and through the Mac app, reconnect when no refresh token; device connection validation (no plain http to remote servers, no secrets shown); the SHA-256 location index; each connector's upload (OneDrive simple and chunked, Google Drive multipart with appProperties and reuse, Dropbox, signed S3 PUT, WebDAV folders) with a fake fetch; hash mismatch refused on save and on open; refreshed tokens stored back. |
@@ -114,15 +115,20 @@ tests and then those. They are in no workflow, so they use no GitHub Actions min
 
 `e2e/voice.e2e.js` follows a lesson's voice from an open tab to the speakers. Only the engine is a
 stand-in (`e2e/voiceEngine.js`): it says every line as a tone of its own, and the test measures the
-sound the app plays, so it knows which line is heard and when. It takes about two and a half minutes,
+sound the app plays, so it knows which line is heard and when. It takes about four minutes,
 most of it listening. It checks that:
 
 - an open project gets its voice with nothing pressed, starting an engine that was off, and **Play**
-  is heard line by line, each in its place on the timeline;
+  is heard line by line, each in its place on the timeline, in the
+  [default voice](Voice-Engine.md#the-default-voice) and no other;
 - a tab that is not shown gets its voice too, and a copy of a project does not need the engine again;
 - no tab is marked as changed and there is nothing to undo;
 - a changed line is spoken again, alone;
 - nothing is spoken while a voice is being trained;
+- with a way of speaking picked and a trained voice on top (a stand-in too), **Try it** and **Play** are
+  heard in the same result;
+- a caption set to singing offers singing voices only, is not said by the narrator, and is heard with the
+  recording's own tone in the trained voice, while the next caption stays spoken;
 - after a restart without an engine the voice is still there and heard.
 
 The real engine's speech itself is not tested here.
@@ -139,6 +145,12 @@ sentences, each a tone, over and over. It takes about two minutes. It checks tha
 - after the app is killed in the middle of a take, the next start offers it and brings it back.
 
 The menu bar item, the shortcuts from other apps and macOS's permission questions need a try on a Mac.
+
+### Space to play and pause, end to end
+
+`e2e/space.e2e.js` presses Space with the focus on the stage, a button, a list, a slider and a dock
+tab, and checks that it plays and pauses from the playhead, that Space and drag pans instead, and
+that text fields and dialogs keep the key.
 
 ### Social publishing, end to end
 

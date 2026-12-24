@@ -96,6 +96,9 @@ export interface VoiceSample {
   sha256: string;
 }
 
+/** What a trained voice is for. A voice trained on songs is never used for a lesson's speech. */
+export type VoiceModelKind = "speaking" | "singing";
+
 /**
  * One version of Mostafa's own voice (an RVC model trained in Applio). Only metadata is
  * stored here; the .pth and .index files stay private and go to the voice worker later.
@@ -107,6 +110,8 @@ export interface VoiceModelVersion {
   /** Free label such as "v2" or "2026-12 studio mic". */
   versionLabel: string;
   engine: "rvc-applio";
+  /** Missing on versions saved before kinds; those are not used for speech until the owner sets it. */
+  kind?: VoiceModelKind;
   modelFileName: string;
   /** SHA-256 of the .pth file, computed in the browser. */
   modelSha256: string;
