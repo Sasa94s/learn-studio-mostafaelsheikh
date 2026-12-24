@@ -240,15 +240,17 @@ the glances of a thinking phrase are part of the script and stay. Captured scrip
 
 ## The kit pictures
 
-**Primary presenter** (the Real photo), **Concept AI avatar**, the five [original looks](Original-Looks.md),
+**Primary presenter** and **Concept host** (the Real photos), **Concept AI avatar**, the five [original looks](Original-Looks.md),
 **AI avatar** when its 3D model cannot be loaded, and clones that keep their kit image, speak without
 a 3D model (`lib/avatars/pictureFace.ts`). The picture itself is bent; no AI model is used, so the
 skin and light of the picture stay as they are and nothing shimmers:
 
 - **Lips:** the jaw and lower lip drop with `jawOpen`, `mouthLowerDown` and `mouthFunnel`, the
   mouth narrows with `mouthPucker` and widens with `mouthStretch`, the corners follow the smile,
-  and `mouthPress` or `mouthClose` shuts the lips fully (ب, م). The inside of the mouth is drawn
-  with teeth and tongue; a picture's own teeth are kept.
+  `mouthPress` or `mouthClose` shuts the lips fully (ب, م), and `mouthRollLower` brings the lower lip up
+  under the upper teeth (ف), with a thin line of teeth showing. The inside of the mouth is drawn
+  with teeth and tongue; a picture's own teeth are kept. The mouth shapes come from the shared list in
+  `lib/cinema/avatar.ts`.
 - **Eyelids:** `eyeBlinkLeft` and `eyeBlinkRight` pull the skin over each eye. A drawn look with
   flat colors gets a flat lid instead, with its own line along the edge.
 - **Head:** it turns on the neck with roll, yaw and pitch (at most 5 degrees), while the shoulders
@@ -258,7 +260,7 @@ A drawn look also keeps its own colors inside the mouth, and narrows its mouth l
 does not bend. Its jaw moves over the neck, its shoulders stay still, and a
 raised arm is a separate picture that sways by itself, whatever the face does.
 
-A **photo** (`photo: true`, the Real presenter) is treated as a real face:
+A **photo** (`photo: true`, the two Real presenters) is treated as a real face:
 
 - the lids close over the eye only, from the skin just above it, with soft corners, so the brows
   stay as they are;

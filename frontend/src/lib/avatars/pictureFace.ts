@@ -138,6 +138,27 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       { part: "hand-left", over: true, pivot: [680, 830], swingDeg: 2.5, periodMs: 3400 },
     ],
   },
+  // The Concept host: a photo too. Its hands and arms still move with the whole picture.
+  "/brand-kit/derived/presenters/concept-primary.webp": {
+    width: 900,
+    height: 887,
+    photo: true,
+    mouthUpper: [[442.5, 325.8], [448.4, 326.6], [453.9, 327.1], [461, 327.6], [469.7, 329.2], [479.7, 331.3], [489.9, 332], [498.4, 332.6], [505, 333.6], [510.2, 334.5], [516.3, 335.3]],
+    mouthLower: [[442.5, 325.8], [448.7, 328.2], [453.8, 330.1], [460.7, 332.8], [469.1, 335.4], [479.2, 337.9], [489.4, 338.4], [498.2, 337.6], [504.9, 336.9], [509.9, 336.1], [516.3, 335.3]],
+    eyeRight: {
+      upper: [[419.2, 211.8], [421.5, 209.8], [424.4, 207.9], [429.7, 205.9], [438.5, 205.2], [447.7, 207.1], [457, 212.1], [463.7, 218.4], [466.6, 222.4]],
+      lower: [[419.2, 211.8], [422.4, 215.5], [425.9, 218.4], [431.3, 221], [440.1, 222.8], [449.2, 222.9], [458.1, 222.5], [464, 222.7], [466.6, 222.4]],
+      skinFromY: 199,
+    },
+    eyeLeft: {
+      upper: [[518.6, 227.9], [522.2, 224.5], [529.5, 219.9], [539.2, 217], [548.8, 217.5], [556.7, 220.1], [561.5, 223.4], [563.9, 225.9], [565.7, 228.1]],
+      lower: [[518.6, 227.9], [521.1, 228.7], [526.6, 229.9], [534.7, 232.1], [543.8, 233.9], [552.3, 234], [558, 232.9], [562, 231.1], [565.7, 228.1]],
+      skinFromY: 211,
+    },
+    head: { cx: 490, cy: 225, rx: 148, ry: 215, pivotX: 482, pivotY: 470 },
+    body: [[0, 452], [380, 422], [440, 456], [490, 472], [560, 452], [620, 412], [900, 452]],
+    chin: [[367.3, 236.1], [365.7, 260.9], [366.4, 288], [370.9, 317.4], [379.4, 341.6], [389.5, 360.5], [403.1, 378.4], [415.6, 391.3], [429.5, 402.9], [446.3, 411.8], [468.7, 416.2], [491.6, 416.6], [510.3, 411.4], [526.3, 403], [541.3, 393], [558.3, 378.7], [572.3, 363], [586.1, 341.3], [597.2, 313.9], [603.7, 287.7], [607.6, 263.1]],
+  },
   // The original looks: their points come from the drawings in scripts/looks/.
   "/brand-kit/derived/presenters/look-bold.webp": {
     width: 900,
@@ -272,6 +293,8 @@ export interface FaceMotion {
   raise: number;
   /** 0 leaves the picture's own lips, 1 brings them together. */
   close: number;
+  /** ف and ڤ: the lower lip comes up under the upper teeth, 0 to 1. */
+  bite: number;
   /** Mouth width, 1 as drawn: under 1 for و and ُ, over 1 for ي and a smile. */
   widthScale: number;
   /** How far the corners rise (a smile) or fall. */
@@ -299,6 +322,7 @@ export function faceMotion(frame: Frame): FaceMotion {
     drop: clamp(jaw * 0.95 + both("mouthLowerDown") * 0.18 + funnel * 0.12, 0, 0.62) * (1 - close),
     raise: clamp(jaw * 0.08 + both("mouthUpperUp") * 0.2 + funnel * 0.06, 0, 0.16) * (1 - close),
     close,
+    bite: clamp(g("face.mouthRollLower") * 1.8, 0, 1) * (1 - close),
     widthScale: clamp(1 - pucker * 0.28 - funnel * 0.1 + both("mouthStretch") * 0.12 + smile * 0.08, 0.76, 1.12),
     cornerLift: clamp(smile * 0.12 - both("mouthFrown") * 0.12, -0.1, 0.1),
     blinkRight: clamp(g("face.eyeBlinkRight"), 0, 1),
@@ -377,6 +401,8 @@ const PHOTO_TEETH: Rgb = [214, 204, 192];
 const PHOTO_CAVITY: Rgb = [30, 11, 12];
 const PHOTO_TONGUE: Rgb = [104, 48, 48];
 const PHOTO_OPEN = 0.7;
+/** How much of the upper teeth shows over the lower lip in ف, in half mouth widths. */
+const BITE_TEETH = 0.12;
 
 /**
  * Draws the face for a motion into `out`, which has the size of `faceBox(map)`. Each pixel looks
@@ -580,7 +606,8 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
       const low0 = lineAt(lowerLine, u);
       const meet = mix(top0, low0, 0.45);
       const top1 = mix(top0, meet, m.close) - m.raise * lips;
-      const low1 = mix(low0, meet, m.close) + m.drop * lips;
+      // For ف the lower lip rises to just under the upper teeth, which show as a thin line above it.
+      const low1 = mix(mix(low0, meet, m.close) + m.drop * lips, top1 + BITE_TEETH * lips, m.bite);
 
       const gap = low1 - top1;
       const inMouth = inside && gap > 0 ? clamp((v - top1) / px + 0.5, 0, 1) * clamp((low1 - v) / px + 0.5, 0, 1) * clamp(gap / px, 0, 1) : 0;
@@ -627,7 +654,8 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
       if (inMouth > 0) {
         const depth = v - top1;
         const rest = low0 - top0;
-        const teethEnd = Math.min(0.2 * lips, gap * 0.5);
+        // In ف only the upper teeth show, down to the lower lip.
+        const teethEnd = mix(Math.min(0.2 * lips, gap * 0.5), gap, m.bite);
         const tongue = 0.75 * smooth(gap * 0.5, gap, depth) * smooth(0.2, 0.45, gap) * lips;
         // Darker toward the corners and right under the lip.
         const light = (0.55 + 0.45 * lips) * (0.72 + 0.28 * smooth(0, 0.08, depth));
@@ -650,6 +678,13 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
             cg = mix(cavity[1], tongueColor[1], tongue);
             cb = mix(cavity[2], tongueColor[2], tongue);
           }
+        }
+        if (map.photo) {
+          // A photo's mouth corners are in shadow: no teeth there.
+          const corner = 1 - smooth(0.2, 0.45, lips);
+          cr = mix(cr, cavity[0], corner);
+          cg = mix(cg, cavity[1], corner);
+          cb = mix(cb, cavity[2], corner);
         }
         r = mix(r, cr, inMouth);
         g = mix(g, cg, inMouth);

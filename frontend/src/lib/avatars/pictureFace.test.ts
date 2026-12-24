@@ -85,6 +85,18 @@ describe("the kit's Cartoon pictures", () => {
     expect(wink.at(lx, (lt + middle(map.eyeLeft.lower)[1]) / 2)[2]).toBe(255);
   });
 
+  it.each(speaking.map((a) => [a.name, faceMapFor(a)!] as const))("%s: brings the lower lip up to the teeth for ف", (_name, map) => {
+    const [mx, my] = middle(map.mouthUpper);
+    const low = middle(map.mouthLower)[1];
+    const half = (map.mouthUpper[map.mouthUpper.length - 1][0] - map.mouthUpper[0][0]) / 2;
+    const fv = draw(map, { "face.jawOpen": 0.08, "face.mouthRollLower": 0.55, "face.mouthUpperUpLeft": 0.25, "face.mouthUpperUpRight": 0.25 });
+    const open = draw(map, { "face.jawOpen": 0.58 });
+    const darkRows = (d: ReturnType<typeof draw>) => Array.from({ length: Math.ceil(half * 0.6) }, (_, k) => d.at(mx, Math.max(my, low) + k - 2)).filter((c) => c[0] < 120).length;
+    // Almost no dark opening, unlike an open vowel: the lower lip covers it.
+    expect(darkRows(fv)).toBeLessThan(Math.max(2, darkRows(open) / 3));
+    expect(faceMotion({ "face.mouthRollLower": 0.55 }).bite).toBeGreaterThan(0.9);
+  });
+
   it("closes a big drawn eye down to its lower lid, with the lash line along it", () => {
     const map = faceMapFor(cartoons.find((a) => a.id === "kit-look-bold")!)!;
     const shut = draw(map, { "face.eyeBlinkRight": 1 });
