@@ -29,7 +29,7 @@ Each mistake Mostafa hears is handled the same way:
 | --- | --- | --- |
 | ث is س in learned words and ت in everyday ones | مثلا is مسلا, كثير is كتير, المرة الثانية is المرة التانية | The narrator picks ت by itself. The hiss of مثلا and the stop of الثلج and ثلاث were measured in an Egyptian dub |
 | A doubled letter is written with its شدة and the vowels around it | بيخَزِّن, بيفَكَّر, هنغَيَّرها | The شدة alone is ignored: the ز of بيخزّن lasted 80 ms, and 160 ms with the vowels. The stop in بيفكّر went from 60 to 120 ms |
-| عشرة before a part of the day ends open | عشرا الصبح | The stop of the ت before الصبح went away. Three and five were measured too and had no ت |
+| عشرة and سبعة before a part of the day end open | عشرا الصبح | The stop of the ت before الصبح went away. One, three, five, eight and nine were measured too and had no ت |
 | مية before what it counts is ميت | 100 جنيه is ميت جنيه, 300 مرة is تلتميت مرة | Known rule, not heard yet |
 | Three to ten أيام take a ت | 5 أيام is خمس تيام | Measured in an Egyptian dub |
 

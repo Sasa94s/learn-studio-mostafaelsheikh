@@ -43,11 +43,11 @@ function tha(word: string, before: string | undefined): string {
 
 const DAY_PART = /^ال(صبح|ضهر|ظهر|عصر|مغرب|عشا|عشاء|فجر|مسا|مساء)$/;
 /**
- * "عشرة الصبح" came out in its formal shape, with the ت said. An open ending keeps it Egyptian. The other
- * hours were measured with the same words and have no ت, so they stay as they are.
+ * "عشرة الصبح" and "سبعة الصبح" came out in their formal shape, with the ت said. An open ending keeps them
+ * Egyptian. One, three, five, eight and nine were measured the same way and have no ت, so they stay.
  */
-function ten(word: string, next: string | undefined): string {
-  return next && DAY_PART.test(letters(next)) ? word.replace(/^([وفبل]?)عشرة$/, "$1عشرا") : word;
+function hour(word: string, next: string | undefined): string {
+  return next && DAY_PART.test(letters(next)) ? word.replace(/^([وفبل]?)(عشر|سبع)ة$/, "$1$2ا") : word;
 }
 
 /**
@@ -99,5 +99,5 @@ function days(word: string, before: string | undefined): string {
 
 /** One word as the model needs it, with the words around it. */
 export function egyptianWord(word: string, before: string | undefined, next: string | undefined): string {
-  return doubled(ten(days(tha(word, before), before), next));
+  return doubled(hour(days(tha(word, before), before), next));
 }
