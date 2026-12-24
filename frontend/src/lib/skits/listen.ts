@@ -109,5 +109,5 @@ export function presenterListens(state: AvatarState, to: Listening): AvatarState
   if (!to.share) return state;
   const out = turnHead(state, Math.sign(to.turn), Math.abs(to.turn) * to.share, Math.sign(to.eyes), Math.abs(to.eyes) * to.share);
   const nod = (c: Record<string, number>) => ({ ...c, "head.pitch": (c["head.pitch"] ?? 0) + to.nod * 0.14 * to.share });
-  return { ...out, channels: nod(out.channels), ...(out.flat ? { flat: nod(out.flat) } : {}) };
+  return { ...out, channels: nod(out.channels), ...(out.flat ? { flat: nod(out.flat) } : {}), ...(out.soft ? { soft: nod(out.soft) } : {}) };
 }

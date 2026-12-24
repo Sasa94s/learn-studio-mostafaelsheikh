@@ -147,9 +147,10 @@ export function presenterPose(frame: Frame): PresenterPose {
   };
 }
 
-/** The pose when the picture's own head turns (lib/avatars/pictureFace.ts): only the body moves the whole picture. */
-export function bodyPose(frame: Frame): PresenterPose {
-  return presenterPose(Object.fromEntries(Object.entries(frame).filter(([k]) => !k.startsWith("head."))));
+/** The pose when the picture's own head turns (lib/avatars/pictureFace.ts): only the body moves the whole picture. With `planted`, its lower edge never leaves the edge it stands on. */
+export function bodyPose(frame: Frame, planted = false): PresenterPose {
+  const pose = presenterPose(Object.fromEntries(Object.entries(frame).filter(([k]) => !k.startsWith("head."))));
+  return planted ? { ...pose, rotateDeg: 0, dy: 0, scale: Math.max(1, pose.scale) } : pose;
 }
 
 /** A CSS transform for the pose, around the box's bottom centre. */

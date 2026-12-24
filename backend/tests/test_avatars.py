@@ -110,3 +110,12 @@ def test_glasses_and_neon_palette_are_settings():
     assert res.status_code == 200
     saved = res.json()[0]
     assert saved["noGlassesEnforced"] is False and saved["palette"] == "neon"
+
+
+def test_a_designed_avatar_keeps_its_recipe():
+    design = {"version": 1, "base": "drawn", "values": {"face": "oval", "hairVolume": 20, "lowerLashes": True, "hairColor": "#2b1d18"}}
+    res = client.post("/api/avatars", json=avatar(kind="secondary-cartoon-3d", portrait=None, design=design), headers=hdr("owner"))
+    assert res.status_code == 200
+    assert res.json()[0]["design"] == design
+    for bad in ({**design, "base": "photo"}, {**design, "svg": "<svg/>"}, {**design, "values": {"face": "x" * 41}}, {**design, "values": {f"s{'a' * 41}": 1}}):
+        assert client.post("/api/avatars", json=avatar(design=bad), headers=hdr("owner")).status_code == 422

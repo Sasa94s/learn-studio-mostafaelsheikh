@@ -8,6 +8,8 @@
 import type { AvatarFraming, AvatarKind, AvatarMotionSource, AvatarProfile, PresetAvatarSelection } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import { isBluePurple } from "@/lib/blueprint/contrast";
+import { cleanDesign } from "./designer/settings";
+import { offPaletteColors } from "./designer/palette";
 import { normalizePersona, validatePersona } from "./persona";
 import { PRIVATE_AVATAR_PREFIX, isPrivateAvatarId } from "./privateId";
 
@@ -284,6 +286,10 @@ export function validateAvatar(avatar: AvatarProfile): string[] {
   if (avatar.portrait && avatar.portrait.dataUrl.length > MAX_PORTRAIT_DATA_URL_CHARS) {
     problems.push("The portrait is too large to store. Upload a smaller image.");
   }
+  if (avatar.design && avatar.palette !== "neon") {
+    const off = offPaletteColors(avatar.design);
+    if (off.length) problems.push(`Blue or purple needs the neon palette: ${off.join(", ")}.`);
+  }
   if (avatar.persona) problems.push(...validatePersona(avatar.persona));
   return problems;
 }
@@ -298,6 +304,7 @@ export function normalizeAvatar(raw: AvatarProfile): AvatarProfile {
     garmentLabel: raw.garmentLabel ?? "",
     noGlassesEnforced: raw.noGlassesEnforced !== false,
     palette: raw.palette === "neon" ? "neon" : "brand",
+    ...(raw.design ? { design: cleanDesign(raw.design) } : {}),
     ...(raw.persona ? { persona: normalizePersona(raw.persona, raw.kind) } : {}),
   };
 }

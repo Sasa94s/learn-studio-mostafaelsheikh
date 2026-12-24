@@ -329,6 +329,8 @@ export interface AvatarState {
   channels: Record<string, number>;
   /** The natural moves, when `channels` speak the cartoon way: for a picture that cannot pose. */
   flat?: Record<string, number>;
+  /** `channels` with a slower head and body, for a drawn picture that poses (an avatar made in the designer). */
+  soft?: Record<string, number>;
   moods: { mood: Mood; weight: number }[];
   mouth: { shape: MouthShape; weight: number }[];
   frame: PresenterFrame;

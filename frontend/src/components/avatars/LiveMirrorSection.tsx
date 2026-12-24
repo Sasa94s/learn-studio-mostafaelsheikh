@@ -169,7 +169,7 @@ export function LiveMirrorSection({ avatars, defaultVisible, blocked }: Props) {
           {player ? (
             <RigView player={player} frame={frame} visible={visible} avatarId={avatarId} />
           ) : picture ? (
-            <div className="h-full w-full" style={{ transform: poseTransform(bodyPose(frame)), transformOrigin: "50% 100%" }}>
+            <div className="h-full w-full" style={{ transform: poseTransform(bodyPose(frame, faceMapFor(picture)?.planted)), transformOrigin: "50% 100%" }}>
               <AvatarPortraitView avatar={picture} faceFrame={frame} className="h-full w-full" />
             </div>
           ) : (

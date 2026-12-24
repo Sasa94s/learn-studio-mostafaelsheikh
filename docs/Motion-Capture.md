@@ -293,6 +293,8 @@ Where the lips, eyes, neck and hands are was measured once for each picture and 
 its own entry; until then it follows as a whole. An uploaded portrait has no entry yet, so it moves
 as a whole picture; measuring its face on the device when it is uploaded is the next step.
 
+An avatar from the [designer](Avatar-Designer.md) needs no measuring: its drawing says where everything is.
+
 Eyebrows and gaze do not move on a picture. The preview and the export call the same code.
 
 ## Where it is stored

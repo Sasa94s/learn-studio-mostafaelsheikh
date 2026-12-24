@@ -211,7 +211,7 @@ minute and a half.
 first with an animation script and then with live acting. Then it does the same for **every avatar in
 the library**, Real and Cartoon, and fails naming each one whose face (or 3D model) stays still while it
 talks, so a new avatar that does not move is caught after the next build. A 3D model counts when its
-picture changes. While the lesson plays it counts the faces drawn.
+picture changes. An avatar is first made in the [designer](Avatar-Designer.md) and saved, so a designed one is measured too. While the lesson plays it counts the faces drawn.
 On a Mac every look must draw at least 25 pictures a second, with no wait over 150 ms, or the test
 fails and names the look; a slow look is measured up to three times, because another program can take
 the computer for a moment. A container has no graphics card, so there the limits are 5 a second and 800 ms, and a 3D model,

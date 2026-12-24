@@ -21,6 +21,7 @@ import {
   type DragMode,
   type StagePatch,
 } from "@/lib/stage/layout";
+import { avatarPicture } from "@/lib/avatars/avatarPicture";
 import { AvatarPortraitView, GlassesOverlay } from "@/components/avatars/AvatarPortraitView";
 import type { DroneStyle, StageTheme } from "@/types/theme";
 import { THEMES, droneImageFor, stageDroneStyle } from "@/lib/themes/themes";
@@ -362,17 +363,18 @@ export function StagePreview({
   const fxFor = (layer: StageLayerId): EffectStack => [...layerEffects(preset, layer), ...(clipEffects?.[layer] ?? [])];
   const presenterRemoval =
     (fxFor("presenter").find((e) => e.kind === "background-removal" && e.enabled) as BackgroundRemovalEffect | undefined) ?? null;
-  const removedSrc = useRemovedBackground(avatar.portrait?.dataUrl ?? avatar.imageUrl, presenterRemoval, onEffectError);
+  const picture = avatarPicture(avatar);
+  const removedSrc = useRemovedBackground(picture.src, presenterRemoval, onEffectError);
   const motionLayers = backgroundLayers(cleanBackground(preset.effects?.background), { accent: t.accent, allowNeon });
 
   // Glasses: the look setting for the presenter on stage, against what the image shows.
   const wantsNoGlasses = isHuman ? p.noGlassesEnforced : s.noGlassesEnforced;
-  const imageHasGlasses = !avatar.portrait && Boolean(avatar.imageUrl) && !avatar.noGlassesEnforced;
+  const imageHasGlasses = picture.cutout && !avatar.noGlassesEnforced;
   const drawGlasses = !wantsNoGlasses && !imageHasGlasses && Boolean(avatar.glassesAnchor) && !avatar.portrait;
   const glassesMismatch = wantsNoGlasses && imageHasGlasses;
 
   // Kit cut-outs are drawn whole, from the head down, sized like the approved lesson frames.
-  const cutout = !avatar.portrait && Boolean(avatar.imageUrl);
+  const cutout = picture.cutout;
   const cutoutHeight = presenterW * 2.9;
   const cutoutTop = headTopPercent - 11 * (presenterW / 30);
   const droneStyle: DroneStyle = stageDroneStyle(preset, theme);
@@ -1070,14 +1072,14 @@ export function StagePreview({
         </div>
       )}
 
-      {(!headClearanceOk || offPalette.length > 0 || (!avatar.portrait && !avatar.imageUrl) || glassesMismatch) && (
+      {(!headClearanceOk || offPalette.length > 0 || !picture.src || glassesMismatch) && (
         <div className="pointer-events-none absolute bottom-1 right-1 z-50 space-y-0.5 text-right text-[9px] font-semibold">
           {glassesMismatch && (
             <div className="rounded px-1.5 py-0.5" style={{ background: t.raised, color: t.ink, border: `1px solid ${t.edge}` }}>
               This image wears glasses; the look says none
             </div>
           )}
-          {!avatar.portrait && !avatar.imageUrl && (
+          {!picture.src && (
             <div className="rounded px-1.5 py-0.5" style={{ background: t.raised, color: t.ink, border: `1px solid ${t.edge}` }}>
               Portrait missing: {avatar.portraitReferenceFile}
             </div>

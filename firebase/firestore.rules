@@ -65,6 +65,7 @@ service cloud.firestore {
         && a.noGlassesEnforced is bool
         && (!("palette" in a) || a.palette in ["brand", "neon"])
         && (!("imageUrl" in a) || (a.imageUrl is string && a.imageUrl.matches("^/brand-kit/derived/presenters/[a-z0-9-]+[.]webp$")))
+        && (!("design" in a) || isValidDesign(a.design))
         && a.kind in ["primary-human-3d", "secondary-cartoon-3d"]
         && isBoundedString(a.name, 120) && a.name.size() > 0
         && isBoundedString(a.portraitReferenceFile, 120)
@@ -75,6 +76,15 @@ service cloud.firestore {
           && a.portrait.dataUrl.matches("^data:image/(png|jpeg|webp);base64,.*")
         ))
         && (!("persona" in a) || isValidPersona(a.persona));
+    }
+
+    // A recipe of the avatar designer (docs/Avatar-Designer.md). Rules cannot walk a map, so the
+    // app checks each value, and draws only from the ones it knows.
+    function isValidDesign(d) {
+      return d is map
+        && d.keys().hasOnly(["version", "base", "values"])
+        && d.version == 1 && d.base == "drawn"
+        && d.values is map && d.values.size() <= 200;
     }
 
     // How an avatar speaks, teaches and performs (docs/Avatar-Persona.md). The app checks
