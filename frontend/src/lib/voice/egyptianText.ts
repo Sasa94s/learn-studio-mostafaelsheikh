@@ -5,6 +5,8 @@
  * aligner's word times (which are for the spoken text) can be put back on the written words.
  */
 
+import { egyptianWord } from "./pronunciation";
+
 export interface SpokenWord {
   /** The word as the script writes it. */
   text: string;
@@ -93,25 +95,14 @@ export function asciiDigits(text: string): string {
 }
 
 const PROCLITIC = /^(و|ب|ل|ف|ال|بال|وال|لل)(?=[\d$€£])/;
-/** Words with ث that Egyptians say with ت: numbers, "many", "second in order" and a few everyday ones. */
-const THA_AS_TA = /ثلاث|ثلث|ثمان|اثن|كثير|كثر|ثقيل|ثلج|ثلاج|ثعل|ثعب|ثوم|ثاني(?![ةهات])/;
-
-/**
- * Egyptian has no ث: a borrowed or formal word says it as س (ثانية is "سانية", مثلا is "مسلا"), and an
- * everyday one as ت (كثير is "كتير"). The model picks ت by itself, so the letter is settled here.
- * "الثانية" after a feminine noun is the second one ("المرة التانية"), not the unit of time.
- */
-function egyptianTha(word: string, before: string | undefined): string {
-  if (!word.includes("ث")) return word;
-  const second = /^[وفبل]?الثانية$/.test(letters(word)) && !!before && /^[وفبلك]?ال?\p{L}+ة$/u.test(letters(before));
-  return word.replace(/ث/g, second || THA_AS_TA.test(word) ? "ت" : "س");
-}
-
 const letters = (w: string) => w.replace(/[^\p{L}\p{N}]/gu, "");
 
 function countedForm(value: number, next: string | undefined): string {
-  if (!SHORT[value] || !next) return numberWords(value);
+  if (!next) return numberWords(value);
   const word = next.replace(/[^\u0621-\u064A]/g, "");
+  // مية is ميت before what it counts: ميت جنيه, تلتميت مرة.
+  if (value >= 100 && value % 100 === 0 && value % 1000 && word && word === letters(next) && !NOT_COUNTED.has(word) && !word.startsWith("ال")) return numberWords(value).replace(/مية$/, "ميت");
+  if (!SHORT[value]) return numberWords(value);
   if (!word || word !== letters(next) || NOT_COUNTED.has(word) || LONG_FORM_UNITS.has(word) || word.startsWith("ال")) return numberWords(value);
   return SHORT[value];
 }
@@ -151,7 +142,10 @@ function spokenFor(raw: string, next: string | undefined, before: string | undef
     if (unit) said += ` ${unit}`;
   } else if (/[A-Za-z]/.test(core) && /[\d_/@:.=#-]/.test(core)) said = identifierWords(core);
   else if (/\d/.test(core)) said = core.replace(/\d+/g, (d) => ` ${numberWords(Number(d))} `).replace(/\s+/g, " ").trim();
-  if (said === null) said = egyptianTha(core, before);
+  if (said === null) said = core;
+  // One word at a time; a number that became several only meets the next word with its last one.
+  const each = said.split(" ");
+  said = each.map((w, i) => egyptianWord(w, i ? each[i - 1] : before, tail ? undefined : (each[i + 1] ?? next))).join(" ");
   return prefix + said + ending;
 }
 
