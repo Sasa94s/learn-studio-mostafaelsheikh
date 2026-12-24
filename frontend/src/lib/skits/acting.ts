@@ -11,6 +11,7 @@ import { clamp, lerp, smoothstep } from "@/lib/cinema/interpolate";
 import { drift, hashSeed, randomAt } from "@/lib/cinema/random";
 import { clampCamera, mixCamera } from "@/lib/motion/camera";
 import { ease } from "@/lib/motion/easing";
+import { laughersAfter } from "./laughs";
 import { isPitched, isTold } from "./skit";
 import { stagePlaces } from "./stagePlan";
 
@@ -123,8 +124,10 @@ export function mindsOf(skit: ManifestSkit, who: number): Mind[] {
   const out: Mind[] = [];
   const index = (id: string) => skit.cast.findIndex((m) => m.id === id);
   const others = skit.cast.length > 1;
+  if (laughersAfter(skit, -1).includes(me)) out.push({ emotion: "laughing", gesture: "still", speaking: false, viewer: false, at: others ? (who + 1) % skit.cast.length : null, sinceMs: 0, line: null });
   skit.lines.forEach((l, i) => {
     const next = skit.lines[i + 1];
+    const laughs = laughersAfter(skit, i).includes(me);
     if (l.who === me) {
       const near = [...skit.lines.slice(0, i)].reverse().find((x) => x.who !== me) ?? skit.lines.slice(i + 1).find((x) => x.who !== me);
       const at = l.to === "viewer" || !others ? null : near ? index(near.who) : (who + 1) % skit.cast.length;
@@ -133,18 +136,21 @@ export function mindsOf(skit: ManifestSkit, who: number): Mind[] {
       out.push(said);
       // Winning someone over: the raised finger holds them, and the arms open on the words that matter.
       if (pitched && l.gesture === "auto") out.push({ ...said, gesture: "wide", sinceMs: lerp(l.startMs, l.endMs, l.beat === "point" ? 0.4 : 0.15) });
+      // The laugh is over by the last word and leaves a smile: going on would be silent.
+      const ended = l.emotion === "laughing" && !laughs;
+      if (ended) out.push({ ...out[out.length - 1], emotion: "happy", sinceMs: Math.max(out[out.length - 1].sinceMs, l.endMs - MOVE_MS) });
       // After a joke the one who said it waits for the laugh.
-      out.push({ emotion: l.beat === "joke" ? "happy" : l.emotion, gesture: "still", speaking: false, viewer: false, at, sinceMs: l.endMs + 120, line: null });
+      out.push({ emotion: laughs ? "laughing" : l.beat === "joke" || ended ? "happy" : l.emotion, gesture: "still", speaking: false, viewer: false, at, sinceMs: l.endMs + 120, line: null });
       return;
     }
     const at = index(l.who);
     const last = out[out.length - 1];
     const listening: SkitEmotion = l.beat === "problem" || l.emotion === "sad" ? "worried" : isPitched(skit, l.beat) ? "happy" : isTold(l.beat) ? "thinking" : l.emotion === "happy" ? "happy" : "calm";
     if (!last || last.at !== at || last.emotion !== listening) out.push({ emotion: listening === "thinking" ? "calm" : listening, gesture: "still", speaking: false, viewer: false, at, sinceMs: l.startMs + 180, line: null });
-    // The face already says what the mouth is about to: it starts before the other has finished.
+    // The face already says what the mouth is about to: it starts before the other has finished. A laugh waits for its sound.
     const mine = next?.who === me ? next.emotion : null;
-    const reaction = l.beat === "joke" ? (mine && mine !== "calm" ? mine : "laughing") : (mine ?? (l.beat === "point" ? "happy" : null));
-    if (reaction) out.push({ emotion: reaction, gesture: "still", speaking: false, viewer: false, at, sinceMs: Math.max(l.startMs + 300, l.beat === "joke" ? l.endMs - 150 : lerp(l.startMs, l.endMs, 0.72)), line: null });
+    const reaction = laughs ? "laughing" : (mine ?? (l.beat === "point" ? "happy" : null));
+    if (reaction) out.push({ emotion: reaction, gesture: "still", speaking: false, viewer: false, at, sinceMs: Math.max(l.startMs + 300, laughs || l.beat === "joke" ? l.endMs - 150 : lerp(l.startMs, l.endMs, 0.72)), line: null });
   });
   return out.sort((a, b) => a.sinceMs - b.sinceMs);
 }
@@ -319,6 +325,8 @@ function cameraAt(skit: ManifestSkit, t: number, aspect: number, card: SkitState
       const p = ease("ease-out", clamp((t - lerp(line.startMs, line.endMs, 0.55)) / 260, 0, 1));
       return mixCamera(shot(line.who, 1.35 + slow), shot(line.who, 1.85 + slow), p);
     }
+    // Somebody laughs before they answer: the cut to them comes with the laugh.
+    if (next && next.who !== line.who && t >= line.endMs + 80 && laughersAfter(skit, i).includes(next.who)) return shot(next.who, next.beat === "joke" ? 1.35 : 1.6);
     if (line.beat === "recap" && isPitched(skit, line.beat)) return mixCamera(WIDE, shot(line.who, 1.42, 0.9), closer);
     if (i === 0 || i === skit.lines.length - 1 || (i % 3 === 0 && line.beat !== "reaction")) return { ...WIDE, ...clampCamera({ x: 50, y: 50, zoom: 1 + slow }) };
     return shot(line.who, (line.beat === "reaction" || line.beat === "problem" ? 1.6 : 1.4) + slow, 0.92);

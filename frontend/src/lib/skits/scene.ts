@@ -11,7 +11,7 @@ import type { Clip, LessonVideo, Scene, Track } from "@/types/timeline";
 import { newCaptionTrack } from "@/lib/captions/track";
 import { writeCaptionTrack } from "@/lib/captions/timeline";
 import { clipEnd, createScene, newId } from "@/lib/timeline";
-import { soundRoomMs, withSkitSounds } from "@/lib/reactions/skitSounds";
+import { openingMs, soundRoomMs, withSkitSounds } from "@/lib/reactions/skitSounds";
 import { narrationClips } from "@/lib/voice/narration";
 import { deliveryOf, estimateMs } from "./skit";
 
@@ -55,15 +55,15 @@ export function lineSpans(scene: Scene): LineSpan[] {
 export function layoutSkit(scene: Scene, skit: Skit): Scene {
   const before = lineSpans(scene);
   const speech = new Map(narrationClips(scene).map((c) => [c.narration.segmentId, c]));
-  let at = LEAD_MS;
+  const lines = skit.lines.filter((l) => l.text.trim());
+  let at = Math.max(LEAD_MS, openingMs({ ...skit, lines }));
   const spans = new Map<string, LineSpan>();
-  for (const l of skit.lines) {
-    if (!l.text.trim()) continue;
+  for (const [i, l] of lines.entries()) {
     const said = speech.get(l.id);
     const voice = skit.cast.find((m) => m.id === l.who)!.voice;
     const durationMs = said?.durationMs ?? estimateMs(l, deliveryOf(skit, l).pace * voice.pace);
     spans.set(l.id, { id: l.id, startMs: at, endMs: at + durationMs });
-    at += durationMs + Math.max(l.pauseMs, soundRoomMs(skit, l));
+    at += durationMs + Math.max(l.pauseMs, soundRoomMs({ ...skit, lines }, i));
   }
   const durationMs = at + TAIL_MS;
 

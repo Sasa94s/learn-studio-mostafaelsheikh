@@ -7,6 +7,7 @@ import type { Clip, Scene } from "@/types/timeline";
 import { createMediaStore, memoryBackend, withReactions } from "@/lib/media/localStore";
 import { setLine } from "@/lib/skits/edit";
 import { editSkit, lineSpans, sceneFromSkit } from "@/lib/skits/scene";
+import { memberPose } from "@/lib/skits/acting";
 import { cleanSkit, isTold } from "@/lib/skits/skit";
 import { SKIT_TEMPLATES, skitFromTemplate, skitTemplate } from "@/lib/skits/templates";
 import { clipEnd, createScene } from "@/lib/timeline";
@@ -66,7 +67,7 @@ describe("the media store finds them", () => {
 });
 
 describe("an acted scene's sounds", () => {
-  it("in every template the joke is laughed at, never over words, and nothing sounds after what is taught", () => {
+  it("in every template the joke is laughed at, never over words, and only a laugh sounds after what is taught", () => {
     for (const t of SKIT_TEMPLATES) {
       const scene = film(t.id);
       const skit = scene.skit!;
@@ -77,11 +78,59 @@ describe("an acted scene's sounds", () => {
       for (const c of heard) {
         expect(spans.some((s) => s.startMs < clipEnd(c) && s.endMs > c.startMs), `${t.id} ${c.label}`).toBe(false);
         const i = skit.lines.findIndex((l) => l.id === c.skitSound);
-        expect(isTold(skit.lines[i].beat)).toBe(false);
-        expect(soundOf(c).who).toBe(voiceOf(reactionAfter(skit, i)!.member));
+        const { members, kind } = reactionAfter(skit, i)!;
+        expect(isTold(skit.lines[i].beat) && kind !== "laugh").toBe(false);
+        expect(soundOf(c)).toMatchObject({ kind, who: members.length > 1 ? "group" : voiceOf(members[0]) });
       }
       expect(track(scene)!.audioTrack!.role).toBe("sfx");
     }
+  });
+
+  /** Each time somebody's face laughs while they do not speak: from, to, and the laugh heard meanwhile. */
+  const laughsSeen = (scene: Scene) => {
+    const skit = scene.skit!;
+    const spans = new Map(lineSpans(scene).map((s) => [s.id, s]));
+    const lines = skit.lines.map((l) => ({ ...l, startMs: spans.get(l.id)!.startMs, endMs: spans.get(l.id)!.endMs, visemes: [] }));
+    const manifest = { ...skit, lines, endMs: scene.durationMs };
+    const laughs = sounds(scene).filter((c) => soundOf(c).kind === "laugh");
+    return skit.cast.flatMap((m, who) => {
+      const out: { who: string; from: number; to: number; heard: number }[] = [];
+      let from: number | null = null;
+      for (let t = 0; t <= scene.durationMs; t += 40) {
+        const laughing = memberPose(manifest, who, t).face.squint > 0.5 && !lines.some((l) => l.who === m.id && t >= l.startMs && t < l.endMs);
+        if (laughing) from ??= t;
+        else if (from !== null) {
+          const [a, b] = [from, t];
+          out.push({ who: m.name, from: a, to: b, heard: Math.max(0, ...laughs.map((c) => Math.min(b, clipEnd(c)) - Math.max(a, c.startMs))) });
+          from = null;
+        }
+      }
+      return out;
+    });
+  };
+
+  it("nobody is seen laughing without being heard, in any template and in scripts of every shape", () => {
+    const shapes: [string, Scene][] = SKIT_TEMPLATES.flatMap((t) => [
+      [t.id, film(t.id)],
+      // Everybody laughs their lines, also the first one and the ones that teach, with no quiet left for it.
+      [`${t.id}, all laughing`, film(t.id, (s) => ({ ...s, lines: s.lines.map((l) => ({ ...l, emotion: "laughing" as const, pauseMs: 0 })) }))],
+      [`${t.id}, a joke at the end`, film(t.id, (s) => ({ ...s, lines: s.lines.map((l, i) => (i === s.lines.length - 1 ? { ...l, beat: "joke" as const, pauseMs: 0 } : l)) }))],
+    ]);
+    for (const [name, scene] of shapes) {
+      const seen = laughsSeen(scene);
+      if (name.endsWith("all laughing")) expect(seen.length, name).toBeGreaterThanOrEqual(scene.skit!.lines.length);
+      // Short of the whole laugh by a breath at most.
+      for (const l of seen) if (l.to - l.from > 250) expect(l.heard, `${name}: ${l.who} at ${l.from}`).toBeGreaterThan((l.to - l.from) * 0.6);
+    }
+  });
+
+  it("who says the joke laughing is heard laughing before it, and then the other one is", () => {
+    const scene = film("two-countries");
+    const joke = scene.skit!.lines.findIndex((l) => l.beat === "joke");
+    const heard = scene.skit!.lines.slice(joke - 1, joke + 1).map((l) => sounds(scene).find((c) => c.skitSound === l.id)!);
+    expect(heard.map((c) => soundOf(c).kind)).toEqual(["laugh", "laugh"]);
+    expect(soundOf(heard[0]).id).not.toBe(soundOf(heard[1]).id);
+    expect(laughsSeen(scene).map((l) => l.who)).toEqual(["كريم", "ماركو"]);
   });
 
   it("follows a change, keeps a level that was set, and is the same when nothing changed", () => {

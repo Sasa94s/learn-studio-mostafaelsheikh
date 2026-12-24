@@ -1,8 +1,8 @@
 /**
  * The sounds the people of an acted scene make without words. They are worked out from the script,
- * as the faces are (lib/skits/acting.ts): whoever hears the joke laughs, and whoever is about to
+ * as the faces are (lib/skits/acting.ts): every laugh that is seen is heard, and whoever is about to
  * answer in surprise gasps first. A sound is always in the quiet after a line, never over words. The
- * lines that teach are told in peace: only the laugh of a joke may come before one, and none after.
+ * lines that teach are told in peace: no gasp or sigh next to one, except in answer to a joke.
  */
 import type { Skit, SkitEmotion, SkitLine, SkitMember } from "@/types/skit";
 import type { Clip, Scene, Track } from "@/types/timeline";
@@ -10,6 +10,7 @@ import { clipEnd, newId } from "@/lib/timeline";
 import { defaultClipSettings, PITCH_LIMIT } from "@/lib/audio/mix";
 import { withClipAudio } from "@/lib/audio/timelineAudio";
 import { hashSeed } from "@/lib/cinema/random";
+import { laughersAfter } from "@/lib/skits/laughs";
 import { isTold } from "@/lib/skits/skit";
 import { REACTIONS, reactionById, reactionRef, reactionsTrack, type ReactionKind, type ReactionSound, type ReactionVoice } from "./library";
 
@@ -19,7 +20,7 @@ declare module "@/types/timeline" {
     skitSounds?: true;
   }
   interface ClipExtensions {
-    /** The acted scene's line this sound comes after. */
+    /** The acted scene's line this sound comes after, or OPENING. */
     skitSound?: string;
   }
 }
@@ -28,12 +29,16 @@ declare module "@/types/timeline" {
 const GAP_MS = 60;
 /** A quiet shorter than this has no room for a sound. */
 const LEAST_MS = 380;
+/** A laugh gets at least this, also where the script leaves less: a face that laughs in silence looks broken. */
+const LAUGH_MS = 1150;
+/** Stands for the line before the first one. */
+const OPENING = "opening";
 /** How much of a recording must be heard. */
 const MOSTLY = 0.85;
 /** The end of a sound that is longer than its quiet. */
 const FADE_MS = 180;
 
-const KIND: Partial<Record<SkitEmotion, ReactionKind>> = { laughing: "laugh", surprised: "gasp", worried: "sigh", sad: "sigh" };
+const KIND: Partial<Record<SkitEmotion, ReactionKind>> = { surprised: "gasp", worried: "sigh", sad: "sigh" };
 /** The usual pitch of these people in the cast, against the narrator (lib/skits/looks.ts). */
 const USUAL: Record<ReactionVoice, number> = { man: 0, woman: 4, child: 7, group: 0 };
 
@@ -55,22 +60,17 @@ export interface SkitSound {
   pitch: number;
 }
 
-/** Who reacts after a line, and how, when the author left it open. */
-export function reactionAfter(skit: Pick<Skit, "cast" | "lines">, i: number): { member: SkitMember; kind: ReactionKind } | null {
-  const line = skit.lines[i];
+/** Who is heard after a line, and how, when the author left it open. -1 is the moment before the first line. */
+export function reactionAfter(skit: Pick<Skit, "cast" | "lines">, i: number): { members: SkitMember[]; kind: ReactionKind } | null {
+  const laughing = laughersAfter(skit, i);
+  if (laughing.length) return { members: skit.cast.filter((m) => laughing.includes(m.id)), kind: "laugh" };
+  const line: SkitLine | undefined = skit.lines[i];
   const next: SkitLine | undefined = skit.lines[i + 1];
-  if (isTold(line.beat) || (next && isTold(next.beat) && line.beat !== "joke")) return null;
-  const member = (id: string) => skit.cast.find((m) => m.id === id);
-  if (line.beat === "joke") {
-    const hears = next && next.who !== line.who ? member(next.who) : skit.cast.find((m) => m.id !== line.who);
-    if (!hears) return null;
-    // The next line's mood is how they take the joke; a plain one still laughs.
-    const taken = next?.who === hears.id ? KIND[next.emotion] : undefined;
-    return { member: hears, kind: taken ?? "laugh" };
-  }
-  const who = next && next.who !== line.who ? member(next.who) : undefined;
-  const kind = who && KIND[next!.emotion];
-  return who && kind ? { member: who, kind } : null;
+  if (!line || !next || next.who === line.who) return null;
+  if (line.beat !== "joke" && (isTold(line.beat) || isTold(next.beat))) return null;
+  const member = skit.cast.find((m) => m.id === next.who);
+  const kind = KIND[next.emotion];
+  return member && kind ? { members: [member], kind } : null;
 }
 
 /** The recording for it: the right voice, one that fills the quiet, and not one that was just heard. */
@@ -88,30 +88,40 @@ function choose(kind: ReactionKind, who: ReactionVoice, roomMs: number, seed: nu
   return from[seed % from.length];
 }
 
-/** The room a sound the author picked needs after its line. An automatic one never makes anyone wait. */
-export function soundRoomMs(skit: Pick<Skit, "sounds">, line: Pick<SkitLine, "sound">): number {
-  const picked = skit.sounds === false ? undefined : reactionById(line.sound);
-  return picked ? picked.durationMs + 2 * GAP_MS : 0;
+const laughRoom = (skit: Skit, i: number) => (laughersAfter(skit, i).length ? LAUGH_MS + 2 * GAP_MS : 0);
+
+/** The room the sound after a line needs: one the author picked, or a laugh. A gasp or a sigh never makes anyone wait. */
+export function soundRoomMs(skit: Skit, i: number): number {
+  const line = skit.lines[i];
+  if (skit.sounds === false || line.sound === "none") return 0;
+  const picked = reactionById(line.sound);
+  return picked ? picked.durationMs + 2 * GAP_MS : laughRoom(skit, i);
 }
+
+/** The room before the first line, for somebody who starts laughing. */
+export const openingMs = (skit: Skit): number => (skit.sounds === false ? 0 : laughRoom(skit, -1));
 
 export function skitSounds(skit: Skit, spans: ReadonlyMap<string, { startMs: number; endMs: number }>, endMs: number): SkitSound[] {
   if (skit.sounds === false) return [];
   const out: SkitSound[] = [];
   const used = new Set<string>();
   const lines = skit.lines.filter((l) => spans.has(l.id));
-  lines.forEach((line, i) => {
-    if (line.sound === "none") return;
-    const startMs = spans.get(line.id)!.endMs + GAP_MS;
+  for (let i = -1; i < lines.length; i++) {
+    const line: SkitLine | undefined = lines[i];
+    if (line?.sound === "none") continue;
+    const startMs = (line ? spans.get(line.id)!.endMs : 0) + GAP_MS;
     const room = (i + 1 < lines.length ? spans.get(lines[i + 1].id)!.startMs - GAP_MS : endMs) - startMs;
-    if (room < LEAST_MS) return;
-    const picked = reactionById(line.sound);
+    if (room < LEAST_MS) continue;
+    const lineId = line?.id ?? OPENING;
+    const picked = reactionById(line?.sound);
     const auto = picked ? null : reactionAfter({ cast: skit.cast, lines }, i);
-    const who = auto && voiceOf(auto.member);
-    const sound = picked ?? (auto && choose(auto.kind, who!, room, hashSeed(line.id), used));
-    if (!sound) return;
+    // Two or more who laugh together are one recording of a few people.
+    const who = auto && (auto.members.length > 1 ? "group" : voiceOf(auto.members[0]));
+    const sound = picked ?? (auto && choose(auto.kind, who!, room, hashSeed(lineId), used));
+    if (!sound) continue;
     used.add(sound.id);
-    out.push({ lineId: line.id, sound, startMs, durationMs: Math.round(Math.min(room, sound.durationMs)), pitch: auto ? pitchFor(auto.member, who!) : 0 });
-  });
+    out.push({ lineId, sound, startMs, durationMs: Math.round(Math.min(room, sound.durationMs)), pitch: auto && who !== "group" ? pitchFor(auto.members[0], who!) : 0 });
+  }
   return out;
 }
 
