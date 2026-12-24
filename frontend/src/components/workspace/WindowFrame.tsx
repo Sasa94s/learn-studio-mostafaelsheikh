@@ -27,6 +27,7 @@ export function WindowFrame({
   onMode,
   asked,
   maxWidth = 896,
+  atTop = false,
   className = "",
   children,
 }: {
@@ -45,6 +46,8 @@ export function WindowFrame({
   asked?: number;
   /** Width before it is resized, in px. */
   maxWidth?: number;
+  /** Until it is moved it opens at the top and not in the middle, so what is in it stays in place while it gets longer. */
+  atTop?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -110,7 +113,7 @@ export function WindowFrame({
       ? { right: 16, bottom: 16 }
       : shown
         ? { ...shown }
-        : { left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: `min(${maxWidth}px, calc(100vw - 2rem))`, maxHeight: "calc(100vh - 2rem)" };
+        : { left: "50%", top: atTop ? "1rem" : "50%", transform: atTop ? "translateX(-50%)" : "translate(-50%, -50%)", width: `min(${maxWidth}px, calc(100vw - 2rem))`, maxHeight: "calc(100vh - 2rem)" };
 
   return (
     <div className={`fixed inset-0 z-[170] ${min ? "pointer-events-none" : "bg-black/70"}`} role="dialog" aria-modal={!min} aria-label={label} data-no-record>

@@ -40,8 +40,33 @@ async function launch() {
 
 const shot = async (name) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(what, fn) {
+  for (let i = 0; i < 80; i++) {
+    if (await fn()) return;
+    await wait(100);
+  }
+  assert.fail(what);
+}
 const bar = () => page.getByRole("timer");
 const working = () => fs.readdirSync(path.join(data, "Media", "Recording")).filter((f) => f.endsWith(".part"));
+
+/**
+ * A slow computer: the sound of the `nth` take that is read from now on is ready only while something
+ * is pressed, which is the worst moment, because a take that is ready moves what is around it.
+ */
+async function readyDuringPress(nth) {
+  await page.evaluate((nth) => {
+    const own = OfflineAudioContext.prototype.decodeAudioData;
+    let n = 0;
+    OfflineAudioContext.prototype.decodeAudioData = async function (file) {
+      const sound = await own.call(this, file);
+      if (++n !== nth) return sound;
+      OfflineAudioContext.prototype.decodeAudioData = own;
+      await new Promise((go) => window.addEventListener("pointerdown", go, { once: true, capture: true }));
+      return sound;
+    };
+  }, nth);
+}
 
 async function openPanel() {
   if (await page.getByRole("radiogroup", { name: "What to record" }).first().isVisible()) return;
@@ -175,10 +200,15 @@ test("several takes of one caption are compared word for word, joined, and chang
   await takes.getByText("Take 2", { exact: true }).waitFor();
   await takes.getByRole("timer").waitFor({ timeout: 30_000 });
   await wait(9500);
+  await takes.getByRole("button", { name: /^Take 1: / }).first().waitFor();
+  await readyDuringPress(1);
   await page.keyboard.press("Space");
   await takes.getByRole("button", { name: "Play take 2" }).waitFor({ timeout: 30_000 });
-  // The third is on camera.
-  await takes.getByRole("radio", { name: "Me on camera" }).click();
+  // The third is on camera. The press counts, though the second take becomes ready during it.
+  const camera = takes.getByRole("radio", { name: "Me on camera" });
+  await camera.click({ delay: 150 });
+  await until("the camera is chosen", async () => (await camera.getAttribute("aria-checked")) === "true");
+  await takes.getByRole("button", { name: "Play take 2", disabled: false }).waitFor();
   await takes.getByRole("button", { name: "Record take 3" }).click();
   await takes.getByRole("timer").waitFor();
   await wait(9500);
@@ -243,7 +273,8 @@ test("several takes of one caption are compared word for word, joined, and chang
   // Opened again from its clip, the choice is as it was, and one whole take can replace it.
   await page.getByRole("region", { name: "Timeline", exact: true }).getByRole("button", { name: /^My voice, this caption, / }).first().focus();
   await page.getByRole("button", { name: "Takes", exact: true }).click();
-  assert.equal(await takes.getByLabel("The caption").textContent().then((t) => t.replace(/\s/g, "")), caption);
+  // The numbers of the takes that say it come after the text.
+  assert.ok((await takes.getByLabel("The caption").textContent()).replace(/\s/g, "").startsWith(caption), "the same caption");
   await result.getByText("2 parts: take 1 + take 2").waitFor({ timeout: 30_000 });
   await result.getByText("In the lesson").waitFor();
   await list.getByRole("button", { name: "Use all of it" }).nth(0).click();
@@ -271,8 +302,9 @@ test("several takes of one caption are compared word for word, joined, and chang
   assert.equal((await recorded("My voice, this caption")).length, 1);
   assert.equal((await recorded("Me, this caption")).length, 1);
   await page.getByRole("region", { name: "Timeline", exact: true }).getByRole("button", { name: /^Me, this caption, / }).focus();
+  await readyDuringPress(4);
   await page.getByRole("button", { name: "Takes", exact: true }).click();
-  await result.getByRole("button", { name: "Back to the AI voice" }).click();
+  await result.getByRole("button", { name: "Back to the AI voice" }).click({ delay: 150 });
   await takes.getByRole("button", { name: "Close the takes" }).click();
   assert.equal((await recorded("My voice, this caption")).length, 0);
 });
@@ -347,13 +379,6 @@ test("a picked part is recorded again in its place, and without one a new layer 
   const frame = takes.locator("[data-window]");
   const picture = takes.getByRole("group", { name: "the picture" });
   const wide = async (el) => (await el.boundingBox()).width;
-  const until = async (what, fn) => {
-    for (let i = 0; i < 80; i++) {
-      if (await fn()) return;
-      await wait(100);
-    }
-    assert.fail(what);
-  };
   await takes.getByRole("list", { name: "Takes" }).getByRole("button", { name: "Take 3", exact: true }).click();
   const [small, lanes] = [await wide(picture), await wide(lane(3))];
   await button("Maximize the takes").click();

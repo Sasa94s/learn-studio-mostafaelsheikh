@@ -286,6 +286,9 @@ this one and starts the next at once; Space stops. *Next caption* goes on to the
 mixed: two takes by voice and one on camera, for example. Every take has the same safety as any other
 recording: it is written while you talk and comes back after a crash.
 
+A new take is read before it is shown beside the others, which takes a moment on a busy computer. Its place is kept while it
+is read, the window grows downward only, and nothing in it moves while something is pressed (`lib/workspace/press.ts`), so a press always counts.
+
 **What is recorded depends on what is picked:**
 
 | | What *Record* does |

@@ -198,7 +198,8 @@ exports two seconds around the laugh: the laugh is heard before the voice. It ta
 - in the script reader, **R** goes back to the line and the review names it;
 - when macOS does not list the screens, the panel says to allow Screen Recording;
 - several takes of one caption, by voice and on camera, line up; parts of two are joined and meet on the timeline; the choice
-  opens again as it was, a whole take replaces it, and it comes off again;
+  opens again as it was, a whole take replaces it, and it comes off again. A take that becomes ready during a press, as on a
+  slow computer, does not make *Me on camera* or *Back to the AI voice* miss it;
 - a picked part is recorded again in its place only, by voice and on camera, and stops by itself; with nothing picked a new take
   goes right above the one stood on, and the numbers stay when a take is deleted;
 - the takes window maximizes with its picture, stays maximized for the next caption, and closes on Esc one thing at a time;
