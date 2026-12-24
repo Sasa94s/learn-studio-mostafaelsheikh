@@ -187,6 +187,8 @@ part of the app or this repository. All of them are made with the studio's own e
 
 #### Where the cartoon timing comes from
 
+The full record of each title, with links and what is still missing, is in [Cartoon Studies](Cartoon-Studies.md).
+
 Mostafa asked for characters that talk like the Egyptian 3D cartoon *المفتش كرومبو*. Two of its
 episodes were watched frame by frame (25 frames a second). Only the manner of moving is followed:
 no character, picture, voice or gesture was copied into the studio.
