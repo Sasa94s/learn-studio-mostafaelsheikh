@@ -32,6 +32,7 @@
 - [Motion Capture](Motion-Capture.md)
 - [The Cartoon Avatar's 3D Model](Character-Model.md)
 - [Motion Tracker Model](Motion-Tracker-Model.md)
+- [Motion Model](Motion-Model.md)
 - [Timeline](Timeline.md)
 - [Annotations](Annotations.md)
 - [Video Export](Video-Export.md)
