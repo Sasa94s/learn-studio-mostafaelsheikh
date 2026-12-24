@@ -37,6 +37,11 @@ cd firebase && npm run test:rules && npm run test:app
 python3 scripts/docs/blueprint_reference.py --check && mkdocs build --strict
 ```
 
+Never repeat a test run whose code did not change: use the result you have, and after a failure run
+only what failed. Start the desktop end-to-end tests only through `npm run test:e2e`
+(`-- windows` for one file), never `node --test e2e/...`: it shares results and takes turns with
+every other copy on the Mac. `--again` is only for a test that passes and fails by turns.
+
 ## Never
 
 - Change anything in `frontend/public/brand-kit/original/`, the 12 core tokens or the Role Lens paths.

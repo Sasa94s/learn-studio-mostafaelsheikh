@@ -7,6 +7,8 @@
 # When the apps are installed it checks this commit (npm run check: the unit tests and the
 # end-to-end tests of the real app, without a window or sound) and writes the result to last-check
 # beside the last built commit. A failed check shows a macOS notification; the new apps stay.
+# Tests that already passed on this code are not run again (scripts/e2e.js). When main has moved on
+# during the build, the check is left to the newer commit, so merges in a row are checked once.
 # The web export is built in desktop/.web-build, never in frontend/, so the running preview's
 # .next folder is never touched.
 set -eu
@@ -21,6 +23,26 @@ HEAD="$(git rev-parse HEAD)"
 LAST="$(cat "$STAMP" 2>/dev/null || true)"
 FAILED_STAMP="$STAMP.failed"
 
+CHECK="$(dirname "$STAMP")/last-check"
+CHECK_LOG="$HOME/Library/Logs/learn-studio-check.log"
+
+check_apps() {
+  NEWEST="$(git ls-remote origin refs/heads/main 2>/dev/null | cut -f1 || true)"
+  if [ -n "$NEWEST" ] && [ "$NEWEST" != "$HEAD" ]; then
+    echo "skipped $HEAD $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$CHECK"
+    echo "$LOG_PREFIX check of $HEAD left to the newer commit $NEWEST"
+    return 0
+  fi
+  mkdir -p "$(dirname "$CHECK_LOG")"
+  echo "$LOG_PREFIX checking $HEAD"
+  if (cd "$REPO/desktop" && npm run check) > "$CHECK_LOG" 2>&1; then RESULT=passed; else RESULT=failed; fi
+  echo "$RESULT $HEAD $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$CHECK"
+  echo "$LOG_PREFIX check $RESULT for $HEAD (log: $CHECK_LOG)"
+  if [ "$RESULT" = failed ]; then
+    /usr/bin/osascript -e 'display notification "The checks after the last build failed. See ~/Library/Logs/learn-studio-check.log" with title "Learn Studio"' || true
+  fi
+}
+
 if [ "$(cat "$FAILED_STAMP" 2>/dev/null || true)" = "$HEAD" ]; then
   echo "$LOG_PREFIX $HEAD failed before; waiting for the next commit"
   exit 0
@@ -28,6 +50,8 @@ fi
 
 if [ -n "$LAST" ] && git cat-file -e "$LAST" 2>/dev/null && git diff --quiet "$LAST" "$HEAD" -- frontend desktop; then
   echo "$LOG_PREFIX no app changes since $LAST"
+  # The commit before left its check to this one.
+  case "$(cat "$CHECK" 2>/dev/null || true)" in skipped*) check_apps ;; esac
   exit 0
 fi
 
@@ -57,13 +81,4 @@ npm run config
 echo "$HEAD" > "$STAMP"
 rm -f "$FAILED_STAMP"
 
-CHECK="$(dirname "$STAMP")/last-check"
-CHECK_LOG="$HOME/Library/Logs/learn-studio-check.log"
-mkdir -p "$(dirname "$CHECK_LOG")"
-echo "$LOG_PREFIX checking $HEAD"
-if npm run check > "$CHECK_LOG" 2>&1; then RESULT=passed; else RESULT=failed; fi
-echo "$RESULT $HEAD $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$CHECK"
-echo "$LOG_PREFIX check $RESULT for $HEAD (log: $CHECK_LOG)"
-if [ "$RESULT" = failed ]; then
-  /usr/bin/osascript -e 'display notification "The checks after the last build failed. See ~/Library/Logs/learn-studio-check.log" with title "Learn Studio"' || true
-fi
+check_apps
