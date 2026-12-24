@@ -76,7 +76,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Platform Plan](Platform-Plan.md): vision, decisions, current status, open items and costs.
 - [Avatar Persona](Avatar-Persona.md): how each avatar speaks, teaches and performs, the library of Mostafa's voice versions, and the performance track that drives voice, lip-sync, gestures and pointing at the panel.
 - [Private Avatars](Private-Avatars.md): the owner's own archive of existing cartoons, for previews only, and everything that is blocked from being published with one.
-- [Original Looks](Original-Looks.md): our own cartoon characters in five drawing styles, free to publish, and how to add one.
+- [Original Looks](Original-Looks.md): our own cartoon characters, five drawing styles and eight everyday people, free to publish, and how to add one.
 - [Avatar Motion](Avatar-Motion.md): study of how avatar products and animation tools move hands, lips and eyes, and the proposed offline design: motion layers, configurable motion styles, gestures on words and pointing at the stage.
 - [Motion Capture](Motion-Capture.md): record yourself or pick a video, read face, lips, head, hands and body into an animation script, and play it on any avatar using only the parts it shows.
 - [The Cartoon Avatar's 3D Model](Character-Model.md): the kit AI avatar's own rigged model, what it can move, and how it is built from its picture.
@@ -92,6 +92,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md): every pronunciation mistake that was heard, the rules that fix them, and how they stay fixed.
 - [Egyptian Language Model](Egyptian-Language-Model.md): the research project for our own Egyptian model: rule base, analysis layers, dataset and the models to train.
 - [Cartoon Studies](Cartoon-Studies.md): what was watched in each cartoon, what the studio took from it, how Egyptian is spoken there, and what is still missing.
+- [Recording Studies](Recording-Studies.md): how Mostafa moves, speaks and shapes his lips in his own recordings, and which of them can train a model or make an avatar.
 - [Motion](Motion.md): keyframes, behaviors, motion paths, zoom and pan, and SmartFocus on the timeline.
 - [Visual Effects](Visual-Effects.md): color, filters, background removal, device frames, shadows and animated backgrounds, per layer and per clip.
 - [Cursor Effects](Cursor-Effects.md): cursor highlight, spotlight, magnify, click effects, smoothing, path edits and keystroke callouts for screen recordings.

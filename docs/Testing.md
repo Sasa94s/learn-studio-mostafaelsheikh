@@ -90,7 +90,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/cinema/talkStyles.test.ts` | Acting styles: poses on words, no jumps, the same after a seek; no two styles sharing a gesture, a hand position or a face; only natural moves for a plain picture; the switch back to the shared gestures. |
 | `src/lib/cinema/clearance.test.ts` | Hands stay out of the head, the body and each other in every acting style, measured on the skin of the studio's character; also when a close shot raises them; no jumps on the way out. |
 | `src/lib/cinema/handMotion.test.ts` | The hands never jump: in every acting style except the stepped puppet, at full strength and calmer, no wrist is somewhere else from one thousandth of a second to the next, also when folded hands change which one leads. |
-| `src/lib/avatars/handsInFrame.test.ts` | Whole hands: in all 22 acting styles and the shared moves, in wide, close and split shots, the real skin of both hands stays inside the frame; nothing but the arms moves; no jumps while the camera moves in; a person the frame moves past goes out as they are; room in the picture for arms held straight out. |
+| `src/lib/avatars/handsInFrame.test.ts` | Whole hands: in all 23 acting styles and the shared moves, in wide, close and split shots, the real skin of both hands stays inside the frame; nothing but the arms moves; no jumps while the camera moves in; a person the frame moves past goes out as they are; room in the picture for arms held straight out. |
 | `src/lib/skits/sameAvatar.test.ts` | A part is played by one avatar in every scene and shot, in 16:9, 1:1 and 9:16, at one size; the avatar on the stage plays it only when the author chose that or there is no other. The drawn people's hands are whole in every template, camera and frame size. |
 | `src/lib/cinema/picture.test.ts` | Particles the same at a moment; `.cube` looks; colored code; the sound of each scene in its place; the tall stage; the preview's size; live acting; a key's own curve. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
@@ -207,7 +207,7 @@ minute and a half.
 
 ### Motion of the avatars, end to end
 
-`e2e/motion.e2e.js` puts each of the five [original looks](Original-Looks.md) on the stage and makes it talk,
+`e2e/motion.e2e.js` puts each of the [original looks](Original-Looks.md) on the stage and makes it talk,
 first with an animation script and then with live acting. Then it does the same for **every avatar in
 the library**, Real and Cartoon, and fails naming each one whose face (or 3D model) stays still while it
 talks, so a new avatar that does not move is caught after the next build. A 3D model counts when its
@@ -216,7 +216,7 @@ On a Mac every look must draw at least 25 pictures a second, with no wait over 1
 fails and names the look; a slow look is measured up to three times, because another program can take
 the computer for a moment. A container has no graphics card, so there the limits are 5 a second and 800 ms, and a 3D model,
 drawn by the processor alone, is only checked for moving. The
-measured numbers are in the log. It takes under a minute and a half.
+measured numbers are in the log. It takes about three minutes.
 
 macOS and Linux draw a hidden window only once or twice a second. So this test shows its window, almost
 transparent, without taking the focus or the mouse. It counts the pictures the app draws, not what the

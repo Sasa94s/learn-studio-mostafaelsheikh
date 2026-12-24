@@ -135,7 +135,7 @@ function moveAt(how: TalkPreset, poses: TalkPose[], seed: number, t: number, liv
   // Which hand leads. At rest it is still the hand of the pose before, so folded hands do not trade places.
   const leads = (i: number): boolean => {
     while (i > 0 && rests(i)) i--;
-    return i >= 0 && randomAt(seed ^ 0x6d, i) < (how.right ?? 0.6);
+    return (i >= 0 || how.right === 1) && randomAt(seed ^ 0x6d, i) < (how.right ?? 0.6);
   };
   const [ledRight, leadsRight] = [leads(n - 1), leads(n)];
   const from = poseAt(how, seed, n - 1, rests(n - 1), ledRight, t, sinceOf(n - 1));

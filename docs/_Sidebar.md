@@ -42,6 +42,7 @@
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md)
 - [Egyptian Language Model](Egyptian-Language-Model.md)
 - [Cartoon Studies](Cartoon-Studies.md)
+- [Recording Studies](Recording-Studies.md)
 - [Motion](Motion.md)
 - [Visual Effects](Visual-Effects.md)
 - [Cursor Effects](Cursor-Effects.md)

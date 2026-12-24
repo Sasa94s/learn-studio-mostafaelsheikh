@@ -45,7 +45,7 @@ const middle = (points: PictureFaceMap["mouthUpper"]) => points[Math.floor(point
 
 describe("the kit's Cartoon pictures", () => {
   it("moves the face of every kit picture, Real and Cartoon", () => {
-    expect(cartoons.length).toBe(7);
+    expect(cartoons.length).toBe(15);
     for (const a of cartoons) expect(faceMapFor(a)).not.toBeNull();
     // Mostafa: the studio moves whichever avatar is picked, his Real photo too.
     expect(faceMapFor(KIT_AVATARS.find((a) => a.id === KIT_PRIMARY_AVATAR_ID)!)?.photo).toBe(true);
@@ -109,7 +109,7 @@ describe("the kit's Cartoon pictures", () => {
 
   it("keeps the shoulders still while a look talks and turns its head", () => {
     const withBody = cartoons.map((a) => faceMapFor(a)!).filter((m) => m.body && m.chin);
-    expect(withBody.length).toBe(4);
+    expect(withBody.length).toBe(12);
     for (const map of withBody) {
       const src = picture(map);
       for (let i = 0; i < src.data.length; i += 4) src.data[i] = ((i / 4 / map.width) | 0) % 256; // each row its own red

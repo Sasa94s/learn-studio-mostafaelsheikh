@@ -16,7 +16,7 @@ stage shows the **Final picture**: the export's own drawing, over the parts you 
 | Part | What it does |
 | --- | --- |
 | **Effects** | Adds an effect at the playhead. It becomes a clip on an effects track: move it, trim it, delete it. Its settings open in the panel. |
-| **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. It is on in every scene a lesson opens with from its script; a saved video keeps its own choice. Lips follow the words, or the loudness when there are no word times. **Acting style** is how the character moves while it speaks: one of 22 [presets](#acting-styles), also on the presenter's right-click menu. Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
+| **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. It is on in every scene a lesson opens with from its script; a saved video keeps its own choice. Lips follow the words, or the loudness when there are no word times. **Acting style** is how the character moves while it speaks: one of 23 [presets](#acting-styles), also on the presenter's right-click menu. Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
 | **Subtitles** | A style for a caption track: **Studio** (the preset's own), **Clean lower third**, **Karaoke**, **Pop and bounce**, **Typewriter**, **Highlight box**. Size, weight, font, colors, outline, shadow, background, and the curve and length of the move can be changed. One caption can have its own place. |
 | **Scene change** | How this scene comes in: fade, slide, wipe, zoom, whip pan or glitch, and its length. |
 | **Video or picture at the playhead** | A round or rounded frame, a shadow, and removing a green screen, for a recorded or imported clip. |
@@ -140,7 +140,7 @@ the drawn people of an acted scene:
 - A ب, ت or ك before a pause lets go with a small breath.
 - Without word times there are no letters: the jaw follows the loudness. Speech made in the studio always has them.
 
-`mouthModel.test.ts` measures 14 letters on the real character in all 22 styles, in a happy mood, at 30
+`mouthModel.test.ts` measures 14 letters on the real character in all 23 styles, in a happy mood, at 30
 pictures a second from three starting moments, and looks at every mouth shape on a face turned up to 45° to
 either side ([Character Model](Character-Model.md)). `skits.test.ts` does the same for the drawn people.
 `inStep.test.ts` takes three real lines with pauses (their loudness and word times, no sound) and checks every
@@ -173,6 +173,7 @@ portrait, only moves naturally, and the menu says so.
 | --- | --- | --- |
 | People | **Natural** | Small, smooth moves |
 | | **News presenter** (new scenes) | Hands together, eyes on the viewer, small firm gestures |
+| | **At the slides** | Calm head, turns to the slide for a new point, back to the viewer to close it, hands down in a pause. Measured on [Mostafa's own session](Recording-Studies.md#manners-to-build) |
 | | **Enthusiastic** | Fists up high, thumbs up, beaming face |
 | | **Emotional** | Hands on the heart, reaching out, brows that plead |
 | | **Talks with the hands** | Both hands roll, weigh, stack and measure every idea |
