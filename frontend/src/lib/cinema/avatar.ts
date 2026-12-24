@@ -120,9 +120,8 @@ function lookTo(out: Record<string, number>, x: number, y: number): void {
 
 /** How lively the usual presenter is; the motion model's movement is at its own size there. */
 const USUAL_LIVE = 0.6;
-/** How much of the model's movement goes on top of a style's own poses. */
-const ON_POSE = 0.7;
-
+/** How much of the model's gaze a style lets through, by how far its own eyes wander. */
+const roams = (gaze: number) => Math.min(1, gaze * 3);
 /** The motion model's head, torso and brows, `size` times as large, on top of what is there. */
 function moveBy(out: Record<string, number>, m: MovesNow, size: number): void {
   const parts = { head: m.head, body: m.body } as Record<string, Record<string, number>>;
@@ -171,7 +170,16 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
   const heard = data.lipSyncMode === "viseme" ? () => 1 : (ms: number) => level(ms, 500);
   const acts = [data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style] as const;
   const channels = data.sharedMoves ? sharedActing(...acts) : cartoonActing(...acts, moves?.lids);
-  if (moves) moveBy(channels, moves, (data.idleMotionIntensity / USUAL_LIVE) * ON_POSE);
+  if (moves) {
+    const size = data.idleMotionIntensity / USUAL_LIVE;
+    if (!data.sharedMoves) {
+      const { yields = 0, gaze } = TALK_PRESETS[style];
+      for (const name of ["head.pitch", "head.yaw", "head.roll", "look.side"]) if (name in channels) channels[name] *= 1 - yields;
+      // A style whose eyes hardly wander keeps them on the viewer while the head turns.
+      if ("look.side" in channels) channels["look.side"] -= moves.head.yaw * size * 1.1 * (1 - roams(gaze));
+    }
+    moveBy(channels, moves, size);
+  }
   const loud = level(t, 60);
   channels["head.pitch"] += Math.max(0, loud - level(t, 500)) * 0.2 * how.nod * data.idleMotionIntensity;
   let mouth = natural.mouth;
@@ -201,7 +209,7 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
     for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) speak(channels, name, v * m.weight, letterLips(m.shape, lips));
     // The eyes go where the pose looks, and wander as much as the style lets them.
     const wander = moves?.gaze ?? gazeAt(data.blinkSeed, t);
-    const far = (moves ? Math.min(1, gaze * 3) / USUAL_LIVE : gaze) * data.idleMotionIntensity;
+    const far = (moves ? roams(gaze) / USUAL_LIVE : gaze) * data.idleMotionIntensity;
     const side = clamp(channels["look.side"] + wander.x * far, -1, 1);
     const up = clamp(channels["look.up"] + wander.y * far, -1, 1);
     delete channels["look.side"];

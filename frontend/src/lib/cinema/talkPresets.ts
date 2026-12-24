@@ -94,6 +94,8 @@ export interface TalkPreset {
   /** Life in a held pose, and how much the head nods on a loud syllable. */
   drift: number;
   nod: number;
+  /** The share of the poses' own head turns that gives way when the motion model moves the head. */
+  yields?: number;
   /** A steady rock from side to side, in radians, once in this time. */
   rock?: { size: number; ms: number };
   /** The jaw only opens and shuts, as a puppet's. */
@@ -132,7 +134,7 @@ const NEWS: TalkPreset = {
     { hand: h(0.24, -0.98, 1.05, UP, "soft"), other: "same", head: [0, 0.03, 0.03], face: { outerBrows: 0.2, smile: 0.2 } },
   ],
   face: { outerBrows: 0.08, smile: 0.12 }, blink: { everyMs: 3600, shutMs: 130 }, gaze: 0.12, lips: { jaw: 0.75, spread: 1, round: 0.8, teeth: 0.7 },
-  holdMs: 2000, afterPauseMs: 1000, slotMs: 2400, moveMs: 520, spring: 0, arc: [0, 0.05, 0.1], drift: 0.5, nod: 1.2,
+  holdMs: 2000, afterPauseMs: 1000, slotMs: 2400, moveMs: 520, spring: 0, arc: [0, 0.05, 0.1], drift: 0.5, nod: 1.2, yields: 0.7,
 };
 
 /** One preset for each acting style. Natural does not strike poses, so only its name is used. */
