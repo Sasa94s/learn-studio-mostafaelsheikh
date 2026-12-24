@@ -131,6 +131,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [ ] **First real voice from the wizard:** a training on the Mac with Mostafa's own recordings, judged by ear, and the settings it proves.
 - [x] **Silent scenes say so:** playing a scene without a voice shows why and makes it from there ([Voice Engine](Voice-Engine.md#make-a-lessons-voice)).
 - [x] **A fitting way of speaking for each line:** picked from what the line says, and changeable ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
+- [x] **More pace and pause settings:** rapid, slow burn, heavy and dry, next to calm and lively ([Voice Engine](Voice-Engine.md#voice-and-speaking)).
 - [x] **Ways of speaking from any recording:** the wizard finds, names and writes down the manners in one recording ([Voice Creation](Voice-Creation.md#quick-copy)).
 - [x] **A way of speaking from the settings:** a slider from calm to lively picks the nearest of the owner's recordings, with its own pace and pauses ([Voice Engine](Voice-Engine.md#add-your-own-voice)).
 - [x] **Voice ready in every open project:** made in the background, with the engine started by the Mac app ([Voice Engine](Voice-Engine.md#voice-made-by-itself)).

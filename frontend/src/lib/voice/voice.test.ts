@@ -153,6 +153,7 @@ describe("voice and speaking are separate settings", () => {
     expect(parseSpeaking({ pace: "fast" })).toEqual(NATURAL);
     for (const s of SPEAKING_STYLES) expect(styleOf(parseSpeaking(JSON.parse(JSON.stringify(s.speaking))))?.id).toBe(s.id);
     expect(styleOf({ pace: 0.8, pauses: 1 })).toBeNull();
+    expect(SPEAKING_STYLES.map((x) => x.id)).toEqual(["natural", "calm", "lively", "rapid", "slow-burn", "heavy", "dry"]);
   });
 
   it("changes only the quiet between phrases, never the words", () => {

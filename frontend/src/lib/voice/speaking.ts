@@ -30,6 +30,10 @@ export const SPEAKING_STYLES: SpeakingStyle[] = [
   { id: "natural", label: "Natural", speaking: NATURAL },
   { id: "calm", label: "Calm, for explaining", speaking: { pace: 0.9, pauses: 1.75 } },
   { id: "lively", label: "Lively", speaking: { pace: 1.1, pauses: 0.75 } },
+  { id: "rapid", label: "Rapid, no breath", speaking: { pace: 1.2, pauses: 0.5 } },
+  { id: "slow-burn", label: "Slow burn", speaking: { pace: 0.95, pauses: 1.5 } },
+  { id: "heavy", label: "Heavy and slow", speaking: { pace: 0.8, pauses: 2.25 } },
+  { id: "dry", label: "Dry, with long stops", speaking: { pace: 0.9, pauses: 2.5 } },
 ];
 
 export const sameSpeaking = (a: Speaking, b: Speaking) => a.pace === b.pace && a.pauses === b.pauses;

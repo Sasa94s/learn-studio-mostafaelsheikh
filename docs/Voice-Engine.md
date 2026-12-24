@@ -138,8 +138,22 @@ Separate settings in the Audio panel's **Narration** section:
   Explaining, Storytelling and Excited, each from its own recording. A voice installed in the engine
   has only the manner of its recording, so it does not show this setting.
 - **Pace and pauses** goes on top, with any voice: **Natural** (the model's own), **Calm, for
-  explaining**, **Lively**, or **Custom** with **Pace** (75% to 125%) and **Pauses** between phrases
-  (50% to 250%).
+  explaining**, **Lively**, **Rapid, no breath**, **Slow burn**, **Heavy and slow**, **Dry, with long
+  stops**, or **Custom** with **Pace** (75% to 125%) and **Pauses** between phrases (50% to 250%).
+
+  | Setting | Pace | Pauses |
+  |---|---|---|
+  | Natural | 100% | 100% |
+  | Calm, for explaining | 90% | 175% |
+  | Lively | 110% | 75% |
+  | Rapid, no breath | 120% | 50% |
+  | Slow burn | 95% | 150% |
+  | Heavy and slow | 80% | 225% |
+  | Dry, with long stops | 90% | 250% |
+
+  The last four follow deliveries measured in cartoons Mostafa named: only their pace and pauses, never
+  a voice or a recording. Pauses stretch the stops the narrator already makes and add none, so a line
+  said in one breath stays in one breath. Pitch movement and loudness come from the recording.
 
 The narrator copies the manner of the recording along with the voice, and has no setting that changes
 tone alone (its sampling settings were tried and made no steady difference). So a new tone is a new
