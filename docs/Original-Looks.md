@@ -52,8 +52,10 @@ script plays. It makes no gestures, which need a 3D model.
    its colors: the lid, the line along it, its thickness, and the inside of the mouth. `chin` is the lower edge of the
    face, so the jaw moves over the neck, `body` is the line under which nothing follows the head, and `moving` lists
    each arm with its joint, how far it sways and how fast.
-5. Look at it talking and blinking before you show it. The tests check that the mouth opens and shuts
-   and that the eyes close, not that it looks right.
+5. Add its name to `LOOKS` in `desktop/e2e/motion.e2e.js`, which measures that it
+   [moves smoothly](Testing.md#motion-of-the-original-looks-end-to-end) after every build on the Mac.
+6. Look at it talking and blinking before you show it. The tests check that the mouth opens and shuts,
+   that the eyes close and that the motion is smooth, not that it looks right.
 
 ## Limits
 
