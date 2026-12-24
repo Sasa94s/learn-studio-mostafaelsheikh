@@ -8,6 +8,7 @@ cd backend && pip install -r requirements.txt pytest httpx && pytest
 cd firebase && npm ci && npm run test:rules && npm run test:app   # needs Java
 cd desktop && npm ci && npm test && npm run test:e2e              # Mac app, and the real app end to end
 python3 scripts/docs/blueprint_reference.py --check
+(cd ml/egyptian-lm && python3 -m pytest -q tests)                # Egyptian language model data and rules
 pip install -r docs/requirements.txt && mkdocs build --strict     # docs site and links
 ```
 
@@ -191,6 +192,14 @@ Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).
 names match the app's, that left is the person's left, that head signs match `headChannels`, and
 that the same seed draws the same picture. The first run downloads the 3D head (33 MB). The scoring of
 the real-test page has its own tests: `npm install && npm test` in `realtest/`.
+
+## Egyptian language model (`ml/egyptian-lm/`)
+
+`python3 -m pytest -q tests`, with nothing else to install. The tests check every record against the
+labels, that every heard mistake and accepted line is in the dataset with how it was said, that a guess
+never replaces a surer value, that non-commercial text is never trained on, that the labels match the
+studio's `SkitEmotion`, `SkitBeat` and `SkitGesture`, that the export from the studio is up to date (with
+node), the sounds by rule, and the tokenizer. See [Egyptian Language Model](Egyptian-Language-Model.md#running-it).
 
 ## Firestore (`firebase/`)
 

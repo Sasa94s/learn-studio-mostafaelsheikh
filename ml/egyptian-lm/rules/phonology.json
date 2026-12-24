@@ -1,0 +1,402 @@
+{
+  "about": "The sounds of Cairene Egyptian Arabic, as the model writes them. Our own rule base: every rule has its certainty (schema/labels.json) and, when the studio uses it, the place in the code. The phoneme letters are IPA. See docs/Egyptian-Language-Model.md#the-rule-base.",
+  "consonants": {
+    "b": {
+      "letters": [
+        "ب"
+      ]
+    },
+    "t": {
+      "letters": [
+        "ت",
+        "ث",
+        "ة"
+      ],
+      "note": "ث is t in everyday words; ة is t only before a possessor or a following noun"
+    },
+    "d": {
+      "letters": [
+        "د",
+        "ذ"
+      ],
+      "note": "ذ is d in everyday words (ده، دهب)"
+    },
+    "k": {
+      "letters": [
+        "ك"
+      ]
+    },
+    "g": {
+      "letters": [
+        "ج"
+      ],
+      "note": "Cairo says ج as g"
+    },
+    "ʔ": {
+      "letters": [
+        "ء",
+        "أ",
+        "إ",
+        "ؤ",
+        "ئ",
+        "ق"
+      ],
+      "note": "ق is a glottal stop in everyday words"
+    },
+    "q": {
+      "letters": [
+        "ق"
+      ],
+      "note": "Kept in learned and religious words (القرآن، قانون). Which words: open, decided word by word with Mostafa"
+    },
+    "f": {
+      "letters": [
+        "ف"
+      ]
+    },
+    "s": {
+      "letters": [
+        "س",
+        "ث"
+      ],
+      "note": "ث is s in learned and borrowed words (مثلا، ثانية the unit)"
+    },
+    "z": {
+      "letters": [
+        "ز",
+        "ذ",
+        "ظ"
+      ],
+      "note": "ذ and ظ are z in learned words (ذكي is zaki)"
+    },
+    "ʃ": {
+      "letters": [
+        "ش"
+      ]
+    },
+    "x": {
+      "letters": [
+        "خ"
+      ]
+    },
+    "ɣ": {
+      "letters": [
+        "غ"
+      ]
+    },
+    "ħ": {
+      "letters": [
+        "ح"
+      ]
+    },
+    "ʕ": {
+      "letters": [
+        "ع"
+      ]
+    },
+    "h": {
+      "letters": [
+        "ه"
+      ]
+    },
+    "m": {
+      "letters": [
+        "م"
+      ]
+    },
+    "n": {
+      "letters": [
+        "ن"
+      ]
+    },
+    "l": {
+      "letters": [
+        "ل"
+      ]
+    },
+    "r": {
+      "letters": [
+        "ر"
+      ]
+    },
+    "w": {
+      "letters": [
+        "و"
+      ]
+    },
+    "j": {
+      "letters": [
+        "ي"
+      ]
+    },
+    "tˤ": {
+      "letters": [
+        "ط"
+      ]
+    },
+    "dˤ": {
+      "letters": [
+        "ض",
+        "ظ"
+      ],
+      "note": "ظ is dˤ in everyday words (ضهر)"
+    },
+    "sˤ": {
+      "letters": [
+        "ص"
+      ]
+    },
+    "zˤ": {
+      "letters": [
+        "ظ"
+      ],
+      "note": "In learned words (ظروف)"
+    },
+    "ʒ": {
+      "letters": [
+        "چ",
+        "ج"
+      ],
+      "note": "Only in borrowed words (جراج, garage)"
+    },
+    "v": {
+      "letters": [
+        "ڤ",
+        "ف"
+      ],
+      "note": "Only in borrowed words"
+    }
+  },
+  "vowels": {
+    "a": {
+      "marks": [
+        "َ"
+      ]
+    },
+    "i": {
+      "marks": [
+        "ِ"
+      ]
+    },
+    "u": {
+      "marks": [
+        "ُ"
+      ]
+    },
+    "aː": {
+      "letters": [
+        "ا",
+        "ى",
+        "آ"
+      ]
+    },
+    "iː": {
+      "letters": [
+        "ي"
+      ]
+    },
+    "uː": {
+      "letters": [
+        "و"
+      ]
+    },
+    "eː": {
+      "letters": [
+        "ي"
+      ],
+      "note": "From old ay: بيت is beːt. The script cannot show it"
+    },
+    "oː": {
+      "letters": [
+        "و"
+      ],
+      "note": "From old aw: يوم is joːm. The script cannot show it"
+    }
+  },
+  "sun_letters": [
+    "ت",
+    "ث",
+    "د",
+    "ذ",
+    "ر",
+    "ز",
+    "س",
+    "ش",
+    "ص",
+    "ض",
+    "ط",
+    "ظ",
+    "ل",
+    "ن"
+  ],
+  "sun_note": "ال joins the next consonant when it is one of these. ج is not one in Cairo (el-gamal); ك sometimes is (ek-kalb) and is left as written.",
+  "rules": [
+    {
+      "id": "tha-everyday-t",
+      "says": "ث is t in numbers and everyday words",
+      "example": [
+        "كثير",
+        "kitiːr"
+      ],
+      "certainty": "measured",
+      "studio": "frontend/src/lib/voice/pronunciation.ts#THA_AS_TA"
+    },
+    {
+      "id": "tha-learned-s",
+      "says": "ث is s in learned and borrowed words",
+      "example": [
+        "مثلا",
+        "masalan"
+      ],
+      "certainty": "measured",
+      "evidence": "70 ms of hiss in an Egyptian dub, the same as the س of سهل",
+      "studio": "frontend/src/lib/voice/pronunciation.ts#tha"
+    },
+    {
+      "id": "thanya-unit",
+      "says": "ثانية, the unit of time, is sanya with its weight on the first part; after a feminine noun it is tanya, the second one",
+      "example": [
+        "بالثانية",
+        "bis-sanja"
+      ],
+      "certainty": "heard",
+      "studio": "frontend/src/lib/voice/pronunciation.ts#UNIT"
+    },
+    {
+      "id": "held-verb",
+      "says": "The middle letter of a فعّل verb is held, also when the script leaves the shadda out",
+      "example": [
+        "بيخزن",
+        "bijxazzin"
+      ],
+      "certainty": "heard",
+      "evidence": "ز 80 ms with the shadda alone, 160 ms with the vowels written",
+      "studio": "frontend/src/lib/voice/pronunciation.ts#doubled"
+    },
+    {
+      "id": "hour-open-ending",
+      "says": "عشرة and سبعة before a part of the day end in an open a, without t",
+      "example": [
+        "عشرة الصبح",
+        "ʕaʃra s-subħ"
+      ],
+      "certainty": "heard",
+      "studio": "frontend/src/lib/voice/pronunciation.ts#hour"
+    },
+    {
+      "id": "days-t",
+      "says": "Three to ten أيام take a t: خمس تيام",
+      "example": [
+        "خمس أيام",
+        "xamas tijjaːm"
+      ],
+      "certainty": "measured",
+      "studio": "frontend/src/lib/voice/pronunciation.ts#days"
+    },
+    {
+      "id": "miya-construct",
+      "says": "مية before what it counts is meet",
+      "example": [
+        "100 جنيه",
+        "miːt gineː"
+      ],
+      "certainty": "rule",
+      "studio": "frontend/src/lib/voice/egyptianText.ts"
+    },
+    {
+      "id": "qaf-glottal",
+      "says": "ق is a glottal stop in everyday words",
+      "example": [
+        "قلت",
+        "ʔult"
+      ],
+      "certainty": "rule"
+    },
+    {
+      "id": "jim-g",
+      "says": "ج is g",
+      "example": [
+        "جميل",
+        "gamiːl"
+      ],
+      "certainty": "rule"
+    },
+    {
+      "id": "dhal-d",
+      "says": "ذ is d in everyday words and z in learned ones",
+      "example": [
+        "ده",
+        "da"
+      ],
+      "certainty": "rule"
+    },
+    {
+      "id": "zah-d",
+      "says": "ظ is dˤ in everyday words and zˤ in learned ones",
+      "example": [
+        "الضهر",
+        "id-dˤuhr"
+      ],
+      "certainty": "rule"
+    },
+    {
+      "id": "taa-marbuta",
+      "says": "ة at the end is a (or e after some consonants), and t before a possessor",
+      "example": [
+        "ساعة",
+        "saːʕa"
+      ],
+      "certainty": "rule"
+    },
+    {
+      "id": "stress-heavy",
+      "says": "Stress falls on a long vowel or a closed syllable near the end, never further back than the third syllable from the end",
+      "example": [
+        "مدرسة",
+        "MAD-ra-sa"
+      ],
+      "certainty": "rule",
+      "note": "Formal Arabic and Egyptian put it in different places (Cairo: mad-RA-sa). Our narrator often uses the formal place, as in بالسانية"
+    },
+    {
+      "id": "short-vowel-drop",
+      "says": "A short i or u between two single consonants is dropped when it is not stressed: kitib + it is katbit",
+      "example": [
+        "كاتبة",
+        "katba"
+      ],
+      "certainty": "rule"
+    },
+    {
+      "id": "long-vowel-shorten",
+      "says": "A long vowel before two consonants is said short: baːb + na is babna",
+      "example": [
+        "بابنا",
+        "babna"
+      ],
+      "certainty": "rule"
+    }
+  ],
+  "open": [
+    "Which learned words keep q (القرية، الحقيقة): word by word with Mostafa",
+    "Stress of borrowed English words inside Arabic (الـ cache، الـ API)"
+  ],
+  "tha_as_t": [
+    "ثلاث",
+    "ثلث",
+    "ثمان",
+    "اثن",
+    "كثير",
+    "كثر",
+    "ثقيل",
+    "ثلج",
+    "ثلاج",
+    "ثعل",
+    "ثعب",
+    "ثوم",
+    "ثاني"
+  ],
+  "tha_as_t_note": "Word parts whose ث is t. The same list as THA_AS_TA in frontend/src/lib/voice/pronunciation.ts; the narrator's rule there is the one that counts.",
+  "qaf_kept": [],
+  "qaf_kept_note": "Words that keep q. Empty until Mostafa decides them word by word."
+}

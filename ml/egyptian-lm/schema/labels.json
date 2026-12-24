@@ -1,0 +1,135 @@
+{
+  "about": "The analysis labels of the Egyptian language model. Each layer has a fixed list, so two annotators and the model use the same words. `studio` names the value the studio already uses for it (types/skit.ts, lib/voice/autoStyle.ts), so the model's answer plugs straight in. `stage` lists the stage directions in scripts that mean it. See docs/Egyptian-Language-Model.md#the-analysis-layers.",
+  "certainty": {
+    "measured": "The sound itself was measured on the real narrator or in a recording.",
+    "heard": "Mostafa heard it and said what is right.",
+    "approved": "Mostafa heard the line and accepted it.",
+    "written": "The script's author wrote it as a stage direction.",
+    "rule": "A known rule of Egyptian Arabic, not yet heard or measured on our material.",
+    "guess": "Claude's reading. Counts for nothing until a person checks it."
+  },
+  "mood": {
+    "calm":       { "ar": "هادي",      "studio": "calm",      "stage": [] },
+    "happy":      { "ar": "مبسوط",     "studio": "happy",     "stage": ["مبسوط", "فرحان", "سعيد"] },
+    "laughing":   { "ar": "بيضحك",     "studio": "laughing",  "stage": ["بيضحك"] },
+    "surprised":  { "ar": "مستغرب",    "studio": "surprised", "stage": ["مستغرب", "مندهش", "متفاجئ", "مصدوم"] },
+    "confused":   { "ar": "محتار",     "studio": "confused",  "stage": ["محتار", "مش فاهم"] },
+    "thinking":   { "ar": "بيفكر",     "studio": "thinking",  "stage": ["بيفكر"] },
+    "annoyed":    { "ar": "متضايق",    "studio": "annoyed",   "stage": ["متضايق", "متعصب", "زهقان"] },
+    "worried":    { "ar": "قلقان",     "studio": "worried",   "stage": ["قلقان", "متوتر"] },
+    "afraid":     { "ar": "خايف",      "studio": "worried",   "stage": ["خايف"] },
+    "sad":        { "ar": "زعلان",     "studio": "sad",       "stage": ["زعلان", "حزين"] },
+    "proud":      { "ar": "واثق",      "studio": "proud",     "stage": ["واثق", "فخور"] },
+    "warm":       { "ar": "حنين",      "studio": "happy",     "stage": ["حنين"] },
+    "excited":    { "ar": "متحمس",     "studio": "happy",     "stage": ["متحمس"] },
+    "teasing":    { "ar": "بيهزر",     "studio": "laughing",  "stage": ["بيهزر"] },
+    "sarcastic":  { "ar": "بيتريق",    "studio": "proud",     "stage": ["بيتريق"] },
+    "reassuring": { "ar": "بيطمن",     "studio": "calm",      "stage": ["بيطمن"] },
+    "serious":    { "ar": "جد",        "studio": "calm",      "stage": ["بجد"] }
+  },
+  "beat": {
+    "setup":    { "ar": "بداية",   "studio": "setup",    "stage": [] },
+    "problem":  { "ar": "مشكلة",   "studio": "problem",  "stage": ["مشكلة"] },
+    "joke":     { "ar": "إفيه",    "studio": "joke",     "stage": ["إفيه", "نكتة"] },
+    "reaction": { "ar": "رد فعل",  "studio": "reaction", "stage": ["رد فعل"] },
+    "turn":     { "ar": "تحول",    "studio": "turn",     "stage": ["تحول"] },
+    "explain":  { "ar": "شرح",     "studio": "explain",  "stage": ["شرح"] },
+    "point":    { "ar": "معلومة",  "studio": "point",    "stage": ["معلومة"] },
+    "recap":    { "ar": "تلخيص",   "studio": "recap",    "stage": ["تلخيص"] }
+  },
+  "goal": {
+    "inform":    { "ar": "يقول معلومة" },
+    "explain":   { "ar": "يشرح" },
+    "ask":       { "ar": "يسأل" },
+    "answer":    { "ar": "يرد" },
+    "correct":   { "ar": "يصحح" },
+    "warn":      { "ar": "يحذر" },
+    "advise":    { "ar": "ينصح" },
+    "persuade":  { "ar": "يقنع" },
+    "summarize": { "ar": "يلخص" },
+    "joke":      { "ar": "يهزر" },
+    "greet":     { "ar": "يسلم" },
+    "complain":  { "ar": "يشتكي" },
+    "blame":     { "ar": "يلوم" },
+    "defend":    { "ar": "يدافع عن نفسه" },
+    "boast":     { "ar": "يتباهى" },
+    "praise":    { "ar": "يشكر أو يمدح" },
+    "agree":     { "ar": "يوافق" },
+    "doubt":     { "ar": "يشكك" },
+    "imagine":   { "ar": "يتخيل أو يفرض" },
+    "request":   { "ar": "يطلب" }
+  },
+  "logic": {
+    "start":       { "ar": "أول الكلام",   "about": "Nothing before it to relate to." },
+    "answer":      { "ar": "رد على سؤال",   "about": "Answers the line before." },
+    "cause":       { "ar": "سبب",          "about": "Says why the line before is so (عشان، لأن)." },
+    "result":      { "ar": "نتيجة",        "about": "Follows from the line before (عشان كده، يبقى)." },
+    "contrast":    { "ar": "عكس",          "about": "Goes against it (بس، لكن، لا)." },
+    "condition":   { "ar": "شرط",          "about": "If this, then that (لو، لما)." },
+    "example":     { "ar": "مثال",         "about": "A case of the general idea." },
+    "analogy":     { "ar": "تشبيه",        "about": "Explains through something like it (زي)." },
+    "elaboration": { "ar": "تفصيل",        "about": "Says more about the same thing." },
+    "sequence":    { "ar": "ترتيب",        "about": "The next step in an order." },
+    "conclusion":  { "ar": "خلاصة",        "about": "Draws the whole thing together (يعني، الخلاصة)." },
+    "correction":  { "ar": "تصحيح",        "about": "Puts right a wrong idea said before." },
+    "misreading":  { "ar": "سوء فهم",      "about": "Takes the line before the wrong way, often the joke." },
+    "echo":        { "ar": "رجع الكلام",   "about": "Says the line before back, to check or to mock it." }
+  },
+  "gesture": {
+    "auto": { "ar": "تلقائي", "studio": "auto", "stage": [] },
+    "still": { "ar": "إيده تحت", "studio": "still", "stage": [] },
+    "open": { "ar": "فاتح كفوفه", "studio": "open", "stage": [] },
+    "point": { "ar": "بيشاور", "studio": "point", "stage": ["بيشاور"] },
+    "finger": { "ar": "صباعه", "studio": "finger", "stage": ["صباع"] },
+    "shrug": { "ar": "بيهز كتافه", "studio": "shrug", "stage": ["بيهز كتافه", "كتافه"] },
+    "think": { "ar": "إيده على دقنه", "studio": "think", "stage": ["على دقنه"] },
+    "hips": { "ar": "إيده في وسطه", "studio": "hips", "stage": ["إيده في وسطه"] },
+    "facepalm": { "ar": "إيده على وشه", "studio": "facepalm", "stage": ["إيده على وشه", "على راسه"] },
+    "wave": { "ar": "بيسلم", "studio": "wave", "stage": ["بيسلم"] },
+    "count": { "ar": "بيعد", "studio": "count", "stage": ["بيعد"] },
+    "stop": { "ar": "بيوقفه", "studio": "stop", "stage": ["بيوقفه", "بيمنع"] },
+    "crossed": { "ar": "مربع إيديه", "studio": "crossed", "stage": ["مربع إيديه"] },
+    "heart": { "ar": "إيده على قلبه", "studio": "heart", "stage": ["على قلبه"] },
+    "wide": { "ar": "فاتح إيديه", "studio": "wide", "stage": ["فاتح إيديه"] }
+  },
+  "to": {
+    "partner": { "ar": "للي قدامه", "stage": [] },
+    "viewer":  { "ar": "للمشاهد",   "stage": ["للكاميرا", "للمشاهد"] }
+  },
+  "manner": {
+    "explain":  { "ar": "شرح",    "studio": "explain" },
+    "story":    { "ar": "حكاية",  "studio": "story" },
+    "question": { "ar": "سؤال",   "studio": "question" },
+    "lively":   { "ar": "حيوي",   "studio": "lively" },
+    "calm":     { "ar": "هادي",   "studio": "calm" }
+  },
+  "setting": {
+    "home": { "ar": "البيت" }, "office": { "ar": "الشغل" }, "cafe": { "ar": "القهوة" }, "classroom": { "ar": "الفصل" },
+    "street": { "ar": "الشارع" }, "servers": { "ar": "أوضة السيرفرات" }, "court": { "ar": "المحكمة" }, "clinic": { "ar": "العيادة" },
+    "phone": { "ar": "تليفون" }, "online": { "ar": "أونلاين" }, "lesson": { "ar": "درس قدام الكاميرا" }, "studio": { "ar": "الاستوديو" }
+  },
+  "relation": {
+    "parent-child": { "ar": "أب أو أم وابن" },
+    "friends": { "ar": "صحاب" },
+    "colleagues": { "ar": "زمايل" },
+    "boss-employee": { "ar": "مدير وموظف" },
+    "teacher-student": { "ar": "مدرس وطالب" },
+    "expert-novice": { "ar": "خبير وواحد لسه بيتعلم" },
+    "service": { "ar": "حد بيقدم خدمة وزبون" },
+    "strangers": { "ar": "ناس ماتعرفش بعض" },
+    "presenter-viewer": { "ar": "المقدم والمشاهد" },
+    "things": { "ar": "حاجات بتتكلم كأنها ناس" }
+  },
+  "register": {
+    "everyday": { "ar": "كلام الشارع والبيت" },
+    "educated": { "ar": "عامية المتعلمين، فيها كلمات فصحى أو إنجليزي" },
+    "formal": { "ar": "فصحى" },
+    "child": { "ar": "كلام طفل أو كلام لطفل" }
+  },
+  "audience": {
+    "kids": { "ar": "أطفال" }, "teens": { "ar": "مراهقين" }, "adults": { "ar": "كبار" }
+  },
+  "tension": {
+    "low": { "ar": "هادي" }, "medium": { "ar": "فيه شد" }, "high": { "ar": "متوتر" }
+  }
+}

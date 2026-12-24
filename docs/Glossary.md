@@ -5,6 +5,7 @@
 | `بإشراف مصطفى` (human-supervised) | The badge for lesson content an owner or reviewer approved, exactly as it is. Shown with the primary presenter. |
 | `مولّد بالذكاء الاصطناعي` (AI-generated) | The badge for content without that approval: AI pipeline output, new drafts, and edited content awaiting review. Shown with the secondary avatar. |
 | AI pipeline | The `ai_pipeline` role, for automated tools that draft content. Its lessons are always AI-generated. |
+| Analysis layer | One of the fixed questions every line is described by in the [Egyptian Language Model](Egyptian-Language-Model.md): language, mood, logic, situation, goal, context, beat, delivery. |
 | Animation style | How a stage layer moves in the preview: idle (default), none, float, pulse, fade in, slide in, or drone presents (the companion drone flies to a box and opens it). |
 | Annotation | A callout, arrow, line, shape, highlight, spotlight, blur or pixelate box drawn over the stage for a time in a scene; a clip on an annotation track. See [Annotations](Annotations.md). |
 | Avatar | A presenter look in the avatar library: a kind (primary or AI), a portrait, framing, look notes and wardrobe. |
@@ -85,6 +86,7 @@
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
 | Sketch motion | An annotation outline that draws itself in, hand-drawn, when it appears. |
 | SmartFocus | Zoom-and-pan clips made from the clicks and typing of a cursor track, editable afterwards. |
+| Spoken form | A line written the way the narrator must be given it to say it in Egyptian, with marks where it needs them (بِالسَّنْيَة for بالثانية). Kept beside the script's own spelling in the [Egyptian Language Model](Egyptian-Language-Model.md) dataset. |
 | Smart guides | Lines that appear while a layer is dragged and lines up with the stage, another layer or a zone; the layer snaps to them. ⌘ or Ctrl while dragging moves freely. |
 | Snapping | Pulling a dragged layer onto a nearby guide (within about 6 screen pixels). Turned off with **Snap to guides** in the canvas menu. |
 | Social queue | The posts waiting, sent or in trouble, one line per account, kept in the Mac app. See [Social Publishing](Social-Publishing.md#queue). |
