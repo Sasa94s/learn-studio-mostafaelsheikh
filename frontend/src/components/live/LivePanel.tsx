@@ -204,7 +204,7 @@ export function LivePanel() {
       setScreens(s.sources);
       setSystemAudio(s.systemAudio);
       setScreenId((id) => id ?? s.sources.find((x) => x.kind === "screen")?.id ?? null);
-    });
+    }, () => undefined); // macOS lists no screens until Screen Recording is allowed.
     return () => {
       gone = true;
     };
