@@ -16,6 +16,8 @@ import {
 import type { MotionPresetId } from "@/types/avatarMotion";
 import { VISIBLE_PARTS_IDS, VISIBLE_PARTS_LABELS } from "@/lib/avatars/animationScript";
 import type { VisibleParts } from "@/types/animationScript";
+import { AvatarVoiceMotionControls } from "@/components/cinema/VoiceMotionControls";
+import { AVATAR_VOICE_MOTION } from "@/lib/voiceMotion/settings";
 import { EmotionControls } from "./EmotionControls";
 import { MotionPreview } from "./MotionPreview";
 import { VoicePreviewButton } from "./VoicePreviewButton";
@@ -373,6 +375,12 @@ export function PersonaEditor({ kind, persona, voiceModels, canSeeVoices, onChan
             />
           ))}
         </div>
+        <details className="rounded border border-line bg-ground p-2">
+          <summary className="cursor-pointer font-semibold text-ink">Movement with the voice</summary>
+          <div className="mt-2 space-y-2">
+            <AvatarVoiceMotionControls value={p.delivery.voiceMotion ?? AVATAR_VOICE_MOTION} onChange={(voiceMotion) => delivery({ voiceMotion })} />
+          </div>
+        </details>
         <label className="block">
           <span className="text-ink-muted">Movement note for the script writer (optional)</span>
           <input

@@ -1784,7 +1784,7 @@ export function BlueprintStudio({
               onChangePreset={canWrite ? onChangePreset : undefined}
             />
           )}
-          {panel("cinema", <Clapperboard className="h-3.5 w-3.5 text-accent" />, <CinemaPanel />)}
+          {panel("cinema", <Clapperboard className="h-3.5 w-3.5 text-accent" />, <CinemaPanel avatar={previewSource === "human-supervised" ? primaryAvatar : secondaryAvatar} />)}
           {panel("skit", <Drama className="h-3.5 w-3.5 text-accent" />, <SkitPanel />)}
           {panel("reactions", <Laugh className="h-3.5 w-3.5 text-accent" />, <ReactionsPanel />)}
           {panel(

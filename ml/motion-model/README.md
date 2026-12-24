@@ -13,7 +13,7 @@ python -m motion_model.beat data/beat                      # reads 85 GB, keeps 
 python -m motion_model.dataset data/beat data/train.npz
 python -m motion_model.train data/train.npz data/base.pt --minutes 60
 python -m motion_model.evaluate data/train.npz data/base.pt --clips-dir data/beat
-python -m motion_model.export data/base.pt data/motion     # motion.onnx and motion-blinks.onnx
+python -m motion_model.export data/base.pt data/motion     # motion.onnx and motion-blinks.onnx; --studio for the app (docs/Motion-Model.md)
 
 python -m motion_model.take data/base.pt voice.wav motion.json --seed 1 --head 0.7 --blinks 14
 ```

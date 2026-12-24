@@ -91,7 +91,7 @@ async function prepare(req: RenderRequest) {
   const preset = aspect ? reflowForAspect(req.preset, aspect, req.assets.presenterIsCutout) : req.preset;
   const size = frameSize(preset.primaryChar.aspectRatio, shortSide);
   await loadFonts(preset, req.source.cinema?.video);
-  const cinema = req.source.cinema ? await prepareCinema(req.source, preset, { resolveMedia: req.resolveMedia }) : null;
+  const cinema = req.source.cinema ? await prepareCinema(req.source, preset, { resolveMedia: req.resolveMedia, voiceMotion: req.assets.voiceMotion }) : null;
   const assets = cinema ? { ...req.assets, cinema } : req.assets;
   let loudness: ReturnType<typeof loudnessThatShows> | undefined;
   return {

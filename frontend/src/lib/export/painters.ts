@@ -9,6 +9,7 @@ import type { Seen } from "@/lib/avatars/handsInFrame";
 import type { Room } from "@/lib/avatars/rigFraming";
 import type { BlueprintPreset, BuiltinLayerId, CaptionEdge, StageAnimationStyle, StageLayerId } from "@/types/blueprint";
 import type { TextLayerId } from "@/types/typography";
+import type { VoiceMotionSettings } from "@/types/voiceMotion";
 import { BRAND_TOKENS, wrapCaption } from "@/lib/bundle/compile";
 import { captionPlacement, presenterWidthPercent, resolveStageLayout } from "@/lib/stage/layout";
 import { cleanTextStyle } from "@/lib/typography/style";
@@ -55,6 +56,8 @@ export interface StageAssets {
   performer?: PresenterPerformer | null;
   /** The presenter's Cartoon version, for their part in an acted scene (lib/avatars/loadPerformer.ts). Missing: the presenter on the stage plays it. */
   actor?: Pick<StageAssets, "presenter" | "presenterIsCutout" | "performer"> | null;
+  /** How the avatar moves with the voice, for scenes that follow it (lib/voiceMotion). */
+  voiceMotion?: VoiceMotionSettings;
   /** The timeline's own files (video, pictures, looks, loudness), made ready by lib/cinema/prepare.ts. */
   cinema?: CinemaAssets | null;
 }

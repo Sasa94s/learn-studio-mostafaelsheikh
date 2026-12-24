@@ -11,6 +11,7 @@ import { droneImageFor, stageDroneStyle } from "@/lib/themes/themes";
 import { assetUrl } from "@/lib/stage/assetStore";
 import { STUDIO_BACKGROUNDS, backgroundItem } from "@/lib/stage/componentTemplates";
 import { resolveStageLayout } from "@/lib/stage/layout";
+import { avatarVoiceMotion } from "@/lib/voiceMotion/settings";
 import type { FrameAsset, StageAssets } from "./frame";
 
 /**
@@ -79,5 +80,5 @@ export async function loadStageAssets(
     return url ? imageFromUrl(url, { width: 1920, height: 1080 }) : null;
   })();
 
-  return { background: await background, ...(await picture), drone: await drone };
+  return { voiceMotion: avatarVoiceMotion(avatar), background: await background, ...(await picture), drone: await drone };
 }

@@ -70,7 +70,7 @@ function useLiveStage(on: boolean, { preset, avatar: onStage, cartoon: ownCartoo
       const assets = await loadStageAssets(preset, avatar, theme, stageTheme);
       const performer = await loadPerformer(source, avatar, async () => assets.presenter).catch(() => null);
       const actor = await loadActor(source, cartoon, avatar).catch(() => null);
-      const cinema = source.cinema ? await prepareCinema(source, preset, { live: true }) : null;
+      const cinema = source.cinema ? await prepareCinema(source, preset, { live: true, voiceMotion: assets.voiceMotion }) : null;
       if (gone) return cinema?.dispose();
       close = () => cinema?.dispose();
       const { width, height } = frameSize(preset.primaryChar.aspectRatio, 1080);

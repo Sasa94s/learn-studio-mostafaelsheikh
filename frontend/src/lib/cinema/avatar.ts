@@ -7,6 +7,7 @@
 import type { EmotionId, EmotionSettings } from "@/types/animationScript";
 import type { AvatarState, AvatarTrackData, Mood, MoodSpan, MouthShape } from "@/types/cinema";
 import { AUTO_EMOTIONS, withEmotions } from "@/lib/avatars/emotions";
+import { movesAt, withinHead, type MovesNow } from "@/lib/voiceMotion/moves";
 import { SHARED_PRESETS, sharedActing } from "./talkShared";
 import { CARTOON_SHAPES, JAW_SHAPES, TALK_PRESETS, cartoonActing, softMoves, talkPreset, type TalkPreset } from "./talkStyles";
 import { clamp, smoothstep } from "./interpolate";
@@ -117,6 +118,27 @@ function lookTo(out: Record<string, number>, x: number, y: number): void {
   look("eyeLookDownBoth", -y);
 }
 
+/** How lively the usual presenter is; the motion model's movement is at its own size there. */
+const USUAL_LIVE = 0.6;
+/** How much of the model's movement goes on top of a style's own poses. */
+const ON_POSE = 0.7;
+
+/** The motion model's head, torso and brows, `size` times as large, on top of what is there. */
+function moveBy(out: Record<string, number>, m: MovesNow, size: number): void {
+  const parts = { head: m.head, body: m.body } as Record<string, Record<string, number>>;
+  for (const [part, turns] of Object.entries(parts))
+    for (const [name, v] of Object.entries(turns)) {
+      const eased = part === "head" ? withinHead(name as keyof MovesNow["head"], v * size) : v * size;
+      out[`${part}.${name}`] = (out[`${part}.${name}`] ?? 0) + eased;
+    }
+  const face = (name: string, v: number) => v > 0 && add(out, name, v * size);
+  face("browDownBoth", m.brow.down);
+  face("browInnerUp", m.brow.inner);
+  face("browOuterUpBoth", m.brow.outer);
+  face("eyeSquintBoth", m.squint);
+  face("cheekSquintBoth", m.squint * 0.6);
+}
+
 /** One part of a mouth shape, as this style's lips say it. */
 function speak(out: Record<string, number>, name: string, v: number, lips: TalkPreset["lips"]): void {
   const size = name === "jawOpen" ? lips.jaw : /Stretch/.test(name) ? lips.spread : /Pucker|Funnel/.test(name) ? lips.round : /UpperUp|LowerDown/.test(name) ? lips.teeth : 1;
@@ -144,9 +166,12 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
   const how = talkPreset(style, data.sharedMoves);
   const t = how.stepMs ? Math.floor(at / how.stepMs) * how.stepMs : at;
   const natural = naturalStateAt(clipId, data, t, level);
+  const moves = data.motion && data.idleMotionIntensity > 0 ? movesAt(data.motion, t) : null;
   // Timed words say when there is speech, so only a voice without them is listened to.
   const heard = data.lipSyncMode === "viseme" ? () => 1 : (ms: number) => level(ms, 500);
-  const channels = (data.sharedMoves ? sharedActing : cartoonActing)(data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style);
+  const acts = [data.poses ?? [], data.blinkSeed, t, data.idleMotionIntensity, heard, QUIET, style] as const;
+  const channels = data.sharedMoves ? sharedActing(...acts) : cartoonActing(...acts, moves?.lids);
+  if (moves) moveBy(channels, moves, (data.idleMotionIntensity / USUAL_LIVE) * ON_POSE);
   const loud = level(t, 60);
   channels["head.pitch"] += Math.max(0, loud - level(t, 500)) * 0.2 * how.nod * data.idleMotionIntensity;
   let mouth = natural.mouth;
@@ -175,9 +200,10 @@ export function avatarStateAt(clipId: string, data: AvatarTrackData, at: number,
     const { lips, gaze } = TALK_PRESETS[style];
     for (const m of mouth) for (const [name, v] of Object.entries(shapes[m.shape])) speak(channels, name, v * m.weight, letterLips(m.shape, lips));
     // The eyes go where the pose looks, and wander as much as the style lets them.
-    const wander = gazeAt(data.blinkSeed, t);
-    const side = clamp(channels["look.side"] + wander.x * gaze * data.idleMotionIntensity, -1, 1);
-    const up = clamp(channels["look.up"] + wander.y * gaze * data.idleMotionIntensity, -1, 1);
+    const wander = moves?.gaze ?? gazeAt(data.blinkSeed, t);
+    const far = (moves ? Math.min(1, gaze * 3) / USUAL_LIVE : gaze) * data.idleMotionIntensity;
+    const side = clamp(channels["look.side"] + wander.x * far, -1, 1);
+    const up = clamp(channels["look.up"] + wander.y * far, -1, 1);
     delete channels["look.side"];
     delete channels["look.up"];
     lookTo(channels, side, up);
@@ -205,9 +231,14 @@ function naturalStateAt(clipId: string, data: AvatarTrackData, t: number, level:
   for (const m of mouth) for (const [name, v] of Object.entries(MOUTH_SHAPES[m.shape])) add(channels, name, v * m.weight);
 
   const live = data.idleMotionIntensity;
-  const blink = blinkAt(data.blinkSeed, t);
+  const moves = data.motion && live > 0 ? movesAt(data.motion, t) : null;
+  const blink = moves?.lids ?? blinkAt(data.blinkSeed, t);
   if (blink > 0) add(channels, "eyeBlinkBoth", blink);
-  if (live > 0) {
+  if (moves) {
+    const size = live / USUAL_LIVE;
+    moveBy(channels, moves, size);
+    lookTo(channels, moves.gaze.x * size, moves.gaze.y * size);
+  } else if (live > 0) {
     const gaze = gazeAt(data.blinkSeed, t);
     lookTo(channels, gaze.x * live, gaze.y * live);
     if (energy > 0.4) add(channels, "browInnerUp", (energy - 0.4) * 0.5 * live);
