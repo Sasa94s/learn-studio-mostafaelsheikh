@@ -42,8 +42,8 @@ the same speech, and a test in `skits.test.ts` fails when any of them would chan
 | 2026-12-24 | يعدّي | a heavy ع: the vowel after it far back (second formant near 900 Hz) | a light ع (near 1400 Hz), the held د as it was | يِعَدّي |
 | 2026-12-24 | النت, جهازك at the end of a phrase | the last letter pulled away from the word, heavy | said lightly, in one go | the same words; the quiet inside them is cut |
 
-**يعدّي was measured against real speech on 2026-12-24.** Seventeen Egyptians saying يعدّي, بيعدّي, هيعدّي, نعدّي and
-عدّى (two open sets of Egyptian speech) have the vowel after ع at about 1,400 to 1,700 Hz (second formant), first formant 720 to
+**يعدّي was measured against real speech on 2026-12-24.** In most of 17 clips of Egyptians saying يعدّي, بيعدّي, هيعدّي, نعدّي and
+عدّى (two open sets of Egyptian speech) the vowel after ع is at about 1,400 to 1,700 Hz (second formant), first formant 720 to
 1,030. The rejected take was near 900. The corrected line is near 1,390 with 800, at the edge of what they do.
 هعدّي needs no rule: as written it is near 1,550, and with a written vowel it falls to 1,230.
 
