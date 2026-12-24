@@ -19,6 +19,7 @@ import { playbackStyles } from "@/lib/stage/playback";
 import { newCaptionTrack } from "@/lib/captions/track";
 import { writeCaptionTrack } from "@/lib/captions/timeline";
 import { newId, normalizeLessonVideo } from "@/lib/timeline";
+import { DEFAULT_ACTING, setActing } from "@/lib/cinema/timeline";
 
 const ms = (sec: number) => Math.max(0, Math.round(sec * 1000));
 
@@ -110,7 +111,9 @@ export function sceneFromScript(concept: Concept, opts: { presetId?: string; lay
       cues: segments.filter((s) => s.spokenText.trim()).map((s) => ({ id: newId("cue"), startSec: s.startSec, endSec: s.endSec, text: s.spokenText })),
     })
   );
-  return scene;
+  // The presenter speaks, blinks and moves with the voice from the start, whichever avatar is on the
+  // stage; the Cinema panel can turn it off per scene.
+  return setActing(scene, DEFAULT_ACTING);
 }
 
 /** Without a stage layout only the drone's cue is known. */

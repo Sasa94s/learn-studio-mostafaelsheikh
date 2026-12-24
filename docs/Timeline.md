@@ -173,6 +173,7 @@ builds one scene per concept with script segments from the same script the stage
 | --- | --- |
 | Stage-layer tracks | A track per stage layer, covering the scene with no gaps, cut where `playbackStyles` changes the layer's animation between segments. A clip carries `animation` only where the script differs from the preset's style; drone clips are labelled with their cue. |
 | Subtitle track | A `caption` track (`العربية (script)`, `مولّد بالذكاء الاصطناعي` until signed off) with a cue per segment's `spokenText`. |
+| Presenter acting | An `acting` clip over the whole scene with the usual choices, so the presenter on the stage speaks, blinks and moves with the voice from the start, whichever avatar it is. **Speak, blink, breathe…** in the Cinema panel turns it off. |
 | Markers | One per segment, at its start, named after its `shotCode`. |
 
 `StudioSceneProvider` uses it only to build the starting undo history, so showing it is not an

@@ -1,9 +1,10 @@
 "use strict";
 
 /**
- * The motion of the kit's original looks, end to end: the real Mac app (Electron, unpackaged) puts
- * each look on the stage, makes it talk, first with an animation script and then with live acting,
- * and measures the pictures its face draws while the lesson plays: how many a second, and the
+ * The motion of the avatars, end to end: the real Mac app (Electron, unpackaged) puts each original
+ * look on the stage, makes it talk, first with an animation script and then with live acting, and
+ * then does the same for every avatar in the library, Real and Cartoon. It measures the pictures the
+ * face (or the 3D model) draws while the lesson plays: how many a second, and the
  * longest wait between two. On a Mac the motion must be smooth. A container has no graphics card
  * and draws 12 to 20 a second, so there the limit only catches a motion that has nearly stopped.
  * `npm run test:e2e -- motion` (docs/Testing.md).
@@ -50,6 +51,7 @@ function talkingScript() {
 
 const button = (name) => page.getByRole("button", { name, exact: true });
 const looks = () => page.getByRole("list", { name: "Cartoon avatars" });
+const section = (kind) => page.getByRole("list", { name: `${kind} avatars` });
 
 async function togglePanel(name) {
   await page.getByRole("button", { name: "Window", exact: true }).click();
@@ -57,12 +59,14 @@ async function togglePanel(name) {
   await page.keyboard.press("Escape");
 }
 
-async function putOnStage(name) {
-  const card = looks().getByRole("listitem").filter({ hasText: name });
+async function putOnStage(name, kind = "Cartoon") {
+  // The exact name, or a kit original's short name ("Bold line" for "Bold line (kit original)").
+  const exact = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( \\(kit original\\))?$`);
+  const card = section(kind).getByRole("listitem").filter({ has: page.locator("strong", { hasText: exact }) }).first();
   const onStage = card.getByRole("button", { name: "On stage", exact: true });
   if (await onStage.count()) return;
-  await card.getByRole("button", { name: /Put on stage/ }).click();
-  const change = button("Switch to Cartoon");
+  await card.getByRole("button", { name: /(Put|Show) on stage/ }).click();
+  const change = button(`Switch to ${kind}`);
   await onStage.or(change).first().waitFor();
   if (await change.count()) await change.click();
   await onStage.waitFor();
@@ -80,8 +84,8 @@ async function measure() {
         const at = [];
         const faces = new Set();
         proto.putImageData = function (image, ...rest) {
-          // The moving face is a part of the look's picture; the whole picture under it is not counted.
-          if (this.canvas.width === 900 && image.width < 900) {
+          // The moving face is a part of the avatar's picture; the whole picture under it is not counted.
+          if (image.width < this.canvas.width && image.height < this.canvas.height) {
             at.push(performance.now());
             let sum = 0;
             for (let i = 0; i < image.data.length; i += 997) sum = (sum * 31 + image.data[i]) | 0;
@@ -89,6 +93,36 @@ async function measure() {
           }
           return put.call(this, image, ...rest);
         };
+        // An avatar with a 3D model draws it with WebGL: each new picture of the model counts.
+        const gl = [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype];
+        const draws = gl.map((p) => p.drawElements);
+        const models = new Set();
+        let drawn = false;
+        gl.forEach((p, k) => {
+          p.drawElements = function (...args) {
+            models.add(this.canvas);
+            drawn = true;
+            return draws[k].apply(this, args);
+          };
+        });
+        // Each screen frame in which the model was drawn counts as a picture; what it shows is
+        // read a few times a second, which is enough to tell a moving model from a still one.
+        let watching = true;
+        const frames = () => {
+          if (!watching) return;
+          if (drawn) at.push(performance.now());
+          drawn = false;
+          requestAnimationFrame(frames);
+        };
+        requestAnimationFrame(frames);
+        const looked = setInterval(() => {
+          for (const c of models) {
+            const d = c.toDataURL("image/jpeg", 0.5);
+            let sum = 0;
+            for (let i = 0; i < d.length; i += 101) sum = (sum * 31 + d.charCodeAt(i)) | 0;
+            faces.add(sum);
+          }
+        }, 250);
         // The first moments load pictures and are not counted.
         setTimeout(() => {
           at.length = 0;
@@ -96,8 +130,11 @@ async function measure() {
           const from = performance.now();
           setTimeout(() => {
             proto.putImageData = put;
+            clearInterval(looked);
+            watching = false;
+            gl.forEach((p, k) => (p.drawElements = draws[k]));
             const all = [from, ...at, performance.now()];
-            done({ perSec: Math.round((at.length * 1000) / (performance.now() - from)), longestMs: Math.round(Math.max(...all.slice(1).map((v, i) => v - all[i]))), pictures: at.length, faces: faces.size });
+            done({ perSec: Math.round((at.length * 1000) / (performance.now() - from)), longestMs: Math.round(Math.max(...all.slice(1).map((v, i) => v - all[i]))), pictures: at.length, faces: faces.size, model: models.size > 0 });
           }, ms);
         }, 700);
       }),
@@ -113,10 +150,12 @@ async function movesSmoothly(t, name, how) {
   for (let i = 0; i < TRIES; i++) {
     got = await measure();
     t.diagnostic(`${name}, ${how}: ${got.perSec} pictures a second, longest wait ${got.longestMs} ms, ${got.faces} different faces`);
-    if (got.faces >= 2 && got.perSec >= SMOOTH.perSec && got.longestMs <= SMOOTH.longestMs) break;
+    if (got.faces >= 2 && ((got.model && process.platform !== "darwin") || (got.perSec >= SMOOTH.perSec && got.longestMs <= SMOOTH.longestMs))) break;
   }
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `motion-${how}-${name}.png`) });
   assert.ok(got.faces >= 2, `the face of ${name} does not move (${how})`);
+  // A container draws 3D with the processor alone, a few pictures a second: there only the motion of a model is checked.
+  if (got.model && process.platform !== "darwin") return;
   assert.ok(got.perSec >= SMOOTH.perSec, `${name} draws only ${got.perSec} pictures a second (${how})`);
   assert.ok(got.longestMs <= SMOOTH.longestMs, `${name} stops for ${got.longestMs} ms (${how})`);
 }
@@ -175,5 +214,25 @@ test("the original looks move smoothly while they act", async (t) => {
     await putOnStage(name);
     await movesSmoothly(t, name, "acting");
   }
+  assert.deepEqual(problems, []);
+});
+
+// Mostafa (24 Dec): the studio's job is to move whichever avatar is picked. So every avatar in the
+// library, Real and Cartoon, must move its face (or its 3D model) while it talks; none may stay still.
+test("every avatar in the library moves while it talks", async (t) => {
+  const still = [];
+  for (const kind of ["Real", "Cartoon"]) {
+    const names = (await section(kind).getByRole("listitem").locator("strong").allTextContents()).map((n) => n.trim()).filter(Boolean);
+    assert.ok(names.length > 0, `no ${kind} avatars are listed`);
+    for (const name of names) {
+      await putOnStage(name, kind);
+      try {
+        await movesSmoothly(t, name, "acting");
+      } catch (e) {
+        still.push(`${kind} ${name}: ${e.message}`);
+      }
+    }
+  }
+  assert.deepEqual(still, [], "these avatars do not move while they talk");
   assert.deepEqual(problems, []);
 });

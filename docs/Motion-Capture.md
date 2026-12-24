@@ -201,15 +201,14 @@ script:
 
 - **With a rigged model** for the avatar, chosen on this device or the kit's own, the posed model is drawn in the
   presenter's box, from its bottom edge like a cut-out.
-- **Without one, for the kit's Cartoon pictures**, the lips, eyelids and head of the picture
-  itself move ([below](#the-cartoon-pictures)), and the whole picture follows the body.
-- **Without one, for any other picture** (a Real presenter or an uploaded portrait), the whole
-  picture follows the script a little:
+- **Without one, for the kit's pictures**, Real and Cartoon, the lips, eyelids and head of the
+  picture itself move ([below](#the-kit-pictures)), and the whole picture follows the body.
+- **Without one, for an uploaded portrait**, the whole picture follows the script a little:
   - it tilts with the body's side lean and the head's roll (at most 8 degrees);
   - it slides with the head's turn and dips with a nod;
   - it grows slightly when leaning in.
 
-  Its face is not changed. No flat picture can move its hands; that needs a model.
+  Its face is not changed yet: it has no measured face map.
 
 The preview and the export use the same code: the export renders each frame at its exact time
 (`lib/avatars/performer.ts`). A script that is not on this device leaves the presenter still.
@@ -239,15 +238,17 @@ The setting changes the face, the head's tilt and the body's lean to the side. H
 the glances of a thinking phrase are part of the script and stay. Captured scripts have no
 `emotions` and play as recorded.
 
-## The Cartoon pictures
+## The kit pictures
 
-**Concept AI avatar**, the five [original looks](Original-Looks.md), **AI avatar** when its 3D model
-cannot be loaded, and clones that keep their kit image, speak without a 3D model (`lib/avatars/pictureFace.ts`). The picture itself is bent; no AI model is used:
+**Primary presenter** (the Real photo), **Concept AI avatar**, the five [original looks](Original-Looks.md),
+**AI avatar** when its 3D model cannot be loaded, and clones that keep their kit image, speak without
+a 3D model (`lib/avatars/pictureFace.ts`). The picture itself is bent; no AI model is used, so the
+skin and light of the picture stay as they are and nothing shimmers:
 
 - **Lips:** the jaw and lower lip drop with `jawOpen`, `mouthLowerDown` and `mouthFunnel`, the
   mouth narrows with `mouthPucker` and widens with `mouthStretch`, the corners follow the smile,
   and `mouthPress` or `mouthClose` shuts the lips fully (ب, م). The inside of the mouth is drawn
-  with teeth and tongue; the Concept avatar's own teeth are kept.
+  with teeth and tongue; a picture's own teeth are kept.
 - **Eyelids:** `eyeBlinkLeft` and `eyeBlinkRight` pull the skin over each eye. A drawn look with
   flat colors gets a flat lid instead, with its own line along the edge.
 - **Head:** it turns on the neck with roll, yaw and pitch (at most 5 degrees), while the shoulders
@@ -257,13 +258,21 @@ A drawn look also keeps its own colors inside the mouth, and narrows its mouth l
 does not bend. Its jaw moves over the neck, its shoulders stay still, and a
 raised arm is a separate picture that sways by itself, whatever the face does.
 
-Where the lips, eyes and neck are was measured once for each picture and is kept in the code
-(`FACE_MAPS`). A new kit Cartoon picture needs its own entry; until then it follows as a whole.
+A **photo** (`photo: true`, the Real presenter) is treated as a real face:
 
-This is for Cartoon avatars only. A Real presenter's picture and every uploaded portrait can show a
-real person, so their faces are never made to speak: `faceMapFor` returns nothing for them.
+- the lids close over the eye only, from the skin just above it, with soft corners, so the brows
+  stay as they are;
+- the mouth opens less than a drawing's (70%), and its inside is in shadow;
+- its two hands are pictures of their own (`studio-primary-hand-right.webp` and `-hand-left.webp`,
+  over `studio-primary-body.webp`, where the sweater under the resting hand is filled in). The
+  raised hand turns at the wrist as it explains, the one on the belly moves a little.
 
-Eyebrows, gaze and hands do not move on a picture. The preview and the export call the same code.
+Where the lips, eyes, neck and hands are was measured once for each picture and is kept in the code
+(`FACE_MAPS`): for the photo with MediaPipe's face, hand and pose landmarks. A new kit picture needs
+its own entry; until then it follows as a whole. An uploaded portrait has no entry yet, so it moves
+as a whole picture; measuring its face on the device when it is uploaded is the next step.
+
+Eyebrows and gaze do not move on a picture. The preview and the export call the same code.
 
 ## Where it is stored
 

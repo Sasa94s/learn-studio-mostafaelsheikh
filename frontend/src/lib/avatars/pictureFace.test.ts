@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { KIT_AVATARS } from "./library";
+import { KIT_AVATARS, KIT_PRIMARY_AVATAR_ID } from "./library";
 import { faceBox, faceMapFor, faceMotion, partAngle, warpFace, type PictureFaceMap, type Pixels } from "./pictureFace";
 
 const cartoons = KIT_AVATARS.filter((a) => a.kind === "secondary-cartoon-3d");
+/** Every kit picture whose face moves: the Cartoon ones and the Real presenter's photo. */
+const speaking = KIT_AVATARS.filter((a) => faceMapFor(a));
 const SKIN = [200, 150, 120];
 
 /** A flat skin-colored picture with white eyes and, where the lips are apart, white teeth. */
@@ -41,18 +43,19 @@ function draw(map: PictureFaceMap, frame: Record<string, number>) {
 const middle = (points: PictureFaceMap["mouthUpper"]) => points[Math.floor(points.length / 2)];
 
 describe("the kit's Cartoon pictures", () => {
-  it("moves the face of kit Cartoon pictures only", () => {
+  it("moves the face of every kit picture, Real and Cartoon", () => {
     expect(cartoons.length).toBe(7);
     for (const a of cartoons) expect(faceMapFor(a)).not.toBeNull();
-    for (const a of KIT_AVATARS.filter((x) => x.kind === "primary-human-3d")) expect(faceMapFor(a)).toBeNull();
-    // An uploaded portrait can be a photo of a person: its face is never changed.
+    // Mostafa: the studio moves whichever avatar is picked, his Real photo too.
+    expect(faceMapFor(KIT_AVATARS.find((a) => a.id === KIT_PRIMARY_AVATAR_ID)!)?.photo).toBe(true);
+    // An uploaded portrait has no measured face yet: it moves as a whole picture.
     expect(faceMapFor({ ...cartoons[0], portrait: { dataUrl: "data:," } as never })).toBeNull();
-    // A Real avatar that points at a Cartoon picture, and a name that is not a picture.
-    expect(faceMapFor({ ...cartoons[0], kind: "primary-human-3d" })).toBeNull();
+    // A clone keeps its kit picture, and with it the face map; a name that is not a picture has none.
+    expect(faceMapFor({ ...cartoons[0], kind: "primary-human-3d" })).not.toBeNull();
     expect(faceMapFor({ kind: "secondary-cartoon-3d", imageUrl: "constructor" })).toBeNull();
   });
 
-  it.each(cartoons.map((a) => [a.name, faceMapFor(a)!] as const))("%s: speaks, closes the lips and blinks", (_name, map) => {
+  it.each(speaking.map((a) => [a.name, faceMapFor(a)!] as const))("%s: speaks, closes the lips and blinks", (_name, map) => {
     const rest = draw(map, {});
     const [mx, my] = middle(map.mouthUpper);
     const [ex, top] = middle(map.eyeRight.upper);

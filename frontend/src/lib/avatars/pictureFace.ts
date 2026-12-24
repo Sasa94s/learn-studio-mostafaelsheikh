@@ -3,9 +3,9 @@
  * blink and the head turns on the neck. The stage preview and the video export call the same code
  * with a script frame, so a time always gives the same picture.
  *
- * Only the kit's Cartoon pictures have a face map. A Real presenter's picture, or an uploaded
- * portrait, is never changed here: it follows with a pose of the whole picture (performance.ts).
- * See docs/Motion-Capture.md#the-cartoon-pictures.
+ * The kit's pictures have face maps: the Cartoon ones and the Real presenter's photo (which also
+ * moves its hands). An uploaded portrait has none yet: it follows with a pose of the whole picture
+ * (performance.ts). See docs/Motion-Capture.md#the-kit-pictures.
  */
 import type { AvatarProfile } from "@/types/avatar";
 import type { Frame } from "./animationScript";
@@ -55,6 +55,11 @@ export interface PictureFaceMap {
   chin?: readonly Point[];
   /** The parts that move by themselves. The rest of the picture is then `look-x-body.webp`. */
   moving?: readonly MovingPart[];
+  /**
+   * A photo of a real person: eyelids close over the eye only, from the skin just above it, with soft
+   * corners, so the brows and skin above stay as they are.
+   */
+  photo?: boolean;
   /** For a drawing with its own lines and flat colors. Left out, the face is shaded like a 3D render. */
   drawn?: {
     /** A flat lid that covers the eye from its upper edge. Without it, the skin above the eye is pulled down. */
@@ -106,6 +111,32 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
       skinFromY: 179,
     },
     head: { cx: 370, cy: 185, rx: 128, ry: 188, pivotX: 364, pivotY: 370 },
+  },
+  // The kit's Real presenter: a photo. Points from MediaPipe face, hand and pose landmarks on the picture.
+  "/brand-kit/derived/presenters/studio-primary.webp": {
+    width: 900,
+    height: 926,
+    photo: true,
+    mouthUpper: [[468.2, 273.8], [473.7, 273.2], [478.9, 272.4], [485.7, 271.5], [494.1, 271.5], [503.8, 272], [513.7, 271.7], [522.1, 271.8], [528.7, 272.6], [533.9, 273.5], [539.7, 274.2]],
+    mouthLower: [[468.2, 273.8], [474.2, 275.8], [479.1, 277.2], [485.8, 279], [494, 280.3], [503.8, 281.3], [513.7, 280.7], [522.2, 279], [528.7, 277.4], [533.6, 276.1], [539.7, 274.2]],
+    eyeRight: {
+      upper: [[438, 178.8], [439.8, 176.5], [442.1, 174.1], [446.6, 171.3], [454.1, 169.5], [461.8, 170.1], [469.9, 173.3], [476.2, 177.8], [479, 180.8]],
+      lower: [[438, 178.8], [441.2, 181.1], [444.4, 182.6], [449.2, 183.7], [456.5, 183.9], [464.1, 183], [471.5, 181.8], [476.7, 181.5], [479, 180.8]],
+      skinFromY: 160,
+    },
+    eyeLeft: {
+      upper: [[527.6, 180.9], [530.4, 177.6], [536.4, 173.1], [544.4, 169.8], [552.4, 169.2], [559.6, 170.9], [564.2, 173.8], [566.6, 176.1], [568.3, 178.2]],
+      lower: [[527.6, 180.9], [530.1, 181.4], [535.1, 181.8], [542.3, 182.9], [550.2, 183.6], [557.3, 183.3], [562.1, 182.2], [565.3, 180.7], [568.3, 178.2]],
+      skinFromY: 160,
+    },
+    head: { cx: 503, cy: 190, rx: 138, ry: 190, pivotX: 503, pivotY: 420 },
+    body: [[0, 372], [390, 352], [445, 378], [503, 396], [562, 378], [625, 348], [900, 372]],
+    chin: [[400, 211], [401.2, 233.7], [404.5, 258.1], [411, 283.5], [420.8, 302.7], [431.5, 316.3], [445.1, 328.7], [457.1, 337.4], [469.9, 344.7], [484.7, 350], [503.7, 351.5], [522.8, 350], [538.2, 344.7], [551.4, 337.2], [563.8, 328.4], [578.1, 315.8], [589.6, 302.2], [599.8, 282.7], [606.3, 257.5], [608.9, 233], [609.2, 210]],
+    moving: [
+      // The raised right hand turns at the wrist, as if it were explaining; the one on the belly rests.
+      { part: "hand-right", over: true, pivot: [165, 740], swingDeg: 5, periodMs: 2600 },
+      { part: "hand-left", over: true, pivot: [680, 830], swingDeg: 2.5, periodMs: 3400 },
+    ],
   },
   // The original looks: their points come from the drawings in scripts/looks/.
   "/brand-kit/derived/presenters/look-bold.webp": {
@@ -228,7 +259,7 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
 
 /** The face map of the picture an avatar shows, or null when its face must not move. */
 export function faceMapFor(avatar: Pick<AvatarProfile, "kind" | "portrait" | "imageUrl">): PictureFaceMap | null {
-  if (avatar.kind !== "secondary-cartoon-3d" || avatar.portrait || !avatar.imageUrl) return null;
+  if (avatar.portrait || !avatar.imageUrl) return null;
   return Object.hasOwn(FACE_MAPS, avatar.imageUrl) ? FACE_MAPS[avatar.imageUrl] : null;
 }
 
@@ -341,6 +372,11 @@ const LASH_PX = 3;
 const TEETH: Rgb = [238, 230, 222];
 const CAVITY: Rgb = [58, 22, 24];
 const TONGUE: Rgb = [158, 76, 74];
+/** In a photo the inside of the mouth is in shadow. */
+const PHOTO_TEETH: Rgb = [214, 204, 192];
+const PHOTO_CAVITY: Rgb = [30, 11, 12];
+const PHOTO_TONGUE: Rgb = [104, 48, 48];
+const PHOTO_OPEN = 0.7;
 
 /**
  * Draws the face for a motion into `out`, which has the size of `faceBox(map)`. Each pixel looks
@@ -351,9 +387,11 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
   const { data, width, height } = src;
   const { head, drawn } = map;
   const lashPx = drawn?.lashPx ?? LASH_PX;
-  const teethColor = drawn?.teeth ?? TEETH;
-  const cavity = drawn?.cavity ?? CAVITY;
-  const tongueColor = drawn?.tongue ?? TONGUE;
+  const teethColor = drawn?.teeth ?? (map.photo ? PHOTO_TEETH : TEETH);
+  const cavity = drawn?.cavity ?? (map.photo ? PHOTO_CAVITY : CAVITY);
+  const tongueColor = drawn?.tongue ?? (map.photo ? PHOTO_TONGUE : TONGUE);
+  // A real mouth opens less than a drawn one while it speaks.
+  if (map.photo) m = { ...m, drop: m.drop * PHOTO_OPEN, raise: m.raise * PHOTO_OPEN };
   const cos = Math.cos(m.roll);
   const sin = Math.sin(m.roll);
   const shiftX = m.shiftX * head.rx;
@@ -490,6 +528,12 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
             break;
           }
           lid = clamp(edge - y + 0.5, 0, 1);
+          if (map.photo) {
+            const x0 = eye.upper[0][0];
+            const x1 = eye.upper[eye.upper.length - 1][0];
+            const corner = Math.min(6, (x1 - x0) * 0.15);
+            lid *= smooth(top - 3, top + 0.5, y) * smooth(x0, x0 + corner, x) * (1 - smooth(x1 - corner, x1, x));
+          }
           if (lid <= 0) continue;
           const lashFrom = edge - lashPx;
           const lash = smooth(lashFrom - 1, lashFrom + 1, y);
