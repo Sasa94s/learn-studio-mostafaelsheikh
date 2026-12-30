@@ -70,6 +70,13 @@ def sample_expression(rng: np.random.Generator) -> np.ndarray:
             x[j] *= 0.15
         else:
             x[i] *= 0.15
+    # Laughs and shouts: the widest mouths, which random mixing almost never reaches.
+    if rng.random() < 0.12:
+        laugh = rng.random() < 0.6
+        x[INDEX["jawOpen"]] = rng.uniform(0.15 if laugh else 0.5, 1)
+        for name, low, high in (("mouthSmile", 0.4, 1), ("cheekSquint", 0.2, 0.9), ("mouthUpperUp", 0.1, 0.8)) if laugh else (("mouthUpperUp", 0.1, 0.9), ("mouthLowerDown", 0.2, 1), ("mouthStretch", 0, 0.7)):
+            x[INDEX[name + "Left"]] = x[INDEX[name + "Right"]] = rng.uniform(low, high)
+        x[INDEX["mouthPucker"]] = x[INDEX["mouthClose"]] = x[INDEX["cheekPuff"]] = 0
     # The lip positions Arabic needs most are rare by chance, so they get their own share.
     lips = rng.random()
     if lips < 0.12:
@@ -118,12 +125,14 @@ class FaceMaker:
         self.scalp_y = np.where(skin, p[:, 1] - 0.55 * np.maximum(p[:, 2] - 0.03, 0), -1).astype(np.float32)
         self.beard = np.clip(g["chin_region"] + g["left_cheek_region"] * 0.8 + g["right_cheek_region"] * 0.8 + g["left_parotid_region"] * 0.6
                              + g["right_parotid_region"] * 0.6 + g["upper_lip_region"] + g["lower_lip_region"] * 0.7, 0, 1) * (1 - np.clip(g["upper_lip"] + g["lower_lip"], 0, 1))
+        self.skin = skin.astype(np.float32)
         self.brow = np.clip(g["left_brow_region"] + g["right_brow_region"], 0, 1)
         self.brow_center = p[g["left_brow_region"] > 0.5].mean(0)[1]
 
     # -------------------------------------------------------------- looks
 
-    def _albedo(self, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    def _albedo(self, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """Colour and gloss of every vertex, the hair colour, and how much of each vertex is under hair."""
         g, p = self.head.groups, self.head.template
         tone = rng.random()
         light, dark = np.array([0.88, 0.68, 0.56]), np.array([0.24, 0.14, 0.09])
@@ -153,10 +162,12 @@ class FaceMaker:
         if rng.random() < 0.4:
             grain = 0.75 + 0.25 * np.sin(p @ rng.normal(0, 900, 3))
             paint(self.beard * grain, hair, rng.uniform(0.15, 0.95))
+        scalp = np.zeros(len(p))
         if rng.random() < 0.85:
             start = rng.uniform(0.300, 0.335)
             wave = 0.004 * np.sin(p[:, 0] * rng.uniform(40, 200) + rng.uniform(0, 6))
-            paint((self.scalp_y - start + wave) / 0.006, hair)
+            scalp = np.clip((self.scalp_y - start + wave) / 0.006, 0, 1)
+            paint(scalp, hair)
         paint(g["eye_interiors"], np.array([0.86, 0.83, 0.80]) * rng.uniform(0.75, 1.05))
         iris = [(0.16, 0.08, 0.04), (0.30, 0.18, 0.08), (0.25, 0.32, 0.18), (0.25, 0.38, 0.5)][rng.choice(4, p=[0.5, 0.25, 0.1, 0.15])]
         paint(g["irises"], iris)
@@ -168,7 +179,7 @@ class FaceMaker:
         paint(g["mouth_sock"], (0.22, 0.06, 0.06))
         gloss = np.where(g["eye_interiors"] > 0.5, 0.35, gloss)
         gloss = np.where((g["teeth"] + g["tongue"]) > 0.5, 0.12, gloss)
-        return np.clip(color, 0, 1).astype(np.float32), gloss.astype(np.float32)
+        return np.clip(color, 0, 1).astype(np.float32), gloss.astype(np.float32), hair, scalp
 
     def _background(self, rng, n):
         small = rng.random((rng.integers(2, 9), rng.integers(2, 9), 3)).astype(np.float32)
@@ -208,15 +219,108 @@ class FaceMaker:
             cv2.line(img, a.astype(int).tolist(), (a + along * n).astype(int).tolist(), (albedo_rgb * shade_ * 0.75).tolist(), int(width) + 2, cv2.LINE_AA)
             cv2.line(img, a.astype(int).tolist(), (a + along * n).astype(int).tolist(), (albedo_rgb * shade_).tolist(), max(int(width) - 1, 1), cv2.LINE_AA)
 
+    # -------------------------------------------------------------- hair, clothes and things in the way
+
+    @staticmethod
+    def _strands(rng, color, n):
+        """A picture of hair: one colour in thin, slightly slanted streaks."""
+        streaks = cv2.resize(rng.uniform(0.35, 1.5, (int(rng.integers(3, 9)), n // int(rng.integers(1, 4)))).astype(np.float32), (n, n), interpolation=cv2.INTER_CUBIC)
+        slant = np.array([[1, rng.uniform(-0.5, 0.5), 0], [0, 1, 0]], np.float32)
+        streaks = cv2.warpAffine(streaks, slant, (n, n), borderMode=cv2.BORDER_REFLECT)
+        return streaks[..., None] * np.asarray(color, np.float32) * rng.uniform(0.5, 1.6)
+
+    @staticmethod
+    def _cover(img, mask, over, soft):
+        if soft > 0:
+            mask = cv2.GaussianBlur(mask, (0, 0), soft)
+        img[:] = img * (1 - mask[..., None]) + over * mask[..., None]
+
+    def _behind(self, img, marks, hair, rng, n):
+        """Neck and shoulders, long hair, and other people's skin at the edges."""
+        chin, middle, wide = marks[8], marks[27:36].mean(0), np.linalg.norm(marks[0] - marks[16]) + 1
+        if rng.random() < 0.15:
+            cv2.ellipse(img, rng.integers(0, n, 2).tolist(), (rng.uniform(0.08, 0.35, 2) * n).astype(int).tolist(), float(rng.uniform(0, 180)), 0, 360, (np.array([0.7, 0.5, 0.4]) * rng.uniform(0.2, 1.2)).tolist(), -1)
+        if rng.random() < 0.7:
+            y = chin[1] + wide * rng.uniform(0.15, 0.6)
+            half = wide * rng.uniform(0.5, 0.8)
+            body = np.array([[middle[0] - half, y], [middle[0] + half, y], [middle[0] + half * 2.6, n * 1.6], [middle[0] - half * 2.6, n * 1.6]])
+            cv2.fillConvexPoly(img, body.astype(np.int32), rng.random(3).tolist(), cv2.LINE_AA)
+        if rng.random() < 0.45:
+            mask = np.zeros((n, n), np.float32)
+            half, top, length = wide * rng.uniform(0.6, 1.0), middle[1] - wide * rng.uniform(0.7, 1.1), wide * rng.uniform(0.2, 2)
+            cv2.ellipse(mask, middle.astype(int).tolist(), (int(half), int(middle[1] - top)), 0, 180, 360, 1, -1)
+            cv2.fillConvexPoly(mask, np.array([[middle[0] - half, middle[1]], [middle[0] + half, middle[1]], [middle[0] + half * rng.uniform(0.8, 1.3), middle[1] + length], [middle[0] - half * rng.uniform(0.8, 1.3), middle[1] + length]]).astype(np.int32), 1)
+            self._cover(img, mask, self._strands(rng, hair, n), n * 0.01)
+
+    def _in_front(self, img, xy, marks, hair, rng, n):
+        """Lashes, the line between the lips, beard hairs, locks, a fringe or hat, and objects."""
+        wide = np.linalg.norm(marks[0] - marks[16]) + 1
+        line = lambda p, color, w: cv2.polylines(img, [np.round(p * 8).astype(np.int32)], False, color, w, cv2.LINE_AA, 3)  # noqa: E731
+        if rng.random() < 0.5:
+            over = img.copy()
+            for lid in (marks[36:40], marks[42:46]):
+                cv2.polylines(over, [np.round(lid * 8).astype(np.int32)], False, (0.03, 0.02, 0.02), max(1, int(wide * rng.uniform(0.004, 0.03))), cv2.LINE_AA, 3)
+            a = rng.uniform(0.3, 0.95)
+            img[:] = img * (1 - a) + over * a
+        inner = (marks[[60, 61, 62, 63, 64]] + marks[[60, 67, 66, 65, 64]]) / 2
+        if np.linalg.norm(marks[62] - marks[66]) < wide * 0.02 and rng.random() < 0.7:
+            line(inner, (np.array([0.2, 0.08, 0.07]) * rng.uniform(0.3, 1.5)).tolist(), max(1, int(wide * rng.uniform(0.003, 0.014))))
+        if rng.random() < 0.3:
+            at = xy[rng.choice(len(xy), int(rng.integers(80, 900)), p=self.beard / self.beard.sum())]
+            at = at + rng.normal(0, wide * 0.008, at.shape)
+            tip = at + rng.normal((0, wide * 0.02), wide * 0.014, at.shape)
+            cv2.polylines(img, list(np.round(np.stack([at, tip], 1) * 8).astype(np.int32)), False, (np.asarray(hair) * rng.uniform(0.6, 1.8)).tolist(), 1, cv2.LINE_AA, 3)
+        brow, up = marks[17:27], marks[27] - marks[8]
+        for side in (marks[0:8], marks[16:8:-1]):
+            if rng.random() < 0.16:
+                out = side[0] - marks[27]
+                path = np.vstack([marks[27] + up * rng.uniform(0.6, 0.9), side[0] + up * 0.3 + out * rng.uniform(-0.4, 0.2), side[: rng.integers(2, 8)] + out * rng.uniform(-0.35, 0.15)])
+                mask = np.zeros((n, n), np.float32)
+                cv2.polylines(mask, [path.astype(np.int32)], False, 1, max(2, int(wide * rng.uniform(0.04, 0.28))), cv2.LINE_AA)
+                self._cover(img, mask, self._strands(rng, hair, n), n * 0.006)
+        if rng.random() < 0.18:
+            edge = brow + up * rng.uniform(-0.12, 0.3) + rng.normal(0, wide * 0.02, brow.shape)
+            edge = np.vstack([edge[0] + (edge[0] - edge[-1]) * 0.25, edge, edge[-1] + (edge[-1] - edge[0]) * 0.25])
+            mask = np.zeros((n, n), np.float32)
+            cv2.fillPoly(mask, [np.vstack([edge, edge[::-1] + up * 1.2]).astype(np.int32)], 1)
+            hat = rng.random() < 0.35
+            self._cover(img, mask, np.asarray(rng.random(3), np.float32) if hat else self._strands(rng, hair, n), n * 0.004)
+        if rng.random() < 0.15:
+            center, angle = marks[rng.integers(0, 68)] + rng.normal(0, wide * 0.15, 2), rng.uniform(0, 6.3)
+            mask, r = np.zeros((n, n), np.float32), wide * rng.uniform(0.05, 0.3)
+            if rng.random() < 0.6:
+                cv2.ellipse(mask, center.astype(int).tolist(), (int(r) + 1, int(r * rng.uniform(0.5, 1)) + 1), float(np.degrees(angle)), 0, 360, 1, -1)
+            if rng.random() < 0.7:
+                cv2.line(mask, center.astype(int).tolist(), (center + 2 * n * np.array([np.cos(angle), np.sin(angle)])).astype(int).tolist(), 1, max(1, int(r * rng.uniform(0.2, 1.6))), cv2.LINE_AA)
+            self._cover(img, mask, self._background(rng, n), n * 0.002)
+
+    def _shadow(self, v, light, rng):
+        """How much of a light reaches each vertex: 0 where the nose, brow or chin is in its way."""
+        side = np.cross(light, (0, 1, 0.01))
+        side /= np.linalg.norm(side)
+        up = np.cross(side, light)
+        q = np.stack([v @ side, v @ up, v @ light], 1)
+        m = 160
+        at = (((q[:, :2] - q[:, :2].min(0)) / np.ptp(q[:, :2], 0).max()) * (m - 4) + 2).astype(np.float32)
+        zbuf = np.full((m, m), np.inf, np.float32)
+        depth = (-q[:, 2]).astype(np.float32)
+        tri, blank = self.head.triangles, np.zeros((m, m, 3), np.float32)
+        color = np.zeros((len(v), 3), np.float32)
+        rasterize(at, depth, color, tri, blank, zbuf)
+        rasterize(at, depth, color, tri[:, ::-1].copy(), blank, zbuf)
+        i = at.astype(int)
+        return np.clip(1 - (depth - zbuf[i[:, 1], i[:, 0]] - 0.004) / rng.uniform(0.002, 0.012), 0, 1).astype(np.float32)
+
     # -------------------------------------------------------------- one picture
 
     def make(self, rng: np.random.Generator, arkit: np.ndarray | None = None, identity: np.ndarray | None = None,
-             pose: np.ndarray | None = None, plain: bool = False) -> Sample:
-        """One face. `plain` leaves out glasses, hands and camera faults."""
+             pose: np.ndarray | None = None, plain: bool = False, share: tuple[float, float] = (0.62, 0.94), off: float = 0.07) -> Sample:
+        """One face. `plain` leaves out hair, glasses, hands and camera faults. The landmarks take a
+        `share` of the picture's side, up to `off` of it away from the middle."""
         x = sample_expression(rng) if arkit is None else np.asarray(arkit, np.float32)
-        who = rng.normal(0, 0.9, self.head.identity_dim).astype(np.float32) if identity is None else identity
+        who = rng.normal(0, 1.1, self.head.identity_dim).astype(np.float32) if identity is None else identity
         if pose is None:
-            pose = np.clip(rng.normal(0, 1, 3) * (0.22, 0.38, 0.14), -0.95, 0.95)
+            pose = np.clip(rng.normal(0, 1, 3) * (0.25, 0.42, 0.2), -1.05, 1.05)
         pose = np.asarray(pose, np.float32)
         v = self.head.vertices(who, x)
         center = self.head.landmarks(v).mean(0) - (0, 0, 0.06)
@@ -228,24 +332,37 @@ class FaceMaker:
         depth = dist - v[:, 2]
         face = marks / (dist - marks[:, 2:])
         spread = np.ptp(face[:, :2], axis=0).max()
-        focal = n * rng.uniform(0.62, 0.94) / spread
+        focal = n * rng.uniform(*share) / spread
         mid = (face[:, :2].max(0) + face[:, :2].min(0)) / 2
-        shift = rng.uniform(-0.07, 0.07, 2) * n
-
+        shift = rng.uniform(-off, off, 2) * n
 
         def place(p):
             return (n / 2 + shift + focal * (p - mid) * (1, -1)).astype(np.float32)
 
         xy, marks_xy = place(v[:, :2] / depth[:, None]), place(face[:, :2])
 
-        albedo, gloss = self._albedo(rng)
+        albedo, gloss, hair, scalp = self._albedo(rng)
         normals = vertex_normals(v, self.head.triangles)
+        if not plain:
+            # Hair has volume, and skin has folds that only the light shows.
+            puff = scalp * rng.uniform(0, 0.03) * (1 + 0.5 * np.sin(v @ rng.normal(0, 120, 3)))
+            v = (v + normals * puff[:, None]).astype(np.float32)
+            depth = dist - v[:, 2]
+            xy = place(v[:, :2] / depth[:, None])
+            bump = np.zeros(len(v))
+            for freq, amp in ((250, 0.0012), (700, 0.0005)):
+                bump += amp * rng.uniform(0, 1) * np.sin(v @ rng.normal(0, freq, (4, 3)).T + rng.uniform(0, 6.3, 4)).mean(1)
+            normals = vertex_normals((v + normals * (bump * self.skin)[:, None]).astype(np.float32), self.head.triangles)
         lights = rng.integers(1, 4)
         dirs = rng.normal(0, 1, (lights, 3)) + (0, 0.5, 0.9)
         dirs = (dirs / np.linalg.norm(dirs, axis=1, keepdims=True)).astype(np.float32)
         rgb = rng.uniform(0.15, 0.8, (lights, 1)) * (1 + rng.normal(0, 0.12, (lights, 3)))
-        base = rng.uniform(0.15, 0.65)
+        base = rng.uniform(0.03, 0.65)
         color = shade(normals, albedo, gloss, dirs, rgb.astype(np.float32), base * rng.uniform(0.8, 1.2, 3), base * rng.uniform(0.3, 0.9, 3))
+        if not plain and rng.random() < 0.6:
+            shaded = shade(normals, albedo, gloss, dirs[1:], rgb[1:].astype(np.float32), base * np.ones(3), base * 0.6 * np.ones(3))
+            lit = self._shadow(v, dirs[0], rng)[:, None]
+            color = color * lit + shaded * (1 - lit)
         # Light does not reach far into the mouth.
         g = self.head.groups
         inside = np.clip(g["mouth_sock"] + g["gums"] + g["teeth"] + g["tongue"], 0, 1)
@@ -253,25 +370,59 @@ class FaceMaker:
         behind = np.clip((lip_z - (self.head.template[:, 2] + x[INDEX["tongueOut"]] * 0.03 * g["tongue"])) / 0.045, 0, 1)
         color *= (1 - inside * behind * rng.uniform(0.6, 0.95))[:, None].astype(np.float32)
 
+        if not plain and rng.random() < 0.9:  # a camera sets its exposure for the face
+            front = (self.head.groups["hockey_mask"] > 0.5) & (normals[:, 2] > 0.2)
+            color *= np.float32(rng.uniform(0.12, 0.6) / max(color[front].mean(), 0.02))
         img = self._background(rng, n).astype(np.float32)
+        if not plain:
+            self._behind(img, marks_xy, hair, rng, n)
         zbuf = np.full((n, n), np.inf, np.float32)
         rasterize(xy, depth.astype(np.float32), color.astype(np.float32), self.head.triangles, img, zbuf)
         if not plain:
+            self._in_front(img, xy, marks_xy, hair, rng, n)
             if rng.random() < 0.25:
                 self._glasses(img, xy, rng, n)
             if rng.random() < 0.12:
                 self._hand(img, albedo[self.head.mark_ids[27:31, 0]].mean(0) * (base + 0.4), marks_xy[48:68].mean(0), rng, n)
         return Sample(self._camera(img, rng, plain), x, pose, (marks_xy / n).astype(np.float32))
 
+    def scene(self, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+        """A whole camera picture, and where the face is in it: middle x, y and side of its landmarks,
+        from 0 to 1. The side is 0 when nobody is there."""
+        if rng.random() < 0.3:
+            n = self.size * 2
+            img = self._background(rng, n).astype(np.float32)
+            marks = rng.uniform(0, n, 2) + rng.normal(0, n * 0.2, (70, 2))
+            if rng.random() < 0.5:  # clothes, hair and skin with no face among them
+                self._behind(img, marks, rng.random(3) * 0.3, rng, n)
+            return self._camera(img, rng, False), np.zeros(3, np.float32)
+        big = np.exp(rng.uniform(np.log(0.09), np.log(0.8)))
+        s = self.make(rng, share=(big, big), off=0.5 - big * 0.45)
+        lo, hi = s.points.min(0), s.points.max(0)
+        return s.image, np.array([*(lo + hi) / 2, (hi - lo).max()], np.float32)
+
     def _camera(self, img, rng, plain):
         img = cv2.resize(np.clip(img, 0, 1.5), (self.size, self.size), interpolation=cv2.INTER_AREA)
         if not plain:
-            img = img * rng.uniform(0.7, 1.3) * (1 + rng.normal(0, 0.05, 3).astype(np.float32))
+            if rng.random() < 0.5:  # colour from none to strong, and contrast
+                gray = img.mean(2, keepdims=True)
+                img = gray + (img - gray) * (0 if rng.random() < 0.35 else rng.uniform(0.3, 1.6))
+                img = np.maximum((img - 0.4) * rng.uniform(0.6, 1.6) + 0.4, 0)
+            if rng.random() < 0.12:  # the picture ends: black, as the crop has past a photo's edge
+                side, k = rng.integers(0, 4), int(self.size * rng.uniform(0.03, 0.3))
+                np.rot90(img, side)[:k] = 0
+            img = img * rng.uniform(0.6, 1.4) * (1 + rng.normal(0, 0.05, 3).astype(np.float32))
             if rng.random() < 0.4:
-                s = int(self.size * rng.uniform(0.35, 0.9))
+                s = max(8, int(self.size * rng.uniform(0.25, 0.9)))
                 img = cv2.resize(cv2.resize(img, (s, s), interpolation=cv2.INTER_AREA), (self.size, self.size), interpolation=cv2.INTER_LINEAR)
             if rng.random() < 0.3:
                 img = cv2.GaussianBlur(img, (0, 0), rng.uniform(0.3, 1.3) * self.size / SIZE)
+            if rng.random() < 0.12:  # something moved
+                k = np.zeros((9, 9), np.float32)
+                a = rng.uniform(0, np.pi)
+                d = np.array([np.cos(a), np.sin(a)]) * rng.uniform(1, 4)
+                cv2.line(k, (4 - d).round().astype(int).tolist(), (4 + d).round().astype(int).tolist(), 1)
+                img = cv2.filter2D(img, -1, k / k.sum())
             img = img + rng.normal(0, rng.uniform(0.002, 0.04), img.shape).astype(np.float32)
         out = (np.clip(img, 0, 1) ** (1 / rng.uniform(1.0, 1.9)) * 255).astype(np.uint8)
         if not plain and rng.random() < 0.5:

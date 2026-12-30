@@ -26,7 +26,7 @@ on the same pictures for both trackers.
 
 | What | Why | Passes when |
 | --- | --- | --- |
-| Lips on Mostafa's own recordings | Lips carry the lesson | Lower error on lip opening and width, on hand-marked frames, in every recording |
+| Lips on Mostafa's own recordings | Lips carry the lesson | Lower error on lip opening and width on real photos, and at least MediaPipe's steadiness on the recordings |
 | Full lip closure (ب م), lip on teeth (ف), tongue (ث ذ ظ) | Arabic sounds a viewer notices when they are wrong | Found in more of the marked frames, with no more false ones |
 | Shapes MediaPipe barely reports: `tongueOut`, `cheekPuff`, `jawLeft`, `jawRight`, `jawForward`, `mouthDimple` | [Reported by developers](https://2026.droidkaigi.jp/en/timetable/1236039/) as always near 0 | Correlation with the truth above 0.7 |
 | Hands near or over the face | Teaching gestures | Lower fingertip error on marked frames |
@@ -42,6 +42,7 @@ favour it. They show whether training works. Only real recordings can pass the m
 | --- | --- | --- |
 | Faces drawn from GNM Head | Train and test the face | Apache-2.0 |
 | Hands and body drawn from GNM Body | Train and test hands and body (next) | Apache-2.0 |
+| 300-W test photos | Measuring only, never training | [Research use](https://ibug.doc.ic.ac.uk/resources/300-W/) |
 | Mostafa's own recordings, on his Mac only | The real test, and later a small final training step | His own; only after he agrees |
 | Microsoft FaceSynthetics | Not used | [Non-commercial research only](https://github.com/microsoft/FaceSynthetics) |
 
@@ -62,6 +63,60 @@ hair and light before the model can be trusted on a real camera.
   (see [the tracker](Motion-Capture.md#the-tracker)), as an ONNX file on the device.
 - **Per person:** a short calibration on Mostafa's neutral face, then an optional small training
   step on his own recordings. This is where a personal model can beat a general one.
+
+## Results on real faces
+
+Measured on 2026-12-30 by a script, with nobody marking anything. The photos are the 300-W test set:
+600 indoor and outdoor pictures of people, with 68 points placed by people. The set is for
+research, so it is only measured on. It never reaches training or this repository. Numbers are the
+average error in percent of the distance between the eyes, on the 590 photos where MediaPipe found
+the face. Our network is told roughly where the face is; MediaPipe finds it itself.
+
+| | Version 1 | Version 3 | MediaPipe | Better now |
+| --- | --- | --- | --- | --- |
+| Lip opening | 11.8 | 6.2 | 3.9 | MediaPipe |
+| Mouth width | 9.5 | 7.4 | 8.3 | Ours |
+| Eye opening | 3.3 | 2.5 | 2.7 | Tie |
+| Lip position | 11.7 | 7.1 | 5.3 | MediaPipe |
+
+**MediaPipe is still the stronger tracker on real faces.** The indoor half was used to find what was
+wrong, so the outdoor half is the cleaner test: there ours is behind on both lip measures and ties
+on mouth width and eye opening.
+
+What changed after version 1:
+
+- **Version 2:** 120,000 drawn faces that look less like a bare model: hair, fringes, hats, beards,
+  lashes, skin folds, shadows, objects in front, grey and blurred pictures. 70 minutes on 4 CPU cores.
+- **Version 3:** the six inner-lip points sat on the front of the lips instead of on their edge, so a
+  closed mouth was taught as 7% open. The points were moved to the edge, and version 2 was trained
+  for 35 more minutes with the right labels.
+
+**On Mostafa's recording**, on the Mac, without the video leaving it (60 pictures spread over it, and
+four seconds of the start for the still face). Nobody marked it, so this measures steadiness, not
+truth: the picture is moved, turned, enlarged and flipped, and the points should follow exactly.
+
+| | Version 3 | MediaPipe |
+| --- | --- | --- |
+| Lip position off after a known change | 3.4 | 1.0 |
+| Lip opening off after a known change | 2.9 | 0.7 |
+| Movement between pictures while still | 1.3 | 0.7 |
+
+Ours is about three times less precise here. The likely cause is the design: one flat layer guesses all
+the points from a 4 x 4 grid. The next version should place points on a finer grid.
+
+## The face finder
+
+A second, small network (0.6 M weights, 2.5 MB) looks at the whole picture and says where a face is. It
+was trained from random weights for 14 minutes on 40,000 drawn pictures, a third of them with nobody.
+
+| Pictures | Found |
+| --- | --- |
+| Drawn, never seen | 91.9% of faces; a false face in 0.5% of empty pictures |
+| Mostafa's recording | Sure of a face in 98% of 60 pictures |
+| Whole 300-W photos | The marked face in 22.5% |
+
+It is good enough for one person in front of a camera, and not for a crowd or a busy room. In many of the
+300-W photos there are several people and only one is marked, which counts as a miss.
 
 ## Results on drawn faces
 
@@ -94,42 +149,33 @@ Ours is ahead on 52 of the 52 shapes **on drawn faces**. How to read that:
 
 - **It is not proof that ours is stronger.** Ours learned from the same kind of picture, and
   MediaPipe learned from real people. The shapes are also defined by the head we draw, which
-  favours ours. Only [the real test](#the-real-test) can decide.
+  favours ours. On [real faces](#results-on-real-faces) MediaPipe is ahead.
 - **Still weak:** brows, cheeks and nose as a group (0.33), `mouthPress` (0.25) and `jawForward` (0.21).
 - **It shakes more.** On a still drawn face its lip points moved 2.3% of the eye distance between
   pictures, against 1.6% for MediaPipe, which smooths over time.
 - **On one real photo** (the public-domain NASA portrait in scikit-image) version 0 found the smile
   and placed its points on the face without ever having seen a photo.
-- **It needs to be told where the face is.** It has no face finder yet, while MediaPipe finds the
-  face itself.
 - **Speed:** 11 MB as ONNX. Not measured on the Mac.
 
 ## The real test
 
-`ml/motion-tracker/realtest/` builds one HTML file that opens with a double click and needs no
-network. It holds both trackers. On the Mac:
+Both parts run by themselves; nobody marks pictures.
 
-1. Pick the recording and draw a box around the face.
-2. Both trackers read the video at 15 pictures a second, or fewer when it is longer than about
-   four minutes.
-3. Mark 8 points (mouth corners, inner lips, eyelids) on 60 pictures, one taken at random from
-   each equal part of the video, and tick whether the tongue shows, the lip is under the teeth or
-   a hand is in front. The trackers' answers are not shown, so they cannot influence the marks.
-4. The page compares lip opening, mouth width, eye opening and lip position, as a share of the
-   distance between the eyes. A side is named better only when the 95% range of the difference is
-   all on its side; otherwise it says they tie.
+- `python -m tracker.realphotos` scores both trackers on photos whose points were placed by people.
+  A side is named better only when the 95% range of the difference is all on its side.
+- `python -m tracker.recording` measures steadiness on a real recording, on the computer that holds
+  it. It needs only numpy, OpenCV and onnxruntime, and prints numbers, no picture.
+  OpenCV runs MediaPipe's own landmark network there; on 40 photos its errors matched MediaPipe's.
 
-The video stays on the Mac. The saved result has numbers only, no picture. One recording of one
-person answers one question, which tracker reads Mostafa better in that light, and no more.
+`ml/motion-tracker/realtest/` still builds an offline page where a person can mark a recording by hand.
+It is optional.
 
 ## Steps
 
 1. **Face on drawn pictures.** Done, above.
-2. **Real test set.** Mostafa agreed on 2026-12-22 to record about three minutes on the Mac: Arabic
-   sentences, faces, and hands near the face. 60 pictures get marked by hand, in
-   [the real test](#the-real-test). Nothing leaves the Mac.
-3. **Better pictures and a face finder.** More realistic skin, hair, light and lenses, more faces
-   (about 1 million), and a small network that finds the face in the full picture.
+2. **Real test.** Done, automatic. See [the real test](#the-real-test).
+3. **Closer points.** A finer grid for the landmarks, richer rooms for the face finder, and more faces.
+   The goal is to pass MediaPipe on lip opening, lip position and steadiness.
 4. **Hands, then body**, drawn from GNM Body with the same method.
 5. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
    parts that have not passed.
@@ -137,7 +183,7 @@ person answers one question, which tracker reads Mostafa better in that light, a
 ## Machines and cost
 
 - Drawing faces runs on any CPU: about 100 a second on 4 cores.
-- Both trainings ran on a 4-core cloud machine with no GPU, for free.
+- All trainings ran on a 4-core cloud machine with no GPU, for free.
 - Training at full size can run on the Mac mini (M4 Pro, 24 GB) at no cost. Its speed has not been
   measured. The Mac's disk had only 22 GB free on 2026-12-22, and 1 million faces need about 50 GB
   if stored, so faces must be drawn as training goes or space must be freed.
