@@ -71,12 +71,18 @@ def sample_expression(rng: np.random.Generator) -> np.ndarray:
         else:
             x[i] *= 0.15
     # Laughs and shouts: the widest mouths, which random mixing almost never reaches.
-    if rng.random() < 0.12:
+    if rng.random() < 0.18:
         laugh = rng.random() < 0.6
         x[INDEX["jawOpen"]] = rng.uniform(0.15 if laugh else 0.5, 1)
         for name, low, high in (("mouthSmile", 0.4, 1), ("cheekSquint", 0.2, 0.9), ("mouthUpperUp", 0.1, 0.8)) if laugh else (("mouthUpperUp", 0.1, 0.9), ("mouthLowerDown", 0.2, 1), ("mouthStretch", 0, 0.7)):
             x[INDEX[name + "Left"]] = x[INDEX[name + "Right"]] = rng.uniform(low, high)
         x[INDEX["mouthPucker"]] = x[INDEX["mouthClose"]] = x[INDEX["cheekPuff"]] = 0
+    # Grins with the teeth together: open lips over a closed jaw.
+    elif rng.random() < 0.12:
+        x[INDEX["jawOpen"]] = rng.uniform(0, 0.2)
+        for name, low, high in (("mouthUpperUp", 0.2, 1), ("mouthLowerDown", 0.2, 1), ("mouthSmile", 0, 1), ("mouthStretch", 0, 0.8)):
+            x[INDEX[name + "Left"]] = x[INDEX[name + "Right"]] = rng.uniform(low, high)
+        x[INDEX["mouthPucker"]] = x[INDEX["mouthFunnel"]] = x[INDEX["mouthClose"]] = x[INDEX["cheekPuff"]] = 0
     # The lip positions Arabic needs most are rare by chance, so they get their own share.
     lips = rng.random()
     if lips < 0.12:
@@ -152,7 +158,7 @@ class FaceMaker:
         if rng.random() < 0.15:
             lips = np.array([rng.uniform(0.4, 0.8), rng.uniform(0.05, 0.3), rng.uniform(0.1, 0.35)])
         lip_mask = g["upper_lip"] + g["lower_lip"]
-        paint(lip_mask, lips, rng.uniform(0.5, 1))
+        paint(lip_mask, lips, rng.uniform(0.1, 1))  # many lips are close to the skin around them
         gloss = gloss + np.clip(lip_mask, 0, 1) * rng.uniform(0, 0.25)
         hair = np.array([0.05, 0.04, 0.035]) + rng.random() ** 3 * np.array([0.5, 0.35, 0.2])
         if rng.random() < 0.12:
