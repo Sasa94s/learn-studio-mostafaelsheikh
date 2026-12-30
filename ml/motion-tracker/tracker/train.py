@@ -99,7 +99,10 @@ def main() -> None:
             loss_s = ((shapes - t_shapes) ** 2 * weight).mean()
             loss_p = F.smooth_l1_loss(pose, t_pose, beta=0.1)
             loss_m = F.smooth_l1_loss(points, t_points, beta=0.01)
-            loss = loss_s * 20 + loss_p + loss_m * 12
+            # How far apart the lips are matters more than where they are: speech is read from it.
+            apart = lambda p: p[:, 61:64] - p[:, [67, 66, 65]]  # noqa: E731
+            loss_g = F.smooth_l1_loss(apart(points), apart(t_points), beta=0.005)
+            loss = loss_s * 20 + loss_p + loss_m * 12 + loss_g * 6
             if o.pairs:  # both looks have to agree on the face, or the points shake in a video
                 one, two = (((points - back[1]) @ back[0])).chunk(2)
                 a, b = shapes.chunk(2)

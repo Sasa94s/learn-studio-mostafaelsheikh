@@ -83,6 +83,11 @@ def sample_expression(rng: np.random.Generator) -> np.ndarray:
         for name, low, high in (("mouthUpperUp", 0.2, 1), ("mouthLowerDown", 0.2, 1), ("mouthSmile", 0, 1), ("mouthStretch", 0, 0.8)):
             x[INDEX[name + "Left"]] = x[INDEX[name + "Right"]] = rng.uniform(low, high)
         x[INDEX["mouthPucker"]] = x[INDEX["mouthFunnel"]] = x[INDEX["mouthClose"]] = x[INDEX["cheekPuff"]] = 0
+    # In photos of people more than a third of mouths are fully closed; random mixing gives 3 in 100.
+    elif rng.random() < 0.4:
+        for name in ("jawOpen", "mouthFunnel", "mouthClose", "tongueOut", "mouthUpperUpLeft", "mouthUpperUpRight", "mouthLowerDownLeft", "mouthLowerDownRight"):
+            x[INDEX[name]] = 0
+        return _with_eyes(x, rng)
     # The lip positions Arabic needs most are rare by chance, so they get their own share.
     lips = rng.random()
     if lips < 0.12:
@@ -90,6 +95,11 @@ def sample_expression(rng: np.random.Generator) -> np.ndarray:
     elif lips < 0.24:  # closed over an open jaw, as in ب and م inside a word
         x[INDEX["jawOpen"]] = x[INDEX["mouthClose"]] = rng.uniform(0.05, 0.6)
         x[INDEX["tongueOut"]] = 0
+    return _with_eyes(x, rng)
+
+
+def _with_eyes(x: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Adds blinks and a look, and takes away what cannot be true together."""
     # Blinks are frequent and must be read at every stage of closing.
     if rng.random() < 0.3:
         x[INDEX["eyeBlinkLeft"]] = x[INDEX["eyeBlinkRight"]] = rng.random()
@@ -118,6 +128,15 @@ class Sample:
     shapes: np.ndarray  # len(SHAPES)
     pose: np.ndarray  # pitch, yaw, roll
     points: np.ndarray  # landmarks in the picture, 0 to 1
+
+
+def _meet(marks: np.ndarray) -> np.ndarray:
+    """The inner lip points of a closed mouth. The lips of the head pass through each other there, and
+    people mark both at the line where they meet."""
+    for up, low in ((61, 67), (62, 66), (63, 65)):
+        if marks[up, 1] - marks[low, 1] < 0.0004:
+            marks[up] = marks[low] = (marks[up] + marks[low]) / 2
+    return marks
 
 
 class FaceMaker:
@@ -155,8 +174,8 @@ class FaceMaker:
             color[:] = color * (1 - m) + np.asarray(rgb) * m
 
         lips = skin * np.array([1.0, 0.66, 0.68]) * rng.uniform(0.8, 1.1)
-        if rng.random() < 0.15:
-            lips = np.array([rng.uniform(0.4, 0.8), rng.uniform(0.05, 0.3), rng.uniform(0.1, 0.35)])
+        if rng.random() < 0.2:  # lipstick, from bright to nearly black
+            lips = np.array([rng.uniform(0.4, 0.8), rng.uniform(0.05, 0.3), rng.uniform(0.1, 0.35)]) * rng.uniform(0.25, 1)
         lip_mask = g["upper_lip"] + g["lower_lip"]
         paint(lip_mask, lips, rng.uniform(0.1, 1))  # many lips are close to the skin around them
         gloss = gloss + np.clip(lip_mask, 0, 1) * rng.uniform(0, 0.25)
@@ -329,9 +348,11 @@ class FaceMaker:
             pose = np.clip(rng.normal(0, 1, 3) * (0.25, 0.42, 0.2), -1.05, 1.05)
         pose = np.asarray(pose, np.float32)
         v = self.head.vertices(who, x)
-        center = self.head.landmarks(v).mean(0) - (0, 0, 0.06)
-        v = ((v - center) @ rotation(*pose).T).astype(np.float32)
-        marks = self.head.landmarks(v)
+        marks = _meet(self.head.landmarks(v))
+        center = marks.mean(0) - (0, 0, 0.06)
+        turn = rotation(*pose).T
+        v = ((v - center) @ turn).astype(np.float32)
+        marks = ((marks - center) @ turn).astype(np.float32)
 
         n = self.size * 2
         dist = rng.uniform(0.35, 1.6)

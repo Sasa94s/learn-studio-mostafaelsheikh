@@ -177,3 +177,8 @@ def test_a_second_look_moves_picture_points_and_head_together():
     for p, t, z in zip(pose, turn, turn.det().sqrt()):
         up = torch.from_numpy(rotation(*p.numpy()))[:2, 1] * torch.tensor([1.0, -1.0])
         assert torch.allclose(t @ torch.tensor([0.0, -1.0]) / z, up, atol=1e-5) and p[:2].abs().max() < 1e-5
+
+
+def test_the_lips_of_a_closed_mouth_meet():
+    face = FaceMaker(size=64).make(np.random.default_rng(3), arkit=np.zeros(52, np.float32), pose=np.zeros(3), plain=True)
+    assert np.allclose(face.points[61:64], face.points[[67, 66, 65]], atol=1e-5)
