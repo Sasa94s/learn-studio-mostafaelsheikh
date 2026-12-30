@@ -76,3 +76,24 @@ class FaceNet(nn.Module):
         # Shapes also see where the points are, measured from their own middle.
         near = (points - points.mean(1, keepdim=True)).flatten(1).detach() * 4
         return torch.sigmoid(self.shapes(torch.cat([h, near.to(h.dtype)], 1))), self.pose(h), points
+
+
+class HandNet(FaceNet):
+    """128 x 128 RGB hand crop -> the hand's 21 points: x and y (0 to 1), their depth from the wrist in
+    the same unit (+ is farther), and whether it is a left hand (above 0)."""
+
+    def __init__(self, width: float = 1.0):
+        super().__init__(21, width)
+        self.shapes = nn.Linear(384 + 42, 21)
+        self.pose = nn.Linear(384, 1)
+
+    def forward(self, x):
+        x, levels = (x - 0.5) * 4, []
+        for i, stage in enumerate(self.stages):
+            x = stage(x)
+            if i in (2, 4, 6, 8):
+                levels.append(x)
+        h, points = self.neck(x), self.place(levels)
+        near = (points - points[:, :1]).flatten(1).detach() * 4
+        depth = self.shapes(torch.cat([h, near.to(h.dtype)], 1)).float()
+        return torch.cat([points, (depth - depth[:, :1])[..., None]], 2), self.pose(h)[:, 0]
