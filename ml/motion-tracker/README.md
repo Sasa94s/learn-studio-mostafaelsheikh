@@ -25,7 +25,18 @@ python -m tracker.baseline_mediapipe ../../frontend/public/vendor/mediapipe/mode
 python -m tracker.evaluate data/test ours=data/ours.npz mediapipe=data/mediapipe.npz
 ```
 
-To build the page that tests both on a real recording, and check it with a drawn video:
+To score both on real photos (the [300-W](https://ibug.doc.ic.ac.uk/resources/300-W/) test set, for research
+only, downloaded by you), to train the face finder, and to measure steadiness on a recording:
+
+```bash
+python -m tracker.realphotos <300W folder> data/face.onnx <face_landmarker.task>
+python -m tracker.data data/scenes --count 40000 --seed 3 --scenes
+python -m tracker.finder data/scenes data/finder.pt --minutes 14   # also writes finder.onnx
+python -m tracker.finder_test data/finder.onnx --photos <300W folder>
+python -m tracker.recording <video> data/face.onnx data/finder.onnx <face_landmarker.task>
+```
+
+To build the optional page for marking by hand, which tests both on a real recording, and check it with a drawn video:
 
 ```bash
 cd realtest && npm install && npm test
@@ -46,6 +57,8 @@ Set `MOTION_TRACKER_DATA` to keep it elsewhere. Training uses the Apple GPU when
 | `tracker/data.py` | Draws a set with all cores. |
 | `tracker/model.py`, `train.py` | The network and its training. |
 | `tracker/predict.py`, `baseline_mediapipe.py`, `evaluate.py` | Answers of each tracker, and their scores. |
+| `tracker/realphotos.py`, `recording.py` | The real test: photos with known points, and steadiness on a recording. |
+| `tracker/finder.py`, `finder_pick.py`, `finder_test.py` | The face finder, how its answer is read, and its scores. |
 | `tracker/talking.py` | A short drawn video with true points, to check the test page. |
 | `realtest/` | The offline page that compares both trackers on a real recording. |
 | `tracker/export.py` | The ONNX file for the app. |

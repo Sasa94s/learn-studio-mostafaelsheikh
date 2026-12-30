@@ -8,9 +8,12 @@ import pytest
 import torch
 
 from tracker.evaluate import score
+from tracker.finder import FinderNet
+from tracker.finder_pick import GRID, pick
 from tracker.head import Head, rotation
 from tracker.labels import HEAD, INDEX, POINT_MIRROR, POINTS, SHAPES, mirror_index
 from tracker.model import FaceNet
+from tracker.realphotos import crop, errors, paired
 from tracker.synth import SIZE, VISEMES, FaceMaker, sample_expression
 
 APP = Path(__file__).resolve().parents[3] / "frontend" / "src" / "lib" / "avatars" / "animationScript.ts"
@@ -111,3 +114,48 @@ def test_score_forgives_scale_but_not_blindness():
     t = rng.random((400, 2))
     r, err = score(np.stack([t[:, 0] * 0.3 + 0.1, np.zeros(400)], 1), t)
     assert r[0] > 0.999 and err[0] < 1e-6 and r[1] == 0 and err[1] > 0.2
+
+
+def test_scene_box_is_where_the_face_is(maker):
+    boxes = np.stack([maker.scene(np.random.default_rng(i))[1] for i in range(40)])
+    there = boxes[:, 2] > 0
+    assert 0.5 < there.mean() < 0.9 and boxes[there, 2].min() > 0.08 and boxes[there, 2].max() < 0.85
+
+
+def test_finder_answer_is_read_in_picture_units():
+    grid = np.full((1, 4, GRID, GRID), -9.0)
+    grid[0, :, 3, 10] = (4, 0.5, 0.25, np.log(0.3))
+    sure, x, y, side = pick(grid)[0]
+    assert sure > 0.95 and np.allclose([x, y, side], [10.5 / GRID, 3.25 / GRID, 0.3])
+    assert FinderNet().eval()(torch.rand(2, 3, 128, 128)).shape == (2, 4, GRID, GRID)
+
+
+def test_real_photo_errors_are_in_percent_of_the_eye_distance():
+    t = np.array([[40, 80], [60, 80], [50, 78], [50, 82], [30, 38], [30, 42], [70, 38], [70, 42]], float)
+    e = errors(t, t + (4, 0))
+    assert np.allclose([e["lipOpening"], e["lipPoints"]], [0, 10])
+    got = t.copy()
+    got[3, 1] += 2
+    assert np.isclose(errors(t, got)["lipOpening"], 5)
+
+
+def test_a_side_wins_only_when_it_is_clear():
+    rng = np.random.default_rng(0)
+    a = rng.random(200)
+    assert paired(a, a + 1)["winner"] == "ours" and paired(a + 1, a)["winner"] == "mediapipe"
+    assert paired(a, a[::-1])["winner"] == "tie"
+
+
+def test_crop_puts_the_middle_in_the_middle():
+    img = np.zeros((400, 600, 3), np.uint8)
+    img[195:205, 295:305] = 255
+    for size in (64, 128, 500):
+        y, x = np.nonzero(crop(img, np.array([299.5, 199.5]), 400, size)[..., 0] > 60)
+        assert abs(x.mean() - size / 2) < 1.5 and abs(y.mean() - size / 2) < 1.5
+
+
+def test_a_closed_mouth_is_labelled_closed():
+    h = Head()
+    p = h.landmarks(h.template)
+    gap, eyes = np.linalg.norm(p[62] - p[66]), np.linalg.norm(p[68] - p[69])
+    assert gap / eyes < 0.02
