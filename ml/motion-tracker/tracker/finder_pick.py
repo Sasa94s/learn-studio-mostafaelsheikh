@@ -2,12 +2,34 @@
 
 import numpy as np
 
-GRID = 16
+SIZE = 192  # the picture the finder reads
+GRID = 24
 
 
 def pick(out: np.ndarray) -> np.ndarray:
     """For each picture: how sure (0 to 1), and the face's middle x, y and side, from 0 to 1."""
-    n = len(out)
+    n, grid = len(out), out.shape[-1]
     best = out[:, 0].reshape(n, -1).argmax(1)
     v = out.reshape(n, 4, -1)[np.arange(n), :, best]
-    return np.stack([1 / (1 + np.exp(-v[:, 0])), (best % GRID + v[:, 1]) / GRID, (best // GRID + v[:, 2]) / GRID, np.exp(v[:, 3])], 1)
+    return np.stack([1 / (1 + np.exp(-v[:, 0])), (best % grid + v[:, 1]) / grid, (best // grid + v[:, 2]) / grid, np.exp(v[:, 3])], 1)
+
+
+def pick_all(out: np.ndarray, sure: float = 0.5) -> list[np.ndarray]:
+    """For each picture, every face it is at least that sure of, the surest first. Same columns as `pick`."""
+    grid, found = out.shape[-1], []
+    for one in out:
+        p = 1 / (1 + np.exp(-one[0]))
+        y, x = np.nonzero(p >= sure)
+        rows = np.stack([p[y, x], (x + one[1, y, x]) / grid, (y + one[2, y, x]) / grid, np.exp(one[3, y, x])], 1)
+        kept: list[np.ndarray] = []
+        for r in rows[np.argsort(-rows[:, 0])]:  # two answers for one face: the surer one stays
+            if all(np.linalg.norm(r[1:3] - k[1:3]) > 0.4 * max(r[3], k[3]) for k in kept):
+                kept.append(r)
+        found.append(np.array(kept).reshape(-1, 4))
+    return found
+
+
+def nearest(out: np.ndarray, sure: float = 0.5) -> np.ndarray:
+    """The one face to follow: the largest it is sure of, since that person sits in front of the camera."""
+    found = pick_all(out[:1], sure)[0]
+    return found[found[:, 3].argmax()] if len(found) else pick(out[:1])[0]

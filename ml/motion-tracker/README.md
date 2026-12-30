@@ -11,6 +11,7 @@ python -m pytest -q tests
 python -m tracker.data data/train --count 60000 --seed 1   # 128 x 128 pictures, about 3 GB
 python -m tracker.data data/test --count 2000 --seed 2     # never used in training
 python -m tracker.train data/train data/face.pt --minutes 35
+python -m tracker.train data/train data/steady.pt --start data/face.pt --pairs 12 --batch 64 --lr 1.5e-3 --minutes 90
 python -m tracker.predict data/face.pt data/test data/ours.npz
 python -m tracker.export data/face.pt data/face.onnx
 ```
@@ -30,8 +31,8 @@ only, downloaded by you), to train the face finder, and to measure steadiness on
 
 ```bash
 python -m tracker.realphotos <300W folder> data/face.onnx <face_landmarker.task>
-python -m tracker.data data/scenes --count 40000 --seed 3 --scenes
-python -m tracker.finder data/scenes data/finder.pt --minutes 14   # also writes finder.onnx
+python -m tracker.data data/scenes --count 50000 --seed 3 --scenes --size 192
+python -m tracker.finder data/scenes data/finder.pt --minutes 50 --batch 64   # also writes finder.onnx
 python -m tracker.finder_test data/finder.onnx --photos <300W folder>
 python -m tracker.recording <video> data/face.onnx data/finder.onnx <face_landmarker.task>
 ```

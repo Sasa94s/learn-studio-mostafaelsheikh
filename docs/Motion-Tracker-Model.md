@@ -73,15 +73,17 @@ research, so it is only measured on. It never reaches training or this repositor
 average error in percent of the distance between the eyes, on the 590 photos where MediaPipe found
 the face. Our network is told roughly where the face is; MediaPipe finds it itself.
 
-| | Version 1 | Version 3 | Version 4 | MediaPipe | Better now |
-| --- | --- | --- | --- | --- | --- |
-| Lip opening | 11.8 | 6.2 | 4.5 | 3.9 | MediaPipe |
-| Mouth width | 9.5 | 7.4 | 6.2 | 8.3 | Ours |
-| Eye opening | 3.3 | 2.5 | 2.5 | 2.7 | Tie |
-| Lip position | 11.7 | 7.1 | 5.8 | 5.3 | MediaPipe |
+| | Version 1 | Version 5 | Version 6 | Version 7 | MediaPipe | Better now |
+| --- | --- | --- | --- | --- | --- | --- |
+| Lip opening | 11.8 | 4.6 | 4.7 | 4.2 | 3.9 | Tie |
+| Mouth width | 9.5 | 6.3 | 5.7 | 5.9 | 8.3 | Ours |
+| Eye opening | 3.3 | 2.5 | 2.5 | 2.5 | 2.7 | Tie |
+| Lip position | 11.7 | 5.7 | 5.5 | 5.4 | 5.3 | Tie |
 
-**MediaPipe still reads the lips slightly better on real faces**, and ours reads mouth width better. The
-indoor half was used to find what was wrong, so the outdoor half is the cleaner test, and it says the same.
+A tie means the difference is within the chance of which photos were picked (95%). On the lips
+MediaPipe's numbers are still slightly lower. The indoor half was used to find what was wrong, so the
+outdoor half is the cleaner test: there lip opening is a tie (4.3 against 3.8), MediaPipe is still
+better on lip position (5.6 against 5.1), and ours on mouth width (6.4 against 8.1).
 
 What changed after version 1:
 
@@ -92,33 +94,53 @@ What changed after version 1:
   for 35 more minutes with the right labels.
 - **Version 4:** each point is read from its own 32 x 32 map instead of one flat layer over a 4 x 4 grid,
   and faces are moved and resized while training. 90 minutes from version 3.
+- **Version 5:** every face is seen twice, tilted, moved and resized differently, and both looks have to
+  give the same points and shapes. 90 minutes from version 4. It is steadier, not more accurate.
+- **Version 6:** new faces with more laughs and grins, lips closer to the skin's colour, and twelve lip
+  points moved to where people mark them. 90 minutes from version 5. Lip position and mouth width improved.
+- **Version 7:** 37% of the mouths in the real photos are fully closed, but only 3% of ours were. Now 36%
+  are, their inner lip points meet, and the gap between the lips has its own part in training.
+  90 minutes from version 6. Closed mouths went from 3.9 to 1.7 off (MediaPipe 1.3).
 
 **On Mostafa's recording**, on the Mac, without the video leaving it (60 pictures spread over it, and
 four seconds of the start for the still face). Nobody marked it, so this measures steadiness, not
 truth: the picture is moved, turned, enlarged and flipped, and the points should follow exactly.
 
-| | Version 3 | Version 4 | MediaPipe |
-| --- | --- | --- | --- |
-| Lip position off after a known change | 3.4 | 2.3 | 1.0 |
-| Lip opening off after a known change | 2.9 | 1.6 | 0.7 |
-| Movement between pictures while still | 1.3 | 1.2 | 0.7 |
+| | Version 3 | Version 5 | Version 6 | Version 7 | MediaPipe |
+| --- | --- | --- | --- | --- | --- |
+| Lip position off after a known change | 3.4 | 1.5 | 1.4 | 1.4 | 1.0 |
+| Lip opening off after a known change | 2.9 | 0.8 | 0.9 | 0.4 | 0.7 |
+| Eye opening off after a known change | 0.7 | 0.2 | 0.3 | 0.2 | 0.3 |
+| Movement between pictures while still | 1.3 | 0.8 | 0.7 | 0.8 | 0.7 |
 
-Ours is still about twice less precise here. The two also disagree on the mouth's width in this recording by
-10.8% of the eye distance; without marks, this does not say which one is right.
+Versions 5 to 7 are trained on this kind of change, so the last line, a real still face, is the fairer one.
+Ours is now nearly as steady as MediaPipe. The two disagree on the mouth's width in this recording by
+12% of the eye distance. On 120 of the photos MediaPipe read mouths 6.7% too narrow and version 5 2.3%, so
+part of the difference is likely MediaPipe's.
 
 ## The face finder
 
-A second, small network (0.6 M weights, 2.5 MB) looks at the whole picture and says where a face is. It
-was trained from random weights for 14 minutes on 40,000 drawn pictures, a third of them with nobody.
+A second, small network (1.2 M weights, 5 MB) looks at the whole picture, made 192 x 192, and says where every
+face is. The first version was trained on one person in front of a plain pattern, so it lost faces that
+were small or in a crowd. The second was trained from random weights for 50 minutes on 50,000 drawn
+pictures of busy places, with up to 8 people, small faces, people hiding each other, and the black bars of
+a wide or tall photo.
 
-| Pictures | Found |
-| --- | --- |
-| Drawn, never seen | 91.9% of faces; a false face in 0.5% of empty pictures |
-| Mostafa's recording | Sure of a face in 98% of 60 pictures |
-| Whole 300-W photos | The marked face in 22.5% |
+| Pictures | First version | Second version | MediaPipe |
+| --- | --- | --- | --- |
+| Whole 300-W photos: the marked face is among those found | 23% | 68% | 61% |
+| ... face under 10% of the picture's side (188 photos) | 0% | 29% | 1% |
+| ... 10% to 20% (168) | 5% | 75% | 74% |
+| ... 20% to 35% (129) | 33% | 91% | 98% |
+| ... over 35% (115) | 75% | 95% | 96% |
+| 60 pictures over Mostafa's recording | Sure of a face in 98% | Sure of a face in 100% | Not measured |
+| Drawn, never seen | Not comparable | 87% of faces; a false face in 0.9% of empty pictures | Not measured |
 
-It is good enough for one person in front of a camera, and not for a crowd or a busy room. In many of the
-300-W photos there are several people and only one is marked, which counts as a miss.
+MediaPipe got the full photo, up to 10 faces, and a looser rule for the place, because its points cover the
+forehead too. **For a person near the camera MediaPipe is still slightly better; ours is better at small
+faces.** Only one person is marked in each photo, so these numbers do not say how many of the other faces
+found are wrong; hands, arms and patterns are sometimes taken for a face. When there are several, the
+largest one is followed.
 
 ## Results on drawn faces
 
@@ -176,8 +198,8 @@ It is optional.
 
 1. **Face on drawn pictures.** Done, above.
 2. **Real test.** Done, automatic. See [the real test](#the-real-test).
-3. **Closer points.** Training on short moving clips for steadiness, richer rooms for the face finder, and more faces.
-   The goal is to pass MediaPipe on lip opening, lip position and steadiness.
+3. **Closer points.** Level with MediaPipe on the photos, except lip position outdoors. Next: more people's
+   faces in training, half-open mouths, and fewer false faces from the finder.
 4. **Hands, then body**, drawn from GNM Body with the same method.
 5. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
    parts that have not passed.

@@ -21,7 +21,6 @@ import onnxruntime as ort
 
 from .realphotos import MEDIAPIPE, crop, errors, named, ours, ruler
 
-FINDER_SIZE = 128
 FLIP = [1, 0, 2, 3, 6, 7, 4, 5]  # the eight points after a mirror
 
 
@@ -55,12 +54,12 @@ class MediaPipe:
 
 def find(net, img) -> tuple[float, np.ndarray, float]:
     """How sure, and the middle and crop side of the face in a whole picture."""
-    from .finder_pick import pick
+    from .finder_pick import nearest
 
     h, w = img.shape[:2]
     big = max(h, w)
-    x = crop(img, np.array([w / 2, h / 2]), big, FINDER_SIZE).transpose(2, 0, 1)[None].astype(np.float32) / 255
-    sure, cx, cy, side = pick(net.run(None, {"image": x})[0])[0]
+    x = crop(img, np.array([w / 2, h / 2]), big, net.get_inputs()[0].shape[2]).transpose(2, 0, 1)[None].astype(np.float32) / 255
+    sure, cx, cy, side = nearest(net.run(None, {"image": x})[0])
     return float(sure), np.array([w / 2 + (cx - 0.5) * big, h / 2 + (cy - 0.5) * big]), float(side) * big / 0.78
 
 

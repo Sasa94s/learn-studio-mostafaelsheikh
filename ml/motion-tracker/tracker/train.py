@@ -18,6 +18,28 @@ def device() -> str:
     return "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 
 
+def seen_again(x, pose, points):
+    """The same faces a little larger, smaller, aside or tilted, as from one video picture to the next.
+
+    Also returns what takes the new points back: `(points - move) @ turn`.
+    """
+    n = len(x)
+    zoom, shift = torch.empty(n, 1, 1).uniform_(0.85, 1.2), torch.empty(n, 1, 2).uniform_(-0.05, 0.05)
+    a = torch.empty(n).uniform_(-0.25, 0.25)
+    c, s, zero = a.cos(), a.sin(), torch.zeros(n)
+    turn = torch.stack([c, -s, s, c], 1).view(n, 2, 2)  # clockwise in the picture, where y points down
+    points = (points - 0.5) @ turn.transpose(1, 2) * zoom + 0.5 + shift
+    grid = F.affine_grid(torch.cat([turn.transpose(1, 2) / zoom, -2 * turn.transpose(1, 2) @ shift.transpose(1, 2) / zoom], 2).to(x.device), list(x.shape), align_corners=False)
+    x = F.grid_sample(x, grid, padding_mode="border", align_corners=False)
+    x = (x * torch.empty(n, 1, 1, 1).uniform_(0.85, 1.15).to(x.device) + torch.randn_like(x) * 0.015).clamp(0, 1)
+    # Tilting the picture turns the head about the camera's axis: + roll is the other way round.
+    (sp, sy, sr), (cp, cy, cr) = pose.sin().unbind(1), pose.cos().unbind(1)
+    r = torch.stack([cy * cr + sy * sp * sr, -cy * sr + sy * sp * cr, sy * cp, cp * sr, cp * cr, -sp, -sy * cr + cy * sp * sr, sy * sr + cy * sp * cr, cy * cp], 1).view(n, 3, 3)
+    r = torch.stack([c, s, zero, -s, c, zero, zero, zero, zero + 1], 1).view(n, 3, 3) @ r
+    pose = torch.stack([torch.asin(-r[:, 1, 2].clamp(-1, 1)), torch.atan2(r[:, 0, 2], r[:, 2, 2]), torch.atan2(r[:, 1, 0], r[:, 1, 1])], 1)
+    return x, pose, points, ((turn / zoom).to(x.device), (0.5 + shift).to(x.device))
+
+
 def main() -> None:
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument("data", type=Path)
@@ -28,6 +50,7 @@ def main() -> None:
     a.add_argument("--width", type=float, default=1.0)
     a.add_argument("--minutes", type=float, default=0, help="stop within this time; the learning rate follows the clock")
     a.add_argument("--start", type=Path, help="go on from an earlier network of ours, instead of random weights")
+    a.add_argument("--pairs", type=float, default=0, help="how strongly two looks at one face must agree; 0 looks once")
     o = a.parse_args()
     dev = device()
     torch.manual_seed(0)
@@ -65,11 +88,9 @@ def main() -> None:
                 t_shapes = t_shapes[:, flip]
                 t_pose = t_pose * torch.tensor([1.0, -1.0, -1.0])
                 t_points = t_points[:, POINT_MIRROR] * torch.tensor([-1.0, 1.0]) + torch.tensor([1.0, 0.0])
-            # The same face a little larger, smaller or aside: the points have to follow exactly.
-            zoom, shift = torch.empty(len(x), 1, 1).uniform_(0.85, 1.2), torch.empty(len(x), 1, 2).uniform_(-0.05, 0.05)
-            t_points = (t_points - 0.5) * zoom + 0.5 + shift
-            theta = torch.cat([torch.eye(2) / zoom, (-2 * shift / zoom).transpose(1, 2)], 2)
-            x = F.grid_sample(x, F.affine_grid(theta.to(dev), list(x.shape), align_corners=False), padding_mode="border", align_corners=False)
+            if o.pairs:  # every face twice, seen two ways
+                x, t_shapes, t_pose, t_points = (torch.cat([t, t]) for t in (x, t_shapes, t_pose, t_points))
+            x, t_pose, t_points, back = seen_again(x, t_pose, t_points)
             t_shapes, t_pose, t_points = t_shapes.to(dev), t_pose.to(dev), t_points.to(dev)
             with torch.autocast(dev, torch.bfloat16, enabled=dev != "mps"):
                 shapes, pose, points = (t.float() for t in net(x))
@@ -78,7 +99,14 @@ def main() -> None:
             loss_s = ((shapes - t_shapes) ** 2 * weight).mean()
             loss_p = F.smooth_l1_loss(pose, t_pose, beta=0.1)
             loss_m = F.smooth_l1_loss(points, t_points, beta=0.01)
-            loss = loss_s * 20 + loss_p + loss_m * 12
+            # How far apart the lips are matters more than where they are: speech is read from it.
+            apart = lambda p: p[:, 61:64] - p[:, [67, 66, 65]]  # noqa: E731
+            loss_g = F.smooth_l1_loss(apart(points), apart(t_points), beta=0.005)
+            loss = loss_s * 20 + loss_p + loss_m * 12 + loss_g * 6
+            if o.pairs:  # both looks have to agree on the face, or the points shake in a video
+                one, two = (((points - back[1]) @ back[0])).chunk(2)
+                a, b = shapes.chunk(2)
+                loss = loss + F.smooth_l1_loss(one, two, beta=0.005) * o.pairs + ((a - b) ** 2).mean() * 10
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
