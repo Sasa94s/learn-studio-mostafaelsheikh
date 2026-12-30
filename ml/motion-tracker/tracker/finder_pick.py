@@ -27,3 +27,9 @@ def pick_all(out: np.ndarray, sure: float = 0.5) -> list[np.ndarray]:
                 kept.append(r)
         found.append(np.array(kept).reshape(-1, 4))
     return found
+
+
+def nearest(out: np.ndarray, sure: float = 0.5) -> np.ndarray:
+    """The one face to follow: the largest it is sure of, since that person sits in front of the camera."""
+    found = pick_all(out[:1], sure)[0]
+    return found[found[:, 3].argmax()] if len(found) else pick(out[:1])[0]

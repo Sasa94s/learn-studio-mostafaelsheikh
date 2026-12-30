@@ -8,7 +8,7 @@ import pytest
 import torch
 from tracker.evaluate import score
 from tracker.finder import FinderNet
-from tracker.finder_pick import GRID, pick, pick_all
+from tracker.finder_pick import GRID, nearest, pick, pick_all
 from tracker.finder_pick import SIZE as SIDE
 from tracker.head import Head, rotation
 from tracker.labels import HEAD, INDEX, POINT_MIRROR, POINTS, SHAPES, mirror_index
@@ -140,6 +140,8 @@ def test_finder_counts_each_face_once():
     grid[0, :, 18, 5] = (3, 0.5, 0.5, np.log(0.1))
     found = pick_all(grid)[0]
     assert found.shape == (2, 4) and found[0, 0] > found[1, 0]
+    grid[0, 3, 18, 5] = np.log(0.5)
+    assert np.isclose(nearest(grid)[3], 0.5)  # the larger one is followed, though it is less sure
 
 
 def test_real_photo_errors_are_in_percent_of_the_eye_distance():

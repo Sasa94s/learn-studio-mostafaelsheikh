@@ -120,17 +120,27 @@ part of the difference is likely MediaPipe's.
 
 ## The face finder
 
-A second, small network (0.6 M weights, 2.5 MB) looks at the whole picture and says where a face is. It
-was trained from random weights for 14 minutes on 40,000 drawn pictures, a third of them with nobody.
+A second, small network (1.2 M weights, 5 MB) looks at the whole picture, made 192 x 192, and says where every
+face is. The first version was trained on one person in front of a plain pattern, so it lost faces that
+were small or in a crowd. The second was trained from random weights for 50 minutes on 50,000 drawn
+pictures of busy places, with up to 8 people, small faces, people hiding each other, and the black bars of
+a wide or tall photo.
 
-| Pictures | Found |
-| --- | --- |
-| Drawn, never seen | 91.9% of faces; a false face in 0.5% of empty pictures |
-| Mostafa's recording | Sure of a face in 98% of 60 pictures |
-| Whole 300-W photos | The marked face in 22.5% |
+| Pictures | First version | Second version | MediaPipe |
+| --- | --- | --- | --- |
+| Whole 300-W photos: the marked face is among those found | 23% | 68% | 61% |
+| ... face under 10% of the picture's side (188 photos) | 0% | 29% | 1% |
+| ... 10% to 20% (168) | 5% | 75% | 74% |
+| ... 20% to 35% (129) | 33% | 91% | 98% |
+| ... over 35% (115) | 75% | 95% | 96% |
+| 60 pictures over Mostafa's recording | Sure of a face in 98% | Sure of a face in 100% | Not measured |
+| Drawn, never seen | Not comparable | 87% of faces; a false face in 0.9% of empty pictures | Not measured |
 
-It is good enough for one person in front of a camera, and not for a crowd or a busy room. In many of the
-300-W photos there are several people and only one is marked, which counts as a miss.
+MediaPipe got the full photo, up to 10 faces, and a looser rule for the place, because its points cover the
+forehead too. **For a person near the camera MediaPipe is still slightly better; ours is better at small
+faces.** Only one person is marked in each photo, so these numbers do not say how many of the other faces
+found are wrong; hands, arms and patterns are sometimes taken for a face. When there are several, the
+largest one is followed.
 
 ## Results on drawn faces
 
@@ -189,7 +199,7 @@ It is optional.
 1. **Face on drawn pictures.** Done, above.
 2. **Real test.** Done, automatic. See [the real test](#the-real-test).
 3. **Closer points.** Level with MediaPipe on the photos, except lip position outdoors. Next: more people's
-   faces in training, half-open mouths, and richer rooms for the face finder.
+   faces in training, half-open mouths, and fewer false faces from the finder.
 4. **Hands, then body**, drawn from GNM Body with the same method.
 5. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
    parts that have not passed.

@@ -31,8 +31,8 @@ only, downloaded by you), to train the face finder, and to measure steadiness on
 
 ```bash
 python -m tracker.realphotos <300W folder> data/face.onnx <face_landmarker.task>
-python -m tracker.data data/scenes --count 40000 --seed 3 --scenes
-python -m tracker.finder data/scenes data/finder.pt --minutes 14   # also writes finder.onnx
+python -m tracker.data data/scenes --count 50000 --seed 3 --scenes --size 192
+python -m tracker.finder data/scenes data/finder.pt --minutes 50 --batch 64   # also writes finder.onnx
 python -m tracker.finder_test data/finder.onnx --photos <300W folder>
 python -m tracker.recording <video> data/face.onnx data/finder.onnx <face_landmarker.task>
 ```
