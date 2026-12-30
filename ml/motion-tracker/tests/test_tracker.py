@@ -15,6 +15,7 @@ from tracker.labels import HEAD, INDEX, POINT_MIRROR, POINTS, SHAPES, mirror_ind
 from tracker.model import FaceNet
 from tracker.realphotos import crop, errors, paired
 from tracker.synth import SIZE, VISEMES, FaceMaker, sample_expression
+from tracker.train import seen_again
 
 APP = Path(__file__).resolve().parents[3] / "frontend" / "src" / "lib" / "avatars" / "animationScript.ts"
 
@@ -159,3 +160,20 @@ def test_a_closed_mouth_is_labelled_closed():
     p = h.landmarks(h.template)
     gap, eyes = np.linalg.norm(p[62] - p[66]), np.linalg.norm(p[68] - p[69])
     assert gap / eyes < 0.02
+
+
+def test_a_second_look_moves_picture_points_and_head_together():
+    torch.manual_seed(0)
+    x = torch.zeros(6, 3, 128, 128)
+    x[:, :, 30:33, 80:83] = 1
+    points = torch.tensor([[[81.5 / 128, 31.5 / 128]]]).repeat(6, 1, 1)
+    y, pose, moved, (turn, move) = seen_again(x, torch.zeros(6, 3), points)
+    y = (y - 0.3).clamp(0)[:, 0]
+    at = (torch.arange(128) + 0.5) / 128
+    seen = torch.stack([(y.sum(1) * at).sum(1), (y.sum(2) * at).sum(1)], 1) / y.sum((1, 2))[:, None]
+    assert (seen - moved[:, 0]).abs().max() < 0.004
+    assert ((moved - move) @ turn + 0.5 - points).abs().max() < 1e-5
+    # A head drawn with that roll points the same way as the tilted picture.
+    for p, t, z in zip(pose, turn, turn.det().sqrt()):
+        up = torch.from_numpy(rotation(*p.numpy()))[:2, 1] * torch.tensor([1.0, -1.0])
+        assert torch.allclose(t @ torch.tensor([0.0, -1.0]) / z, up, atol=1e-5) and p[:2].abs().max() < 1e-5
