@@ -6,15 +6,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
-
 from tracker.evaluate import score
 from tracker.finder import FinderNet
-from tracker.finder_pick import GRID, pick
+from tracker.finder_pick import GRID, pick, pick_all
+from tracker.finder_pick import SIZE as SIDE
 from tracker.head import Head, rotation
 from tracker.labels import HEAD, INDEX, POINT_MIRROR, POINTS, SHAPES, mirror_index
 from tracker.model import FaceNet
 from tracker.realphotos import crop, errors, paired
-from tracker.synth import SIZE, VISEMES, FaceMaker, sample_expression
+from tracker.synth import FACES, SIZE, VISEMES, FaceMaker, sample_expression
 from tracker.train import seen_again
 
 APP = Path(__file__).resolve().parents[3] / "frontend" / "src" / "lib" / "avatars" / "animationScript.ts"
@@ -119,8 +119,10 @@ def test_score_forgives_scale_but_not_blindness():
 
 def test_scene_box_is_where_the_face_is(maker):
     boxes = np.stack([maker.scene(np.random.default_rng(i))[1] for i in range(40)])
-    there = boxes[:, 2] > 0
-    assert 0.5 < there.mean() < 0.9 and boxes[there, 2].min() > 0.08 and boxes[there, 2].max() < 0.85
+    there = boxes[..., 2] > 0
+    assert boxes.shape == (40, FACES, 3) and 0.6 < there.any(1).mean() < 0.95 and there.sum(1).max() > 2
+    assert boxes[there, 2].min() > 0.04 and boxes[there, 2].max() < 0.85
+    assert (boxes[there, :2] > 0).all() and (boxes[there, :2] < 1).all()
 
 
 def test_finder_answer_is_read_in_picture_units():
@@ -128,7 +130,16 @@ def test_finder_answer_is_read_in_picture_units():
     grid[0, :, 3, 10] = (4, 0.5, 0.25, np.log(0.3))
     sure, x, y, side = pick(grid)[0]
     assert sure > 0.95 and np.allclose([x, y, side], [10.5 / GRID, 3.25 / GRID, 0.3])
-    assert FinderNet().eval()(torch.rand(2, 3, 128, 128)).shape == (2, 4, GRID, GRID)
+    assert FinderNet().eval()(torch.rand(2, 3, SIDE, SIDE)).shape == (2, 4, GRID, GRID)
+
+
+def test_finder_counts_each_face_once():
+    grid = np.full((1, 4, GRID, GRID), -9.0)
+    grid[0, :, 3, 10] = (4, 0.5, 0.5, np.log(0.2))
+    grid[0, :, 3, 11] = (2, 0.1, 0.5, np.log(0.2))  # the same face, seen by the next cell
+    grid[0, :, 18, 5] = (3, 0.5, 0.5, np.log(0.1))
+    found = pick_all(grid)[0]
+    assert found.shape == (2, 4) and found[0, 0] > found[1, 0]
 
 
 def test_real_photo_errors_are_in_percent_of_the_eye_distance():

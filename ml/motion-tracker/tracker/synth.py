@@ -130,6 +130,10 @@ class Sample:
     points: np.ndarray  # landmarks in the picture, 0 to 1
 
 
+#: The most faces drawn in one whole picture.
+FACES = 8
+
+
 def _meet(marks: np.ndarray) -> np.ndarray:
     """The inner lip points of a closed mouth. The lips of the head pass through each other there, and
     people mark both at the line where they meet."""
@@ -339,9 +343,11 @@ class FaceMaker:
     # -------------------------------------------------------------- one picture
 
     def make(self, rng: np.random.Generator, arkit: np.ndarray | None = None, identity: np.ndarray | None = None,
-             pose: np.ndarray | None = None, plain: bool = False, share: tuple[float, float] = (0.62, 0.94), off: float = 0.07) -> Sample:
+             pose: np.ndarray | None = None, plain: bool = False, share: tuple[float, float] = (0.62, 0.94), off: float = 0.07,
+             onto: np.ndarray | None = None, spot: np.ndarray | None = None) -> Sample:
         """One face. `plain` leaves out hair, glasses, hands and camera faults. The landmarks take a
-        `share` of the picture's side, up to `off` of it away from the middle."""
+        `share` of the picture's side, up to `off` of it away from the middle. With `onto` the face is
+        painted into that picture, at `spot` (0 to 1), and the camera is left to the caller."""
         x = sample_expression(rng) if arkit is None else np.asarray(arkit, np.float32)
         who = rng.normal(0, 1.1, self.head.identity_dim).astype(np.float32) if identity is None else identity
         if pose is None:
@@ -361,7 +367,7 @@ class FaceMaker:
         spread = np.ptp(face[:, :2], axis=0).max()
         focal = n * rng.uniform(*share) / spread
         mid = (face[:, :2].max(0) + face[:, :2].min(0)) / 2
-        shift = rng.uniform(-off, off, 2) * n
+        shift = rng.uniform(-off, off, 2) * n if spot is None else (np.asarray(spot) - 0.5) * n
 
         def place(p):
             return (n / 2 + shift + focal * (p - mid) * (1, -1)).astype(np.float32)
@@ -400,7 +406,7 @@ class FaceMaker:
         if not plain and rng.random() < 0.9:  # a camera sets its exposure for the face
             front = (self.head.groups["hockey_mask"] > 0.5) & (normals[:, 2] > 0.2)
             color *= np.float32(rng.uniform(0.12, 0.6) / max(color[front].mean(), 0.02))
-        img = self._background(rng, n).astype(np.float32)
+        img = self._background(rng, n).astype(np.float32) if onto is None else onto
         if not plain:
             self._behind(img, marks_xy, hair, rng, n)
         zbuf = np.full((n, n), np.inf, np.float32)
@@ -411,22 +417,79 @@ class FaceMaker:
                 self._glasses(img, xy, rng, n)
             if rng.random() < 0.12:
                 self._hand(img, albedo[self.head.mark_ids[27:31, 0]].mean(0) * (base + 0.4), marks_xy[48:68].mean(0), rng, n)
-        return Sample(self._camera(img, rng, plain), x, pose, (marks_xy / n).astype(np.float32))
+        return Sample(self._camera(img, rng, plain) if onto is None else img, x, pose, (marks_xy / n).astype(np.float32))
 
     def scene(self, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
-        """A whole camera picture, and where the face is in it: middle x, y and side of its landmarks,
-        from 0 to 1. The side is 0 when nobody is there."""
-        if rng.random() < 0.3:
-            n = self.size * 2
-            img = self._background(rng, n).astype(np.float32)
-            marks = rng.uniform(0, n, 2) + rng.normal(0, n * 0.2, (70, 2))
-            if rng.random() < 0.5:  # clothes, hair and skin with no face among them
-                self._behind(img, marks, rng.random(3) * 0.3, rng, n)
-            return self._camera(img, rng, False), np.zeros(3, np.float32)
-        big = np.exp(rng.uniform(np.log(0.09), np.log(0.8)))
-        s = self.make(rng, share=(big, big), off=0.5 - big * 0.45)
-        lo, hi = s.points.min(0), s.points.max(0)
-        return s.image, np.array([*(lo + hi) / 2, (hi - lo).max()], np.float32)
+        """A whole camera picture, and where the faces are in it: FACES rows of middle x, y and side of
+        their landmarks, from 0 to 1. The side is 0 in rows without a face."""
+        n = self.size * 2
+        img = self._room(rng, n) if rng.random() < 0.8 else self._background(rng, n).astype(np.float32)
+        boxes = np.zeros((FACES, 3), np.float32)
+        # A photo is rarely square: black bars fill the rest, as the crop of a whole picture has.
+        tall = rng.uniform(0.5, 1) if rng.random() < 0.85 else 1.0
+        sides = rng.random() < 0.25
+        lo, hi = np.array([0.0, (1 - tall) / 2]), np.array([1.0, (1 + tall) / 2])
+        if sides:
+            lo, hi = lo[::-1], hi[::-1]
+        kind = rng.random()
+        count = 0 if kind < 0.2 else 1 if kind < 0.55 else int(rng.integers(2, FACES + 1))
+        if count == 0 or rng.random() < 0.2:  # clothes, hair and skin with no face among them
+            for _ in range(rng.integers(1, 4)):
+                self._behind(img, rng.uniform(0, n, 2) + rng.normal(0, n * rng.uniform(0.03, 0.2), (70, 2)), rng.random(3) * 0.3, rng, n)
+        top = np.log(0.8 * tall / max(count, 1) ** 0.5)
+        crowd = rng.uniform(np.log(0.05), top)
+        sizes = np.sort(np.exp(np.clip(crowd + rng.normal(0, 0.3, count), np.log(0.045), top)) if count > 1 else np.exp([rng.uniform(np.log(0.05), top)] * count))
+        k, seen = 0, []
+        for big in sizes:  # far faces first, so near ones stand in front
+            for _ in range(10):
+                spot = rng.uniform(lo + big * 0.42, np.maximum(hi - big * 0.42, lo + big * 0.42 + 1e-3))
+                if all(np.linalg.norm(spot - b[:2]) > 0.55 * (big + b[2]) for b in boxes[:k]):
+                    break
+            else:
+                continue
+            marks = self.make(rng, share=(big, big), onto=img, spot=spot).points
+            a, b = marks.min(0), marks.max(0)
+            boxes[k] = [*(a + b) / 2, (b - a).max()]
+            k += 1
+            x0, y0 = np.clip((a * n).astype(int), 0, n - 1)
+            x1, y1 = np.clip((b * n).astype(int) + 1, 1, n)
+            seen.append((slice(y0, y1), slice(x0, x1), img[y0:y1, x0:x1].copy()))
+        # A face that a nearer person hides is not asked for.
+        shown = [(np.abs(img[ys, xs] - was).max(2) < 1e-6).mean() > 0.55 for ys, xs, was in seen]
+        boxes[:k] *= np.array(shown, np.float32)[:, None]
+        out = self._camera(img, rng, False)
+        a, b = (lo * self.size).round().astype(int), (hi * self.size).round().astype(int)
+        framed = np.zeros_like(out)
+        framed[a[1] : b[1], a[0] : b[0]] = out[a[1] : b[1], a[0] : b[0]]
+        return framed, boxes
+
+    def _room(self, rng, n):
+        """A busy place: things of every size over each other, in a few colours, with light and grain.
+        Real pictures share these edges and sizes, which plain patterns lack."""
+        colors = np.clip(rng.uniform(0.05, 0.8, (rng.integers(3, 8), 1)) + rng.normal(0, 0.12, (1, 3)) * rng.uniform(0, 1.5) + rng.normal(0, 0.07, (1, 3)), 0, 1)
+        colors = np.clip(colors + rng.normal(0, rng.choice([0.02, 0.08, 0.2]), colors.shape), 0, 1)
+        img = np.ones((n, n, 3), np.float32) * colors[0].astype(np.float32)
+        count = int(np.exp(rng.uniform(np.log(15), np.log(300))))
+        sizes = np.sort(n * 0.035 / np.maximum(rng.random(count), 0.03) ** 0.9)[::-1]
+        upright = rng.random() < 0.6
+        for size in sizes:
+            c, color = rng.uniform(0, n, 2), np.clip(colors[rng.integers(len(colors))] + rng.normal(0, 0.05, 3), 0, 1).tolist()
+            angle = rng.normal(0, 4) if upright else rng.uniform(0, 180)
+            box = (c.tolist(), (size * rng.uniform(0.3, 1.5), size * rng.uniform(0.3, 1.5)), angle)
+            shape = rng.random()
+            if shape < 0.5:
+                cv2.fillConvexPoly(img, cv2.boxPoints(box).astype(np.int32), color, cv2.LINE_AA)
+            elif shape < 0.8:
+                cv2.ellipse(img, box, color, -1, cv2.LINE_AA)
+            else:
+                cv2.line(img, c.astype(int).tolist(), (c + rng.normal(0, size * 2, 2)).astype(int).tolist(), color, max(1, int(size * 0.08)), cv2.LINE_AA)
+        light = cv2.resize(rng.uniform(0.4, 1.3, (3, 3)).astype(np.float32), (n, n), interpolation=cv2.INTER_CUBIC)
+        for step, amp in ((4, 0.12), (12, 0.08), (40, 0.06)):
+            light = light + cv2.resize(rng.normal(0, amp * rng.uniform(0, 1), (n // step + 1,) * 2).astype(np.float32), (n, n), interpolation=cv2.INTER_LINEAR)
+        img = img * light[..., None]
+        if rng.random() < 0.5:  # out of focus, as behind a person
+            img = cv2.GaussianBlur(img, (0, 0), np.exp(rng.uniform(np.log(0.5), np.log(n * 0.03))))
+        return np.clip(img, 0, 1).astype(np.float32)
 
     def _camera(self, img, rng, plain):
         img = cv2.resize(np.clip(img, 0, 1.5), (self.size, self.size), interpolation=cv2.INTER_AREA)
