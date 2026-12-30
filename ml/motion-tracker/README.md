@@ -11,6 +11,7 @@ python -m pytest -q tests
 python -m tracker.data data/train --count 60000 --seed 1   # 128 x 128 pictures, about 3 GB
 python -m tracker.data data/test --count 2000 --seed 2     # never used in training
 python -m tracker.train data/train data/face.pt --minutes 35
+python -m tracker.train data/train data/steady.pt --start data/face.pt --pairs 12 --batch 64 --lr 1.5e-3 --minutes 90
 python -m tracker.predict data/face.pt data/test data/ours.npz
 python -m tracker.export data/face.pt data/face.onnx
 ```

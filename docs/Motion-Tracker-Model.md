@@ -73,12 +73,12 @@ research, so it is only measured on. It never reaches training or this repositor
 average error in percent of the distance between the eyes, on the 590 photos where MediaPipe found
 the face. Our network is told roughly where the face is; MediaPipe finds it itself.
 
-| | Version 1 | Version 3 | Version 4 | MediaPipe | Better now |
-| --- | --- | --- | --- | --- | --- |
-| Lip opening | 11.8 | 6.2 | 4.5 | 3.9 | MediaPipe |
-| Mouth width | 9.5 | 7.4 | 6.2 | 8.3 | Ours |
-| Eye opening | 3.3 | 2.5 | 2.5 | 2.7 | Tie |
-| Lip position | 11.7 | 7.1 | 5.8 | 5.3 | MediaPipe |
+| | Version 1 | Version 3 | Version 4 | Version 5 | MediaPipe | Better now |
+| --- | --- | --- | --- | --- | --- | --- |
+| Lip opening | 11.8 | 6.2 | 4.5 | 4.6 | 3.9 | MediaPipe |
+| Mouth width | 9.5 | 7.4 | 6.2 | 6.3 | 8.3 | Ours |
+| Eye opening | 3.3 | 2.5 | 2.5 | 2.5 | 2.7 | Tie |
+| Lip position | 11.7 | 7.1 | 5.8 | 5.7 | 5.3 | MediaPipe |
 
 **MediaPipe still reads the lips slightly better on real faces**, and ours reads mouth width better. The
 indoor half was used to find what was wrong, so the outdoor half is the cleaner test, and it says the same.
@@ -92,19 +92,24 @@ What changed after version 1:
   for 35 more minutes with the right labels.
 - **Version 4:** each point is read from its own 32 x 32 map instead of one flat layer over a 4 x 4 grid,
   and faces are moved and resized while training. 90 minutes from version 3.
+- **Version 5:** every face is seen twice, tilted, moved and resized differently, and both looks have to
+  give the same points and shapes. 90 minutes from version 4. It is steadier, not more accurate.
 
 **On Mostafa's recording**, on the Mac, without the video leaving it (60 pictures spread over it, and
 four seconds of the start for the still face). Nobody marked it, so this measures steadiness, not
 truth: the picture is moved, turned, enlarged and flipped, and the points should follow exactly.
 
-| | Version 3 | Version 4 | MediaPipe |
-| --- | --- | --- | --- |
-| Lip position off after a known change | 3.4 | 2.3 | 1.0 |
-| Lip opening off after a known change | 2.9 | 1.6 | 0.7 |
-| Movement between pictures while still | 1.3 | 1.2 | 0.7 |
+| | Version 3 | Version 4 | Version 5 | MediaPipe |
+| --- | --- | --- | --- | --- |
+| Lip position off after a known change | 3.4 | 2.3 | 1.5 | 1.0 |
+| Lip opening off after a known change | 2.9 | 1.6 | 0.8 | 0.7 |
+| Eye opening off after a known change | 0.7 | 0.4 | 0.2 | 0.3 |
+| Movement between pictures while still | 1.3 | 1.2 | 0.8 | 0.7 |
 
-Ours is still about twice less precise here. The two also disagree on the mouth's width in this recording by
-10.8% of the eye distance; without marks, this does not say which one is right.
+Version 5 is trained on this kind of change, so the last line, a real still face, is the fairer one.
+Ours is now nearly as steady as MediaPipe. The two disagree on the mouth's width in this recording by
+11% of the eye distance. On 120 of the photos MediaPipe read mouths 6.7% too narrow and ours 2.3%, so
+part of the difference is likely MediaPipe's.
 
 ## The face finder
 
@@ -176,7 +181,8 @@ It is optional.
 
 1. **Face on drawn pictures.** Done, above.
 2. **Real test.** Done, automatic. See [the real test](#the-real-test).
-3. **Closer points.** Training on short moving clips for steadiness, richer rooms for the face finder, and more faces.
+3. **Closer points.** Steadiness is nearly there. Next: lips, teeth and skin that look more real, more faces,
+   and richer rooms for the face finder.
    The goal is to pass MediaPipe on lip opening, lip position and steadiness.
 4. **Hands, then body**, drawn from GNM Body with the same method.
 5. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
