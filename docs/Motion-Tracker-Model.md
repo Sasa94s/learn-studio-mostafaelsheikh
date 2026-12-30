@@ -54,7 +54,8 @@ hair and light before the model can be trusted on a real camera.
 ## Design
 
 - **Input:** a 128 x 128 face crop.
-- **Network:** plain residual convolutions, 2.8 M weights, which suit Apple GPUs and WebGPU.
+- **Network:** plain residual convolutions, 2.9 M weights, which suit Apple GPUs and WebGPU. Landmarks are
+  read from a 32 x 32 map each.
 - **Output:** the 52 face shapes (the 51 MediaPipe names in the app, plus `tongueOut`), head pitch,
   yaw and roll, and 70 landmarks (the usual 68 face points and the two irises) that place the
   next picture's crop.
@@ -72,16 +73,15 @@ research, so it is only measured on. It never reaches training or this repositor
 average error in percent of the distance between the eyes, on the 590 photos where MediaPipe found
 the face. Our network is told roughly where the face is; MediaPipe finds it itself.
 
-| | Version 1 | Version 3 | MediaPipe | Better now |
-| --- | --- | --- | --- | --- |
-| Lip opening | 11.8 | 6.2 | 3.9 | MediaPipe |
-| Mouth width | 9.5 | 7.4 | 8.3 | Ours |
-| Eye opening | 3.3 | 2.5 | 2.7 | Tie |
-| Lip position | 11.7 | 7.1 | 5.3 | MediaPipe |
+| | Version 1 | Version 3 | Version 4 | MediaPipe | Better now |
+| --- | --- | --- | --- | --- | --- |
+| Lip opening | 11.8 | 6.2 | 4.5 | 3.9 | MediaPipe |
+| Mouth width | 9.5 | 7.4 | 6.2 | 8.3 | Ours |
+| Eye opening | 3.3 | 2.5 | 2.5 | 2.7 | Tie |
+| Lip position | 11.7 | 7.1 | 5.8 | 5.3 | MediaPipe |
 
-**MediaPipe is still the stronger tracker on real faces.** The indoor half was used to find what was
-wrong, so the outdoor half is the cleaner test: there ours is behind on both lip measures and ties
-on mouth width and eye opening.
+**MediaPipe still reads the lips slightly better on real faces**, and ours reads mouth width better. The
+indoor half was used to find what was wrong, so the outdoor half is the cleaner test, and it says the same.
 
 What changed after version 1:
 
@@ -90,19 +90,21 @@ What changed after version 1:
 - **Version 3:** the six inner-lip points sat on the front of the lips instead of on their edge, so a
   closed mouth was taught as 7% open. The points were moved to the edge, and version 2 was trained
   for 35 more minutes with the right labels.
+- **Version 4:** each point is read from its own 32 x 32 map instead of one flat layer over a 4 x 4 grid,
+  and faces are moved and resized while training. 90 minutes from version 3.
 
 **On Mostafa's recording**, on the Mac, without the video leaving it (60 pictures spread over it, and
 four seconds of the start for the still face). Nobody marked it, so this measures steadiness, not
 truth: the picture is moved, turned, enlarged and flipped, and the points should follow exactly.
 
-| | Version 3 | MediaPipe |
-| --- | --- | --- |
-| Lip position off after a known change | 3.4 | 1.0 |
-| Lip opening off after a known change | 2.9 | 0.7 |
-| Movement between pictures while still | 1.3 | 0.7 |
+| | Version 3 | Version 4 | MediaPipe |
+| --- | --- | --- | --- |
+| Lip position off after a known change | 3.4 | 2.3 | 1.0 |
+| Lip opening off after a known change | 2.9 | 1.6 | 0.7 |
+| Movement between pictures while still | 1.3 | 1.2 | 0.7 |
 
-Ours is about three times less precise here. The likely cause is the design: one flat layer guesses all
-the points from a 4 x 4 grid. The next version should place points on a finer grid.
+Ours is still about twice less precise here. The two also disagree on the mouth's width in this recording by
+10.8% of the eye distance; without marks, this does not say which one is right.
 
 ## The face finder
 
@@ -174,7 +176,7 @@ It is optional.
 
 1. **Face on drawn pictures.** Done, above.
 2. **Real test.** Done, automatic. See [the real test](#the-real-test).
-3. **Closer points.** A finer grid for the landmarks, richer rooms for the face finder, and more faces.
+3. **Closer points.** Training on short moving clips for steadiness, richer rooms for the face finder, and more faces.
    The goal is to pass MediaPipe on lip opening, lip position and steadiness.
 4. **Hands, then body**, drawn from GNM Body with the same method.
 5. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
