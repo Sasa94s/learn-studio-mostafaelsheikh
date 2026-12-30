@@ -4,6 +4,9 @@ The set is the test half of CMU's hand labels (Simon et al., 2017), 846 hands fr
 language lessons, as published at https://huggingface.co/datasets/Voxel51/hand-keypoints. Part of it is
 for non-commercial use, so it is only measured on. It never reaches training or this repository.
 
+The drawn hands were corrected by looking at one half of the photos, so the other half is reported apart:
+that is the number to believe.
+
     python -m tracker.hand_photos <folder with samples.json and the .jpg files> <hand.onnx> <hand_landmarker.task>
 """
 
@@ -34,13 +37,28 @@ def load(folder: Path) -> list[tuple[str, str, np.ndarray]]:
     return out
 
 
+def kept_apart(name: str) -> bool:
+    """The half of the photos nothing was adjusted by."""
+    return zlib.crc32(name.encode()) % 2 == 1
+
+
 def look(net, img: np.ndarray, center: np.ndarray, side: float, looks: int = 3) -> tuple[np.ndarray, float]:
-    """The 21 points in the picture. Each look is placed by the last one."""
+    """The 21 points in the picture. Each look is placed by the last one, and turned so the fingers point up."""
+    turn = np.eye(2)
     for _ in range(looks):
-        x = crop(img, center, side, 128).transpose(2, 0, 1)[None].astype(np.float32) / 255
-        p, left = net.run(None, {"image": x})
-        p = (p[0, :, :2] - 0.5) * side + center
-        center, side = bounds(p)
+        k = 128 / side
+        if k < 0.5:  # average first, or a large hand turns into noise
+            src, f = cv2.resize(img, None, fx=2 * k, fy=2 * k, interpolation=cv2.INTER_AREA), 2 * k
+        else:
+            src, f = img, 1.0
+        x = cv2.warpAffine(src, np.column_stack([turn * k / f, 64 - turn @ center * k]), (128, 128), flags=cv2.INTER_LINEAR)
+        p, left = net.run(None, {"image": x.transpose(2, 0, 1)[None].astype(np.float32) / 255})
+        p = (p[0, :, :2] - 0.5) * side @ turn + center
+        d = p[9] - p[0]
+        a = -np.pi / 2 - np.arctan2(d[1], d[0])
+        turn = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+        middle, side = bounds(p @ turn.T)
+        center = middle @ turn
     return p, float(left[0])
 
 
@@ -94,10 +112,11 @@ def main() -> None:
     seen = np.array([r["mediapipe"] is not None for r in rows])
     theirs = np.array([r["mediapipe"] for r in rows if r["mediapipe"]])
     film = np.array([".flv" not in r["name"] for r in rows])
+    unseen = np.array([kept_apart(r["name"]) for r in rows])
     print(f"{len(rows)} hands. MediaPipe found {seen.mean():.0%}. Ours told left from right in {np.mean([r['side'] for r in rows]):.0%}.")
     print("off by, % of the hand's size, on the hands MediaPipe found:")
     for name, pick in (("all points", slice(None)), ("fingertips", FINGERTIPS)):
-        for part, m in (("all", seen), ("films", seen & film), ("sign language", seen & ~film)):
+        for part, m in (("all", seen), ("films", seen & film), ("sign language", seen & ~film), ("kept apart", seen & unseen)):
             r = paired(ours[m][:, pick].mean(1), theirs[m[seen]][:, pick].mean(1))
             print(f"  {name:11s} {part:14s} ours {r['ours']:5.1f}  mediapipe {r['mediapipe']:5.1f}  better: {r['winner']}")
     print(f"ours on the hands MediaPipe missed: {ours[~seen].mean():.1f}")

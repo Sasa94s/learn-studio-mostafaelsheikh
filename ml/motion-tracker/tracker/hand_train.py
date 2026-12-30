@@ -13,18 +13,46 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from .model import HandNet
-from .train import seen_again
+from .hand_synth import NET
+from .model import MAP, REACH, HandNet
+from .realphotos import FILL
 
 #: The point each point hangs from, so the direction of every bone can be taught.
 PARENT = [0, 0, 1, 2, 3, 0, 5, 6, 7, 0, 9, 10, 11, 0, 13, 14, 15, 0, 17, 18, 19]
 
 
 def look_again(x: torch.Tensor, points: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    """The same hands a little larger, smaller, aside or tilted. Depth grows with the picture."""
-    x, _, flat, (turn, _) = seen_again(x, torch.zeros(len(x), 3), points[..., :2])
-    zoom = torch.linalg.det(turn.cpu()).rsqrt()[:, None, None]
-    return x, torch.cat([flat, points[..., 2:] * zoom], 2)
+    """What the network reads of each picture: the hand filling it about as `bounds` gives, mostly turned
+    so the fingers point up, as the app turns it once it has seen the hand. The rest are turned any way,
+    as at the first look. Depth grows with the picture."""
+    n, flat = len(x), points[..., :2]
+    along = flat[:, 9] - flat[:, 0]
+    a = torch.where(torch.rand(n) < 0.6, -np.pi / 2 - torch.atan2(along[:, 1], along[:, 0]) + torch.randn(n) * 0.35, torch.rand(n) * 2 * np.pi)
+    c, s = a.cos(), a.sin()
+    turn = torch.stack([c, -s, s, c], 1).view(n, 2, 2)
+    flat = flat @ turn.transpose(1, 2)
+    lo, hi = flat.amin(1), flat.amax(1)
+    zoom = FILL / (hi - lo).amax(1).clamp(min=0.05) * torch.empty(n).uniform_(0.8, 1.2)
+    middle = (lo + hi) / 2 + torch.empty(n, 2).uniform_(-0.07, 0.07) / zoom[:, None]
+    zoom = zoom[:, None, None]
+    # From a place in the new picture (-1 to 1) back to the old one.
+    back = turn.transpose(1, 2)
+    grid = F.affine_grid(torch.cat([back / zoom, 2 * back @ middle[..., None] - 1], 2), [n, 3, NET, NET], align_corners=False)
+    x = F.grid_sample(x, grid, padding_mode="zeros", align_corners=False)
+    x = (x * torch.empty(n, 1, 1, 1).uniform_(0.7, 1.3) + torch.randn_like(x) * 0.01).clamp(0, 1)
+    return x, torch.cat([(flat - middle[:, None]) * zoom + 0.5, points[..., 2:] * zoom], 2)
+
+
+def map_loss(seen: torch.Tensor, flat: torch.Tensor) -> torch.Tensor:
+    """Every cell learns whether the point is in it. From the average place alone a network that cannot
+    tell one finger from another answers with the middle of the hand, and stays there."""
+    at = ((torch.arange(MAP) + 0.5) / MAP - 0.5) * REACH + 0.5
+    x, y = ((flat[..., i, None] - at) / (REACH / MAP) for i in (0, 1))
+    near = torch.exp(-0.5 * (x[:, :, None, :] ** 2 + y[:, :, :, None] ** 2)).flatten(2)
+    total = near.sum(2, keepdim=True)
+    inside = total[..., 0] > 0.5  # a point past the map's edge has no cell
+    each = -(near / total.clamp(min=1e-6) * torch.log_softmax(seen, 2)).sum(2)
+    return each[inside].mean()
 
 
 def main() -> None:
@@ -34,14 +62,16 @@ def main() -> None:
     a.add_argument("--minutes", type=float, default=90)
     a.add_argument("--batch", type=int, default=128)
     a.add_argument("--lr", type=float, default=3e-3)
-    a.add_argument("--start", type=Path, help="go on from an earlier hand network of ours")
+    a.add_argument("--start", type=Path, help="go on from an earlier hand or face network of ours; the parts that fit are kept")
     o = a.parse_args()
     torch.manual_seed(0)
     images = np.load(o.data / "images.npy", mmap_mode="r")
     truth, left = torch.from_numpy(np.load(o.data / "points.npy")), torch.from_numpy(np.load(o.data / "left.npy")).float()
     net = HandNet()
     if o.start:
-        net.load_state_dict(torch.load(o.start, weights_only=True))
+        old, now = torch.load(o.start, weights_only=True), net.state_dict()
+        old = old.get("model", old)
+        net.load_state_dict({k: old[k] if k in old and old[k].shape == v.shape else v for k, v in now.items()})
     opt = torch.optim.AdamW(net.parameters(), o.lr, weight_decay=0.02)
     start, step, done, order = time.time(), 0, 0.0, np.array([], int)
     while done < 1:
@@ -62,14 +92,15 @@ def main() -> None:
         flat = F.smooth_l1_loss(p[..., :2], t[..., :2], beta=0.01)
         depth = F.smooth_l1_loss(p[..., 2], t[..., 2], beta=0.02)
         bones = F.smooth_l1_loss(p - p[:, PARENT], t - t[:, PARENT], beta=0.01)
-        loss = flat * 12 + depth * 4 + bones * 6 + F.binary_cross_entropy_with_logits(s, side) * 0.05
+        maps = map_loss(net.seen, t[..., :2])
+        loss = flat * 12 + depth * 4 + bones * 6 + F.binary_cross_entropy_with_logits(s, side) * 0.1 + maps * 0.3
         opt.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
         opt.step()
         step += 1
         if step % 200 == 0:
-            print(f"step {step} {done:.0%} points {flat.item():.4f} depth {depth.item():.4f} bones {bones.item():.4f} side right {((s > 0) == (side > 0.5)).float().mean():.0%}", flush=True)
+            print(f"step {step} {done:.0%} points {flat.item():.4f} depth {depth.item():.4f} bones {bones.item():.4f} maps {maps.item():.2f} side right {((s > 0) == (side > 0.5)).float().mean():.0%}", flush=True)
             torch.save(net.state_dict(), o.out)
     net.eval()
     torch.save(net.state_dict(), o.out)

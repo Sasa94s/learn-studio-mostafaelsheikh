@@ -19,6 +19,10 @@ FINGERS = ("thumb", "index", "middle", "ring", "pinky")
 #: The 21 points: the wrist, then each finger from its root to its tip, as MediaPipe orders them.
 POINTS = ["wrist"] + [f"{f}_{i}" for f in FINGERS for i in range(1, 5)]
 
+#: People mark these joints a little further along than the model's bones turn. Measured on flat hands:
+#: (point, the point it moves toward, how much of the way).
+MARKS = ((0, 9, 0.06), (1, 2, 0.27), (3, 4, 0.19), (6, 7, 0.1), (7, 8, 0.15), (10, 11, 0.19), (14, 15, 0.24), (18, 19, 0.1), (19, 18, 0.1), (20, 19, 0.15))
+
 
 def fetch():
     """Downloads the body once and checks its SHA-256."""
@@ -101,4 +105,7 @@ class Hand:
         rot, move = np.array(rot), np.array(move)
         out = np.einsum("jv,jab,vb->va", self.weights, rot, v) + self.weights.T @ move
         p = np.einsum("jab,jb->ja", rot[:21], j) + move[:21]
-        return out, p
+        marks = p.copy()
+        for i, to, part in MARKS:
+            marks[i] += part * (p[to] - p[i])
+        return out, marks

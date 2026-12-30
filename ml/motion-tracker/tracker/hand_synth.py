@@ -17,7 +17,8 @@ from .hand import Hand
 from .render import rasterize, shade, vertex_normals
 from .synth import FaceMaker
 
-SIZE = 128
+SIZE = 160  # wider than the 128 the network reads, so training can turn a hand and still see around it
+NET = 128
 #: Fingers that are open (1) or closed (0) in signs people make often, thumb first.
 SIGNS = {"open": (1, 1, 1, 1, 1), "fist": (0, 0, 0, 0, 0), "point": (0, 1, 0, 0, 0), "two": (0, 1, 1, 0, 0), "three": (0, 1, 1, 1, 0),
          "four": (0, 1, 1, 1, 1), "thumb": (1, 0, 0, 0, 0), "gun": (1, 1, 0, 0, 0), "little": (0, 0, 0, 0, 1), "call": (1, 0, 0, 0, 1), "horns": (0, 1, 0, 0, 1)}
@@ -26,25 +27,27 @@ SIGNS = {"open": (1, 1, 1, 1, 1), "fist": (0, 0, 0, 0, 0), "point": (0, 1, 0, 0,
 def sample_pose(rng: np.random.Generator) -> dict:
     """How far each joint bends. Signs, relaxed hands, pinches, grips and anything between."""
     kind, bend = rng.random(), np.zeros((5, 3))
+    apart = 0.03 if rng.random() < 0.7 else 0.12  # neighbours mostly bend alike
     if kind < 0.35:
         opened = np.array(list(SIGNS.values())[rng.integers(len(SIGNS))], float)
         close = 1 - opened if rng.random() < 0.6 else np.clip((1 - opened) * rng.uniform(0.5, 1) + rng.uniform(0, 0.3, 5), 0, 1)
-    elif kind < 0.6:  # relaxed: each finger a little more closed than the one before it
-        close = np.clip(rng.uniform(0, 0.6) + np.arange(5) * rng.uniform(-0.03, 0.12) + rng.normal(0, 0.06, 5), 0, 1)
-    elif kind < 0.8:  # around a thing: bent alike, not shut
-        close = np.clip(rng.uniform(0.25, 0.85) + rng.normal(0, 0.08, 5), 0, 1)
+    elif kind < 0.7:  # relaxed: each finger a little more closed than the one before it
+        close = np.clip(rng.uniform(0, 0.6) + np.arange(5) * rng.uniform(-0.03, 0.12) + rng.normal(0, apart, 5), 0, 1)
+    elif kind < 0.9:  # around a thing: bent alike, not shut
+        close = np.clip(rng.uniform(0.2, 0.9) + rng.normal(0, apart, 5), 0, 1)
     else:
         close = rng.random(5)
+    hook = rng.normal(0, 0.2)
     for f in range(1, 5):
         c = close[f]
         # The root and the middle joint do not always bend together: flat hands and hooks.
-        root, middle = np.clip(c + rng.normal(0, 0.15, 2) + np.array([1, -1]) * rng.normal(0, 0.2) * (0.1 < c < 0.9), -0.12, 1)
+        root, middle = np.clip(c + rng.normal(0, apart, 2) + np.array([1, -1]) * hook * (0.1 < c < 0.9), -0.12, 1)
         bend[f] = root * 1.5, max(middle, 0) * 1.8, max(middle, 0) * rng.uniform(0.5, 1.1)
     t = close[0]
     bend[0] = rng.uniform(-0.1, 0.5) * t, np.clip(t + rng.normal(0, 0.15), -0.1, 1) * 0.9, np.clip(t + rng.normal(0, 0.25), -0.25, 1) * 1.2
     twist = np.clip(0.75 * t + rng.normal(0, 0.25), -0.4, 1.1)
-    fan = rng.uniform(-0.05, 0.25)
-    spread = np.array([rng.normal(0.1 * t, 0.2), -fan, -fan * 0.25, fan * 0.35, fan]) * np.append(1, 1 - 0.8 * close[1:]) + rng.normal(0, 0.03, 5)
+    fan = rng.uniform(-0.06, 0.05) if rng.random() < 0.75 else rng.uniform(0.05, 0.22)  # fingers touch more often than not
+    spread = np.array([rng.normal(0.1 * t, 0.2), -fan, -fan * 0.25, fan * 0.35, fan]) * np.append(1, 1 - 0.8 * close[1:]) + rng.normal(0, 0.015, 5)
     if rng.random() < 0.15:  # thumb and a finger meet
         f = 1 if rng.random() < 0.75 else rng.integers(2, 5)
         k = rng.uniform(0.75, 1.1)
@@ -122,7 +125,7 @@ class HandMaker:
             normal = vertex_normals(v.astype(np.float32), self.hand.triangles)
             v = v + normal * (sleeve * rng.uniform(0.002, 0.012))[:, None]
         rot = random_rotation(rng)
-        if rng.random() < 0.6:  # arms mostly come from below
+        if rng.random() < 0.3:  # arms come from below, and as often from the side
             for _ in range(20):
                 if (rot @ -self.hand.fore)[1] > -0.2:
                     break
@@ -152,7 +155,7 @@ class HandMaker:
             dark = shade(normals, color, gloss, dirs[1:], rgb[1:], base * np.ones(3), base * 0.6 * np.ones(3))
             s = self._shadow(v, tri, dirs[0], rng)[:, None]
             lit = lit * s + dark * (1 - s)
-        lit = lit * np.float32(rng.uniform(0.2, 0.65) / max(lit[self.hand.is_hand].mean(), 0.02))
+        lit = lit * np.float32(rng.uniform(0.12, 0.5) / max(lit[self.hand.is_hand].mean(), 0.02))
         zbuf = np.full((n, n), np.inf, np.float32)
         rasterize(xy, depth, lit.astype(np.float32), tri, img, zbuf)
         z = (dist - p[:, 2])
@@ -169,8 +172,13 @@ class HandMaker:
 
     def make(self, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray, bool]:
         """A picture around one hand, its 21 points, and whether it is a left hand."""
-        n = self.size * 2
-        img = self.faces._room(rng, n) if rng.random() < 0.8 else self.faces._background(rng, n).astype(np.float32)
+        n, k = self.size * 2, NET / SIZE
+        room = rng.random()
+        if room < 0.35:  # clothes, a wall
+            img = np.ones((n, n, 3), np.float32) * (rng.random(3) * rng.uniform(0.02, 0.7)).astype(np.float32)
+            img *= cv2.resize(rng.uniform(0.6, 1.3, (4, 4)).astype(np.float32), (n, n), interpolation=cv2.INTER_CUBIC)[..., None]
+        else:
+            img = self.faces._room(rng, n) if room < 0.9 else self.faces._background(rng, n).astype(np.float32)
         tone = rng.random()
         skin = np.array([0.88, 0.68, 0.56]) * (1 - tone) + np.array([0.24, 0.14, 0.09]) * tone + rng.normal(0, 0.025, 3)
         behind = rng.random()
@@ -186,7 +194,7 @@ class HandMaker:
         bones = rng.normal(0, 0.05, 20) + rng.normal(0, 0.04)
         flesh = rng.normal(0, 1.2, len(self.hand.flesh))
         look = self._skin(rng, tone, skin)
-        share, spot = rng.uniform(0.5, 0.85), rng.uniform(0.42, 0.58, 2)
+        share, spot = rng.uniform(0.6, 0.9) * k, rng.uniform(0.45, 0.55, 2)
         other = rng.random()
         if other < 0.14:  # the other hand, behind or in front
             self._one(rng, img, look, spot + rng.normal(0, 0.3, 2), share * rng.uniform(0.8, 1.2), bones, flesh, not left)
@@ -194,14 +202,33 @@ class HandMaker:
         if other > 0.92:
             away = rng.normal(0, 1, 2)
             self._one(rng, img, look, spot + away / np.linalg.norm(away) * rng.uniform(0.35, 0.6), share * rng.uniform(0.8, 1.2), bones, flesh, not left)
-        if rng.random() < 0.25:  # a thing it holds, or that is in the way
+        if rng.random() < 0.15:  # a thing it holds, or that is in the way
             c = points[rng.integers(21), :2] * n + rng.normal(0, n * 0.05, 2)
             mask, r = np.zeros((n, n), np.float32), n * rng.uniform(0.02, 0.09)
             a = rng.uniform(0, 6.3)
             d = np.array([np.cos(a), np.sin(a)])
             cv2.line(mask, (c - d * n * rng.uniform(0.05, 1)).astype(int).tolist(), (c + d * n * rng.uniform(0.05, 1)).astype(int).tolist(), 1, max(1, int(r)), cv2.LINE_AA)
             self.faces._cover(img, mask, self.faces._background(rng, n), n * 0.002)
+        img = self._film(cv2.resize(img, (self.size, self.size), interpolation=cv2.INTER_AREA), rng)
         return self.faces._camera(img, rng, False), points, left
+
+    def _film(self, img, rng):
+        """Hands are small in a picture and move fast: mostly soft, often smeared."""
+        n = self.size
+        if rng.random() < 0.75:  # the hand took this few pixels before it was enlarged
+            s = int(n * rng.uniform(0.25, 0.8))
+            img = cv2.resize(cv2.resize(img, (s, s), interpolation=cv2.INTER_AREA), (n, n), interpolation=cv2.INTER_CUBIC if rng.random() < 0.5 else cv2.INTER_LINEAR)
+        if rng.random() < 0.5:
+            img = cv2.GaussianBlur(img, (0, 0), rng.uniform(0.5, 1.8))
+        if rng.random() < 0.3:
+            k, a = np.zeros((21, 21), np.float32), rng.uniform(0, np.pi)
+            d = np.array([np.cos(a), np.sin(a)]) * rng.uniform(1, 7)
+            cv2.line(k, (10 - d).round().astype(int).tolist(), (10 + d).round().astype(int).tolist(), 1)
+            img = cv2.filter2D(img, -1, k / k.sum())
+        if rng.random() < 0.05:  # old video: every other line is a moment later
+            img = img.copy()
+            img[::2] = np.roll(img[::2], int(rng.integers(1, 7)), 1)
+        return np.maximum(img, 0)
 
 
 def _start(size):

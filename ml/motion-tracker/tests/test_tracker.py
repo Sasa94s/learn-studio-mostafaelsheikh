@@ -10,7 +10,7 @@ from tracker.evaluate import score
 from tracker.finder import FinderNet
 from tracker.finder_pick import GRID, nearest, pick, pick_all
 from tracker.finder_pick import SIZE as SIDE
-from tracker.hand import Hand
+from tracker.hand import MARKS, Hand
 from tracker.hand_synth import HandMaker
 from tracker.hand_train import look_again
 from tracker.head import Head, rotation
@@ -203,7 +203,11 @@ def test_the_lips_of_a_closed_mouth_meet():
 def test_a_hand_bends_and_its_points_follow():
     hand = Hand()
     flat, open_ = hand.pose(np.zeros((5, 3)), np.zeros(5), np.zeros(2))
-    assert np.allclose(flat, hand.template, atol=1e-6) and np.allclose(open_, hand.joints, atol=1e-6)
+    marked = hand.joints.copy()
+    for i, to, part in MARKS:
+        marked[i] += part * (hand.joints[to] - hand.joints[i])
+    assert np.allclose(flat, hand.template, atol=1e-6) and np.allclose(open_, marked, atol=1e-6)
+    assert np.allclose(open_[[2, 5, 9, 13, 17]], hand.joints[[2, 5, 9, 13, 17]], atol=1e-6)
     bend = np.zeros((5, 3))
     bend[1:] = 1.4, 1.5, 0.9
     _, fist = hand.pose(bend, np.zeros(5), np.zeros(2))

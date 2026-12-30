@@ -62,7 +62,8 @@ class FaceNet(nn.Module):
         h = self.lateral[-1](levels[-1])
         for lateral, smooth, x in zip(reversed(self.lateral[:-1]), reversed(self.smooth), reversed(levels[:-1])):
             h = smooth(lateral(x) + nn.functional.interpolate(h, scale_factor=2.0, mode="nearest"))
-        p = torch.softmax(self.maps(h).flatten(2).float(), 2).view(-1, self.points, MAP, MAP)
+        self.seen = self.maps(h).flatten(2).float()  # kept for training: how sure each cell is, before the softmax
+        p = torch.softmax(self.seen, 2).view(-1, self.points, MAP, MAP)
         return torch.stack([(p.sum(2) * self.at).sum(2), (p.sum(3) * self.at).sum(2)], 2)
 
     def forward(self, x):
