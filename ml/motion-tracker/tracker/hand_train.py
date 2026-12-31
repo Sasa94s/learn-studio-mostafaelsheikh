@@ -1,12 +1,17 @@
 """Trains the hand network from random weights, and writes it for the app.
 
     python -m tracker.hand_train data/hands/train data/hand.pt --minutes 90   # also writes hand.onnx
+    python -m tracker.hand_train data/fresh data/hand.pt --fresh 40000 --width 1.6 --minutes 480   # little disk
 """
 
 from __future__ import annotations
 
 import argparse
 import math
+import os
+import shutil
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -14,7 +19,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from .hand_synth import NET
+from .hand_synth import NET, SIZE
 from .model import MAP, REACH, HandNet
 from .realphotos import FILL
 from .train import device
@@ -57,6 +62,54 @@ def map_loss(seen: torch.Tensor, flat: torch.Tensor) -> torch.Tensor:
     return each[inside].mean()
 
 
+class Fresh:
+    """Draws small sets of new hands while the network trains on the last one, so a night of new pictures
+    needs the disk space of two sets only. It never starts a set that would leave less than `spare` GB."""
+
+    def __init__(self, folder: Path, count: int, seed: int, spare: float = 6):
+        self.folder, self.count, self.seed, self.spare, self.job = folder, count, seed, spare, None
+        self.have = None
+        folder.mkdir(parents=True, exist_ok=True)
+        for old in folder.glob("set-*"):  # left by a stopped run
+            shutil.rmtree(old)
+
+    def _draw(self) -> None:
+        if shutil.disk_usage(self.folder).free / 1e9 - self.count * SIZE * SIZE * 3 / 1e9 < self.spare:
+            return
+        self.next = self.folder / f"set-{self.seed}"
+        cmd = [sys.executable, "-m", "tracker.hand_synth", str(self.next), "--count", str(self.count), "--seed", str(self.seed), "--workers", str(max(1, os.cpu_count() - 3))]
+        self.job = subprocess.Popen(["nice", "-n", "10", *cmd], stdout=subprocess.DEVNULL)
+        self.seed += 1
+
+    def new(self, wait: bool = False):
+        """A newly drawn set, or None while there is none yet."""
+        if self.job is None:
+            self._draw()
+        if self.job is None:
+            if wait:
+                raise SystemExit("not enough free disk space to draw a set")
+            return None
+        if not wait and self.job.poll() is None:
+            return None
+        if self.job.wait():
+            raise SystemExit("drawing a set failed")
+        sets, old, self.job = _load(self.next), self.have, None
+        self.have = self.next
+        if old:
+            shutil.rmtree(old)
+        self._draw()
+        return sets
+
+    def close(self) -> None:
+        if self.job:
+            self.job.terminate()
+            self.job.wait()
+
+
+def _load(folder: Path):
+    return np.load(folder / "images.npy", mmap_mode="r"), torch.from_numpy(np.load(folder / "points.npy")), torch.from_numpy(np.load(folder / "left.npy")).float()
+
+
 def main() -> None:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("data", type=Path)
@@ -64,14 +117,13 @@ def main() -> None:
     a.add_argument("--minutes", type=float, default=90)
     a.add_argument("--batch", type=int, default=128)
     a.add_argument("--lr", type=float, default=3e-3)
+    a.add_argument("--fresh", type=int, default=0, help="draw sets of this many while training; the data folder holds them")
     a.add_argument("--width", type=float, default=1.0)
     a.add_argument("--resume", action="store_true", help="go on where a stopped run of this command was")
     a.add_argument("--start", type=Path, help="go on from an earlier hand or face network of ours; the parts that fit are kept")
     o = a.parse_args()
     dev = device()
     torch.manual_seed(0)
-    images = np.load(o.data / "images.npy", mmap_mode="r")
-    truth, left = torch.from_numpy(np.load(o.data / "points.npy")), torch.from_numpy(np.load(o.data / "left.npy")).float()
     net = HandNet(o.width).to(dev)
     if o.start:
         old, now = torch.load(o.start, weights_only=True, map_location=dev), net.state_dict()
@@ -86,10 +138,18 @@ def main() -> None:
         opt.load_state_dict(old["opt"])
         start, step = time.time() - old["seconds"], old["step"]
         torch.manual_seed(step)
+    fresh = Fresh(o.data, o.fresh, 1000 + step) if o.fresh else None
+    drawing = time.time()
+    images, truth, left = fresh.new(wait=True) if fresh else _load(o.data)
+    start += time.time() - drawing  # waiting for the first set is not training
     while done < 1:
         done = min((time.time() - start) / 60 / o.minutes, 1)
         for g in opt.param_groups:
             g["lr"] = o.lr * min(1, (step + 1) / 200) * (0.5 + 0.5 * math.cos(math.pi * done))
+        more = fresh.new() if fresh and step % 50 == 0 else None
+        if more:
+            (images, truth, left), order = more, order[:0]
+            print(f"step {step} a new set of {len(images)}", flush=True)
         if len(order) < o.batch:
             order = np.random.default_rng(step).permutation(len(images))
         idx, order = np.sort(order[: o.batch]), order[o.batch :]
@@ -119,6 +179,8 @@ def main() -> None:
             torch.save({"net": net.state_dict(), "opt": opt.state_dict(), "seconds": float(time.time() - start), "step": step}, part)
             part.replace(state)
     state.unlink(missing_ok=True)
+    if fresh:
+        fresh.close()
     net.cpu().eval()
     torch.save(net.state_dict(), o.out)
     torch.onnx.export(net, (torch.rand(1, 3, 128, 128),), str(o.out.with_suffix(".onnx")), input_names=["image"], output_names=["points", "left"], external_data=False,

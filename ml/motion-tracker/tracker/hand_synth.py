@@ -290,13 +290,14 @@ def main() -> None:
     a.add_argument("--count", type=int, default=20000)
     a.add_argument("--seed", type=int, default=1, help="use a different one for training and test sets")
     a.add_argument("--size", type=int, default=SIZE)
+    a.add_argument("--workers", type=int, default=os.cpu_count())
     o = a.parse_args()
     o.out.mkdir(parents=True, exist_ok=True)
     for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS"):
         os.environ[k] = "1"
     images = np.lib.format.open_memmap(o.out / "images.npy", "w+", np.uint8, (o.count, o.size, o.size, 3))
     points, left = np.zeros((o.count, 21, 3), np.float32), np.zeros(o.count, bool)
-    with mp.get_context("spawn").Pool(os.cpu_count(), _start, (o.size,)) as pool:
+    with mp.get_context("spawn").Pool(o.workers, _start, (o.size,)) as pool:
         for i, (img, p, side) in enumerate(pool.imap(_draw, [o.seed * 1_000_000_000 + i for i in range(o.count)], chunksize=32)):
             images[i], points[i], left[i] = img, p, side
             if (i + 1) % 5000 == 0:
