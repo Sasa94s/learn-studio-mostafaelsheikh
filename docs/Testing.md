@@ -303,7 +303,9 @@ Building a real `.app` needs macOS; see [Mac App](Mac-App.md#build-and-run).
 `pip install -r requirements.txt`, then `python -m pytest -q tests`. The tests check that the label
 names match the app's, that left is the person's left, that head signs match `headChannels`, and
 that the same seed draws the same picture, that a closed mouth is labelled closed, and that errors on
-real photos are counted in percent of the eye distance. The first run downloads the 3D head (33 MB). The scoring of
+real photos are counted in percent of the eye distance. For hands they check that bending moves the points toward the palm, that
+training turns the points with the picture, and that every picture comes with 21 points. The first run downloads the
+3D head and body. The scoring of
 the real-test page has its own tests: `npm install && npm test` in `realtest/`.
 
 ## Motion model (`ml/motion-model/`)

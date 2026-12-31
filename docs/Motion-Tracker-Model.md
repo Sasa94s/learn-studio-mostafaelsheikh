@@ -41,7 +41,8 @@ favour it. They show whether training works. Only real recordings can pass the m
 | Source | Use | Terms |
 | --- | --- | --- |
 | Faces drawn from GNM Head | Train and test the face | Apache-2.0 |
-| Hands and body drawn from GNM Body | Train and test hands and body (next) | Apache-2.0 |
+| Hands drawn from GNM Body | Train and test hands; the body is next | Apache-2.0 |
+| [CMU hand labels](https://huggingface.co/datasets/Voxel51/hand-keypoints), 846 hands | Measuring only, never training or this repository | Part is non-commercial |
 | 300-W test photos | Measuring only, never training | [Research use](https://ibug.doc.ic.ac.uk/resources/300-W/) |
 | Mostafa's own recordings, on his Mac only | The real test, and later a small final training step | His own; only after he agrees |
 | Microsoft FaceSynthetics | Not used | [Non-commercial research only](https://github.com/microsoft/FaceSynthetics) |
@@ -142,6 +143,41 @@ faces.** Only one person is marked in each photo, so these numbers do not say ho
 found are wrong; hands, arms and patterns are sometimes taken for a face. When there are several, the
 largest one is followed.
 
+## The hands
+
+A third network, of the same kind and size as the face's (128 x 128 crop, 2.9 M weights, 11 MB), gives the 21
+points of a hand that MediaPipe also gives, with depth, and whether it is a left hand. It learns from drawn
+hands only: GNM Body's right hand, bent by its bones, in signs, relaxed, holding things, clasped or gloved, and
+mirrored for the left. It has to be told roughly where the hand is; there is no hand finder yet.
+
+Measured on 2026-12-31 on 846 real hands from films and sign language lessons, with 21 points placed by people.
+The numbers are the error in percent of the hand's size, on the 710 hands MediaPipe found. Ours gets a rough box
+around the hand and MediaPipe finds it itself in the same cut-out.
+
+| | Version 1 | Version 2 | MediaPipe | Better now |
+| --- | --- | --- | --- | --- |
+| All points, average | 20.5 | 17.0 | 13.5 | MediaPipe |
+| All points, the middle hand | 15.5 | 12.3 | 7.8 | MediaPipe |
+| Fingertips, average | 24.8 | 21.0 | 15.3 | MediaPipe |
+| Average on the half kept apart (353 hands) | 21.1 | 17.7 | 14.0 | MediaPipe |
+| Points within a tenth of the hand, a hand not found counts as wrong | 33% | 43% | 56% | MediaPipe |
+| Left told from right | 72% | 74% | Not measured | |
+
+**MediaPipe is clearly better at hands, so hands do not change over.** On the 136 hands it missed, ours is 27.5
+off, which is too far to use. The half kept apart is the one the joint marks were not measured on; poses,
+sharpness and failures were looked at in all the photos, so it is not wholly unseen.
+
+- **Version 1:** 120,000 drawn hands, 90 minutes from the face network's weights.
+- **Version 2:** 130,000 new ones, 150 minutes. Compared with real photos, drawn fingers were spread too far, the
+  pictures were about four times too sharp, and several joints were not where people mark them. Held things,
+  clasped hands and more gloves were added. After the first look the hand is turned so its fingers point up, and
+  a look may no longer zoom in on points that gather because the network is unsure.
+
+What is left: on drawn hands version 2 is 10.1 off on average (7.6 for the middle hand) and tells left from right
+in 94%, so part of the gap is training that is too short or a network that is too small, and part is that the
+drawn hands still differ from real ones. When it takes a hand for the other side its error doubles (31 against
+15). Clasped hands, where it follows the wrong one, are the most common large miss.
+
 ## Results on drawn faces
 
 **Version 1** (2026-12-22): 100,000 drawn faces, 60 minutes on 4 cloud CPU cores with no GPU. Scored
@@ -200,8 +236,10 @@ It is optional.
 2. **Real test.** Done, automatic. See [the real test](#the-real-test).
 3. **Closer points.** Level with MediaPipe on the photos, except lip position outdoors. Next: more people's
    faces in training, half-open mouths, and fewer false faces from the finder.
-4. **Hands, then body**, drawn from GNM Body with the same method.
-5. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
+4. **Hands.** Version 2 is trained and still behind MediaPipe. Next: a larger network and longer training, telling
+   the palm from the back, and a hand finder.
+5. **Body**, drawn from GNM Body with the same method.
+6. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
    parts that have not passed.
 
 ## Machines and cost

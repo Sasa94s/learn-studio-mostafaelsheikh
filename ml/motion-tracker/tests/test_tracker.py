@@ -10,9 +10,12 @@ from tracker.evaluate import score
 from tracker.finder import FinderNet
 from tracker.finder_pick import GRID, nearest, pick, pick_all
 from tracker.finder_pick import SIZE as SIDE
+from tracker.hand import MARKS, Hand
+from tracker.hand_synth import HandMaker
+from tracker.hand_train import look_again
 from tracker.head import Head, rotation
 from tracker.labels import HEAD, INDEX, POINT_MIRROR, POINTS, SHAPES, mirror_index
-from tracker.model import FaceNet
+from tracker.model import FaceNet, HandNet
 from tracker.realphotos import crop, errors, paired
 from tracker.synth import FACES, SIZE, VISEMES, FaceMaker, sample_expression
 from tracker.train import seen_again
@@ -195,3 +198,37 @@ def test_a_second_look_moves_picture_points_and_head_together():
 def test_the_lips_of_a_closed_mouth_meet():
     face = FaceMaker(size=64).make(np.random.default_rng(3), arkit=np.zeros(52, np.float32), pose=np.zeros(3), plain=True)
     assert np.allclose(face.points[61:64], face.points[[67, 66, 65]], atol=1e-5)
+
+
+def test_a_hand_bends_and_its_points_follow():
+    hand = Hand()
+    flat, open_ = hand.pose(np.zeros((5, 3)), np.zeros(5), np.zeros(2))
+    marked = hand.joints.copy()
+    for i, to, part in MARKS:
+        marked[i] += part * (hand.joints[to] - hand.joints[i])
+    assert np.allclose(flat, hand.template, atol=1e-6) and np.allclose(open_, marked, atol=1e-6)
+    assert np.allclose(open_[[2, 5, 9, 13, 17]], hand.joints[[2, 5, 9, 13, 17]], atol=1e-6)
+    bend = np.zeros((5, 3))
+    bend[1:] = 1.4, 1.5, 0.9
+    _, fist = hand.pose(bend, np.zeros(5), np.zeros(2))
+    reach = lambda p, i: np.linalg.norm(p[i] - p[0])  # noqa: E731
+    for tip in (8, 12, 16, 20):
+        assert reach(fist, tip) < 0.7 * reach(open_, tip)
+        assert (fist[tip] - open_[tip]) @ hand.palm > 0  # toward the palm, not backward
+
+
+def test_hand_points_stay_on_the_hand_in_a_mirror():
+    x = torch.rand(4, 3, 128, 128)
+    p = torch.rand(4, 21, 3)
+    _, again = look_again(x, p)
+    size = lambda q: (q[:, 1:] - q[:, :1]).norm(dim=2)  # noqa: E731
+    ratio = size(again) / size(p)
+    assert torch.allclose(ratio, ratio[:, :1].expand_as(ratio), atol=1e-4)  # depth grew as much as the rest
+    points, left = HandNet().eval()(x)
+    assert points.shape == (4, 21, 3) and left.shape == (4,) and (points[:, 0, 2] == 0).all()
+
+
+def test_hand_pictures_come_with_21_points():
+    img, points, left = HandMaker(64).make(np.random.default_rng(1))
+    assert img.shape == (64, 64, 3) and points.shape == (21, 3) and points[0, 2] == 0 and isinstance(left, bool)
+    assert (points[:, :2] > -0.2).all() and (points[:, :2] < 1.2).all()
