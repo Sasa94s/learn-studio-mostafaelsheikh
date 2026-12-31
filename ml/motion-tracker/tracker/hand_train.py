@@ -62,6 +62,22 @@ def map_loss(seen: torch.Tensor, flat: torch.Tensor) -> torch.Tensor:
     return each[inside].mean()
 
 
+def widen(old: torch.Tensor, new: torch.Tensor) -> torch.Tensor:
+    """The old weights inside a wider layer: it answers as before, and the added channels are free to learn.
+    A layer that changed in another way starts anew."""
+    if old.shape == new.shape:
+        return old
+    if old.dim() != new.dim() or any(a > b for a, b in zip(old.shape, new.shape)) or old.shape[2:] != new.shape[2:]:
+        return new
+    out = new.clone()
+    if old.dim() > 1:
+        out[: len(old)] = 0  # what was there does not listen to the added channels yet
+        out[: len(old), : old.shape[1]] = old
+    else:
+        out[: len(old)] = old
+    return out
+
+
 class Fresh:
     """Draws small sets of new hands while the network trains on the last one, so a night of new pictures
     needs the disk space of two sets only. It never starts a set that would leave less than `spare` GB."""
@@ -128,7 +144,7 @@ def main() -> None:
     if o.start:
         old, now = torch.load(o.start, weights_only=True, map_location=dev), net.state_dict()
         old = old.get("model", old)
-        net.load_state_dict({k: old[k] if k in old and old[k].shape == v.shape else v for k, v in now.items()})
+        net.load_state_dict({k: widen(old[k], v) if k in old else v for k, v in now.items()})
     opt = torch.optim.AdamW(net.parameters(), o.lr, weight_decay=0.02)
     start, step, done, order = time.time(), 0, 0.0, np.array([], int)
     state = o.out.with_suffix(".state")

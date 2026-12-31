@@ -12,7 +12,7 @@ from tracker.finder_pick import GRID, nearest, pick, pick_all
 from tracker.finder_pick import SIZE as SIDE
 from tracker.hand import MARKS, Hand
 from tracker.hand_synth import HandMaker
-from tracker.hand_train import look_again
+from tracker.hand_train import look_again, widen
 from tracker.head import Head, rotation
 from tracker.labels import HEAD, INDEX, POINT_MIRROR, POINTS, SHAPES, mirror_index
 from tracker.model import FaceNet, HandNet
@@ -232,3 +232,12 @@ def test_hand_pictures_come_with_21_points():
     img, points, left = HandMaker(64).make(np.random.default_rng(1))
     assert img.shape == (64, 64, 3) and points.shape == (21, 3) and points[0, 2] == 0 and isinstance(left, bool)
     assert (points[:, :2] > -0.2).all() and (points[:, :2] < 1.2).all()
+
+
+def test_a_wider_hand_network_starts_where_the_narrow_one_was():
+    small, big = HandNet(0.5).eval(), HandNet(0.8).eval()
+    old = small.state_dict()
+    big.load_state_dict({k: widen(old[k], v) for k, v in big.state_dict().items()})
+    x = torch.rand(2, 3, 128, 128)
+    with torch.no_grad():
+        assert all(torch.allclose(a, b, atol=1e-4) for a, b in zip(small(x), big(x)))
