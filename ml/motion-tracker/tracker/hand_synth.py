@@ -107,6 +107,16 @@ class HandMaker:
         # Lines and knuckles: rings of vertices near the finger joints.
         near = np.min([np.abs((t - self.hand.joints[i]) @ self.hand.axes[i][:, 2]) + 9 * (np.linalg.norm(t - self.hand.joints[i], axis=1) > 0.016) for i in range(1, 21) if i % 4], axis=0)
         self.fold = np.clip(1 - near / 0.002, 0, 1)
+        # The three long lines of the palm: what tells it from the back when no nail shows.
+        joint = self.hand.joints
+        self.lines = np.zeros(len(t))
+        for a, b, c in ((joint[5] * 0.75 + joint[2] * 0.25, joint[9] * 0.5 + joint[1] * 0.2, joint[0] * 0.8 + joint[1] * 0.2),
+                        (joint[5] * 0.85 + joint[2] * 0.15, joint[13] * 0.65, joint[17] * 0.45), (joint[9] * 0.93, joint[13] * 0.8, joint[17] * 0.75)):
+            u = np.linspace(0, 1, 40)[:, None]
+            curve = (1 - u) ** 2 * a + 2 * u * (1 - u) * (2 * b - (a + c) / 2) + u**2 * c
+            flat = lambda q: np.column_stack([q @ self.hand.along, q @ self.hand.side])  # noqa: E731
+            far = np.linalg.norm(flat(t)[:, None] - flat(curve)[None], axis=2).min(1)
+            self.lines = np.maximum(self.lines, np.clip(1.4 - far / 0.004, 0, 1) * (self.inner > 0.3))
 
     def _skin(self, rng, tone, skin):
         t = self.hand.template
@@ -122,6 +132,7 @@ class HandMaker:
         pale = np.array([0.86, 0.62, 0.52]) * rng.uniform(0.75, 1.05)
         paint(self.inner, pale, 0.2 + 0.6 * tone * rng.uniform(0.4, 1))  # palms are paler, the more so on dark skin
         paint(self.fold, skin * np.array([0.62, 0.48, 0.45]), rng.uniform(0, 0.7))
+        paint(self.lines, skin * np.array([0.68, 0.5, 0.46]), rng.uniform(0, 0.7))
         polish = rng.random() < 0.15
         paint(self.nail, rng.random(3) if polish else skin * 0.5 + np.array([0.45, 0.32, 0.3]), rng.uniform(0.2, 0.9) if not polish else 1)
         if rng.random() < 0.15:  # a ring
@@ -140,7 +151,7 @@ class HandMaker:
             paint(self.hand.is_hand, rng.random(3) * rng.uniform(0.2, 1) * weave[:, None])
         return np.clip(color, 0, 1).astype(np.float32), sleeve
 
-    def _one(self, rng, img, look, spot, share, bones, flesh, left, holds=False):
+    def _one(self, rng, img, look, spot, share, bones, flesh, left, holds=False, arm=None):
         """Draws one hand into the picture and gives its 21 points: x, y from 0 to 1, and depth in the same unit."""
         n = len(img)
         pose = sample_pose(rng, holds)
@@ -154,7 +165,13 @@ class HandMaker:
             w = turn(self.hand.side, pose["wrist"][0]) @ turn(self.hand.palm, -pose["wrist"][1])
             held = thing(rng, p, w @ self.hand.side, w @ self.hand.palm)
         rot = random_rotation(rng)
-        if rng.random() < 0.3:  # arms come from below, and as often from the side
+        if arm is not None:  # the forearm comes from this side of the picture, and the palm or the back faces us
+            for _ in range(200):
+                to = (rot @ self.hand.fore) * (-1 if left else 1, 1, 1)
+                if to[:2] @ arm > 0.75 and abs((rot @ self.hand.palm)[2]) > 0.5:
+                    break
+                rot = random_rotation(rng)
+        elif rng.random() < 0.3:  # arms come from below, and as often from the side
             for _ in range(20):
                 if (rot @ -self.hand.fore)[1] > -0.2:
                     break
@@ -239,6 +256,15 @@ class HandMaker:
         look = self._skin(rng, tone, skin)
         share, spot = rng.uniform(0.6, 0.9) * k, rng.uniform(0.45, 0.55, 2)
         other = rng.random()
+        clasp = rng.random() < 0.12
+        if clasp:  # one hand on the other, the arms from both sides
+            a = rng.normal(0, 0.5) + (np.pi if left else 0)
+            arm = np.array([np.cos(a), np.sin(a)])
+            across = rng.normal(np.pi, 0.4)
+            c, s = np.cos(across), np.sin(across)
+            under = (rng, img, look, spot + rng.normal(0, 0.06, 2), share * rng.uniform(0.9, 1.1), bones, flesh, not left)
+            self._one(*under, arm=np.array([[c, -s], [s, c]]) @ arm)
+            return self._finish(img, rng, self._one(rng, img, look, spot, share, bones, flesh, left, arm=arm), left)
         if other < 0.2:  # the other hand, behind or in front, often clasped
             self._one(rng, img, look, spot + rng.normal(0, 0.2, 2) * k, share * rng.uniform(0.8, 1.2), bones, flesh, not left)
         points = self._one(rng, img, look, spot, share, bones, flesh, left, holds=rng.random() < 0.22)
@@ -252,6 +278,9 @@ class HandMaker:
             d = np.array([np.cos(a), np.sin(a)])
             cv2.line(mask, (c - d * n * rng.uniform(0.05, 1)).astype(int).tolist(), (c + d * n * rng.uniform(0.05, 1)).astype(int).tolist(), 1, max(1, int(r)), cv2.LINE_AA)
             self.faces._cover(img, mask, self.faces._background(rng, n), n * 0.002)
+        return self._finish(img, rng, points, left)
+
+    def _finish(self, img, rng, points, left):
         img = self._film(cv2.resize(img, (self.size, self.size), interpolation=cv2.INTER_AREA), rng)
         return self.faces._camera(img, rng, False), points, left
 
@@ -297,6 +326,7 @@ def main() -> None:
         os.environ[k] = "1"
     images = np.lib.format.open_memmap(o.out / "images.npy", "w+", np.uint8, (o.count, o.size, o.size, 3))
     points, left = np.zeros((o.count, 21, 3), np.float32), np.zeros(o.count, bool)
+    HandMaker(o.size)  # fetches the 3D models once, before the workers all try to
     with mp.get_context("spawn").Pool(o.workers, _start, (o.size,)) as pool:
         for i, (img, p, side) in enumerate(pool.imap(_draw, [o.seed * 1_000_000_000 + i for i in range(o.count)], chunksize=32)):
             images[i], points[i], left[i] = img, p, side
