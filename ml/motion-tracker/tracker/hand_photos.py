@@ -24,6 +24,7 @@ import numpy as np
 from .realphotos import bounds, crop, paired
 
 SIDE = 512  # both trackers read the same picture: the hand with a wide margin
+CLOSER = 0.85  # one look may not take less than this of the last one
 FINGERTIPS = [4, 8, 12, 16, 20]
 
 
@@ -57,8 +58,9 @@ def look(net, img: np.ndarray, center: np.ndarray, side: float, looks: int = 3) 
         d = p[9] - p[0]
         a = -np.pi / 2 - np.arctan2(d[1], d[0])
         turn = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
-        middle, side = bounds(p @ turn.T)
-        center = middle @ turn
+        middle, near = bounds(p @ turn.T)
+        # Unsure points gather in the middle. Following them would zoom in until the hand is lost.
+        center, side = middle @ turn, max(near, side * CLOSER)
     return p, float(left[0])
 
 

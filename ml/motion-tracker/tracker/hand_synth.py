@@ -13,7 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .hand import Hand
+from .hand import Hand, turn
 from .render import rasterize, shade, vertex_normals
 from .synth import FaceMaker
 
@@ -24,9 +24,9 @@ SIGNS = {"open": (1, 1, 1, 1, 1), "fist": (0, 0, 0, 0, 0), "point": (0, 1, 0, 0,
          "four": (0, 1, 1, 1, 1), "thumb": (1, 0, 0, 0, 0), "gun": (1, 1, 0, 0, 0), "little": (0, 0, 0, 0, 1), "call": (1, 0, 0, 0, 1), "horns": (0, 1, 0, 0, 1)}
 
 
-def sample_pose(rng: np.random.Generator) -> dict:
+def sample_pose(rng: np.random.Generator, holds: bool = False) -> dict:
     """How far each joint bends. Signs, relaxed hands, pinches, grips and anything between."""
-    kind, bend = rng.random(), np.zeros((5, 3))
+    kind, bend = 0.8 if holds else rng.random(), np.zeros((5, 3))
     apart = 0.03 if rng.random() < 0.7 else 0.12  # neighbours mostly bend alike
     if kind < 0.35:
         opened = np.array(list(SIGNS.values())[rng.integers(len(SIGNS))], float)
@@ -55,6 +55,29 @@ def sample_pose(rng: np.random.Generator) -> dict:
         bend[0], twist, spread[0] = np.array([0.15, 0.35, 0.45]) * k, 0.8, 0.15
     wrist = np.clip(rng.normal(0, 1, 2) * (0.45, 0.2), (-1.1, -0.45), (1.1, 0.45))
     return {"bend": bend, "spread": spread, "wrist": wrist, "twist": twist}
+
+
+def thing(rng: np.random.Generator, joints: np.ndarray, side: np.ndarray, palm: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """A ball, a stick or a box where the bent fingers would hold it, in front of the palm. Its fingers side
+    is hidden by the fingers, as in life."""
+    inside = joints[[6, 10, 14, 18, 7, 11, 15, 19]].mean(0) * 0.5 + joints[[5, 9, 13, 17]].mean(0) * 0.5
+    r = rng.uniform(0.008, 0.036)
+    long = r if rng.random() < 0.3 else rng.uniform(0.05, 0.25)
+    axis = side + rng.normal(0, 0.25, 3)
+    axis /= np.linalg.norm(axis)
+    x = np.cross(axis, palm)
+    x /= np.linalg.norm(x)
+    y = np.cross(axis, x)
+    corners, rings = (4 if rng.random() < 0.3 else 20), 9
+    a = np.arange(corners) * 2 * np.pi / corners + rng.uniform(0, 6.3)
+    u = np.linspace(-1, 1, rings)
+    wide = np.sqrt(np.clip(1 - u**2, 0, 1)) if long == r else np.where(np.abs(u) == 1, 0, 1.0)
+    u = u if long == r else np.clip(u * 4 / 3, -1, 1)
+    v = (u[:, None, None] * long * axis + (wide[:, None, None] * r) * (np.cos(a)[None, :, None] * x + np.sin(a)[None, :, None] * y)).reshape(-1, 3)
+    i = np.arange((rings - 1) * corners)
+    j = i - i % corners + (i + 1) % corners
+    tri = np.concatenate([np.column_stack([i, j, i + corners]), np.column_stack([j, j + corners, i + corners])])
+    return v + inside + palm * r * rng.uniform(0.5, 1.1) + axis * rng.uniform(-0.6, 0.6) * (long - r), tri
 
 
 def random_rotation(rng: np.random.Generator) -> np.ndarray:
@@ -112,18 +135,24 @@ class HandMaker:
             paint(sleeve, cloth * (1 + 0.15 * np.sin(self.up_arm * rng.uniform(100, 900)))[:, None])
         elif rng.random() < 0.25:  # a watch or a band
             paint(np.abs(self.up_arm - rng.uniform(0.02, 0.05)) < rng.uniform(0.003, 0.014), rng.random(3) * 0.6)
-        if rng.random() < 0.04:  # a glove
-            paint(self.hand.is_hand, rng.random(3))
+        if rng.random() < 0.08:  # a glove
+            weave = 1 + rng.uniform(0, 0.4) * np.sin(t @ rng.normal(0, 700, 3))
+            paint(self.hand.is_hand, rng.random(3) * rng.uniform(0.2, 1) * weave[:, None])
         return np.clip(color, 0, 1).astype(np.float32), sleeve
 
-    def _one(self, rng, img, look, spot, share, bones, flesh, left):
+    def _one(self, rng, img, look, spot, share, bones, flesh, left, holds=False):
         """Draws one hand into the picture and gives its 21 points: x, y from 0 to 1, and depth in the same unit."""
         n = len(img)
-        v, p = self.hand.pose(**sample_pose(rng), bones=bones, flesh=flesh)
+        pose = sample_pose(rng, holds)
+        v, p = self.hand.pose(**pose, bones=bones, flesh=flesh)
         color, sleeve = look
         if sleeve.any():  # cloth stands off the arm
             normal = vertex_normals(v.astype(np.float32), self.hand.triangles)
             v = v + normal * (sleeve * rng.uniform(0.002, 0.012))[:, None]
+        held = None
+        if holds:
+            w = turn(self.hand.side, pose["wrist"][0]) @ turn(self.hand.palm, -pose["wrist"][1])
+            held = thing(rng, p, w @ self.hand.side, w @ self.hand.palm)
         rot = random_rotation(rng)
         if rng.random() < 0.3:  # arms come from below, and as often from the side
             for _ in range(20):
@@ -135,6 +164,8 @@ class HandMaker:
         tri = self.hand.triangles[:, ::-1].copy() if left else self.hand.triangles
         middle = p.mean(0)
         v, p = (v - middle).astype(np.float32), p - middle
+        if held is not None:
+            held = (((held[0] @ rot.T) * flip - middle).astype(np.float32), held[1])
         dist = rng.uniform(0.35, 1.8)
         flat = p[:, :2] / (dist - p[:, 2:])
         lo, hi = flat.min(0), flat.max(0)
@@ -158,6 +189,18 @@ class HandMaker:
         lit = lit * np.float32(rng.uniform(0.12, 0.5) / max(lit[self.hand.is_hand].mean(), 0.02))
         zbuf = np.full((n, n), np.inf, np.float32)
         rasterize(xy, depth, lit.astype(np.float32), tri, img, zbuf)
+        if held is not None:
+            v, tri = held
+            if left:
+                tri = tri[:, ::-1]
+            tri = np.concatenate([tri, tri[:, ::-1]]).astype(self.hand.triangles.dtype)
+            normal = v - v.mean(0)
+            normal = (normal / np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-6)).astype(np.float32)
+            depth = (dist - v[:, 2]).astype(np.float32)
+            stripes = 1 + rng.uniform(0, 0.4) * np.sin(v @ rng.normal(0, 150, 3))
+            color = (rng.random(3) * rng.uniform(0.1, 1) * stripes[:, None]).astype(np.float32)
+            lit = shade(normal, color, np.full(len(v), rng.uniform(0, 0.3)), dirs, rgb, base * np.ones(3), base * np.ones(3))
+            rasterize(place(v[:, :2] / np.maximum(depth, 0.05)[:, None]), depth, lit.astype(np.float32), tri, img, zbuf)
         z = (dist - p[:, 2])
         z = (z - z[0]) * focal / dist / n
         return np.column_stack([place(flat) / n, z]).astype(np.float32)
@@ -196,12 +239,12 @@ class HandMaker:
         look = self._skin(rng, tone, skin)
         share, spot = rng.uniform(0.6, 0.9) * k, rng.uniform(0.45, 0.55, 2)
         other = rng.random()
-        if other < 0.14:  # the other hand, behind or in front
-            self._one(rng, img, look, spot + rng.normal(0, 0.3, 2), share * rng.uniform(0.8, 1.2), bones, flesh, not left)
-        points = self._one(rng, img, look, spot, share, bones, flesh, left)
-        if other > 0.92:
+        if other < 0.2:  # the other hand, behind or in front, often clasped
+            self._one(rng, img, look, spot + rng.normal(0, 0.2, 2) * k, share * rng.uniform(0.8, 1.2), bones, flesh, not left)
+        points = self._one(rng, img, look, spot, share, bones, flesh, left, holds=rng.random() < 0.22)
+        if other > 0.88:
             away = rng.normal(0, 1, 2)
-            self._one(rng, img, look, spot + away / np.linalg.norm(away) * rng.uniform(0.35, 0.6), share * rng.uniform(0.8, 1.2), bones, flesh, not left)
+            self._one(rng, img, look, spot + away / np.linalg.norm(away) * rng.uniform(0.3, 0.6) * k, share * rng.uniform(0.8, 1.2), bones, flesh, not left)
         if rng.random() < 0.15:  # a thing it holds, or that is in the way
             c = points[rng.integers(21), :2] * n + rng.normal(0, n * 0.05, 2)
             mask, r = np.zeros((n, n), np.float32), n * rng.uniform(0.02, 0.09)
