@@ -85,22 +85,23 @@ class Fresh:
     def __init__(self, folder: Path, count: int, seed: int, spare: float = 6):
         self.folder, self.count, self.seed, self.spare, self.job = folder, count, seed, spare, None
         self.have = None
+        self.beside = max(1, os.cpu_count() - 3)  # cores that draw while the network trains
         folder.mkdir(parents=True, exist_ok=True)
         for old in folder.glob("set-*"):  # left by a stopped run
             shutil.rmtree(old)
 
-    def _draw(self) -> None:
+    def _draw(self, workers: int) -> None:
         if shutil.disk_usage(self.folder).free / 1e9 - self.count * SIZE * SIZE * 3 / 1e9 < self.spare:
             return
         self.next = self.folder / f"set-{self.seed}"
-        cmd = [sys.executable, "-m", "tracker.hand_synth", str(self.next), "--count", str(self.count), "--seed", str(self.seed), "--workers", str(max(1, os.cpu_count() - 3))]
+        cmd = [sys.executable, "-m", "tracker.hand_synth", str(self.next), "--count", str(self.count), "--seed", str(self.seed), "--workers", str(workers)]
         self.job = subprocess.Popen(["nice", "-n", "10", *cmd], stdout=subprocess.DEVNULL)
         self.seed += 1
 
     def new(self, wait: bool = False):
         """A newly drawn set, or None while there is none yet."""
         if self.job is None:
-            self._draw()
+            self._draw(os.cpu_count() if wait else self.beside)
         if self.job is None:
             if wait:
                 raise SystemExit("not enough free disk space to draw a set")
@@ -113,7 +114,7 @@ class Fresh:
         self.have = self.next
         if old:
             shutil.rmtree(old)
-        self._draw()
+        self._draw(self.beside)
         return sets
 
     def close(self) -> None:
