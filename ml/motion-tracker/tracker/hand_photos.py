@@ -4,8 +4,8 @@ The set is the test half of CMU's hand labels (Simon et al., 2017), 846 hands fr
 language lessons, as published at https://huggingface.co/datasets/Voxel51/hand-keypoints. Part of it is
 for non-commercial use, so it is only measured on. It never reaches training or this repository.
 
-The drawn hands were corrected by looking at one half of the photos, so the other half is reported apart:
-that is the number to believe.
+Where the joints are marked was measured on one half of the photos, so the other half is reported apart. It
+is not wholly unseen: poses, sharpness and failures were looked at in all of them.
 
     python -m tracker.hand_photos <folder with samples.json and the .jpg files> <hand.onnx> <hand_landmarker.task>
 """
@@ -39,7 +39,7 @@ def load(folder: Path) -> list[tuple[str, str, np.ndarray]]:
 
 
 def kept_apart(name: str) -> bool:
-    """The half of the photos nothing was adjusted by."""
+    """The half of the photos the joint marks were not measured on."""
     return zlib.crc32(name.encode()) % 2 == 1
 
 
