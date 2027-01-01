@@ -123,7 +123,7 @@ Export) arranges them for the job. Covered in depth on
   it, double-click the title to minimize it to its title, and **×** to hide it.
   A panel dropped on the right half sticks to the right edge when the window resizes.
 - **Window menu:** a check per panel to show or hide it, **Show all panels**, **Close all
-  panels**, **Hide interface (canvas only)** and **Reset workspace to saved layout**. Shortcuts:
+  panels**, **Hide interface (canvas only)** and **Reset workspace to saved layout**. The menu and the **Workspace** menu always fit the window: when the window is short they scroll, so every item can be reached with the mouse or the keyboard. Shortcuts:
   `Alt+1` to `Alt+9` toggle the first nine panels in menu order (panels added later have no shortcut and open from the menu), and `Ctrl+\` (`⌘\` on a Mac)
   hides or shows the whole interface. In the Mac app the same items are in the menu bar's
   **Window** menu. The layout is kept per browser.

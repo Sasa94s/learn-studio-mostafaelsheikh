@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, LayoutDashboard, PanelsTopLeft } from "lucide-react";
 import { TIMELINE_EDGES, isPanelVisible, panelDef } from "@/lib/workspace/panels";
 import { WORKSPACE_PRESETS, workspaceTitle } from "@/lib/workspace/workspaces";
@@ -37,6 +37,32 @@ function useMenu() {
   return { open, setOpen, root };
 }
 
+/**
+ * Fits an open dropdown to the window: it is as tall as the room below its top edge, and it
+ * scrolls past that, so every item stays reachable by mouse (wheel or scrollbar) and by keyboard
+ * (focus scrolls it into view). A dropdown that would cross the left edge is moved right.
+ */
+function useFitMenu(open: boolean, root: React.RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    if (!open) return;
+    const fit = () => {
+      const menu = root.current?.querySelector<HTMLElement>('[role="menu"]');
+      if (!menu) return;
+      menu.style.maxHeight = "";
+      menu.style.right = "";
+      const r = menu.getBoundingClientRect();
+      menu.style.maxHeight = `${Math.max(160, window.innerHeight - r.top - 8)}px`;
+      const overflow = 8 - r.left;
+      if (overflow > 0) menu.style.right = `${-overflow}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [open, root]);
+}
+
+const menuCls = "absolute right-0 top-full z-[80] mt-1 overflow-y-auto overscroll-contain rounded-lg border border-edge bg-surface p-1 text-xs text-ink shadow-brand";
+
 const itemCls = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-start hover:bg-raised focus:bg-raised focus:outline-none disabled:opacity-50";
 
 /**
@@ -45,6 +71,7 @@ const itemCls = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-start h
  */
 function WorkspaceMenu({ workspace }: { workspace: Workspace }) {
   const { open, setOpen, root } = useMenu();
+  useFitMenu(open, root);
   const [naming, setNaming] = useState<string | null>(null);
   const [mod, setMod] = useState("Alt+Shift+");
   useEffect(() => setMod(isMac() ? "⌥⇧" : "Alt+Shift+"), []);
@@ -71,7 +98,7 @@ function WorkspaceMenu({ workspace }: { workspace: Workspace }) {
         <span className="text-ink-muted max-[1500px]:hidden">Workspace:</span> {workspaceTitle(store, store.active)}
       </button>
       {open && (
-        <div role="menu" aria-label="Workspaces" className="absolute right-0 top-full z-[80] mt-1 w-80 rounded-lg border border-edge bg-surface p-1 text-xs text-ink shadow-brand">
+        <div role="menu" aria-label="Workspaces" className={menuCls + " w-80"}>
           <div className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Workspaces</div>
           {WORKSPACE_PRESETS.map((w, i) => (
             <button key={w.id} type="button" role="menuitemradio" aria-checked={store.active === w.id} title={w.hint} onClick={() => pick(w.id)} className={itemCls}>
@@ -165,6 +192,7 @@ function WorkspaceMenu({ workspace }: { workspace: Workspace }) {
 function PanelsMenu({ workspace }: { workspace: Workspace }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  useFitMenu(open, root);
   const [mod, setMod] = useState("Ctrl");
   useEffect(() => setMod(isMac() ? "⌘" : "Ctrl"), []);
 
@@ -201,7 +229,7 @@ function PanelsMenu({ workspace }: { workspace: Workspace }) {
         <PanelsTopLeft className="h-4 w-4 text-accent max-[1360px]:hidden" /> Window
       </button>
       {open && (
-        <div role="menu" aria-label="Window" className="absolute right-0 top-full z-[80] mt-1 w-72 rounded-lg border border-edge bg-surface p-1 text-xs text-ink shadow-brand">
+        <div role="menu" aria-label="Window" className={menuCls + " w-72"}>
           <div className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Panels</div>
           {workspace.available.map((id) => {
             const def = panelDef(id);

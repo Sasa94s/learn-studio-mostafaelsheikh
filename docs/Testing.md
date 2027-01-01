@@ -98,6 +98,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/cinema/picture.test.ts` | Particles the same at a moment; `.cube` looks; colored code; the sound of each scene in its place; the tall stage; the preview's size; live acting; a key's own curve. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
 | `src/lib/storyFrame/storyFrame.test.ts` | The story frame: off until turned on and kept with the project; every stored value brought into range; no blue or purple in a look or drawn in the Studio theme; names over the window, tiles under it and the bottom empty, with nothing overlapping or off the page at every end of every setting and in 16:9, 1:1 and 9:16; Arabic tiles from the right; marks kept on their letters; the same picture for the same time; tiles popping in one by one; an upright file whatever the export preset. |
+| `desktop/e2e/windowMenu.e2e.js` | The Window and Workspace menus in a 1024 x 640 window: each fits the window, every item is reachable by mouse and keyboard, Story frame included. |
 | `src/lib/reactions/reactions.test.ts` | Reaction sounds: every file is there, is the one in the list and says where it is from; added at the playhead; found by the media store; in every acted scene the joke is laughed at, never over words; two people never have the same laugh, and a repeated recording never sounds the same twice; no face laughs without a sound, in every template and with every line said laughing; picked, silent and switched-off sounds; the author's own clips and a locked track stay. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: the speech Mostafa accepted stays the same; every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
 | `src/lib/audio/intonation.test.ts` | A line's melody made wider: around the same middle, with the same length and quiet, and nothing changed at 1 |
@@ -217,6 +218,13 @@ exports a still, which is wide while the frame is off. It turns the frame on, na
 the episode, and exports again: the file is 1080 x 1920, with the page's colour in the corner, the
 names written, the scene in the window, the tiles under it and nothing in the bottom 30%. A two
 second MP4 comes out 720 x 1280 and plays. It takes about half a minute.
+
+### Window menu in a small window, end to end
+
+`e2e/windowMenu.e2e.js` makes the real app's window 1024 x 640 and opens the **Window** and
+**Workspace** menus. Each must end inside the window, and every item in it must be reachable: scrolled
+into view, inside the window, and focused by the keyboard. **Story frame** is checked last, because
+it was off the bottom of the window before the menus were made to scroll. It takes about fifteen seconds.
 
 ### Motion of the avatars, end to end
 
