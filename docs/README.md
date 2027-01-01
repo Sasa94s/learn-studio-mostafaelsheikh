@@ -45,6 +45,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Blueprint Studio](Blueprint-Studio.md): the 5 domains, guardrails, contrast checks, presets, versions and diffs.
 - [Projects and the File Menu](Projects.md): new, open, recent, save, save as, revert and close; the start screen; where projects are kept; `.lstudio` files.
 - [Social Publishing](Social-Publishing.md): write once, publish or schedule to eleven platforms for free, manage old posts and comments. One page each: [Facebook](Social-Facebook.md), [Instagram](Social-Instagram.md), [YouTube](Social-YouTube.md), [LinkedIn](Social-LinkedIn.md), [Threads](Social-Threads.md), [Telegram](Social-Telegram.md), [Discord](Social-Discord.md), [Mastodon](Social-Mastodon.md), [Bluesky](Social-Bluesky.md), [WordPress](Social-WordPress.md), [DEV](Social-DEV.md), [X](Social-X.md).
+- [Series](Series.md): videos told in numbered parts, each with its own caption and hashtags, handed to the Publish tab.
 - [Templates, Import and Project Files](Templates-and-Projects.md): stage templates and zones, the drone and its box, subtitle edges, drag-and-drop import, `.lstudio` project files and the lesson preview.
 - [Blueprint Parameter Reference](Blueprint-Parameter-Reference.md): every parameter, generated from the schema.
 - [Course Authoring](Course-Authoring.md): courses, lessons, the six concept types, and the learner view.
@@ -90,6 +91,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Cinematic Animation](Cinematic-Animation.md): subtitles that follow the voice, an acting presenter, effects, particles and transitions, drawn the same on the stage and in the export.
 - [Acted Scenes](Acted-Scenes.md): teach through a scene that people act, with templates, a cast, a voice for each person, places and camera.
 - [Picture Stories](Picture-Stories.md): one idea as a short upright video where a simple figure acts out each sentence; the study of the reel and the planned pieces.
+- [Number Beats](Number-Beats.md): counting numbers, growing bars, filling timers, a day and night dial and drawn diagrams for picture stories.
 - [Reaction Sounds](Reaction-Sounds.md): laughs, gasps, sighs and applause that come with the studio, by hand or by themselves in acted scenes.
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md): every pronunciation mistake that was heard, the rules that fix them, and how they stay fixed.
 - [Egyptian Language Model](Egyptian-Language-Model.md): the research project for our own Egyptian model: rule base, analysis layers, dataset and the models to train.

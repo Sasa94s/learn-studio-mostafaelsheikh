@@ -163,6 +163,17 @@ interface Running {
   stopped: Promise<void>;
 }
 
+/** What to ask for when a screen is shared. The test before recording asks the same, so a take can carry on with what was shared for it. */
+export function screenRequest(o: Pick<RecordingOptions, "fps" | "systemAudio">): Record<string, unknown> {
+  return {
+    video: { frameRate: o.fps ?? 30, cursor: "always" },
+    audio: o.systemAudio ? { suppressLocalAudioPlayback: false } : false,
+    ...(o.systemAudio ? { systemAudio: "include" } : {}),
+    selfBrowserSurface: "include",
+    surfaceSwitching: "exclude",
+  };
+}
+
 /** What to ask the camera for: 1080p at 30 frames a second when it can. */
 export function cameraConstraints(deviceId?: string, height = 1080): Record<string, unknown> {
   return { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), width: { ideal: Math.round((height * 16) / 9) }, height: { ideal: height }, frameRate: { ideal: 30 } };
@@ -253,13 +264,7 @@ export class RecordingSession {
       if (o.screen) {
         let display: StreamLike;
         try {
-          display = await this.env.getDisplayMedia({
-            video: { frameRate: o.fps ?? 30, cursor: "always" },
-            audio: o.systemAudio ? { suppressLocalAudioPlayback: false } : false,
-            ...(o.systemAudio ? { systemAudio: "include" } : {}),
-            selfBrowserSurface: "include",
-            surfaceSwitching: "exclude",
-          });
+          display = await this.env.getDisplayMedia(screenRequest(o));
         } catch (err) {
           throw new Error(describeCaptureError(err, "Screen"));
         }

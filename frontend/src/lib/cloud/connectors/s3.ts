@@ -7,6 +7,7 @@
 import type { CloudMediaLocation, S3Connection } from "@/types/cloud";
 import { expectOk, type CloudConnector, type ConnectorContext, type UploadInput } from "../connector";
 import { remoteFileName } from "../providers";
+import { sha256OfBlob } from "../crypto";
 import { EMPTY_SHA256, encodeS3Path, signRequest } from "../sigv4";
 
 export function normalizePrefix(prefix: string): string {
@@ -39,6 +40,19 @@ export function s3Connector(conn: S3Connection, ctx: ConnectorContext): CloudCon
         "S3 upload"
       );
       return { remoteId: key, remotePath: `${conn.bucket}/${key}` };
+    },
+
+    async putNamed(name: string, blob: Blob, mimeType: string) {
+      const key = `${normalizePrefix(conn.prefix)}backups/${name}`;
+      const sha256 = await sha256OfBlob(blob);
+      await expectOk(await send("PUT", objectUrl(conn, key), sha256, { "content-type": mimeType || "application/octet-stream" }, blob), "S3 backup");
+      return { remoteId: key, remotePath: `${conn.bucket}/${key}` };
+    },
+
+    async getNamed(name: string) {
+      const res = await send("GET", objectUrl(conn, `${normalizePrefix(conn.prefix)}backups/${name}`), EMPTY_SHA256);
+      if (res.status === 404) return null;
+      return (await expectOk(res, "S3 backup download")).blob();
     },
 
     async download(location: CloudMediaLocation) {

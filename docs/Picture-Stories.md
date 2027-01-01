@@ -7,7 +7,8 @@ or presenting ideas", and asked for the features to be built in parallel threads
 
 **Status: being built.** This page is the study of the reel and the split of the work. Each piece
 below gets its own thread and pull request, and fills in its own section here when it lands.
-Built so far: [A, the story frame](#a-story-frame).
+Built so far: [A, the story frame](#a-story-frame), and E, the number beats: see
+[Number Beats](Number-Beats.md).
 
 ## The reel that was studied
 
@@ -120,6 +121,19 @@ So that the pieces can be built apart and still fit:
 - A shot names its parts by id: `figure` (look id, pose id, feeling), `props` (prop id, motion
   id, start), `place` id, `phrase` (text, look id, word index) and `number` (kind, value, unit).
   Piece F owns this shape in `types/story.ts`; pieces B to E publish their lists of ids.
+- The shape is in `frontend/src/types/story.ts` (in `main` since 2027-01-01, ahead of the rest of
+  piece F, so every piece builds against the same file):
+  - `StoryDraw<P> = (ctx, t, params, box)`. `t` is in milliseconds from the moment the part comes
+    in, and can be negative just before it. The drawing stays inside `box`.
+  - The start of a prop, a phrase and a number is the **word** of the shot's sentence it comes in
+    on, counted from 0, so the picture follows the voice when the speech gets longer or shorter.
+  - Each piece gives one value: `StoryFigures` (B), `StoryProps` and `StoryPlaces` (C),
+    `StoryPhrases` (D), `StoryNumbers` (E). Every move says how long it takes (`ms`) and whether
+    it keeps going (`loops`); the still-picture check reads that.
+  - Every option can carry `words`: the words of a sentence that make the rules pick it.
+  - `ground` in the params says whether the place behind is light or dark, so ink is picked from
+    the place and not from the app's theme. A place says it is dark with `dark: true`.
+  - Text parts get `font`, the open preset's font families.
 - A figure is never cut by the window's edge, moving or still
   ([whole hands](Motion-Capture.md#whole-hands)), and is made in the avatar designer.
 - Every export and publish path calls `assertPublishable` ([Private Avatars](Private-Avatars.md)).
@@ -204,3 +218,40 @@ For [series and parts](#the-work-in-independent-pieces) (piece G): a series keep
 - **Your own fonts** (added by file or link) cannot be picked for the frame yet, and a frame cannot
   be saved under a name of its own; the series piece shares one frame between parts.
 - The export's batch of light and dark treatments changes the scene, not the frame's colours.
+
+## Piece C: props and places
+
+**Status: built** in `frontend/src/lib/storyProps/` (tests in `storyProps.test.ts`), waiting for
+piece F's registration in `lib/story/parts.ts`. Nothing from the reel is used: every shape is ours.
+
+### Props
+
+| Prop | Shape | Motions that suit it |
+| --- | --- | --- |
+| `clock` | A dial at ten past ten | appear, fill, turn, burst, fly-away, draw |
+| `stopwatch` | A stopwatch whose sector fills as time runs | appear, fill, turn, burst, fly-away, draw |
+| `calendar` | A month with a red header | appear, unroll, turn, burst, fly-away, draw |
+| `scroll` | A paper scroll with a roll at each end | appear, unroll, turn, burst, fly-away, draw |
+| `cloud` | A cloud that can burst into puffs | appear, burst, fly-away, turn |
+| `scales` | Scales with a level beam | appear, turn, fly-away, draw |
+| `boxes` | Three boxes stacked | appear, grow, turn, burst, fly-away, draw |
+| `brain` | Two lobes that can burst apart | appear, burst, turn, fly-away, draw |
+
+The eight motions are `appear`, `unroll`, `fill`, `grow`, `turn`, `burst`, `fly-away` and `draw`.
+Each takes its `ms` (600 to 2200) and holds its end state; none loops. A prop with `face` set is a
+character: two eyes and a mouth, worried while it bursts.
+
+### Places
+
+`paper`, `board` (a chalkboard with a chart), `lab`, `old-room` (arched windows) and `stage` (a
+spotlight and a crowd). Each fills the box it is given, and does not change with time.
+
+### The contract with piece F
+
+- `drawStoryProp(ctx, t, { prop, motion, face? }, box)` and `drawStoryPlace(ctx, t, { place }, box)`
+  follow `StoryDraw<P>`: `t` is in ms from the prop's own start, and nothing is drawn before 0.
+  The prop is drawn as a square of 80% of the box's shorter side, centred in the box, so F gives it the box of its side.
+- `STORY_PROPS` and `STORY_PLACES` are the lists for the rules: each option has `id`, `label`
+  and `words`, and each prop lists its motions with `ms`. They mirror F's `StoryOption` and
+  `StoryMotion` until F's types land, and then they are switched to them.
+- `public/story/catalogue.json` is the same list as JSON. A test fails when the two differ.

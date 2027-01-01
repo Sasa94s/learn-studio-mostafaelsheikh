@@ -12,7 +12,7 @@ import { readyDevices } from "@/lib/recording/devices";
 import { MicMonitor } from "@/lib/recording/micMonitor";
 import { getPartStore } from "@/lib/recording/parts";
 import { RedoLog, lastPhraseStart, lengthOf, type TakeEdit } from "@/lib/recording/redo";
-import { RecordingSession, SOURCE_LABELS, attachCursorRecorder, browserMediaEnv, type RecordingOptions, type SourceKind, type TakeCaption } from "@/lib/recording/session";
+import { RecordingSession, SOURCE_LABELS, attachCursorRecorder, browserMediaEnv, type RecordingOptions, type SourceKind, type StreamLike, type TakeCaption } from "@/lib/recording/session";
 import { SoundLog, phrasesOf, type TakeRange } from "@/lib/recording/sound";
 import type { ScriptTrack } from "@/lib/recording/prompter";
 import { TAKES_STORAGE_KEY, parseTakes, saveTake, type RecordedTake } from "@/lib/recording/take";
@@ -269,17 +269,22 @@ export const recordingController = {
     return session ? recentPhrases(session.elapsed()) : [];
   },
 
-  /** Counts down, then starts every source at once. The devices open during the countdown, and with none the take starts as soon as they are open. `takeScript` is the script reader's side of the take, `says` the caption it is a take of. */
-  async start(options: RecordingOptions, countdownSeconds = 3, takeScript: TakeScript | null = null, says: TakeCaption | null = null) {
-    if (snapshot.phase !== "idle" || session) return;
+  /** Counts down, then starts every source at once. The devices open during the countdown, and with none the take starts as soon as they are open. `takeScript` is the script reader's side of the take, `says` the caption it is a take of, `shared` a screen that is shared already, which the take owns from here on. */
+  async start(options: RecordingOptions, countdownSeconds = 3, takeScript: TakeScript | null = null, says: TakeCaption | null = null, shared: MediaStream | null = null) {
+    const unshare = () => shared?.getTracks().forEach((t) => t.stop());
+    if (snapshot.phase !== "idle" || session) return unshare();
     lastOptions = options;
     set({ error: null, lastTake: null, cursorOn: options.cursor, redone: 0, marks: 0, warning: null, goingBack: null });
     const bridge = getDesktopBridge()?.recording;
     const refused = await requestDevicePermissions(options);
-    if (refused) return set({ error: refused });
-    if (session) return;
+    if (refused) {
+      unshare();
+      return set({ error: refused });
+    }
+    if (session) return unshare();
     const files = new TakeJournal(getPartStore());
-    const s = new RecordingSession({ ...browserMediaEnv(), getUserMedia: (c) => readyDevices().take(c) }, options, { width: window.innerWidth, height: window.innerHeight, scale: window.devicePixelRatio || 1 }, files);
+    const env = browserMediaEnv();
+    const s = new RecordingSession({ ...env, getUserMedia: (c) => readyDevices().take(c), getDisplayMedia: (c) => (shared?.getVideoTracks()[0]?.readyState === "live" ? Promise.resolve(shared as unknown as StreamLike) : env.getDisplayMedia(c)) }, options, { width: window.innerWidth, height: window.innerHeight, scale: window.devicePixelRatio || 1 }, files);
     session = s;
     script = takeScript;
     caption = says;

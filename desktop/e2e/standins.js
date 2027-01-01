@@ -53,9 +53,10 @@ module.exports = (app) => {
       getSources: async () => {
         // What Electron says on a Mac where Screen Recording is not allowed.
         if (globalThis.e2e.screenRefused) throw new Error("Failed to get sources.");
-        return [{ id: "screen:1:0", name: "Screen 1" }];
+        return [{ id: "screen:1:0", name: "Screen 1" }, { id: "window:2:0", name: "Notes" }];
       },
     },
+    systemAudio: true,
     globalShortcut: { register: () => true, unregister: () => undefined },
     social: { fetch: platforms.fetch, now, sleep: () => new Promise((r) => setTimeout(r, 5)) },
   };
