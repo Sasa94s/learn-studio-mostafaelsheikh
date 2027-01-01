@@ -63,6 +63,8 @@ _Last reviewed: 2026-12-21._
 - [ ] **Cloud storage OAuth apps:** register the Microsoft, Google and Dropbox apps and paste their client ids in Cloud storage → Settings; Dropbox production approval.
 - [ ] **Cloud copies everywhere:** Save in cloud and Open from cloud on recordings and the media bin; streaming hashes for large files; sync the list of copies across devices through Firestore (metadata only).
 - [x] **Social publishing:** one post to eleven platforms and X's share page, all free, with settings per platform, pictures, videos, PDFs and subtitles from projects or files, scheduling, old posts and comments, from the Mac app ([Social Publishing](Social-Publishing.md)).
+- [x] **Series of videos:** videos told in numbered parts on this device, each with its own caption and hashtags, handed to the Publish tab; a private-avatar project is refused ([Series](Series.md)).
+- [ ] **Series, next:** the shared frame of a series (after the story frame); syncing series between devices.
 - [ ] **Social publishing setup:** connect the accounts, registering the Meta and Google apps where needed, and make the first real post on each.
 - [ ] **Social publishing, next:** a calendar view of what is scheduled; LinkedIn company Pages if a company Page is used (needs LinkedIn's review).
 - [ ] **Option B storage:** PostgreSQL repository with Alembic migrations (backend stores data in memory today).
@@ -88,6 +90,14 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [x] **Switch versions of the owner's voice, and a fast second export:** a version picked in the Audio panel speaks at once, and an export uses the parts of the earlier one that look the same ([Voice Creation](Voice-Creation.md#versions-of-one-voice), [Video Export](Video-Export.md#exporting-again)).
 - [x] **Lips and focus:** every letter seen on the lips in all 23 acting styles, people who leave the picture only with the frame, and *Focus on a character*, *Look at the zoomed character* and *Listen to the speaker* ([Cinematic Animation](Cinematic-Animation.md#the-lips), [Acted Scenes](Acted-Scenes.md#the-camera-and-who-is-in-the-picture)).
 - [x] **Lips in step with the sound:** the mouth shut in every pause and within 70 ms of the voice, checked in every style; a turned face with clean sides that blinks and dips as it turns ([Cinematic Animation](Cinematic-Animation.md#the-lips), [How a face turns](Cartoon-Studies.md#how-a-face-turns)).
+- [ ] **Picture stories, A: story frame:** an upright frame with the series name, the episode name, a wide picture window and part tiles, as a template ([Picture Stories](Picture-Stories.md#the-work-in-independent-pieces)).
+- [ ] **Picture stories, B: simple figures:** a simple whole-body figure in the avatar designer, with clothes, a pose library and a silhouette look.
+- [x] **Picture stories, C: props and places:** eight drawn props with their own motions, props as characters, and five places, drawn from the time alone ([Picture Stories](Picture-Stories.md#piece-c-props-and-places)).
+- [ ] **Picture stories, D: key-phrase looks:** six looks for a short phrase, brought in by the spoken word.
+- [ ] **Picture stories, E: number beats:** a counting number, a growing bar, a filling timer, a day and night dial and a diagram that draws itself.
+- [ ] **Picture stories, F: story scenes:** the script split into shots with figure, props, place and phrase, in the Picture story panel, with a check for pictures that stand still.
+- [ ] **Picture stories, G: series and parts:** a series that holds its parts, numbers them, shares the frame and passes captions to the Publish tab.
+- [ ] **Picture stories, H: sounds on motion:** a sound on a prop's motion and between shots (after the page walkthrough sounds).
 - [ ] **Acted scenes, next:** add a woman's and a child's voice Mostafa approves; livelier acting from recordings with real feeling; light music from the media library; walking in, sitting and handing things over; saving your own scene as a template.
 - [x] **A study of Mostafa's own recordings:** four videos measured for speech, head, face and lips ([Recording Studies](Recording-Studies.md)).
 - [x] **At the slides,** the first of Mostafa's four manners, as an acting style ([Acting styles](Cinematic-Animation.md#acting-styles)).

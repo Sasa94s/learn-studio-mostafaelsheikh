@@ -34,6 +34,7 @@ without the other is not finished.
 | Guardrails, brand assets, tokens, Role Lens timing | [Brand and Guardrails](Brand-and-Guardrails.md) |
 | `frontend/src/types/timeline.ts` or `frontend/src/lib/timeline/` | [Timeline](Timeline.md) |
 | `frontend/src/lib/annotations/`, `frontend/src/components/annotations/` or `frontend/src/types/annotation.ts` | [Annotations](Annotations.md) |
+| `frontend/src/lib/storyProps/` or `frontend/public/story/` (picture-story props and places) | [Picture Stories](Picture-Stories.md#piece-c-props-and-places) |
 | `frontend/src/lib/cinema/`, `frontend/src/components/cinema/` or `frontend/src/types/cinema.ts` | [Cinematic Animation](Cinematic-Animation.md). Run the [end-to-end test](Testing.md#cinematic-animation-end-to-end) |
 | `frontend/src/lib/skits/`, `frontend/src/components/skits/` or `frontend/src/types/skit.ts` | [Acted Scenes](Acted-Scenes.md). Run the [end-to-end test](Testing.md#acted-scenes-end-to-end) |
 | `frontend/src/lib/reactions/`, `frontend/src/components/reactions/`, `frontend/public/reactions/` or `scripts/reactions/` | [Reaction Sounds](Reaction-Sounds.md). Run the [end-to-end test](Testing.md#acted-scenes-end-to-end) |
@@ -63,6 +64,7 @@ without the other is not finished.
 | `frontend/src/lib/project/`, `components/project/`, the File menu or `.lstudio` files | [Projects and the File Menu](Projects.md) |
 | Stage templates, zones, import, project files or the lesson preview | [Templates, Import and Project Files](Templates-and-Projects.md) |
 | `desktop/src/social/`, `frontend/src/lib/social/`, `frontend/src/components/social/`, or a platform's limits | [Social Publishing](Social-Publishing.md) and the platform's own page (`Social-<Platform>.md`). Run the [end-to-end tests](Testing.md#social-publishing-end-to-end) |
+| `frontend/src/lib/series/`, `frontend/src/components/series/` or `frontend/src/types/series.ts` | [Series](Series.md) |
 | A cartoon or film watched for its motion, delivery or speech | [Cartoon Studies](Cartoon-Studies.md) |
 | One of Mostafa's own recordings studied for motion, lips, speech or avatars | [Recording Studies](Recording-Studies.md) |
 | A new screen or button | [Studio Guide](Studio-Guide.md) |
