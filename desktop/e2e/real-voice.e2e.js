@@ -149,7 +149,7 @@ test("both versions of the trained voice say a scene, and switching back is inst
   const pitch = {};
   for (const version of [150, 200]) {
     const from = (await said()).converted.length;
-    await narration().getByLabel("Trained voice").selectOption({ label: `${VOICE}, ${version} rounds` });
+    await narration().getByLabel("Trained voice").selectOption(`${VOICE}@${version}`);
     // The first version is made with the button. After that, picking another one is enough.
     if (!lines) await narration().getByRole("button", { name: "Make the voice", exact: true }).click();
     await until(`version ${version} says the lines`, async () => (await said()).converted.length > from);
@@ -178,7 +178,7 @@ test("both versions of the trained voice say a scene, and switching back is inst
   assert.ok(middle(pitch[150]) / middle(pitch[200]) > HIGHER, `150 is said higher than 200, as it was heard: ${middle(pitch[150]).toFixed(2)} and ${middle(pitch[200]).toFixed(2)} times the narrator`);
 
   const done = await said();
-  await narration().getByLabel("Trained voice").selectOption({ label: `${VOICE}, 150 rounds` });
+  await narration().getByLabel("Trained voice").selectOption(`${VOICE}@150`);
   await until("the first version is back", async () => (await narration().getByText("The voice matches the script.").count()) > 0, 10_000);
   assert.deepEqual(await said(), done, "nothing is made again");
   assert.deepEqual(await app.evaluate(() => globalThis.e2e.voice.refused), []);
