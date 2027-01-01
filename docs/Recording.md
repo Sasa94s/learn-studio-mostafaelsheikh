@@ -11,7 +11,7 @@ Two things make it different from other recorders: a mistake is fixed **without 
 ([A take cannot be lost](#a-take-cannot-be-lost)). Why it works this way is in
 [What the other tools taught us](#what-the-other-tools-taught-us).
 
-_Last reviewed: 2026-12-23._
+_Last reviewed: 2027-01-01._
 
 ## Where recordings are kept
 
@@ -41,15 +41,29 @@ Open **Window > Recording** on the Stage Canvas.
    audio*), **Me on camera** or **Voice only**. For the last two, *Read the script while I record*
    opens the [script reader](#reading-the-script).
 2. In the Mac app, pick the screen or the window from the thumbnails. In the browser, the browser's
-   own picker asks after you press Record.
-3. **Check my picture and sound** opens the camera and the microphone. The level bar has the part
-   to aim for marked, and one line says what to do: too quiet, too loud, a noisy room, no sound at
-   all, or *Sounds good*. **Hear my last 5 seconds** plays you back. Nothing is saved, and the
-   camera and microphone never open by themselves in this panel.
+   own picker asks when you test the screen or press Record.
+3. [Test every input](#test-before-recording), one at a time or with **Test all**.
 4. Press **Record**. A 3 second countdown runs after the screen is chosen, so the picker is not in
    the take. The red bar shows the time that will be used, **Say it again**, **Pause**, **Mark** and
    **Stop**; it stays with the panel closed or the interface hidden.
 5. Press **Stop** (or the browser's *Stop sharing*). The [review](#the-review) opens.
+
+### Test before recording
+
+The panel has a row for every input the take will use, with what its last test found: *Not tested*,
+*Works* or *Needs a look*. **Test** shows or plays the input right there:
+
+| Input | What you see or hear | What it says |
+| --- | --- | --- |
+| Screen | The shared screen or window, live, with its size. In the Mac app, picking another one shows it at once | The picture is black |
+| Camera | Your picture, live | The picture is black (a closed cover), or too dark |
+| Microphone | The level, with the part to aim for marked. **Record a 5 second test** plays you back by itself | Too quiet, too loud, a noisy room, no sound at all, or *Sounds good* |
+| System audio | The level of the computer's sound, and five seconds of it played back. In the Mac app, **Play a test sound** gives it something to hear | No sound is coming in, or none was shared |
+
+Nothing is saved, nothing opens by itself, and every test closes when the recording or the script reader
+starts. A screen shared for its test is the one that is recorded: a browser does not ask for it again.
+The system audio comes with the screen, so the two open and close together. The window for
+[several takes of one caption](#several-takes-of-one-caption) has the same tests for the camera and the microphone.
 
 While a take runs the bar warns when the microphone has been silent for 8 seconds or less than
 2 GB is left. The take stops by itself, and is saved, when a device is unplugged or less than
@@ -104,7 +118,7 @@ The same review opens from **Takes on this device**. Changes are kept with the t
 
 Every picture has the [window controls](Blueprint-Studio.md#window-controls):
 
-- **The camera or screen check** in the Recording panel: maximize or full screen, to check the
+- **The camera and screen tests** in the Recording panel: maximize or full screen, to check the
   framing and the light.
 - **The self view in the script reader** is a box over the script: drag it anywhere, resize it from
   any edge or corner, minimize it to its title, or maximize it, which puts your picture **behind the
@@ -437,6 +451,7 @@ use the camera, microphone or screen.
 | `frontend/src/lib/recording/seekable.ts` | The copy with a length and an index (mediabunny). |
 | `frontend/src/lib/recording/redo.ts` | Say it again: the tries, the marks and what is left out. |
 | `frontend/src/lib/recording/sound.ts`, `micMonitor.ts` | The microphone's level, sentences and advice; playing the last seconds. |
+| `frontend/src/lib/recording/picture.ts` | Whether a camera or a shared screen is black or too dark, in words. |
 | `frontend/src/lib/recording/prompter.ts` | The script reader's logic: scripts of a lesson, position and pace, the voice gate, the script track and captions from it. |
 | `frontend/src/components/recording/ScriptReader.tsx` | The script reader's screen. |
 | `frontend/src/lib/recording/cursorTrack.ts` | The cursor track type, recorder and helpers. |
@@ -448,7 +463,7 @@ use the camera, microphone or screen.
 | `frontend/src/lib/recording/montage.ts` | Which take says which words, the splits, the moved cuts and the level. |
 | `frontend/src/lib/recording/captionTakes.ts` | A caption's takes, and putting the choice on the timeline and taking it off. |
 | `frontend/src/components/recording/CaptionTakes.tsx` | The screen where a caption's takes are recorded, compared and joined. |
-| `frontend/src/components/recording/` | The Recording panel, the red recording bar, the review, the check of picture and sound, the recorded clips on the stage (`RecordedMediaLayer`) and the controller that keeps a recording running when the panel closes. |
+| `frontend/src/components/recording/` | The Recording panel, the red recording bar, the review, the test of every input (`InputTests`, `useScreenTest`), the recorded clips on the stage (`RecordedMediaLayer`) and the controller that keeps a recording running when the panel closes. |
 | `desktop/src/media.js` | The Mac app's media folder. |
 | `desktop/src/parts.js` | The Mac app's folder for takes being recorded. |
 | `desktop/src/recordingControls.js` | The menu bar item and the shortcuts from any app. |

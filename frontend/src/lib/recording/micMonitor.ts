@@ -87,9 +87,8 @@ export class MicMonitor {
     this.onLevel(atMs, rms);
   }
 
-  /** Plays the last `lengthMs` that will be kept before `beforeMs`. Returns how long it takes, 0 when there is nothing to hear. */
-  playBefore(beforeMs: number, lengthMs: number, cuts: TakeRange[]): number {
-    this.stopPlaying();
+  /** The last `lengthMs` that will be kept before `beforeMs`, or null when there is nothing to hear. */
+  private clip(beforeMs: number, lengthMs: number, cuts: TakeRange[]): AudioBuffer | null {
     const kept = keptPart({ startMs: 0, endMs: beforeMs }, keptRanges(beforeMs, cuts));
     const wanted: TakeRange[] = [];
     let left = lengthMs;
@@ -100,25 +99,37 @@ export class MicMonitor {
     }
     const blocks = this.blocks.filter((b) => wanted.some((r) => b.atMs >= r.startMs - 20 && b.atMs < r.endMs - 20));
     const length = blocks.reduce((n, b) => n + b.samples.length, 0);
-    const ms = (length / this.context.sampleRate) * 1000;
-    if (ms < 300) return 0;
+    if ((length / this.context.sampleRate) * 1000 < 300) return null;
     const buffer = this.context.createBuffer(1, length, this.context.sampleRate);
     let at = 0;
     for (const b of blocks) {
       buffer.copyToChannel(b.samples as Float32Array<ArrayBuffer>, 0, at);
       at += b.samples.length;
     }
+    return buffer;
+  }
+
+  /** Plays a clip of this microphone. Returns how long it takes. */
+  play(buffer: AudioBuffer): number {
+    this.stopPlaying();
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.connect(this.context.destination);
     source.start();
     this.playing = source;
-    return ms;
+    return buffer.duration * 1000;
   }
 
-  /** Plays the last seconds as they were heard, for the check before recording. */
-  hearLast(lengthMs: number): number {
-    return this.playBefore(this.takeTime() ?? 0, lengthMs, []);
+  /** Plays the last `lengthMs` that will be kept before `beforeMs`. Returns how long it takes, 0 when there is nothing to hear. */
+  playBefore(beforeMs: number, lengthMs: number, cuts: TakeRange[]): number {
+    this.stopPlaying();
+    const clip = this.clip(beforeMs, lengthMs, cuts);
+    return clip ? this.play(clip) : 0;
+  }
+
+  /** The last seconds as they were heard, for the test before recording. */
+  lastClip(lengthMs: number): AudioBuffer | null {
+    return this.clip(this.takeTime() ?? 0, lengthMs, []);
   }
 
   stopPlaying() {

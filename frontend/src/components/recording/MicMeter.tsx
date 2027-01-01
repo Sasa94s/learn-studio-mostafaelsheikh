@@ -11,7 +11,7 @@ export function useMicMonitor(stream: MediaStream | null): MicMonitor | null {
   useEffect(() => {
     if (!stream || stream.getAudioTracks().length === 0) return;
     const openedAt = performance.now();
-    // Everything is kept for a minute in memory, so the check can play it back.
+    // Everything is kept for a minute in memory, so the test can play it back.
     const m = new MicMonitor(stream, () => performance.now() - openedAt);
     setMonitor(m);
     return () => {
@@ -26,7 +26,7 @@ const FLOOR = -60;
 const place = (db: number) => `${Math.min(100, Math.max(0, ((db - FLOOR) / -FLOOR) * 100))}%`;
 
 /** The microphone's level on a -60 to 0 dB scale with the part to aim for marked, and what to do about it in words. */
-export function MicMeter({ monitor, advice = true, className = "" }: { monitor: MicMonitor | null; advice?: boolean; className?: string }) {
+export function MicMeter({ monitor, advice = true, onVerdict, className = "" }: { monitor: MicMonitor | null; advice?: boolean; onVerdict?: (verdict: MicVerdict) => void; className?: string }) {
   const bar = useRef<HTMLSpanElement>(null);
   const peak = useRef<HTMLSpanElement>(null);
   const [verdict, setVerdict] = useState<MicVerdict>("waiting");
@@ -47,6 +47,10 @@ export function MicMeter({ monitor, advice = true, className = "" }: { monitor: 
     }, 80);
     return () => clearInterval(id);
   }, [monitor, advice]);
+
+  const told = useRef(onVerdict);
+  told.current = onVerdict;
+  useEffect(() => void told.current?.(verdict), [verdict]);
 
   const bad = verdict !== "good" && verdict !== "waiting";
   return (

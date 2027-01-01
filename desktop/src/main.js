@@ -567,6 +567,7 @@ let cursorPoller = null;
 
 /** macOS 14.2+ can record system audio for the app (CoreAudio tap), with the user's consent. */
 function supportsSystemAudio() {
+  if (standIns.systemAudio !== undefined) return standIns.systemAudio;
   if (process.platform !== "darwin") return process.platform === "win32";
   const [major, minor] = String(process.getSystemVersion ? process.getSystemVersion() : "0").split(".").map(Number);
   return major > 14 || (major === 14 && minor >= 2);

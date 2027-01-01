@@ -13,13 +13,14 @@ import { lengthOf } from "@/lib/recording/redo";
 import { SOURCE_LABELS, canRecord, canRecordSelf, videoBitrate, type RecordingMode, type RecordingOptions, type SourceKind } from "@/lib/recording/session";
 import { takeKept, type RecordedTake } from "@/lib/recording/take";
 import { ScriptReader, type ReaderMode } from "./ScriptReader";
-import { SourceCheck } from "./SourceCheck";
+import { InputTests } from "./InputTests";
 import { TakeReview } from "./TakeReview";
 import { captionNear } from "./CaptionTakes";
-import { openCaptionTakes } from "./captionTakesStore";
+import { openCaptionTakes, useOpenCaption } from "./captionTakesStore";
 import { hearsBefore, setHearsBefore } from "./recordingController";
 import { changeRecordingSettings, optionsFor, useRecordingSettings } from "./recordingSettings";
 import { formatDuration, useRecording } from "./useRecording";
+import { useScreenTest } from "./useScreenTest";
 
 const ICONS: Record<SourceKind, React.ReactNode> = {
   screen: <Monitor className="h-3.5 w-3.5" />,
@@ -55,7 +56,6 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
   const [preview, setPreview] = useState<RecordedTake | null>(null);
   const [reader, setReader] = useState<ReaderMode | null>(null);
   const [storeKind, setStoreKind] = useState<string>("");
-  const [checking, setChecking] = useState(false);
   const [hearBefore, setHearBefore] = useState(hearsBefore);
   const [free, setFree] = useState<number | null>(null);
   const bridge = getDesktopBridge()?.recording;
@@ -102,12 +102,17 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
   const cameras = devices.filter((d) => d.kind === "videoinput");
   const mics = devices.filter((d) => d.kind === "audioinput");
 
+  const openCaption = useOpenCaption().id;
+  const choose = bridge && chosen ? () => bridge.choose(chosen, { systemAudio: options.systemAudio }) : undefined;
+  const screenTest = useScreenTest(options, chosen, choose);
+
   const start = async () => {
-    setChecking(false);
     rec.controller.clearError();
     if (withScript) return setReader(mode === "camera" ? "video" : "voice");
-    if (bridge && options.screen && chosen) await bridge.choose(chosen, { systemAudio: options.systemAudio });
-    await rec.controller.start(options);
+    // What was shared for the test is recorded as it is, so a browser does not ask for it twice.
+    const shared = options.screen ? screenTest.take() : null;
+    if (options.screen) await choose?.();
+    await rec.controller.start(options, 3, null, null, shared);
   };
 
   if (!canRecordSelf()) return <p className="text-xs text-ink-muted">This browser cannot record. Use the Mac app, or a current Chrome, Edge, Firefox or Safari.</p>;
@@ -237,15 +242,7 @@ export function RecordingPanel({ maxCharsPerLine }: { /** The preset's `maxChars
       {options.camera && deviceMenu("Camera", cameras, options.cameraId, (id) => setOpt({ cameraId: id }))}
       {options.mic && deviceMenu("Microphone", mics, options.micId, (id) => setOpt({ micId: id }))}
 
-      {/* The reader shows the camera and the level itself. */}
-      {!withScript && (options.camera || options.mic) && (
-        <>
-          {checking && !busy && <SourceCheck options={options} />}
-          <button type="button" aria-expanded={checking} disabled={busy} onClick={() => setChecking((c) => !c)} className="text-accent underline-offset-2 hover:underline disabled:opacity-40">
-            {checking ? "Close the check" : options.camera ? "Check my picture and sound" : "Check my sound"}
-          </button>
-        </>
-      )}
+      <InputTests options={options} screen={screenTest} screenId={chosen} hearsStudio={!!bridge} disabled={busy || !!reader || !!openCaption} />
 
       <div className="flex items-center gap-2">
         {rec.phase === "countdown" ? (
