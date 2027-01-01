@@ -362,6 +362,7 @@ export interface FaceMotion {
 const TURN_GAIN = 3;
 const BROW_GAIN = 4;
 const LOOK_GAIN = 1.6;
+const BROW_WITH_JAW = 0.5;
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
@@ -375,7 +376,9 @@ export function faceMotion(frame: Frame): FaceMotion {
   const smile = both("mouthSmile");
   const brow = (side: "Left" | "Right"): [number, number] => {
     const down = g(`face.browDown${side}`);
-    return [clamp((g("face.browInnerUp") - down) * BROW_GAIN, -1, 1), clamp((g(`face.browOuterUp${side}`) - down * 0.6) * BROW_GAIN, -1, 1)];
+    // A brow also lifts a little with an open mouth, as a speaker's do on a stressed word.
+    const lift = jaw * BROW_WITH_JAW;
+    return [clamp((g("face.browInnerUp") - down) * BROW_GAIN + lift, -1, 1), clamp((g(`face.browOuterUp${side}`) - down * 0.6) * BROW_GAIN + lift * 0.7, -1, 1)];
   };
   return {
     drop: clamp(jaw * 0.95 + both("mouthLowerDown") * 0.18 + funnel * 0.12, 0, 0.62) * (1 - close),
@@ -470,6 +473,14 @@ const PHOTO_TONGUE: Rgb = [104, 48, 48];
 const PHOTO_OPEN = 0.7;
 /** How much of the upper teeth shows over the lower lip in ف, in half mouth widths. */
 const BITE_TEETH = 0.12;
+/** Of a turn in depth, the share the whole head makes; the rest is the face's middle going further than its edge. */
+const WHOLE_HEAD = 0.8;
+/** How much narrower the lower face gets with the mouth wide open. */
+const CHEEKS_IN = 0.035;
+/** A face with depth tilts further than a flat one, up to this angle. */
+const DEEP_ROLL = 2.2;
+const DEEP_ROLL_MAX = 0.1;
+const rollOf = (map: PictureFaceMap, m: FaceMotion) => (map.depth ? clamp(m.roll * DEEP_ROLL, -DEEP_ROLL_MAX, DEEP_ROLL_MAX) : m.roll);
 /** How far a brow travels, as a share of the head's half width, and a glance, in iris radii. */
 const BROW_REACH = 0.05;
 const LOOK_REACH = 0.7;
@@ -488,11 +499,12 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
   const tongueColor = drawn?.tongue ?? (map.photo ? PHOTO_TONGUE : TONGUE);
   // A real mouth opens less than a drawn one while it speaks.
   if (map.photo) m = { ...m, drop: m.drop * PHOTO_OPEN, raise: m.raise * PHOTO_OPEN };
-  const cos = Math.cos(m.roll);
-  const sin = Math.sin(m.roll);
+  const roll = rollOf(map, m);
+  const cos = Math.cos(roll);
+  const sin = Math.sin(roll);
   const shiftX = m.shiftX * head.rx;
   const shiftY = m.shiftY * head.rx;
-  const still = m.roll === 0 && shiftX === 0 && shiftY === 0;
+  const still = roll === 0 && shiftX === 0 && shiftY === 0;
   // In depth: the face's middle travels, its edge stays.
   const turnX = (map.depth ?? 0) * m.turn * head.rx;
   const turnY = (map.depth ?? 0) * m.nod * head.rx;
@@ -523,6 +535,10 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
   const upperLine = map.mouthUpper.map(toMouth);
   const lowerLine = map.mouthLower.map(toMouth);
   const px = 1 / half;
+  const jawHalf = map.chin ? (map.chin[map.chin.length - 1][0] - map.chin[0][0]) / 2 : head.rx;
+  const cheeksIn = map.depth ? CHEEKS_IN * (m.drop / 0.62) : 0;
+  const cheekFrom = my - half;
+  const chinDrop = map.depth ? CHIN_DROP : CHIN_DROP_OVER_NECK;
   // Past these, neither the lips nor the jaw move anything.
   const chin = map.chin?.map(toMouth);
   const chinFrom = chin ? chin[0][0] : 0;
@@ -625,15 +641,22 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
       }
 
       if (turnX !== 0 || turnY !== 0) {
+        // The whole head goes with the turn, so the face keeps its size; its middle goes further.
         const ax = (x - head.cx) / head.rx;
         const ay = (y - head.cy) / head.ry;
         const far = ax * ax + ay * ay;
-        if (far < 1) {
-          let z = Math.sqrt(1 - far);
-          if (bodyAt) z *= smooth(0, NECK_FADE, bodyAt[i] - dy);
-          x -= turnX * z;
-          y -= turnY * z;
+        let w = far <= 1 ? 1 : 1 - smooth(1, 1 + HEAD_FADE, Math.sqrt(far));
+        if (w > 0 && bodyAt) w *= smooth(0, NECK_FADE, bodyAt[i] - dy);
+        if (w > 0) {
+          w *= WHOLE_HEAD + (1 - WHOLE_HEAD) * (far < 1 ? Math.sqrt(1 - far) : 0);
+          x -= turnX * w;
+          y -= turnY * w;
         }
+      }
+      // Squash and stretch: as the jaw drops and the face gets longer, the cheeks come in a little.
+      if (cheeksIn > 0 && y > cheekFrom) {
+        const side = Math.abs(x - head.cx) / jawHalf;
+        if (side < 1.15) x = head.cx + (x - head.cx) * (1 + cheeksIn * smooth(cheekFrom, cheekFrom + half, y) * (1 - smooth(0.85, 1.15, side)));
       }
       // Brows: each slides up or down with the skin around it, and the skin down to the eye stretches.
       for (const brow of brows) {
@@ -754,7 +777,7 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
           : drawn
             ? 0
             : 1 - smooth(0.9, 2.3, Math.abs(u));
-        const move = mix(low1 - low0, m.drop * (chin ? CHIN_DROP_OVER_NECK : CHIN_DROP) * side, smooth(0.15, 1.1, lipV - low1));
+        const move = mix(low1 - low0, m.drop * (chin ? chinDrop : CHIN_DROP) * side, smooth(0.15, 1.1, lipV - low1));
         from = lipV - (chin ? move : move * (1 - smooth(1.5, 2.7, lipV)));
         from = Math.max(from, low0 + clear);
       }
@@ -844,13 +867,14 @@ function headMove(map: PictureFaceMap, m: FaceMotion, [x, y]: Point): { dx: numb
   const { head } = map;
   const far = Math.hypot((x - head.cx) / head.rx, (y - head.cy) / head.ry);
   const w = 1 - smooth(1, 1 + HEAD_FADE, far);
-  const turn = far < 1 ? (map.depth ?? 0) * Math.sqrt(1 - far * far) : 0;
+  const turn = (map.depth ?? 0) * w * (WHOLE_HEAD + (1 - WHOLE_HEAD) * (far < 1 ? Math.sqrt(1 - far * far) : 0));
+  const roll = rollOf(map, m);
   const [px, py] = [x - head.pivotX, y - head.pivotY];
-  const [cos, sin] = [Math.cos(m.roll), Math.sin(m.roll)];
+  const [cos, sin] = [Math.cos(roll), Math.sin(roll)];
   return {
     dx: w * (cos * px - sin * py - px + m.shiftX * head.rx) + turn * m.turn * head.rx,
     dy: w * (sin * px + cos * py - py + m.shiftY * head.rx) + turn * m.nod * head.rx,
-    roll: w * m.roll,
+    roll: w * roll,
   };
 }
 

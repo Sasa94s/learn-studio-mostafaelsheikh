@@ -281,8 +281,8 @@ exactly as before:
 
 | In the face map | What the face then does |
 | --- | --- |
-| `depth` (0 to 1) | The head turns and nods **in depth**: the middle of the face travels further than its edge, as on a round head, with `head.yaw` and `head.pitch`. |
-| `brows` (a line along each brow, and half its thickness) | Each brow rises with `browInnerUp` and `browOuterUp`, and lowers with `browDown`, one side apart from the other. The skin between the brow and the eye stretches; the eye stays. |
+| `depth` (0 to 1) | The head turns and nods **in depth** with `head.yaw` and `head.pitch`. The whole head goes with the move (0.8 of it), so the face keeps its size, and the middle of the face travels a little further than its edge, as on a round head. Such a face also tilts further (2.2 times, at most 5.7 degrees), its chin drops the whole way with the jaw, and its cheeks come in by up to 3.5% as the mouth opens, so the face gets longer and narrower instead of squeezing: the squash and stretch of drawn animation. |
+| `brows` (a line along each brow, and half its thickness) | Each brow rises with `browInnerUp` and `browOuterUp`, and lowers with `browDown`, one side apart from the other. The skin between the brow and the eye stretches; the eye stays. The brows also lift a little with an open mouth, as a speaker's do on a stressed word. |
 | `iris` (middle and radius of each) | The eyes **glance** with `eyeLookIn`, `Out`, `Up` and `Down`: the iris slides inside the eye's opening and the lids' edges stay. |
 
 A flat picture shows a small move less than a 3D model does, so these are played larger than the script
