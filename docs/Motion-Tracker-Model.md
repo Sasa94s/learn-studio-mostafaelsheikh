@@ -189,7 +189,10 @@ What is left, in the real photos:
 
 - On the 15% of them where it takes the hand for the other side it is 35 off (MediaPipe 28 on the same hands); on
   the rest 12.0 against 11.0.
-- On an ordinary hand its points are less exact. Its 128-pixel picture may be too small; a larger one is untried.
+- On an ordinary hand its points are less exact. The picture's size is not why: shown at 64, 96 or 128 pixels it scores
+  the same. About a third of the gap is that the drawn joints are not quite where people mark them: moving its points
+  by a rule measured on one half of the photos brings the half kept apart from 16.0 to 15.2. That rule comes from
+  photos that are for measuring only, so it is not used.
 - The thumb's tip is the worst point.
 - Clasped hands, held things and hands cut by the picture's edge are the other large misses.
 
@@ -269,8 +272,8 @@ It is optional.
 2. **Real test.** Done, automatic. See [the real test](#the-real-test).
 3. **Closer points.** Level with MediaPipe on the photos, except lip position outdoors. Next: more people's
    faces in training, half-open mouths, and fewer false faces from the finder.
-4. **Hands.** Version 4 is trained, partly on real photos, and still behind MediaPipe. Next: a larger picture for
-   more exact points, left told from right, thumbs, and a hand finder.
+4. **Hands.** Version 4 is trained, partly on real photos, and still behind MediaPipe. Next: joints
+   drawn where people mark them, the thumb first, left told from right, and a hand finder.
 5. **Body**, drawn from GNM Body with the same method.
 6. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
    parts that have not passed.
