@@ -78,3 +78,26 @@ test("one run holds the lock; a killed one does not keep it", async (t) => {
   after();
   assert.deepEqual(fs.readdirSync(dir), []);
 });
+
+test("a lock is as good as its process: its age does not matter, a reused number does", (t) => {
+  const dir = tmp(t, "lock-age");
+  const lock = path.join(dir, "running.lock");
+  const release = record.tryLock(dir, {});
+  const held = JSON.parse(fs.readFileSync(lock, "utf8"));
+  release();
+  const alive = (change) => {
+    fs.writeFileSync(lock, JSON.stringify({ ...held, ...change }));
+    return record.readLock(lock).alive;
+  };
+  fs.writeFileSync(lock, JSON.stringify({ ...held, since: "2020-01-01T00:00:00.000Z" }));
+  fs.utimesSync(lock, 0, 0);
+  assert.equal(record.readLock(lock).alive, true, "held for years by a live process");
+  assert.equal(alive({ startedUtc: undefined }), true, "written by an older copy");
+  assert.equal(alive({ started: "", startedUtc: "" }), true, "ps could not tell: not a proof that it is gone");
+  assert.equal(alive({ startedUtc: "Thu Jan  2 03:04:05 2020" }), false, "the number belongs to another process now");
+
+  const zone = process.env.TZ;
+  t.after(() => (zone === undefined ? delete process.env.TZ : (process.env.TZ = zone)));
+  process.env.TZ = "Africa/Cairo";
+  assert.equal(alive({}), true, "read by a shell in another time zone");
+});
