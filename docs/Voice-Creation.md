@@ -151,8 +151,10 @@ says the scene's lines in it at once. With a voice of another pitch, the first l
 ### Versions of one voice
 
 Each saved round of the training is a version, and all of them are in the **Trained voice** list. Of
-`MostafaV2`, Mostafa heard rounds 150 and 200 on 2026-12-24 and called both good, so both are offered and
-neither is a default. Each is asked for the way he heard it (`HEARD_AS` in `frontend/src/lib/voice/trainer.ts`):
+`MostafaV2`, Mostafa heard rounds 150 and 200 on 2026-12-24 and called both good. On
+2027-01-01 he kept both as options and called 150 the better one. So **Trained voice** lists 150 first, marked
+"preferred", then 200, then every other version with the newest first. Preferred is not chosen: the trained
+voice stays off until he picks one, and a saved pick stays as it is. Each is asked for the way he heard it (`HEARD_AS` in `frontend/src/lib/voice/trainer.ts`):
 
 | Version | Pitch above the narrator | Index |
 | --- | --- | --- |
