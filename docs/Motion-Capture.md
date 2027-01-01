@@ -273,6 +273,21 @@ skin and light of the picture stay as they are and nothing shimmers:
   flat colors gets a flat lid instead, with its own line along the edge.
 - **Head:** it turns on the neck with roll, yaw and pitch (at most 5 degrees), while the shoulders
   stay.
+- **Tongue:** for ل ن ت د the tip of the tongue rises behind the upper teeth (`tongueUp`), and for ث ذ
+  it comes between the teeth (`tongueOut`), on every picture. Shut lips hide it.
+
+A picture whose face map says more moves more. All three are optional, and a map without them plays
+exactly as before:
+
+| In the face map | What the face then does |
+| --- | --- |
+| `depth` (0 to 1) | The head turns and nods **in depth**: the middle of the face travels further than its edge, as on a round head, with `head.yaw` and `head.pitch`. |
+| `brows` (a line along each brow, and half its thickness) | Each brow rises with `browInnerUp` and `browOuterUp`, and lowers with `browDown`, one side apart from the other. The skin between the brow and the eye stretches; the eye stays. |
+| `iris` (middle and radius of each) | The eyes **glance** with `eyeLookIn`, `Out`, `Up` and `Down`: the iris slides inside the eye's opening and the lids' edges stay. |
+
+A flat picture shows a small move less than a 3D model does, so these are played larger than the script
+says (the turn 3 times, the brows 4 times, a glance 1.6 times), each with a limit: the nose travels at
+most 0.3 of the head's half width, a brow 0.05 of it, and an iris 0.7 of its radius.
 
 A drawn look also keeps its own colors inside the mouth, and narrows its mouth less, so its outline
 does not bend. Its jaw moves over the neck, its shoulders stay still, and a

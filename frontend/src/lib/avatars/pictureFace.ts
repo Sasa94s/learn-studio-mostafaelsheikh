@@ -49,6 +49,12 @@ export interface Lash {
   width: number;
 }
 
+export interface Iris {
+  cx: number;
+  cy: number;
+  r: number;
+}
+
 /** Where the face is in a picture, in its own pixels. Left to right means as seen on the picture. */
 export interface PictureFaceMap {
   width: number;
@@ -77,6 +83,15 @@ export interface PictureFaceMap {
   photo?: boolean;
   /** The body goes down to the picture's lower edge, so it leans and breathes without tilting away from it. */
   planted?: boolean;
+  /**
+   * How far the face turns in depth, from 0 to 1. The middle of the face then travels further than its
+   * edge when the head turns or nods, as on a round head. Left out, the head only tilts and shifts.
+   */
+  depth?: number;
+  /** Each brow as a line from its inner end to its outer end, and half its thickness. They then rise and frown. */
+  brows?: { right: readonly Point[]; left: readonly Point[]; band: number };
+  /** The colored part of each eye. The eyes then glance, inside their own lids. */
+  iris?: { right: Iris; left: Iris };
   /** Eyelashes drawn over the picture, which must not have them itself. */
   lashes?: { color: string; strokes: readonly Lash[] };
   /** For a drawing with its own lines and flat colors. Left out, the face is shaded like a 3D render. */
@@ -329,7 +344,24 @@ export interface FaceMotion {
   /** The head's shift on the neck, as a share of its half width. */
   shiftX: number;
   shiftY: number;
+  /** The turn and the nod in depth, for a map with `depth`: how far the nose travels, as a share of the head's half width. */
+  turn: number;
+  nod: number;
+  /** Each brow's inner and outer end: 1 is fully raised, -1 fully lowered. */
+  browRight: [inner: number, outer: number];
+  browLeft: [inner: number, outer: number];
+  /** Where the eyes look, from -1 to 1: to the picture's right, and down. */
+  lookX: number;
+  lookY: number;
+  /** The tongue's tip behind the upper teeth (ل ن ت د), 0 to 1, and between the teeth (ث ذ). */
+  tongue: number;
+  tongueOut: number;
 }
+
+/** A flat picture shows a small turn less than a model does, so its head, brows and glances are played larger. */
+const TURN_GAIN = 3;
+const BROW_GAIN = 4;
+const LOOK_GAIN = 1.6;
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
@@ -341,6 +373,10 @@ export function faceMotion(frame: Frame): FaceMotion {
   const pucker = clamp(g("face.mouthPucker"), 0, 1);
   const funnel = clamp(g("face.mouthFunnel"), 0, 1);
   const smile = both("mouthSmile");
+  const brow = (side: "Left" | "Right"): [number, number] => {
+    const down = g(`face.browDown${side}`);
+    return [clamp((g("face.browInnerUp") - down) * BROW_GAIN, -1, 1), clamp((g(`face.browOuterUp${side}`) - down * 0.6) * BROW_GAIN, -1, 1)];
+  };
   return {
     drop: clamp(jaw * 0.95 + both("mouthLowerDown") * 0.18 + funnel * 0.12, 0, 0.62) * (1 - close),
     raise: clamp(jaw * 0.08 + both("mouthUpperUp") * 0.2 + funnel * 0.06, 0, 0.16) * (1 - close),
@@ -354,6 +390,14 @@ export function faceMotion(frame: Frame): FaceMotion {
     roll: clamp(g("head.roll") * 0.7, -0.09, 0.09),
     shiftX: clamp(g("head.yaw") * 0.14, -0.05, 0.05),
     shiftY: clamp(g("head.pitch") * 0.16, -0.02, 0.03),
+    turn: clamp(g("head.yaw") * TURN_GAIN, -0.3, 0.3),
+    nod: clamp(g("head.pitch") * TURN_GAIN, -0.2, 0.25),
+    browRight: brow("Right"),
+    browLeft: brow("Left"),
+    lookX: clamp(((g("face.eyeLookOutLeft") + g("face.eyeLookInRight") - g("face.eyeLookInLeft") - g("face.eyeLookOutRight")) / 2) * LOOK_GAIN, -1, 1),
+    lookY: clamp((both("eyeLookDown") - both("eyeLookUp")) * LOOK_GAIN, -1, 1),
+    tongue: clamp(g("face.tongueUp"), 0, 1) * (1 - close),
+    tongueOut: clamp(g("face.tongueOut"), 0, 1) * (1 - close),
   };
 }
 
@@ -426,6 +470,9 @@ const PHOTO_TONGUE: Rgb = [104, 48, 48];
 const PHOTO_OPEN = 0.7;
 /** How much of the upper teeth shows over the lower lip in ف, in half mouth widths. */
 const BITE_TEETH = 0.12;
+/** How far a brow travels, as a share of the head's half width, and a glance, in iris radii. */
+const BROW_REACH = 0.05;
+const LOOK_REACH = 0.7;
 
 /**
  * Draws the face for a motion into `out`, which has the size of `faceBox(map)`. Each pixel looks
@@ -446,6 +493,23 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
   const shiftX = m.shiftX * head.rx;
   const shiftY = m.shiftY * head.rx;
   const still = m.roll === 0 && shiftX === 0 && shiftY === 0;
+  // In depth: the face's middle travels, its edge stays.
+  const turnX = (map.depth ?? 0) * m.turn * head.rx;
+  const turnY = (map.depth ?? 0) * m.nod * head.rx;
+  const brows = map.brows
+    ? [
+        { line: map.brows.right, eye: map.eyeRight, move: m.browRight, inner: map.brows.right[map.brows.right.length - 1][0], outer: map.brows.right[0][0] },
+        { line: map.brows.left, eye: map.eyeLeft, move: m.browLeft, inner: map.brows.left[0][0], outer: map.brows.left[map.brows.left.length - 1][0] },
+      ].filter((b) => b.move[0] !== 0 || b.move[1] !== 0)
+    : [];
+  const browPx = head.rx * BROW_REACH;
+  const glances =
+    map.iris && (m.lookX !== 0 || m.lookY !== 0)
+      ? [
+          { eye: map.eyeRight, iris: map.iris.right },
+          { eye: map.eyeLeft, iris: map.iris.left },
+        ]
+      : [];
 
   // The mouth's own axes: u from -1 (left corner) to 1 (right corner), v down, in half widths.
   const a = map.mouthUpper[0];
@@ -558,6 +622,46 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
           x = dx + w * (cos * qx + sin * qy + head.pivotX - dx);
           y = dy + w * (-sin * qx + cos * qy + head.pivotY - dy);
         }
+      }
+
+      if (turnX !== 0 || turnY !== 0) {
+        const ax = (x - head.cx) / head.rx;
+        const ay = (y - head.cy) / head.ry;
+        const far = ax * ax + ay * ay;
+        if (far < 1) {
+          let z = Math.sqrt(1 - far);
+          if (bodyAt) z *= smooth(0, NECK_FADE, bodyAt[i] - dy);
+          x -= turnX * z;
+          y -= turnY * z;
+        }
+      }
+      // Brows: each slides up or down with the skin around it, and the skin down to the eye stretches.
+      for (const brow of brows) {
+        const [x0, x1] = brow.inner < brow.outer ? [brow.inner, brow.outer] : [brow.outer, brow.inner];
+        const pad = map.brows!.band * 2;
+        if (x <= x0 - pad || x >= x1 + pad) continue;
+        const at = lineAt(brow.line, x);
+        const d = y - at;
+        const band = map.brows!.band;
+        const toEye = Math.max(band + 2, lineAt(brow.eye.upper, x) - at - 2);
+        const w = (d > 0 ? 1 - smooth(band, toEye, d) : 1 - smooth(band, band * 4, -d)) * smooth(x0 - pad, x0, x) * (1 - smooth(x1, x1 + pad, x));
+        if (w <= 0) continue;
+        const along = clamp((x - brow.inner) / (brow.outer - brow.inner), 0, 1);
+        y += mix(brow.move[0], brow.move[1], along) * browPx * w;
+        break;
+      }
+      // A glance: the iris slides inside the eye's opening, and the lids' edges stay.
+      for (const { eye, iris } of glances) {
+        if (x <= eye.upper[0][0] || x >= eye.upper[eye.upper.length - 1][0]) continue;
+        const top = lineAt(eye.upper, x);
+        const bottom = lineAt(eye.lower, x);
+        if (y <= top || y >= bottom) continue;
+        const gx = m.lookX * iris.r * LOOK_REACH;
+        const gy = m.lookY * iris.r * LOOK_REACH * 0.5;
+        const w = (1 - smooth(iris.r * 1.05, iris.r * 2.4, Math.hypot(x - iris.cx - gx, y - iris.cy - gy))) * smooth(0, 3, y - top) * smooth(0, 2, bottom - y);
+        x -= gx * w;
+        y -= gy * w;
+        break;
       }
 
       // Eyelids: skin from above the eye covers it down to the lid's edge, and the lashes keep
@@ -678,8 +782,13 @@ export function warpFace(src: Pixels, map: PictureFaceMap, m: FaceMotion, out: U
         const depth = v - top1;
         const rest = low0 - top0;
         // In ف only the upper teeth show, down to the lower lip.
-        const teethEnd = mix(Math.min(0.2 * lips, gap * 0.5), gap, m.bite);
-        const tongue = 0.75 * smooth(gap * 0.5, gap, depth) * smooth(0.2, 0.45, gap) * lips;
+        const teethEnd = mix(Math.min(0.2 * lips, gap * 0.5), gap, m.bite) * (1 - 0.55 * m.tongueOut);
+        // The tongue lies low in an open mouth. For ل ن ت د its tip rises behind the upper teeth, and for ث ذ it
+        // comes between the teeth: a rounded shape up from the lower lip.
+        const lifted = Math.max(m.tongue, m.tongueOut);
+        const tipAt = gap * (1 - 0.82 * lifted) + gap * 0.5 * Math.min(1, (u * u) / 0.42);
+        const tip = lifted > 0 ? Math.min(1, lifted * 2.5) * smooth(tipAt - px, tipAt + px, depth) : 0;
+        const tongue = Math.max(0.75 * smooth(gap * 0.5, gap, depth) * smooth(0.2, 0.45, gap) * lips, tip * (0.82 + 0.18 * smooth(tipAt, tipAt + 0.08, depth)));
         // Darker toward the corners and right under the lip.
         const light = (0.55 + 0.45 * lips) * (0.72 + 0.28 * smooth(0, 0.08, depth));
         const teeth = 1 - smooth(teethEnd - px, teethEnd + px, depth);
@@ -735,11 +844,12 @@ function headMove(map: PictureFaceMap, m: FaceMotion, [x, y]: Point): { dx: numb
   const { head } = map;
   const far = Math.hypot((x - head.cx) / head.rx, (y - head.cy) / head.ry);
   const w = 1 - smooth(1, 1 + HEAD_FADE, far);
+  const turn = far < 1 ? (map.depth ?? 0) * Math.sqrt(1 - far * far) : 0;
   const [px, py] = [x - head.pivotX, y - head.pivotY];
   const [cos, sin] = [Math.cos(m.roll), Math.sin(m.roll)];
   return {
-    dx: w * (cos * px - sin * py - px + m.shiftX * head.rx),
-    dy: w * (sin * px + cos * py - py + m.shiftY * head.rx),
+    dx: w * (cos * px - sin * py - px + m.shiftX * head.rx) + turn * m.turn * head.rx,
+    dy: w * (sin * px + cos * py - py + m.shiftY * head.rx) + turn * m.nod * head.rx,
     roll: w * m.roll,
   };
 }
