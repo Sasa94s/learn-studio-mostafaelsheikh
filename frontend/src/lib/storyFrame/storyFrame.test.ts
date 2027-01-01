@@ -188,3 +188,17 @@ describe("story frame drawing", () => {
     expect(tileIn(full, 3, 0)).toBe(1);
   });
 });
+
+describe("story frame in the export", () => {
+  it("makes the file upright whatever the export preset, and leaves it alone when off", async () => {
+    const { exportAspect } = await import("@/lib/export/encode");
+    const { exportPreset, frameSize } = await import("@/lib/export/presets");
+    const preset = DEFAULT_PRESETS[0];
+    const wide = exportPreset("mp4-1080p30");
+    expect(exportAspect({ preset, exportPreset: wide })).toBe("16:9");
+    expect(exportAspect({ preset, exportPreset: exportPreset("mp4-vertical") })).toBe("9:16");
+    const framed = withStoryFrame(preset, { enabled: true });
+    expect(exportAspect({ preset: framed, exportPreset: wide })).toBe("9:16");
+    expect(frameSize(exportAspect({ preset: framed, exportPreset: wide }), wide.shortSide)).toEqual({ width: 1080, height: 1920 });
+  });
+});

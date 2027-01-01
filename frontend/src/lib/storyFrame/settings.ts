@@ -74,7 +74,7 @@ export const DEFAULT_STORY_FRAME: StoryFrameSettings = {
   windowWidthPercent: 94,
   windowCenterPercent: 42,
   windowRadiusPercent: 2.5,
-  softEdges: 0.5,
+  softEdges: 0.3,
   lowerSafePercent: 30,
   intro: "none",
 };

@@ -76,6 +76,7 @@
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
 | Final picture | The export's own drawing, shown on the stage while the Cinema panel is in front or a cinematic scene plays. See [Cinematic Animation](Cinematic-Animation.md). |
+| Story frame | An upright page around a video: the series' name, the episode's name, the scene in a wide window and the part number on tiles. See [Picture Stories](Picture-Stories.md#a-story-frame). |
 | Acted scene | A scene that teaches through people who act a short situation. Its lines say who speaks, in what mood, and which one is the joke and which the information. See [Acted Scenes](Acted-Scenes.md). |
 | Reaction sound | A short recording of a real person laughing, gasping, sighing or clapping, that comes with the studio. See [Reaction Sounds](Reaction-Sounds.md). |
 | Project manifest | The lesson's timeline compiled into one checked, versioned JSON that the stage and the export both draw from. Never stored beside the lesson. |
