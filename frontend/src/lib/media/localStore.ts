@@ -10,6 +10,7 @@
 
 import { getDesktopBridge, type DesktopMediaBridge } from "@/lib/desktop";
 import { loadReaction } from "@/lib/reactions/library";
+import { loadWalkSound } from "@/lib/walk/sounds";
 import { Sha256 } from "./sha256";
 
 export type MediaSource = "recording" | "upload" | "step-capture" | "ai-image" | "ai-voice";
@@ -323,7 +324,7 @@ export function desktopBackend(bridge: DesktopMediaBridge): FileBackend {
 }
 
 /**
- * Also finds the reaction sounds that come with the studio (lib/reactions), which are in no store:
+ * Also finds the sounds that come with the studio (lib/reactions, lib/walk/sounds.ts), which are in no store:
  * a project that uses one plays on any device.
  */
 export function withReactions(store: MediaStore): MediaStore {
@@ -332,7 +333,7 @@ export function withReactions(store: MediaStore): MediaStore {
     async getMedia(id) {
       const own = await store.getMedia(id);
       if (own) return own;
-      const got = await loadReaction(id);
+      const got = (await loadReaction(id)) ?? (await loadWalkSound(id));
       if (!got) return null;
       const { sound, blob } = got;
       return { blob, record: { id, sha256: sound.sha256, bytes: blob.size, mime: blob.type, durationMs: sound.durationMs, width: null, height: null, createdAt: "2026-12-24T00:00:00.000Z", name: sound.file, source: "upload" } };

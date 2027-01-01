@@ -100,6 +100,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/storyFrame/storyFrame.test.ts` | The story frame: off until turned on and kept with the project; every stored value brought into range; no blue or purple in a look or drawn in the Studio theme; names over the window, tiles under it and the bottom empty, with nothing overlapping or off the page at every end of every setting and in 16:9, 1:1 and 9:16; Arabic tiles from the right; marks kept on their letters; the same picture for the same time; tiles popping in one by one; an upright file whatever the export preset. |
 | `src/lib/reactions/reactions.test.ts` | Reaction sounds: every file is there, is the one in the list and says where it is from; added at the playhead; found by the media store; in every acted scene the joke is laughed at, never over words; two people never have the same laugh, and a repeated recording never sounds the same twice; no face laughs without a sound, in every template and with every line said laughing; picked, silent and switched-off sounds; the author's own clips and a locked track stay. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: the speech Mostafa accepted stays the same; every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
+| `src/lib/walk/walk.test.ts` | Page walkthroughs: every template whole and on made-up pages; key words and the narrator's lines; wrong stored values; edits; steps in time and speech setting their length; each sound at its moment, on its own track, with one level; the same picture after a seek; nothing jumps between frames; a framed part whole in both shapes of video; typing, clicks, cards, words and part numbers; every layout inside the frame with the presenter whole; the manifest |
 | `src/lib/audio/intonation.test.ts` | A line's melody made wider: around the same middle, with the same length and quiet, and nothing changed at 1 |
 | `src/lib/captions/captions.test.ts` | VTT and SRT import and export (tags, Windows line ends, broken blocks); Whisper words into cues by length, pause and sentence end; filler detection (يعني only between pauses); the lit word; cue text, timing, split, merge and insert; ripple times; text-based editing cutting words and the silence between deleted neighbours; right-to-left tracks; caption governance; translation keeping cue times; chapter checks; caption tracks on the timeline, and a cut rippling the audio track too; Whisper word chunks with missing ends; the model files per device; language codes; JSON pulled from a chatty model answer. The models themselves are not run in tests. |
 | `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
@@ -244,6 +245,13 @@ speech from the stand-in engine. It checks that the listener's laugh is on the t
 laughs off and on, and adds applause from the Reaction sounds panel. It pastes a shorter script and undoes it, gives a part to another person
 and then to the presenter, as their Cartoon version and as the picture on the stage, checks that a moment is drawn the same after going elsewhere and back, and
 exports two seconds around the laugh: the laugh is heard before the voice. It takes about two and a half minutes.
+
+### Page walkthroughs, end to end
+
+`e2e/walk.e2e.js` adds a page walkthrough from a template in the real app and waits until every step has its
+speech from the stand-in engine and the sounds are on the timeline. It checks that the picture moves between steps and is the same after going elsewhere and back,
+turns the sounds off and on, gives a page a picture, drags a hidden part over it, rewords one step (only that one is said again), adds a step and undoes it,
+and exports two seconds: the first sound and the voice are in the file. It takes about a minute and a half.
 
 ### Recording, end to end
 
