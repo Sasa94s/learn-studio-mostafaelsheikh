@@ -1,3 +1,4 @@
+import type { StoryFrameSettings } from "@/lib/storyFrame/types";
 import type { PresetAvatarSelection } from "./avatar";
 import type { PresetTypography } from "./typography";
 import type { PresetEffects } from "./effects";
@@ -174,6 +175,8 @@ export interface BlueprintPreset {
   typography?: PresetTypography;
   /** Visual effects per stage layer and the animated background, from the Effects panel. */
   effects?: PresetEffects;
+  /** The upright story frame the project's videos come out in (lib/storyFrame). Missing: none. */
+  storyFrame?: StoryFrameSettings;
 }
 
 /**
