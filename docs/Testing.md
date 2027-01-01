@@ -123,6 +123,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `social.test.js` | Social publishing against a scripted network: Facebook, Instagram and YouTube, scheduling, late, dropped and part-failed posts, cancelling, token refresh, lending a picture, old posts, and refused input from the page. |
 | `connectors.test.js` | The other connectors, each: connecting, the exact requests for text, pictures, videos and documents, its own limits and failures, old posts, comments and likes; YouTube's subtitles and playlists. |
 | `fullScreen.test.js` | Waiting for the window in and out of full screen as macOS and Linux report it, and a window that was already full screen. |
+| `pageCapture.test.js` | Page walkthrough captures: only web addresses without logins are taken; the picture's height stays between a screen and a sane limit. The capture itself was checked by hand in Electron under xvfb (a 2,600-pixel page came back whole). |
 | `voice.test.js` | The voice engine bridge: its own address and paths only; starting the installed engine once and stopping only that one; `start.sh` run twice, or with its port taken. |
 | `testRecord.test.js` | The record of end-to-end results: the same code in two copies, what counts as a change, failures adding up, and the lock: old but alive, after a killed run, and with a reused process number. |
 | `macRefresh.test.js` | `mac-refresh.sh` with a stand-in for npm: a second run leaves while a check is running, the first goes on to a newer commit, and a killed run does not hold the next. |
@@ -245,6 +246,13 @@ speech from the stand-in engine. It checks that the listener's laugh is on the t
 laughs off and on, and adds applause from the Reaction sounds panel. It pastes a shorter script and undoes it, gives a part to another person
 and then to the presenter, as their Cartoon version and as the picture on the stage, checks that a moment is drawn the same after going elsewhere and back, and
 exports two seconds around the laugh: the laugh is heard before the voice. It takes about two and a half minutes.
+
+### Taking a page's picture, end to end
+
+`desktop/e2e/pageCapture.e2e.js` adds a page to a walkthrough in the real app, types the address of a
+long page served on this machine, and presses **Take the picture of this address**. The page has a part
+that loads only on a scroll; the test checks that the picture has it. Run it with
+`npm run test:e2e -- pageCapture`.
 
 ### Page walkthroughs, end to end
 

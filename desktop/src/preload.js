@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld("learnStudioDesktop", {
   fullScreenSettled: (on) => ipcRenderer.invoke("desktop:full-screen-settled", on),
   // File > Open Recent, and which project items are on.
   setProjectMenu: (state) => ipcRenderer.invoke("desktop:project-menu", state),
+  // A picture of one web page at an address the person typed (src/pageCapture.js).
+  pageCapture: (url) => ipcRenderer.invoke("desktop:page-capture", url),
   // Local media files, named <sha256>.<ext> (frontend/src/lib/media/localStore.ts).
   media: {
     write: (name, data) => ipcRenderer.invoke("desktop:media-write", name, data),
