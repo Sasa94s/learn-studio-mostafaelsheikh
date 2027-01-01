@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { AvatarProfile } from "@/types/avatar";
 import { designPicture } from "./designer/draw";
 import { KIT_AVATARS, KIT_PRIMARY_AVATAR_ID } from "./library";
-import { faceBox, faceMapFor, faceMotion, partAngle, warpFace, type PictureFaceMap, type Pixels } from "./pictureFace";
+import { faceBox, faceMapFor, faceMotion, isFaceMap, partAngle, warpFace, type PictureFaceMap, type Pixels } from "./pictureFace";
 
 const cartoons = KIT_AVATARS.filter((a) => a.kind === "secondary-cartoon-3d");
 /** A picture of one part of an avatar: a file of the kit, or drawn from its design. */
@@ -363,5 +363,25 @@ describe("a drawn face that turns, frowns, glances and shows its tongue", () => 
     expect(m).toMatchObject({ turn: 0.3, nod: -0.2, browLeft: [1, 0], browRight: [0, -1], lookX: 1, lookY: -1, tongue: 1, tongueOut: 0 });
     // Shut lips hide the tongue.
     expect(faceMotion({ "face.tongueUp": 1, "face.mouthClose": 1 }).tongue).toBe(0);
+  });
+});
+
+describe("an own picture with its own face map", () => {
+  const base = faceMapFor(KIT_AVATARS.find((a) => faceMapFor(a)?.drawn?.lid && faceMapFor(a)?.chin)!)!;
+  const portrait = { dataUrl: "data:image/png;base64,", fileName: "own.png" } as never;
+
+  it("moves an uploaded portrait only with a face map measured for it", () => {
+    const own = { ...cartoons[0], portrait, faceMap: undefined } as never;
+    expect(faceMapFor(own)).toBeNull();
+    expect(faceMapFor({ ...(own as object), faceMap: base } as never)).toEqual(base);
+  });
+
+  it("refuses a saved face map with a part missing or a wrong number", () => {
+    expect(isFaceMap(base)).toBe(true);
+    expect(isFaceMap({ ...base, eyeLeft: undefined })).toBe(false);
+    expect(isFaceMap({ ...base, head: { ...base.head, rx: 0 } })).toBe(false);
+    expect(isFaceMap({ ...base, mouthUpper: [[1, Number.NaN], [2, 3]] })).toBe(false);
+    expect(isFaceMap(null)).toBe(false);
+    expect(faceMapFor({ ...(cartoons[0] as object), portrait, faceMap: { ...base, width: -1 } } as never)).toBeNull();
   });
 });
