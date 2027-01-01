@@ -5,8 +5,8 @@ while a simple drawn figure acts each sentence out with props, and the key words
 appear in the picture. Mostafa asked for it on 2027-01-01 from a reel, as "a new way of learning
 or presenting ideas", and asked for the features to be built in parallel threads.
 
-**Status: planned.** This page is the study of the reel and the split of the work. Nothing on
-this page is built yet. Each piece below gets its own thread and pull request, and fills in its
+**Status: planned.** This page is the study of the reel and the split of the work. Piece E, the
+number beats, is built: see [Number Beats](Number-Beats.md). The other pieces are not yet. Each piece below gets its own thread and pull request, and fills in its
 own section here when it lands.
 
 ## The reel that was studied
