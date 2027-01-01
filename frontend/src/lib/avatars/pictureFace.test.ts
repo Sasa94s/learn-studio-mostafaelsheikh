@@ -188,3 +188,135 @@ describe("the kit's Cartoon pictures", () => {
     expect(m).toMatchObject({ drop: 0.62, widthScale: 0.76, blinkLeft: 1, roll: 0.09, shiftX: 0 });
   });
 });
+
+describe("a drawn face that turns, frowns, glances and shows its tongue", () => {
+  const base = faceMapFor(KIT_AVATARS.find((a) => faceMapFor(a)?.drawn?.lid)!)!;
+  const eyeMiddle = (eye: PictureFaceMap["eyeLeft"]) => {
+    const [a, b] = [middle(eye.upper), middle(eye.lower)];
+    return { cx: a[0], cy: (a[1] + b[1]) / 2, r: (b[1] - a[1]) * 0.3 };
+  };
+  const topOf = (eye: PictureFaceMap["eyeLeft"]) => Math.min(...eye.upper.map((p) => p[1]));
+  /** A straight brow over the eye. */
+  const browOver = (eye: PictureFaceMap["eyeLeft"]) => eye.upper.map(([x]): [number, number] => [x, topOf(eye) - 24]);
+  const map: PictureFaceMap = {
+    ...base,
+    depth: 0.5,
+    brows: { right: browOver(base.eyeRight), left: browOver(base.eyeLeft), band: 4 },
+    iris: { right: eyeMiddle(base.eyeRight), left: eyeMiddle(base.eyeLeft) },
+  };
+  /** The flat picture with a black brow over each eye and a black iris in it. */
+  const marked = () => {
+    const src = picture(map);
+    const black = (x: number, y: number) => src.data.set([0, 0, 0, 255], (Math.round(y) * map.width + Math.round(x)) * 4);
+    for (const brow of [map.brows!.right, map.brows!.left]) {
+      for (let x = Math.ceil(brow[0][0]); x <= brow[brow.length - 1][0]; x++) {
+        const k = Math.max(1, brow.findIndex((p) => p[0] >= x));
+        const y = brow[k - 1][1] + ((brow[k][1] - brow[k - 1][1]) * (x - brow[k - 1][0])) / (brow[k][0] - brow[k - 1][0]);
+        for (let d = -3; d <= 3; d++) black(x, y + d);
+      }
+    }
+    for (const iris of [map.iris!.right, map.iris!.left]) {
+      for (let y = -iris.r; y <= iris.r; y++) for (let x = -iris.r; x <= iris.r; x++) if (x * x + y * y <= iris.r * iris.r) black(iris.cx + x, iris.cy + y);
+    }
+    return src;
+  };
+  const play = (frame: Record<string, number>, with_: PictureFaceMap = map) => {
+    const src = marked();
+    const box = faceBox(with_);
+    const out = new Uint8ClampedArray(box.w * box.h * 4);
+    warpFace(src, with_, faceMotion(frame), out);
+    const dark = (x: number, y: number) => out[((Math.round(y) - box.y) * box.w + Math.round(x) - box.x) * 4] < 60;
+    /** The middle of the dark pixels in a box of the picture. */
+    const darkMiddle = (x0: number, y0: number, x1: number, y1: number) => {
+      let n = 0;
+      let sx = 0;
+      let sy = 0;
+      for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.floor(x0); x <= x1; x++) {
+        if (!dark(x, y)) continue;
+        n++;
+        sx += x;
+        sy += y;
+      }
+      return { n, x: sx / n, y: sy / n };
+    };
+    return { out, box, dark, darkMiddle };
+  };
+  const browBox = (eye: PictureFaceMap["eyeLeft"]) => [eye.upper[0][0], topOf(eye) - 60, eye.upper[eye.upper.length - 1][0], topOf(eye) - 8] as const;
+  const irisBox = (eye: PictureFaceMap["eyeLeft"]) => [eye.upper[0][0], Math.min(...eye.upper.map((p) => p[1])), eye.upper[eye.upper.length - 1][0], Math.max(...eye.lower.map((p) => p[1]))] as const;
+
+  it("turns and nods in depth: the middle of the face travels, its edge stays", () => {
+    const rest = play({});
+    const turned = play({ "head.yaw": 0.06 });
+    const flat = play({ "head.yaw": 0.06 }, { ...map, depth: undefined });
+    const eye = (p: ReturnType<typeof play>) => p.darkMiddle(...irisBox(map.eyeLeft)).x;
+    // The eye goes to the picture's right with the turn, further than the whole head's small shift.
+    expect(eye(turned) - eye(rest)).toBeGreaterThan(4);
+    expect(eye(turned) - eye(flat)).toBeGreaterThan(3);
+    // A nod takes the eyes down.
+    const nod = play({ "head.pitch": 0.06 });
+    expect(nod.darkMiddle(...irisBox(map.eyeLeft)).y - rest.darkMiddle(...irisBox(map.eyeLeft)).y).toBeGreaterThan(3);
+    // Nothing is torn: the picture stays whole and the corner of the box is the picture's own.
+    expect(Array.from(turned.out.slice(0, 4))).toEqual(Array.from(rest.out.slice(0, 4)));
+  });
+
+  it("raises and lowers each brow, and leaves the eye where it is", () => {
+    const browOnly = browBox(map.eyeLeft);
+    const rest = play({});
+    const up = play({ "face.browInnerUp": 0.2, "face.browOuterUpLeft": 0.2 });
+    const down = play({ "face.browDownLeft": 0.2 });
+    expect(rest.darkMiddle(...browOnly).y - up.darkMiddle(...browOnly).y).toBeGreaterThan(2);
+    expect(down.darkMiddle(...browOnly).y - rest.darkMiddle(...browOnly).y).toBeGreaterThan(1.5);
+    // The other brow does not frown with it.
+    const other = browBox(map.eyeRight);
+    expect(down.darkMiddle(...other).y).toBeCloseTo(rest.darkMiddle(...other).y, 5);
+    // The iris did not move.
+    expect(up.darkMiddle(...irisBox(map.eyeLeft)).y).toBeCloseTo(rest.darkMiddle(...irisBox(map.eyeLeft)).y, 1);
+    // Without brows in the map, nothing changes.
+    const none = { ...map, brows: undefined };
+    expect(Buffer.compare(Buffer.from(play({ "face.browInnerUp": 0.2 }, none).out.buffer), Buffer.from(play({}, none).out.buffer))).toBe(0);
+  }, 60_000);
+
+  it("glances: both irises slide the same way inside their lids", () => {
+    const rest = play({});
+    // The person looks to their own left: to the picture's right.
+    const side = play({ "face.eyeLookOutLeft": 0.4, "face.eyeLookInRight": 0.4 });
+    const low = play({ "face.eyeLookDownLeft": 0.4, "face.eyeLookDownRight": 0.4 });
+    for (const eye of [map.eyeLeft, map.eyeRight]) {
+      const box = irisBox(eye);
+      expect(side.darkMiddle(...box).x - rest.darkMiddle(...box).x).toBeGreaterThan(1.5);
+      expect(low.darkMiddle(...box).y - rest.darkMiddle(...box).y).toBeGreaterThan(0.5);
+      // The iris keeps its size: it slides, it is not smeared.
+      expect(side.darkMiddle(...box).n / rest.darkMiddle(...box).n).toBeGreaterThan(0.8);
+      expect(side.darkMiddle(...box).n / rest.darkMiddle(...box).n).toBeLessThan(1.25);
+    }
+    const none = { ...map, iris: undefined };
+    expect(Buffer.compare(Buffer.from(play({ "face.eyeLookOutLeft": 0.4 }, none).out.buffer), Buffer.from(play({}, none).out.buffer))).toBe(0);
+  }, 60_000);
+
+  it("shows the tongue behind the upper teeth for ل ن ت د, on every kit picture", () => {
+    for (const avatar of speaking) {
+      const kit = faceMapFor(avatar)!;
+      const redness = (frame: Record<string, number>) => {
+        const { at } = draw(kit, frame);
+        const [x, y] = middle(kit.mouthLower);
+        const half = (kit.mouthUpper[kit.mouthUpper.length - 1][0] - kit.mouthUpper[0][0]) / 2;
+        // Just above the lower lip of the open mouth.
+        const drop = faceMotion(frame).drop * (kit.photo ? 0.7 : 1) * half;
+        const [r, g, b] = at(x, y + drop - Math.max(2, drop * 0.18));
+        return r - (g + b) / 2;
+      };
+      const open = { "face.jawOpen": 0.3 };
+      const tongue = kit.drawn?.tongue ?? [158, 76, 74];
+      const want = tongue[0] - (tongue[1] + tongue[2]) / 2;
+      expect(redness({ ...open, "face.tongueUp": 1 }), avatar.name).toBeGreaterThan(want * (kit.photo ? 0.3 : 0.55));
+      expect(redness({ ...open, "face.tongueUp": 1 }), avatar.name).toBeGreaterThan(redness(open) + 8);
+    }
+  }, 60_000);
+
+  it("keeps wild values of the new moves in bounds", () => {
+    const m = faceMotion({ "head.yaw": 9, "head.pitch": -9, "face.browInnerUp": 9, "face.browDownRight": 9, "face.eyeLookOutLeft": 9, "face.eyeLookInRight": 9, "face.eyeLookUpLeft": 9, "face.eyeLookUpRight": 9, "face.tongueUp": 9, "face.tongueOut": Number.NaN });
+    expect(m).toMatchObject({ turn: 0.3, nod: -0.2, browLeft: [1, 0], browRight: [0, -1], lookX: 1, lookY: -1, tongue: 1, tongueOut: 0 });
+    // Shut lips hide the tongue.
+    expect(faceMotion({ "face.tongueUp": 1, "face.mouthClose": 1 }).tongue).toBe(0);
+  });
+});
