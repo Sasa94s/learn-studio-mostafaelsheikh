@@ -5,7 +5,7 @@ transitions, all on the lesson's [Timeline](Timeline.md). What plays on the stag
 export writes are drawn by the same code from the same data. Everything runs on the device,
 offline.
 
-_Last reviewed: 2026-12-23._
+_Last reviewed: 2027-01-01._
 
 ## In the studio
 
@@ -18,6 +18,7 @@ stage shows the **Final picture**: the export's own drawing, over the parts you 
 | **Effects** | Adds an effect at the playhead. It becomes a clip on an effects track: move it, trim it, delete it. Its settings open in the panel. |
 | **Presenter** | **Speak, blink, breathe and look around with the voice** makes the presenter act for the whole scene. It is on in every scene a lesson opens with from its script; a saved video keeps its own choice. Lips follow the words, or the loudness when there are no word times. **Acting style** is how the character moves while it speaks: one of 23 [presets](#acting-styles), also on the presenter's right-click menu. **Movement comes from** picks what moves the head, torso, brows and eyes: our [motion model](Motion-Model.md#in-the-studio), which listens to the voice, or the simple movement. Pick a mood from the playhead on, or **Take the moods from the script**. Frame the presenter in a circle or a rounded box, and add a shadow behind. |
 | **Subtitles** | A style for a caption track: **Studio** (the preset's own), **Clean lower third**, **Karaoke**, **Pop and bounce**, **Typewriter**, **Highlight box**. Size, weight, font, colors, outline, shadow, background, and the curve and length of the move can be changed. One caption can have its own place. |
+| **Key phrases** | A few words of the sentence, shown in the picture when the voice says them, in one of six looks: **Stamp**, **Ribbon**, **Tag with an arrow**, **Number with its unit**, **Handwritten note**, **Two colours**. See [Key phrases](#key-phrases). |
 | **Scene change** | How this scene comes in: fade, slide, wipe, zoom, whip pan or glitch, and its length. |
 | **Video or picture at the playhead** | A round or rounded frame, a shadow, and removing a green screen, for a recorded or imported clip. |
 
@@ -73,6 +74,7 @@ lesson.video ── compileManifest ──► ProjectManifest ── evaluatePro
 | `lib/cinema/evaluate.ts`, `interpolate.ts`, `random.ts` | `evaluateProjectAtTime`, keyframes between points, seeded numbers and noise. |
 | `lib/motion/spring.ts`, `easing.ts` | A damped spring solved directly at any time, and CSS cubic curves. |
 | `lib/cinema/subtitles.ts` | Word times, styles, lines, safe places, word lists from transcribers. |
+| `lib/cinema/labels/` | [Key phrases](#key-phrases): the six looks, the word that brings a phrase in, and its drawing. |
 | `lib/cinema/talkPresets.ts` | The acting styles themselves: each one's own resting hands, gestures, face, blinks, look, mouth and timing. |
 | `lib/cinema/talkStyles.ts` | Plays them: when to pose, the snap, the blinks, the mouth shapes. |
 | `lib/cinema/talkShared.ts`, `talkTiming.ts` | The version before, where the styles share their gestures; and when to pose, for both. |
@@ -101,6 +103,70 @@ Validation is written by hand, as in the rest of the studio.
 - When captions overlap, the earlier one is cut. Two that start together follow each other.
 - The Captions panel imports SRT, VTT and word-level JSON (Whisper's, or a list of words with
   times). Another transcriber plugs in as a `TranscriptProvider`. SRT and VTT export is unchanged.
+
+### Key phrases
+
+A key phrase is a few words of the sentence, shown large in the picture at the moment the voice
+says them. It is not a subtitle: there is at most a phrase or two a sentence, and each one has a
+look that says what kind of words they are. The looks come from the reel studied for
+[Picture Stories](Picture-Stories.md), and work in every scene of the studio.
+
+In **Window > Cinema > Key phrases**, pick a look. The phrase is added at the playhead as a clip
+on a **Key phrases** track, with sample words to change. Move, trim and delete the clip on the
+timeline like any other; its length is how long the phrase stays.
+
+| Look | What it looks like | How it comes in |
+| --- | --- | --- |
+| **Stamp** | Heavy letters on a tilted red box with an uneven edge and an inner line | Falls on the page and lands with a small shake |
+| **Ribbon** | Letters on a tilted red ribbon with cut ends | Unrolls from the side the reading starts on, then the letters appear |
+| **Tag with an arrow** | A small label in the ink's colour, and a curved arrow toward what it names | Slides in, then the arrow draws itself |
+| **Number with its unit** | The number large and what it counts beside it, in one colour: `15 دقيقة فقط`, `60%` | Pops |
+| **Handwritten note** | Green handwriting with a hand-drawn line under it | Written word by word, then the line is drawn |
+| **Two colours** | Plain heavy words, one of them in a second colour | The words rise one by one; the coloured one pops |
+
+Settings of one phrase:
+
+| Setting | What it does |
+| --- | --- |
+| **Words** | Up to 80 letters. Three to five words read best. |
+| **Look** | One of the six. The other settings stay. |
+| **Comes in with the word** | The spoken word that brings the phrase in, out of the words said while its clip is on. A new phrase takes the word said at the playhead. **The start of its clip** makes it come in with the clip. |
+| **Ahead of the word** | Starts it this many ms before the word (after it, with a minus), so a stamp can land exactly on the word. |
+| **Its words come one by one** | For a note and two colours: when the voice says the phrase's own words, each word comes as it is said; otherwise at the look's own pace. Off brings them together. |
+| **Size**, **Tilt** | Against the look's own. |
+| **Choose its place** | The middle of the phrase, across and down the picture. Each look has a place of its own until one is chosen. |
+| **Colour**, **Letters**, **Word in the second colour** | Brand colours only. |
+| **Arrow** | Where the arrow of a tag points, or no arrow. |
+
+How it works:
+
+- **The word comes from the voice's own word times.** The phrase keeps the place of its word among
+  the words said in the scene, and the word itself. When the voice is made again with a word more
+  or less, the phrase finds the nearest place that says the same word. It uses the same fitted
+  times as [the lips](#the-lips), so it lands where the mouth does.
+- **The clip is the window, the word is the moment.** The phrase is hidden from the start of its
+  clip until its word, and fades out over the clip's last 200 ms. If its word is not said while the
+  clip is on, it comes in when the clip starts, and the panel says so.
+- **One drawing.** `drawPhrase(ctx, t, params, box)` in `lib/cinema/labels/draw.ts` is a pure
+  function of the time since the phrase came in. The compositor calls it for the stage and for the
+  export, and a picture story calls the same function for its own picture window through
+  `STORY_PHRASES` (`lib/cinema/labels/story.ts`), which also lists the look ids a shot may name and
+  the words of a sentence that suggest each look.
+- **Never cut.** Wherever its middle is put, the phrase is moved so that all of it, tilt, ribbon
+  ends and arrow included, is inside the picture, and made smaller if it still does not fit.
+  A tall frame gets larger letters.
+- **Readable on any picture.** Words without a box have a soft edge in the surface colour. On a box,
+  white letters turn black when the box is a light colour, as the red of the dark theme is.
+- Phrases belong to the frame: they do not zoom with the camera. Moving subtitles keep clear of a
+  phrase as they do of a lower third.
+- The handwriting is Playpen Sans Arabic (SIL Open Font License), shipped in the app like the other
+  fonts and loaded the first time a lesson has a phrase. Every weight a phrase uses is loaded before
+  the first drawing, on the stage and in the export.
+
+`labels.test.ts` checks the cue (the word's time, a remade voice, a word outside the clip), that no
+look jumps between two frames, that a moment draws the same however the playhead got there, that no
+look at any place leaves a wide, a tall or a small frame, and the manifest. The
+[end-to-end test](Testing.md#cinematic-animation-end-to-end) adds a stamp in the real app.
 
 ### The lips
 
