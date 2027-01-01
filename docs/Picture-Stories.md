@@ -120,6 +120,19 @@ So that the pieces can be built apart and still fit:
 - A shot names its parts by id: `figure` (look id, pose id, feeling), `props` (prop id, motion
   id, start), `place` id, `phrase` (text, look id, word index) and `number` (kind, value, unit).
   Piece F owns this shape in `types/story.ts`; pieces B to E publish their lists of ids.
+- The shape is in `frontend/src/types/story.ts` (in `main` since 2027-01-01, ahead of the rest of
+  piece F, so every piece builds against the same file):
+  - `StoryDraw<P> = (ctx, t, params, box)`. `t` is in milliseconds from the moment the part comes
+    in, and can be negative just before it. The drawing stays inside `box`.
+  - The start of a prop, a phrase and a number is the **word** of the shot's sentence it comes in
+    on, counted from 0, so the picture follows the voice when the speech gets longer or shorter.
+  - Each piece gives one value: `StoryFigures` (B), `StoryProps` and `StoryPlaces` (C),
+    `StoryPhrases` (D), `StoryNumbers` (E). Every move says how long it takes (`ms`) and whether
+    it keeps going (`loops`); the still-picture check reads that.
+  - Every option can carry `words`: the words of a sentence that make the rules pick it.
+  - `ground` in the params says whether the place behind is light or dark, so ink is picked from
+    the place and not from the app's theme. A place says it is dark with `dark: true`.
+  - Text parts get `font`, the open preset's font families.
 - A figure is never cut by the window's edge, moving or still
   ([whole hands](Motion-Capture.md#whole-hands)), and is made in the avatar designer.
 - Every export and publish path calls `assertPublishable` ([Private Avatars](Private-Avatars.md)).
