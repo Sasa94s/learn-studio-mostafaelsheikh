@@ -99,13 +99,26 @@ test("the picture of a typed address lands on the page, with the lazy part in it
   await until("the picture is on the page", async () => !(await row.getByText("drawn stand-in").count()));
   await shot("page-capture-row");
 
-  // The picture is drawn in the part picker; the lazy red part must be in it.
-  const red = await row.locator("canvas[data-part-picker]").evaluate((c) => {
-    const { data, width, height } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
-    let n = 0;
-    for (let i = 0; i < data.length; i += 4) if (data[i] > 190 && data[i + 1] < 70 && data[i + 2] < 70) n++;
-    return { n, share: n / (width * height) };
-  });
-  assert.ok(red.share > 0.01, `the lazy part is missing from the picture (red share ${red.share.toFixed(4)})`);
+  // The picture is drawn in the part picker; the lazy red part must be in it. The check waits for it
+  // to appear (the picture can be drawn a moment after the row shows it), and on failure it says
+  // what it found: the picture's size and the share of red.
+  const canvas = row.locator("canvas[data-part-picker]");
+  const look = () =>
+    canvas.evaluate((c) => {
+      const { data, width, height } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+      let n = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] > 190 && data[i + 1] < 70 && data[i + 2] < 70) n++;
+      return { width, height, red: n, share: n / (width * height) };
+    });
+  let found = await look();
+  for (const end = Date.now() + 15_000; found.share <= 0.01 && Date.now() < end; ) {
+    await new Promise((r) => setTimeout(r, 250));
+    found = await look();
+  }
+  await shot("page-capture-picture");
+  assert.ok(
+    found.share > 0.01,
+    `the lazy part is missing from the picture: the picture is ${found.width}x${found.height} px, red pixels ${found.red} (share ${found.share.toFixed(4)}), after waiting 15 s`,
+  );
   assert.deepEqual(problems, [], "the page reported errors");
 });
