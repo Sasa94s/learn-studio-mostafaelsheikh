@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import "@/lib/timeline/kinds";
 import type { Story, StoryBox, StoryShot } from "@/types/story";
-import type { Clip, LessonVideo, LocalMediaRef, Scene } from "@/types/timeline";
+import type { Clip, LessonVideo, LocalMediaRef } from "@/types/timeline";
 import { compileManifest } from "@/lib/cinema/compile";
 import { evaluateProjectAtTime } from "@/lib/cinema/evaluate";
 import { sceneIsCinematic } from "@/lib/cinema/timeline";
@@ -173,6 +173,7 @@ describe("the rules", () => {
   it("picks key words that do not start or end on a small word", () => {
     expect(keyPhrase(wordsOf("المخ عامل زي عضلة بتقوى بالتمرين المتكرر"))?.text).toBe("بتقوى بالتمرين المتكرر");
     expect(keyPhrase(wordsOf("في من على"))).toBeNull();
+    expect(keyPhrase(wordsOf("عندهم قلق من الامتحانات، وبيذاكروا كتير"))?.text).not.toContain("،");
     expect(keyPhrase(wordsOf("ده مهم"))).toEqual({ text: "مهم", word: 1 });
   });
 

@@ -172,7 +172,8 @@ export function keyPhrase(words: string[]): { text: string; word: number } | nul
   for (let n = 2; n <= 4; n++) {
     for (let from = 0; from + n <= words.length; from++) {
       const win = words.slice(from, from + n);
-      if (isStop(win[0]) || isStop(win[n - 1]) || win.some((w) => NUMBER.test(w))) continue;
+      // Key words stay inside one clause: they never run over a comma or a full stop.
+      if (isStop(win[0]) || isStop(win[n - 1]) || win.some((w) => NUMBER.test(w)) || win.slice(0, -1).some((w) => /[،,;؛:.!?؟—–]$/.test(w))) continue;
       // Every small word inside costs; three words is the best length to read at a glance.
       const score = win.reduce((s, w) => s + weight(w), 0) / n - win.filter(isStop).length * 0.4 - Math.abs(n - 3) * 0.12;
       if (!best || score > best.score + 1e-9) best = { score, from, n };
