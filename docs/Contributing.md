@@ -35,6 +35,7 @@ without the other is not finished.
 | `frontend/src/types/timeline.ts` or `frontend/src/lib/timeline/` | [Timeline](Timeline.md) |
 | `frontend/src/lib/annotations/`, `frontend/src/components/annotations/` or `frontend/src/types/annotation.ts` | [Annotations](Annotations.md) |
 | `frontend/src/lib/storyData/` (number beats of picture stories) | [Number Beats](Number-Beats.md) |
+| `frontend/src/lib/story/`, `frontend/src/components/story/` or `frontend/src/types/story.ts` (story scenes) | [Picture Stories](Picture-Stories.md#piece-f-story-scenes). Run the [end-to-end test](Testing.md#picture-stories-end-to-end) |
 | `frontend/src/lib/storyProps/` or `frontend/public/story/` (picture-story props and places) | [Picture Stories](Picture-Stories.md#piece-c-props-and-places) |
 | `frontend/src/lib/cinema/`, `frontend/src/components/cinema/` or `frontend/src/types/cinema.ts` | [Cinematic Animation](Cinematic-Animation.md). Run the [end-to-end test](Testing.md#cinematic-animation-end-to-end) |
 | `frontend/src/lib/skits/`, `frontend/src/components/skits/` or `frontend/src/types/skit.ts` | [Acted Scenes](Acted-Scenes.md). Run the [end-to-end test](Testing.md#acted-scenes-end-to-end) |

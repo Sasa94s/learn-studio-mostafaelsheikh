@@ -76,6 +76,9 @@
 | Role Lens | The three brand marks and perspectives: Complete Experience (`all`), Technical Lead and Solution Architect. |
 | Safe zones | Frame areas kept clear for diagrams, captions and top chrome. |
 | Final picture | The export's own drawing, shown on the stage while the Cinema panel is in front or a cinematic scene plays. See [Cinematic Animation](Cinematic-Animation.md). |
+| Picture story | A scene made from a script: every sentence is a shot where a simple figure acts it, with a prop, key words or a number. See [Picture Stories](Picture-Stories.md#piece-f-story-scenes). |
+| Shot (picture story) | One sentence of a picture story and its picture. Its kind says what it does in the story: hook, problem, two groups, rule, number, metaphor, story, to the viewer or steps. |
+| Still-picture check | The warning in a picture story when nothing in the picture changes for longer than the set time while the narrator speaks. |
 | Acted scene | A scene that teaches through people who act a short situation. Its lines say who speaks, in what mood, and which one is the joke and which the information. See [Acted Scenes](Acted-Scenes.md). |
 | Reaction sound | A short recording of a real person laughing, gasping, sighing or clapping, that comes with the studio. See [Reaction Sounds](Reaction-Sounds.md). |
 | Project manifest | The lesson's timeline compiled into one checked, versioned JSON that the stage and the export both draw from. Never stored beside the lesson. |

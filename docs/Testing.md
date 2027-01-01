@@ -94,6 +94,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/avatars/handsInFrame.test.ts` | Whole hands: in all 23 acting styles and the shared moves, in wide, close and split shots, the real skin of both hands stays inside the frame; nothing but the arms moves; no jumps while the camera moves in; a person the frame moves past goes out as they are; room in the picture for arms held straight out. |
 | `src/lib/skits/sameAvatar.test.ts` | A part is played by one avatar in every scene and shot, in 16:9, 1:1 and 9:16, at one size; the avatar on the stage plays it only when the author chose that or there is no other. The drawn people's hands are whole in every template, camera and frame size. |
 | `src/lib/storyData/beats.test.ts` | Number beats of picture stories: cleaning and its limits, the state at each moment, the same after a seek, brand colours only in both themes, the list's kinds and the shot's number. |
+| `src/lib/story/story.test.ts` | Picture stories: the script cut into shots; what each sentence does; figure, props, place, key words and number chosen from the sentence, the same every time; parts set by hand kept; the script as text read back unchanged; wrong stored values; shots, pauses and added clips following the speech; one shot at a time through the project manifest, the same after a seek; every part inside the picture and the figure whole in 16:9, 1:1 and 9:16; the still-picture check and the advice. |
 | `src/lib/cinema/picture.test.ts` | Particles the same at a moment; `.cube` looks; colored code; the sound of each scene in its place; the tall stage; the preview's size; live acting; a key's own curve. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
 | `src/lib/reactions/reactions.test.ts` | Reaction sounds: every file is there, is the one in the list and says where it is from; added at the playhead; found by the media store; in every acted scene the joke is laughed at, never over words; two people never have the same laugh, and a repeated recording never sounds the same twice; no face laughs without a sound, in every template and with every line said laughing; picked, silent and switched-off sounds; the author's own clips and a locked track stay. |
@@ -232,6 +233,14 @@ speech from the stand-in engine. It checks that the listener's laugh is on the t
 laughs off and on, and adds applause from the Reaction sounds panel. It pastes a shorter script and undoes it, gives a part to another person
 and then to the presenter, as their Cartoon version and as the picture on the stage, checks that a moment is drawn the same after going elsewhere and back, and
 exports two seconds around the laugh: the laugh is heard before the voice. It takes about two and a half minutes.
+
+### Picture stories, end to end
+
+`e2e/story.e2e.js` pastes a script in the Picture story panel of the real app and waits until every
+sentence has its speech from the stand-in engine. It checks that every shot has its own picture and
+that a moment is drawn the same after going elsewhere and back, changes a place by hand and gives it
+back to the rules, removes a shot and undoes it, puts in a long sentence that the still-picture check
+warns about, and exports two seconds with the narrator's voice in the file. It takes about a minute and a half.
 
 ### Recording, end to end
 
