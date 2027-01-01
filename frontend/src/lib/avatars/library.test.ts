@@ -24,11 +24,16 @@ describe("avatar library", () => {
   it("ships read-only kit originals; the themes' presenters name the kit portrait", () => {
     expect(KIT_AVATARS.map((a) => a.kind)).toEqual([
       "primary-human-3d", "secondary-cartoon-3d", "primary-human-3d", "secondary-cartoon-3d", // the two themes
-      ...Array(13).fill("secondary-cartoon-3d"), // the original looks
+      ...Array(14).fill("secondary-cartoon-3d"), // the original looks, the last one made in the avatar designer
     ]);
-    expect(KIT_AVATARS.every((a) => a.imageUrl?.startsWith("/brand-kit/derived/presenters/"))).toBe(true);
+    expect(KIT_AVATARS.every((a) => (a.design ? !a.imageUrl : a.imageUrl?.startsWith("/brand-kit/derived/presenters/")))).toBe(true);
     for (const a of KIT_AVATARS) {
       expect(a.locked).toBe(true);
+      if (a.design) {
+        expect(validateAvatar(cloneAvatar(a))).toEqual([]);
+        expect(cloneAvatar(a).design).toEqual(a.design);
+        continue;
+      }
       expect(existsSync(`public${a.imageUrl}`)).toBe(true);
       if (a.themeId) expect(a.portraitReferenceFile).toBe(KIT_PORTRAIT_FILE);
       else expect(existsSync(`../scripts/looks/${a.portraitReferenceFile}`)).toBe(true);

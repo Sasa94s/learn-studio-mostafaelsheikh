@@ -77,7 +77,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Avatar Persona](Avatar-Persona.md): how each avatar speaks, teaches and performs, the library of Mostafa's voice versions, and the performance track that drives voice, lip-sync, gestures and pointing at the panel.
 - [Private Avatars](Private-Avatars.md): the owner's own archive of existing cartoons, for previews only, and everything that is blocked from being published with one.
 - [Avatar Designer](Avatar-Designer.md): make a cartoon avatar in the studio from ready faces and more than 80 settings, by hand or from the command line.
-- [Original Looks](Original-Looks.md): our own cartoon characters, five drawing styles and eight everyday people, free to publish, and how to add one.
+- [Original Looks](Original-Looks.md): our own cartoon characters, five drawing styles, eight everyday people and one made in the avatar designer, free to publish, and how to add one.
 - [Avatar Motion](Avatar-Motion.md): study of how avatar products and animation tools move hands, lips and eyes, and the proposed offline design: motion layers, configurable motion styles, gestures on words and pointing at the stage.
 - [Motion Capture](Motion-Capture.md): record yourself or pick a video, read face, lips, head, hands and body into an animation script, and play it on any avatar using only the parts it shows.
 - [The Cartoon Avatar's 3D Model](Character-Model.md): the kit AI avatar's own rigged model, what it can move, and how it is built from its picture.

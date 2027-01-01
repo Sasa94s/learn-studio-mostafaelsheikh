@@ -1,7 +1,8 @@
 # Original Looks
 
-**Status: built.** Thirteen cartoon characters of our own that anyone may put on stage, export and
-publish: five in different drawing styles, and eight everyday people in one style. They are the answer to
+**Status: built.** Fourteen cartoon characters of our own that anyone may put on stage, export and
+publish: five in different drawing styles, eight everyday people in one style, and one made in the
+[avatar designer](Avatar-Designer.md). They are the answer to
 [Private Avatars](Private-Avatars.md): what is worth learning from a cartoon is how it is drawn, not
 who is in it.
 
@@ -45,6 +46,15 @@ blue, so they carry the neon palette setting; **Curls and glasses** and **Denim 
 `python3 scripts/looks/people.py` draws all eight from one table, `PEOPLE`, and writes the points of their faces to
 `frontend/src/lib/avatars/peopleFaces.json`. To add a person, add a row, run it, and go on from step 2 below; step 4 is
 already done. Do not edit their `.svg` files by hand.
+
+## The narrator
+
+**Narrator**, last in the list, is a man with cropped curls, a trimmed beard and a dark blue T-shirt. Mostafa liked the drawing and
+asked for it in the general library (2026-12-25). It is nobody, and like the others it has no voice of its own.
+
+It is a recipe, not a picture: `NARRATOR` in `frontend/src/lib/avatars/designer/libraryDesigns.ts`. Its T-shirt is blue, so it
+carries the neon palette setting. **Clone** makes one you can open in the designer. To add another, add its design there and an entry
+in `DESIGNED_LOOKS` in `frontend/src/lib/avatars/library.ts`, then do step 5 below; the other steps are for drawn files.
 
 ## The rule
 

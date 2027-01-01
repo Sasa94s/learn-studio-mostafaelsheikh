@@ -19,7 +19,7 @@ const { _electron } = require("playwright-core");
 
 const ROOT = path.join(__dirname, "..");
 const SHOTS = process.env.LEARN_STUDIO_E2E_SHOTS;
-const LOOKS = ["Bold line", "Cut paper", "Loose ink", "Flowing line", "Soft creature", "Teal tee", "Full figure", "Zip hoodie", "Curls and glasses", "Curls and beard", "Checked shirt", "Denim jacket", "Bow tie"];
+const LOOKS = ["Bold line", "Cut paper", "Loose ink", "Flowing line", "Soft creature", "Teal tee", "Full figure", "Zip hoodie", "Curls and glasses", "Curls and beard", "Checked shirt", "Denim jacket", "Bow tie", "Narrator"];
 /** On a Mac: at least the 25 pictures a second of video, and no wait long enough to be seen as a stop. */
 const SMOOTH = process.platform === "darwin" ? { perSec: 25, longestMs: 150 } : { perSec: 5, longestMs: 800 };
 /** Another program can take the computer for a moment, so a look that was slow is measured again. */

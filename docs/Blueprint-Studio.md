@@ -427,7 +427,7 @@ The avatars a preset can put on stage, in the **Avatars** panel
 - **Sections:** **Real** avatars move with recorded studio video; **Cartoon** avatars use
   generated or rigged animation.
 - **Kit originals:** the Studio theme's _Primary presenter_ and _AI avatar_ and the Concept
-  theme's _Concept host_ and _Concept AI avatar_, and thirteen [original looks](Original-Looks.md),
+  theme's _Concept host_ and _Concept AI avatar_, and fourteen [original looks](Original-Looks.md),
   each with a cut-out image from `brand-kit/derived/presenters/`. They are **read-only** and are never stored, so nothing can
   overwrite them.
   The themes' presenters name the kit's portrait file, `88433858-F163-4683-85C2-78B6DB00058B.png`, which was not

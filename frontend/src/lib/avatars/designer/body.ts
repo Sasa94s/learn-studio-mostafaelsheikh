@@ -228,8 +228,9 @@ export function drawBody(r: Reader, l: Layout, line: number): BodyLayers {
       collar = open(66, 60) + rib(66, 60, 12, tone(second, -0.16));
       break;
   }
-  const w = 53;
-  const neck = `M${MID - w + 3} ${n(l.chinY - 70)}L${MID - w} ${n(y - 26)}Q${MID - w - 8} ${n(y - 8)} ${MID - w - 24} ${n(y)}Q${MID} ${n(y + 62)} ${MID + w + 24} ${n(y)}Q${MID + w + 8} ${n(y - 8)} ${MID + w} ${n(y - 26)}L${MID + w - 3} ${n(l.chinY - 70)}Z`;
+  const w = 53 * (1 + 0.4 * r.num("neckWidth"));
+  const foot = 77; // where the neck meets the shoulders, inside every collar
+  const neck = `M${n(MID - w + 3)} ${n(l.chinY - 70)}L${n(MID - w)} ${n(y - 26)}Q${n(MID - w - (foot - w) / 3)} ${n(y - 8)} ${MID - foot} ${n(y)}Q${MID} ${n(y + 62)} ${MID + foot} ${n(y)}Q${n(MID + w + (foot - w) / 3)} ${n(y - 8)} ${n(MID + w)} ${n(y - 26)}L${n(MID + w - 3)} ${n(l.chinY - 70)}Z`;
   const neckShade = `<clipPath id="neck"><path d="${neck}"/></clipPath><g clip-path="url(#neck)">${oval(MID + 4, l.chinY - 4, 92, 46, tone(skin, -0.4), 'opacity=".55" filter="url(#b5)"')}</g>`;
   const neckArt = fill(neck, skin, `stroke="${tone(skin, -0.62)}" stroke-width="${n(line)}"`);
   let chain = "";
