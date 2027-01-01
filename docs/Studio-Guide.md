@@ -71,7 +71,7 @@ Export) arranges them for the job. Covered in depth on
   Secondary), **Animation** (style of the selected layer, with **Apply**, **Revert** and
   **Replay**; also in the options bar), **Typography** (the font library and every text setting), **Effects** (color, filters, background removal, device frames,
   shadows and the animated background of the selected layer and its timeline clip; see
-  [Visual Effects](Visual-Effects.md)), **Avatars** (**[Design an avatar](Avatar-Designer.md)**, **New real avatar**, **New cartoon avatar**, the owner's [private avatars](Private-Avatars.md),
+  [Visual Effects](Visual-Effects.md)), **Avatars** (**[Design an avatar](Avatar-Designer.md)**, a detailed face or a [simple figure](Simple-Figures.md) with poses, **New real avatar**, **New cartoon avatar**, the owner's [private avatars](Private-Avatars.md),
   **Put on stage**, **Show on stage**, **Clone**, **Edit** with the **Persona**, **Delete**),
   **Voices** (owner only, **Add voice version**, **Preview**), **Versions** (the version diff viewer),
   **Timeline** (the lesson video's scenes and clips, docked under the stage; see below), **Video export** (**One file** or
@@ -94,7 +94,7 @@ Export) arranges them for the job. Covered in depth on
   behaviors, motion paths, zoom and pan, SmartFocus; see [Motion](Motion.md)), **Cinema** (the
   final picture on the stage, effects, the acting presenter, subtitle styles and scene changes; see
   [Cinematic Animation](Cinematic-Animation.md)), **Acted scene** (teach through a scene that people
-  act: templates, cast, voices, script, places and camera; see [Acted Scenes](Acted-Scenes.md)), **Reaction sounds** (hear a laugh, a gasp, a sigh or applause
+  act: templates, cast, voices, script, places and camera; see [Acted Scenes](Acted-Scenes.md)), **Story frame** (an upright page around the video, with the series' and the episode's names and the part number on tiles; see [Picture Stories](Picture-Stories.md#a-story-frame)), **Reaction sounds** (hear a laugh, a gasp, a sigh or applause
   and add it at the playhead; see [Reaction Sounds](Reaction-Sounds.md)), **Cursor effects**
   (cursor look, smoothing, highlight, click effects and keystroke callouts of the scene's screen
   recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), **Review**

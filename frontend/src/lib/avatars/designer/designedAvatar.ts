@@ -1,14 +1,14 @@
 /** Between a design and an avatar of the library, and the recipe file a design is passed around in. */
 import type { AvatarProfile } from "@/types/avatar";
 import { DEFAULT_FRAMING, newAvatarId } from "../library";
-import { TABS, cleanDesign, designProblems, isShown, type AvatarDesign } from "./settings";
+import { cleanDesign, designProblems, isShown, tabsOf, type AvatarDesign } from "./settings";
 
 export const RECIPE_EXT = ".avatar.json";
 const RECIPE_KIND = "learn-studio-avatar";
 
 /** The look in words, for the prompts and the library: every choice that shows. */
 export function describeDesign(design: AvatarDesign): string {
-  const parts = TABS.flatMap((tab) =>
+  const parts = tabsOf(design.base).flatMap((tab) =>
     tab.settings.flatMap((s) => {
       if (s.type !== "choice" || !isShown(s, design)) return [];
       const picked = s.options.find((o) => o.id === design.values[s.id])!;
@@ -21,7 +21,7 @@ export function describeDesign(design: AvatarDesign): string {
 /** The avatar with this design. What the rest of the studio reads about its look follows the design. */
 export function withDesign(avatar: AvatarProfile, raw: AvatarDesign): AvatarProfile {
   const design = cleanDesign(raw);
-  const outfit = TABS.flatMap((t) => t.settings).find((s) => s.id === "outfit");
+  const outfit = tabsOf(design.base).flatMap((t) => t.settings).find((s) => s.id === "outfit");
   const garment = outfit?.type === "choice" ? outfit.options.find((o) => o.id === design.values.outfit)!.label : "";
   // Notes the owner wrote stay.
   const own = avatar.lookDescription && !(avatar.design && avatar.lookDescription === describeDesign(avatar.design));

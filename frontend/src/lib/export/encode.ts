@@ -18,6 +18,8 @@ import { drawStageFrame, type StageAssets, type StageFrameOptions } from "./fram
 import { GIF_MAX_SECONDS, frameCount, frameSize, mimeType, videoBitrate, type VideoExportPreset } from "./presets";
 import { reflowForAspect } from "./reflow";
 import { trimSource, type ExportSource } from "./source";
+import { STORY_ASPECT, allowsNeon, drawFramedScene, sceneRatio, sceneSize, storyFrameOf } from "@/lib/storyFrame";
+import { loadStoryFonts } from "@/lib/storyFrame/fonts";
 
 export interface RenderRequest {
   preset: BlueprintPreset;
@@ -87,19 +89,27 @@ export async function loadFonts(preset: BlueprintPreset, video?: LessonVideo): P
  * a timeline. `at` gets the pictures of a moment ready and draws it.
  */
 async function prepare(req: RenderRequest) {
-  const { aspect, shortSide } = req.exportPreset;
+  const { shortSide } = req.exportPreset;
+  // In a story frame the page is upright and the scene keeps its own shape inside the window.
+  const story = storyFrameOf(req.preset);
+  const aspect = story ? undefined : req.exportPreset.aspect;
   const preset = aspect ? reflowForAspect(req.preset, aspect, req.assets.presenterIsCutout) : req.preset;
-  const size = frameSize(preset.primaryChar.aspectRatio, shortSide);
+  const page = frameSize(exportAspect(req), shortSide);
+  const ratio = sceneRatio(preset.primaryChar.aspectRatio);
+  /** The size the scene itself is drawn at: the window's in a story frame, otherwise the whole picture. */
+  const size = story ? sceneSize(story, page, ratio) : page;
   await loadFonts(preset, req.source.cinema?.video);
+  if (story) await loadStoryFonts(story);
   const cinema = req.source.cinema ? await prepareCinema(req.source, preset, { resolveMedia: req.resolveMedia, voiceMotion: req.assets.voiceMotion }) : null;
   const assets = cinema ? { ...req.assets, cinema } : req.assets;
   let loudness: ReturnType<typeof loudnessThatShows> | undefined;
   return {
-    size,
+    size: page,
     async draw(ctx: CanvasRenderingContext2D, source: ExportSource, t: number) {
       const graph = cinema && graphFor(source, preset, size, t, cinema);
       if (graph) await cinema!.load(graph);
-      drawStageFrame(ctx, preset, source, assets, t, req.frame);
+      if (!story) return drawStageFrame(ctx, preset, source, assets, t, req.frame);
+      drawFramedScene(ctx, t * 1000, story, (scene) => drawStageFrame(scene, preset, source, assets, t, req.frame), { allowNeon: allowsNeon(preset), reducedMotion: req.frame.reducedMotion, sceneRatio: ratio });
     },
     /** What frames `from` to `to` show, as text; the same text is the same picture. Null when it is not known. */
     shows(source: ExportSource, from: number, to: number, fps: number): string | null {
@@ -111,6 +121,11 @@ async function prepare(req: RenderRequest) {
     },
     dispose: () => cinema?.dispose(),
   };
+}
+
+/** The shape of the file: upright in a story frame, otherwise the export preset's or the project's own. */
+export function exportAspect(req: Pick<RenderRequest, "preset" | "exportPreset">): string {
+  return storyFrameOf(req.preset) ? STORY_ASPECT : (req.exportPreset.aspect ?? req.preset.primaryChar.aspectRatio);
 }
 
 function checkAbort(signal?: AbortSignal) {
@@ -212,7 +227,7 @@ export async function renderVideo(req: RenderRequest, opts: RenderOptions = {}):
   const fmt = req.exportPreset.format;
   if (fmt !== "mp4" && fmt !== "webm") throw new Error(`renderVideo does not write ${fmt}.`);
   const { fps } = req.exportPreset;
-  const { width, height } = frameSize(req.exportPreset.aspect ?? req.preset.primaryChar.aspectRatio, req.exportPreset.shortSide);
+  const { width, height } = frameSize(exportAspect(req), req.exportPreset.shortSide);
   const bitrate = videoBitrate(width, height, fps, req.exportPreset.quality);
 
   const codec = await mb.getFirstEncodableVideoCodec(fmt === "mp4" ? ["avc", "hevc"] : ["vp9", "vp8", "av1"], { width, height, bitrate });

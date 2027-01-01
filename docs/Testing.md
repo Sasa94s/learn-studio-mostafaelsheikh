@@ -93,9 +93,11 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/cinema/handMotion.test.ts` | The hands never jump: in every acting style except the stepped puppet, at full strength and calmer, no wrist is somewhere else from one thousandth of a second to the next, also when folded hands change which one leads. |
 | `src/lib/avatars/handsInFrame.test.ts` | Whole hands: in all 23 acting styles and the shared moves, in wide, close and split shots, the real skin of both hands stays inside the frame; nothing but the arms moves; no jumps while the camera moves in; a person the frame moves past goes out as they are; room in the picture for arms held straight out. |
 | `src/lib/skits/sameAvatar.test.ts` | A part is played by one avatar in every scene and shot, in 16:9, 1:1 and 9:16, at one size; the avatar on the stage plays it only when the author chose that or there is no other. The drawn people's hands are whole in every template, camera and frame size. |
+| `src/lib/figures/figures.test.ts` | Simple figures: the settings are valid, with no blue or purple, and every option changes the picture; feet on the ground and one size in every pose; the same picture at the same moment, on canvas and as shapes; no jump in any move between any two poses; never cut, in every pose, move and direction, by points and by pixels; a saved figure speaks and blinks as a library avatar; the picture-stories list and its drawing. |
 | `src/lib/storyData/beats.test.ts` | Number beats of picture stories: cleaning and its limits, the state at each moment, the same after a seek, brand colours only in both themes, the list's kinds and the shot's number. |
 | `src/lib/cinema/picture.test.ts` | Particles the same at a moment; `.cube` looks; colored code; the sound of each scene in its place; the tall stage; the preview's size; live acting; a key's own curve. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
+| `src/lib/storyFrame/storyFrame.test.ts` | The story frame: off until turned on and kept with the project; every stored value brought into range; no blue or purple in a look or drawn in the Studio theme; names over the window, tiles under it and the bottom empty, with nothing overlapping or off the page at every end of every setting and in 16:9, 1:1 and 9:16; Arabic tiles from the right; marks kept on their letters; the same picture for the same time; tiles popping in one by one; an upright file whatever the export preset. |
 | `src/lib/reactions/reactions.test.ts` | Reaction sounds: every file is there, is the one in the list and says where it is from; added at the playhead; found by the media store; in every acted scene the joke is laughed at, never over words; two people never have the same laugh, and a repeated recording never sounds the same twice; no face laughs without a sound, in every template and with every line said laughing; picked, silent and switched-off sounds; the author's own clips and a locked track stay. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: the speech Mostafa accepted stays the same; every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
 | `src/lib/audio/intonation.test.ts` | A line's melody made wider: around the same middle, with the same length and quiet, and nothing changed at 1 |
@@ -208,13 +210,21 @@ right-click menu changes how it acts, that every entry of a menu taller than the
 exports two seconds as MP4 and plays the file: its size, length, picture and sound. It takes about a
 minute and a half.
 
+### Story frame, end to end
+
+`e2e/storyFrame.e2e.js` opens the **Story frame** panel from the Window menu in the real app and
+exports a still, which is wide while the frame is off. It turns the frame on, names the series and
+the episode, and exports again: the file is 1080 x 1920, with the page's colour in the corner, the
+names written, the scene in the window, the tiles under it and nothing in the bottom 30%. A two
+second MP4 comes out 720 x 1280 and plays. It takes about half a minute.
+
 ### Motion of the avatars, end to end
 
 `e2e/motion.e2e.js` puts each of the [original looks](Original-Looks.md) on the stage and makes it talk,
 first with an animation script and then with live acting. Then it does the same for **every avatar in
 the library**, Real and Cartoon, and fails naming each one whose face (or 3D model) stays still while it
 talks, so a new avatar that does not move is caught after the next build. A 3D model counts when its
-picture changes. An avatar is first made in the [designer](Avatar-Designer.md) and saved, so a designed one is measured too. While the lesson plays it counts the faces drawn.
+picture changes. An avatar is first made in the [designer](Avatar-Designer.md) and saved, and then a [simple figure](Simple-Figures.md) in a pose, so both designed kinds are measured too. While the lesson plays it counts the faces drawn.
 On a Mac every look must draw at least 25 pictures a second, with no wait over 150 ms, or the test
 fails and names the look; a slow look is measured up to three times, because another program can take
 the computer for a moment. A container has no graphics card, so there the limits are 5 a second and 800 ms, and a 3D model,

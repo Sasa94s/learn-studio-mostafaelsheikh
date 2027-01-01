@@ -74,6 +74,14 @@ even numbers, which encoders need. Bitrates are about 0.1 bit per pixel per fram
 (1080p30 is about 6.2 Mbit/s). If H.264 is missing the export falls back to HEVC, and if AAC is missing to Opus sound; WebM falls back
 to VP8 or AV1.
 
+## Story frame
+
+With **Window > Story frame** turned on for the project, every preset renders an upright page
+(the short side is the width: 1080 x 1920 for the 1080p presets, 720 x 1280 for 720p, 2160 x 3840
+for 4K) with the scene in the frame's window. The scene is not reflowed as for **MP4 vertical**: it
+keeps its own shape and is drawn at the window's size. Stills, GIFs, batches and posts from the
+**Publish** tab are framed the same way. See [Picture Stories](Picture-Stories.md#a-story-frame).
+
 ## Batch export
 
 The panel's **Batch** tab picks several export presets, the treatments (Light or Dark, Primary
@@ -97,6 +105,7 @@ signed lesson changes the presenter, not the badge. The badge and lockup cannot 
 | `frontend/src/lib/export/source.ts` | `ExportSource` from a timeline, script segments or the stage sample; captions and layer clips at a time; trimming |
 | `frontend/src/lib/export/frame.ts`, `painters.ts` | `drawStageFrame`; stage geometry, layer motion and the drawing of each layer |
 | `frontend/src/lib/export/reflow.ts` | Moves the stage's parts to fit a tall frame |
+| `frontend/src/lib/storyFrame/` | The story frame an export is drawn in when the project has one |
 | `frontend/src/lib/export/assets.ts` | Loads the presenter and drone images; themes the kit's drone SVG |
 | `frontend/src/lib/export/encode.ts` | MP4/WebM (Mediabunny), GIF (gifenc) and PNG rendering, audio mixing |
 | `frontend/src/lib/export/reuse.ts` | The parts kept from earlier exports, and what counts as the same picture |
