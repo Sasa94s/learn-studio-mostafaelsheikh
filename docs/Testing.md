@@ -287,6 +287,14 @@ bar item need a try on a Mac.
 tab, and checks that it plays and pauses from the playhead, that Space and drag pans instead, and
 that text fields and dialogs keep the key.
 
+### A face pack, end to end
+
+`e2e/facePack.e2e.js` runs the real app with a made-up drawn face (its picture and its map are made
+in the test, so no likeness is in git). **New private cartoon** takes a face pack, the note "With a
+face map" shows, the avatar is saved and put on stage after the switch to the Cartoon kind. A pack
+whose map was measured on another size is refused with the reason. It checks the pack's path through
+the app, not how the face moves: the player's motion is checked by `pictureFace.test.ts`.
+
 ### Windows, end to end
 
 `e2e/windows.e2e.js` takes about a minute. It drags the timeline to a side and back, resizes it and
