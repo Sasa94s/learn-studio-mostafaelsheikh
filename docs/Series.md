@@ -49,15 +49,36 @@ published from the Publish tab.
 
 The series are kept in this browser's local storage under `learn-studio.series.v1.<user>`, so each
 signed-in user sees only their own. Damaged entries are dropped instead of failing the page. They
-do not sync between devices yet.
+do not sync between devices on their own; see the backup below.
+
+## Backup to your cloud
+
+Off until the user turns it on (**Back up my series to one of my linked clouds**, in the Series
+view, per signed-in user). Then:
+
+- **Back up now** uploads the whole series list as one small JSON file to the chosen linked cloud
+  (OneDrive, Google Drive, Dropbox, S3 or WebDAV, as in [Cloud Storage](Cloud-Storage.md)). Only
+  series text goes: names, parts, captions and hashtags. Videos stay on the device.
+- **Restore and merge** downloads that file, checks its SHA-256 against the record on this device,
+  and merges it in. A series on both sides keeps the copy edited last; series on one side are kept.
+- The device keeps a record of the last backup (which cloud, and the file's name there). Nothing is
+  uploaded on its own, and no file appears in anyone's cloud until the user presses **Back up now**.
+
+**Limit:** the connectors name a file by its hash, so another device cannot find a backup it did not
+make. Restoring works on the device that made the backup. Finding it from any device needs a stable
+file name in the connectors, which is not built yet.
+
+The app works fully offline without this, and nothing in it needs a server of ours.
 
 ## Tests
 
 `frontend/src/lib/series/series.test.ts` covers numbering, hashtags, captions, the handoff, the
-private-avatar refusal and the storage. Run with `npm test` in `frontend/`.
+private-avatar refusal and the storage. `backup.test.ts` covers the backup and merge against a
+stand-in cloud in memory, never a real account. Run with `npm test` in `frontend/`.
 
 ## Not done yet
 
 - The shared frame of a series (after the story frame, piece A).
-- Syncing series between devices.
+- Syncing series between devices: a stable file name in the connectors, so any device finds the backup.
+- The shared frame of a series (piece A, story frame; its settings will be kept as the series' frame).
 - A series as a whole in one post (its parts are separate posts).
