@@ -172,6 +172,9 @@ def main() -> None:
         opt.load_state_dict(old["opt"])
         start, step = time.time() - old["seconds"], old["step"]
         torch.manual_seed(step)
+    # What is saved is the average of the last thousand or so steps: single steps jump about.
+    calm = old["calm"] if o.resume and state.exists() else net.state_dict()
+    calm = {k: v.detach().clone().to(dev) for k, v in calm.items()}
     fresh = Fresh(o.data, o.fresh, 1000 + step) if o.fresh else None
     drawing = time.time()
     images, truth, left = fresh.new(wait=True) if fresh else _load(o.data)
@@ -214,15 +217,22 @@ def main() -> None:
         torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
         opt.step()
         step += 1
+        with torch.no_grad():
+            for k, v in net.state_dict().items():
+                if v.is_floating_point():
+                    calm[k].lerp_(v.to(calm[k].device), 0.001)
+                else:
+                    calm[k].copy_(v)
         if step % 200 == 0:
             print(f"step {step} {done:.0%} points {flat.item():.4f} depth {depth.item():.4f} bones {bones.item():.4f} maps {maps.item():.2f} side right {((s > 0) == (side > 0.5)).float().mean():.0%}", flush=True)
-            torch.save(net.state_dict(), o.out)
+            torch.save(calm, o.out)
             part = state.with_suffix(".part")
-            torch.save({"net": net.state_dict(), "opt": opt.state_dict(), "seconds": float(time.time() - start), "step": step}, part)
+            torch.save({"net": net.state_dict(), "calm": calm, "opt": opt.state_dict(), "seconds": float(time.time() - start), "step": step}, part)
             part.replace(state)
     state.unlink(missing_ok=True)
     if fresh:
         fresh.close()
+    net.load_state_dict(calm)
     net.cpu().eval()
     torch.save(net.state_dict(), o.out)
     torch.onnx.export(net, (torch.rand(1, 3, 128, 128),), str(o.out.with_suffix(".onnx")), input_names=["image"], output_names=["points", "left"], external_data=False,

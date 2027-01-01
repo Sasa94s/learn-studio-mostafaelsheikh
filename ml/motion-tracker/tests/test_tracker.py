@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -11,7 +12,8 @@ from tracker.finder import FinderNet
 from tracker.finder_pick import GRID, nearest, pick, pick_all
 from tracker.finder_pick import SIZE as SIDE
 from tracker.hand import MARKS, Hand
-from tracker.hand_look import VIEWS, fits, see
+from tracker.hand_gestures import _nearest
+from tracker.hand_look import VIEWS, fits, kept_out, see
 from tracker.hand_synth import HandMaker
 from tracker.hand_train import look_again, rough, widen
 from tracker.head import Head, rotation
@@ -269,3 +271,17 @@ def test_a_gesture_says_which_fingers_are_up():
 def test_roughened_photos_stay_pictures():
     x = rough(torch.rand(6, 3, 160, 160))
     assert x.shape == (6, 3, 160, 160) and (x >= 0).all() and (x <= 1).all()
+
+
+def test_the_hand_in_the_box_is_scored_and_no_other():
+    hand = lambda x: [SimpleNamespace(x=x, y=0.5)] * 21  # noqa: E731
+    side = lambda s: [SimpleNamespace(category_name=s)]  # noqa: E731
+    found = SimpleNamespace(hand_landmarks=[hand(0.9), hand(0.55)], handedness=[side("Left"), side("Right")])
+    points, name = _nearest(found, (200, 100), np.array([100, 50]), 60)
+    assert name == "Right" and np.allclose(points, (110, 50))
+    assert _nearest(found, (200, 100), np.array([10, 50]), 60) is None
+
+
+def test_some_people_stay_out_of_training():
+    out = np.mean([kept_out(f"person {i}") for i in range(3000)])
+    assert 0.07 < out < 0.13
