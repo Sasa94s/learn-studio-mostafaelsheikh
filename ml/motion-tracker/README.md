@@ -44,6 +44,9 @@ downloaded by you; measuring only):
 ```bash
 python -m tracker.hand_synth data/hands/train --count 130000 --seed 13   # 160 x 160 pictures, about 10 GB
 python -m tracker.hand_train data/hands/train data/hand.pt --minutes 150   # also writes hand.onnx
+python -m tracker.hand_train data/fresh data/hand.pt --fresh 40000 --width 1.6 --minutes 440 --resume   # or: draws small sets as it trains, under 6 GB, and goes on after a stop
+python -m tracker.hand_look <HaGRID sample folder> data/hand.onnx data/photos   # real photos, points from our own network
+python -m tracker.hand_train data/hands/train data/hand-2.pt --width 1.6 --start data/hand.pt --photos data/photos --lr 1e-3 --minutes 100
 python -m tracker.hand_photos <photos folder> data/hand.onnx <hand_landmarker.task>
 ```
 
@@ -71,6 +74,7 @@ Set `MOTION_TRACKER_DATA` to keep it elsewhere. Training uses the Apple GPU when
 | `tracker/realphotos.py`, `recording.py` | The real test: photos with known points, and steadiness on a recording. |
 | `tracker/finder.py`, `finder_pick.py`, `finder_test.py` | The face finder, how its answer is read, and its scores. |
 | `tracker/hand.py`, `hand_synth.py` | The 3D hand that bends by its bones, and random pictures of it with 21 exact points. |
+| `tracker/hand_look.py` | Points for real hand photos from our own network, keeping the ones to trust. |
 | `tracker/hand_train.py`, `hand_photos.py` | The hand network's training, and its scores on real photos. |
 | `tracker/talking.py` | A short drawn video with true points, to check the test page. |
 | `realtest/` | The offline page that compares both trackers on a real recording. |
