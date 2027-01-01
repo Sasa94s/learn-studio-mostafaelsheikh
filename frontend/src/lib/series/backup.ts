@@ -3,13 +3,14 @@
  * in Save in cloud). Off until the user turns it on: no file appears in anyone's cloud by itself.
  * Only the series text is sent (names, parts, captions, hashtags); videos stay on the device.
  *
- * The connectors name a file by its SHA-256, so the device keeps the record of its last backup
- * (where it is). Another device cannot find that file yet: restoring works on the device that
- * made the backup. See docs/Series.md, "Backup to your cloud".
+ * The file has a fixed name for the account (from its scope), so any device signed in to the same
+ * account that has the same cloud linked finds it and restores it. See docs/Series.md, "Backup to
+ * your cloud". Each connector keeps the file in the studio's own folder; the connector's optional
+ * putNamed and getNamed do that, and a connector without them cannot back up.
  */
 import type { CloudConnector } from "@/lib/cloud/connector";
 import { sha256OfBlob } from "@/lib/cloud/crypto";
-import type { CloudMediaLocation, CloudProviderId } from "@/types/cloud";
+import type { CloudProviderId } from "@/types/cloud";
 import type { Series } from "@/types/series";
 import { MAX_SERIES, parseSeriesList, serializeSeriesList } from "./series";
 
@@ -17,9 +18,8 @@ export const BACKUP_MIME = "application/json";
 export const backupKey = (scope: string) => `learn-studio.series-backup.v1.${scope}`;
 export const backupOnKey = (scope: string) => `learn-studio.series-backup-on.v1.${scope}`;
 
-/** Where the last backup is: the connection it went to and the file's name there. */
+/** What this device knows of its last backup: where it went and when. Not needed to restore. */
 export interface SeriesBackupRecord {
-  sha256: string;
   connectionId: string;
   provider: CloudProviderId;
   remoteId: string;
@@ -33,28 +33,34 @@ export function backupIsOn(scope: string, storage: Pick<Storage, "getItem"> | un
   return storage?.getItem(backupOnKey(scope)) === "on";
 }
 
-/** Uploads the series as one file, and gives back the record of where it went. */
+/** The file's name in the cloud: the same for every device of one account, and not readable from the account. */
+export async function backupFileName(scope: string): Promise<string> {
+  const hash = await sha256OfBlob(new Blob([`learn-studio-series-backup:${scope}`]));
+  return `series-${hash}.json`;
+}
+
+/** Saves the series as one file under the account's name, replacing the last backup. */
 export async function backupWith(
   connector: CloudConnector,
   target: { connectionId: string; provider: CloudProviderId },
+  name: string,
   list: Series[],
   now = Date.now()
 ): Promise<SeriesBackupRecord> {
+  if (!connector.putNamed) throw new Error("This cloud cannot keep a named backup yet.");
   const blob = new Blob([serializeSeriesList(list)], { type: BACKUP_MIME });
-  const sha256 = await sha256OfBlob(blob);
-  const { remoteId, remotePath } = await connector.upload({ blob, sha256, mimeType: BACKUP_MIME });
-  return { sha256, connectionId: target.connectionId, provider: target.provider, remoteId, remotePath, sizeBytes: blob.size, savedAt: new Date(now).toISOString() };
+  const { remoteId, remotePath } = await connector.putNamed(name, blob, BACKUP_MIME);
+  return { connectionId: target.connectionId, provider: target.provider, remoteId, remotePath, sizeBytes: blob.size, savedAt: new Date(now).toISOString() };
 }
 
 /**
- * Downloads the backup and merges it into what is on this device. The file is refused unless its
- * SHA-256 matches the record. For a series on both sides, the one edited last wins.
+ * Reads the account's backup from the cloud and merges it into what is on this device. A file that
+ * is not a series backup is refused; nothing is changed then.
  */
-export async function restoreWith(connector: CloudConnector, record: SeriesBackupRecord, local: Series[]): Promise<Series[]> {
-  const location: CloudMediaLocation = { ...record, mimeType: BACKUP_MIME };
-  const blob = await connector.download(location);
-  const actual = await sha256OfBlob(blob);
-  if (actual !== record.sha256) throw new Error("The backup in the cloud does not match the record on this device, so it was not used.");
+export async function restoreWith(connector: CloudConnector, name: string, local: Series[]): Promise<Series[]> {
+  if (!connector.getNamed) throw new Error("This cloud cannot keep a named backup yet.");
+  const blob = await connector.getNamed(name);
+  if (!blob) throw new Error("There is no backup in this cloud yet.");
   const text = await blob.text();
   const remote = parseSeriesList(text);
   if (!remote.length && !text.includes('"series":[]')) throw new Error("The file in the cloud is not a series backup.");
@@ -76,7 +82,7 @@ export function loadBackupRecord(scope: string): SeriesBackupRecord | null {
   if (typeof localStorage === "undefined") return null;
   try {
     const v = JSON.parse(localStorage.getItem(backupKey(scope)) ?? "null") as SeriesBackupRecord | null;
-    return v && typeof v.sha256 === "string" && typeof v.remoteId === "string" ? v : null;
+    return v && typeof v.remoteId === "string" ? v : null;
   } catch {
     return null;
   }

@@ -78,6 +78,31 @@ export function dropboxConnector(ctx: ConnectorContext): CloudConnector {
       return { remoteId: path, remotePath: `Apps/Learn Studio${result.path_display || path}` };
     },
 
+    async putNamed(name: string, blob: Blob) {
+      if (blob.size > SINGLE_UPLOAD_MAX) throw new Error("This backup is too large for one Dropbox upload.");
+      const path = `/backups/${name}`;
+      const res = await expectOk(
+        await ctx.fetchImpl(`${CONTENT}/files/upload`, {
+          method: "POST",
+          headers: { ...(await auth()), "content-type": "application/octet-stream", "dropbox-api-arg": dropboxArg({ path, mode: "overwrite", mute: true, autorename: false }) },
+          body: blob,
+        }),
+        "Dropbox backup"
+      );
+      const json = (await res.json()) as { path_display?: string };
+      return { remoteId: path, remotePath: `Apps/Learn Studio${json.path_display || path}` };
+    },
+
+    async getNamed(name: string) {
+      const res = await ctx.fetchImpl(`${CONTENT}/files/download`, {
+        method: "POST",
+        headers: { ...(await auth()), "dropbox-api-arg": dropboxArg({ path: `/backups/${name}` }) },
+      });
+      // 409: no file at that path.
+      if (res.status === 409) return null;
+      return (await expectOk(res, "Dropbox backup download")).blob();
+    },
+
     async download(location: CloudMediaLocation) {
       const res = await expectOk(
         await ctx.fetchImpl(`${CONTENT}/files/download`, {

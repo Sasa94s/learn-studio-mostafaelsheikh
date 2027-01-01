@@ -162,6 +162,15 @@ Use a key limited to one bucket (R2: an API token with **Object Read & Write** o
 For WebDAV, use an app password; Nextcloud needs its CORS app or a reverse-proxy rule for
 browser access. Plain `http` is allowed only for `localhost`.
 
+## Named files for series
+
+Each connector also has two optional methods, `putNamed` and `getNamed`, that keep one file under a
+fixed name in the studio's own folder (OneDrive `Apps/Learn Studio/backups/`, Google Drive's
+**Learn Studio** folder, Dropbox `Apps/Learn Studio/backups/`, S3 `<prefix>backups/`, WebDAV
+`Learn Studio/backups/`). They back the [series backup](Series.md#backup-to-your-cloud). Save in
+cloud's own upload, download and remove do not change. Tested against fetch stand-ins only; see the
+series page for the accounts that need a real try.
+
 ## Limits
 
 - Files are hashed in memory, so very large files (several GB) need a lot of RAM. Streaming

@@ -57,6 +57,26 @@ export function oneDriveConnector(ctx: ConnectorContext): CloudConnector {
       return { remoteId: item.id, remotePath: `Apps/Learn Studio/media/${name}` };
     },
 
+    async putNamed(name: string, blob: Blob, mimeType: string) {
+      if (blob.size > SIMPLE_UPLOAD_MAX) throw new Error("This backup is too large for one OneDrive upload.");
+      const res = await expectOk(
+        await ctx.fetchImpl(`${GRAPH}/me/drive/special/approot:/backups/${name}:/content?@microsoft.graph.conflictBehavior=replace`, {
+          method: "PUT",
+          headers: { ...(await auth()), "content-type": mimeType || "application/octet-stream" },
+          body: blob,
+        }),
+        "OneDrive backup"
+      );
+      const item = (await res.json()) as { id: string };
+      return { remoteId: item.id, remotePath: `Apps/Learn Studio/backups/${name}` };
+    },
+
+    async getNamed(name: string) {
+      const res = await ctx.fetchImpl(`${GRAPH}/me/drive/special/approot:/backups/${name}:/content`, { headers: await auth() });
+      if (res.status === 404) return null;
+      return (await expectOk(res, "OneDrive backup download")).blob();
+    },
+
     async download(location: CloudMediaLocation) {
       const res = await expectOk(
         await ctx.fetchImpl(`${GRAPH}/me/drive/items/${encodeURIComponent(location.remoteId)}/content`, { headers: await auth() }),

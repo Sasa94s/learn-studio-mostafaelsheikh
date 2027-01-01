@@ -99,6 +99,47 @@ export function googleDriveConnector(connection: OAuthConnection, ctx: Connector
       return { remoteId: id, remotePath: `${FOLDER_NAME}/${name}` };
     },
 
+    async putNamed(name: string, blob: Blob, mimeType: string) {
+      const parent = await ensureFolder();
+      const existing = await findExisting(name, parent);
+      if (existing) {
+        const res = await expectOk(
+          await ctx.fetchImpl(`${UPLOAD}/${encodeURIComponent(existing)}?uploadType=media&fields=id`, {
+            method: "PATCH",
+            headers: { ...(await auth()), "content-type": mimeType || "application/octet-stream" },
+            body: blob,
+          }),
+          "Google Drive backup"
+        );
+        return { remoteId: ((await res.json()) as { id: string }).id, remotePath: `${FOLDER_NAME}/${name}` };
+      }
+      const metadata = { name, parents: [parent], mimeType, appProperties: { learnStudio: "backup" } };
+      const boundary = `learnstudiobackup${name.slice(0, 12)}`;
+      const body = new Blob([
+        `--${boundary}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+        `--${boundary}\r\ncontent-type: ${mimeType || "application/octet-stream"}\r\n\r\n`,
+        blob,
+        `\r\n--${boundary}--`,
+      ]);
+      const res = await expectOk(
+        await ctx.fetchImpl(`${UPLOAD}?uploadType=multipart&fields=id`, {
+          method: "POST",
+          headers: { ...(await auth()), "content-type": `multipart/related; boundary=${boundary}` },
+          body,
+        }),
+        "Google Drive backup"
+      );
+      return { remoteId: ((await res.json()) as { id: string }).id, remotePath: `${FOLDER_NAME}/${name}` };
+    },
+
+    async getNamed(name: string) {
+      // Nothing was ever saved when the studio has no folder yet.
+      if (!folderId) return null;
+      const id = await findExisting(name, folderId);
+      if (!id) return null;
+      return (await expectOk(await ctx.fetchImpl(`${API}/files/${encodeURIComponent(id)}?alt=media`, { headers: await auth() }), "Google Drive backup download")).blob();
+    },
+
     async download(location: CloudMediaLocation) {
       const res = await expectOk(
         await ctx.fetchImpl(`${API}/files/${encodeURIComponent(location.remoteId)}?alt=media`, { headers: await auth() }),

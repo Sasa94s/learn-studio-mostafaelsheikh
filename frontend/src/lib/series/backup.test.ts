@@ -1,27 +1,31 @@
 import { describe, expect, it } from "vitest";
 import type { CloudConnector } from "@/lib/cloud/connector";
-import { createSeries, addPart } from "./series";
-import { backupIsOn, backupWith, mergeSeries, restoreWith } from "./backup";
+import { addPart, createSeries } from "./series";
+import { backupFileName, backupIsOn, backupWith, mergeSeries, restoreWith } from "./backup";
 import type { Series } from "@/types/series";
 
 const NOW = Date.parse("2027-01-01T12:00:00Z");
 
-/** A stand-in cloud: holds files in memory, never the user's real account. */
-function fakeCloud() {
+/** A stand-in cloud shared by two stand-in devices: files by name, in memory. Never a real account. */
+function standInCloud() {
   const files = new Map<string, Blob>();
   const connector: CloudConnector = {
-    async upload({ blob, sha256 }) {
-      files.set(sha256, blob);
-      return { remoteId: `id-${sha256}`, remotePath: `/Learn Studio/series/${sha256}.json` };
+    async upload() {
+      throw new Error("not used for backups");
     },
-    async download(location) {
-      const blob = files.get(location.sha256);
-      if (!blob) throw new Error("not found");
-      return blob;
+    async download() {
+      throw new Error("not used for backups");
     },
     async remove() {},
     async check() {
       return {};
+    },
+    async putNamed(name, blob) {
+      files.set(name, blob);
+      return { remoteId: `id-${name}`, remotePath: `Learn Studio/backups/${name}` };
+    },
+    async getNamed(name) {
+      return files.get(name) ?? null;
     },
   };
   return { connector, files };
@@ -41,32 +45,49 @@ describe("series backup", () => {
     expect(backupIsOn("u1", undefined)).toBe(false);
   });
 
-  it("sends the series as one file and restores it to the same list", async () => {
-    const cloud = fakeCloud();
-    const list = [oneSeries("Learn SQL", "Joins", "2027-01-01T10:00:00.000Z")];
-    const record = await backupWith(cloud.connector, target, list, NOW);
-    expect(record.connectionId).toBe("conn-1");
+  it("names the file the same for one account and differently for another, without the account id in it", async () => {
+    const a = await backupFileName("user-abc");
+    expect(a).toBe(await backupFileName("user-abc"));
+    expect(a).not.toBe(await backupFileName("user-xyz"));
+    expect(a).toMatch(/^series-[0-9a-f]{64}\.json$/);
+    expect(a).not.toContain("user-abc");
+  });
+
+  it("two devices of one account: the first backs up, the second restores the same series", async () => {
+    const cloud = standInCloud();
+    const name = await backupFileName("account-1");
+    const deviceA = [oneSeries("Learn SQL", "Joins", "2027-01-01T10:00:00.000Z")];
+    const record = await backupWith(cloud.connector, target, name, deviceA, NOW);
     expect(record.savedAt).toBe("2027-01-01T12:00:00.000Z");
     expect(cloud.files.size).toBe(1);
-    expect(await restoreWith(cloud.connector, record, [])).toEqual(list);
+    // Device B has nothing yet, and gets the series by name alone.
+    expect(await restoreWith(cloud.connector, name, [])).toEqual(deviceA);
   });
 
-  it("refuses a file whose hash does not match the record", async () => {
-    const cloud = fakeCloud();
-    const record = await backupWith(cloud.connector, target, [oneSeries("A", "a", "2027-01-01T10:00:00.000Z")], NOW);
-    cloud.files.set(record.sha256, new Blob(["tampered"]));
-    await expect(restoreWith(cloud.connector, record, [])).rejects.toThrow("does not match");
+  it("a second backup replaces the first under the same name", async () => {
+    const cloud = standInCloud();
+    const name = await backupFileName("account-1");
+    await backupWith(cloud.connector, target, name, [oneSeries("Old", "o", "2027-01-01T10:00:00.000Z")], NOW);
+    await backupWith(cloud.connector, target, name, [oneSeries("New", "n", "2027-01-01T11:00:00.000Z")], NOW);
+    expect(cloud.files.size).toBe(1);
+    expect((await restoreWith(cloud.connector, name, []))[0].name).toBe("New");
   });
 
-  it("refuses a file that is not a series backup", async () => {
-    const cloud = fakeCloud();
-    const record = await backupWith(cloud.connector, target, [], NOW);
-    // A file with the right name but other contents: its hash is the record's, so only the content check catches it.
-    const other = new Blob(["{}"], { type: "application/json" });
-    const { sha256OfBlob } = await import("@/lib/cloud/crypto");
-    const fake = { ...record, sha256: await sha256OfBlob(other) };
-    cloud.files.set(fake.sha256, other);
-    await expect(restoreWith(cloud.connector, fake, [])).rejects.toThrow("not a series backup");
+  it("says so when there is no backup yet", async () => {
+    const cloud = standInCloud();
+    await expect(restoreWith(cloud.connector, await backupFileName("nobody"), [])).rejects.toThrow("no backup");
+  });
+
+  it("refuses a file that is not a series backup, and leaves this device unchanged", async () => {
+    const cloud = standInCloud();
+    const name = await backupFileName("account-1");
+    cloud.files.set(name, new Blob(["{}"], { type: "application/json" }));
+    await expect(restoreWith(cloud.connector, name, [])).rejects.toThrow("not a series backup");
+  });
+
+  it("a cloud without named files cannot back up", async () => {
+    const bare = { ...standInCloud().connector, putNamed: undefined, getNamed: undefined };
+    await expect(backupWith(bare, target, "x.json", [], NOW)).rejects.toThrow("cannot keep a named backup");
   });
 });
 

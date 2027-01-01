@@ -19,6 +19,13 @@ export interface CloudConnector {
   remove(location: CloudMediaLocation): Promise<void>;
   /** Proves the connection works; returns the account name when the provider gives one. */
   check(): Promise<{ account?: string }>;
+  /**
+   * Optional: saves a file under a fixed name in the studio's folder, replacing the one there.
+   * Unlike upload, the name is not a hash, so another device can find the file (series backups).
+   */
+  putNamed?(name: string, blob: Blob, mimeType: string): Promise<UploadResult>;
+  /** Optional: the file saved under this name, or null when there is none. */
+  getNamed?(name: string): Promise<Blob | null>;
 }
 
 export interface ConnectorContext {
