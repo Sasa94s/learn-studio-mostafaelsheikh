@@ -44,6 +44,20 @@ export function webDavConnector(conn: WebDavConnection, ctx: ConnectorContext): 
       return { remoteId: url, remotePath: `${WEBDAV_FOLDER}/media/${name}` };
     },
 
+    async putNamed(name: string, blob: Blob, mimeType: string) {
+      await mkcol(davUrl(conn.baseUrl, WEBDAV_FOLDER));
+      await mkcol(davUrl(conn.baseUrl, WEBDAV_FOLDER, "backups"));
+      const url = davUrl(conn.baseUrl, WEBDAV_FOLDER, "backups", name);
+      await expectOk(await ctx.fetchImpl(url, { method: "PUT", headers: { ...headers(), "content-type": mimeType || "application/octet-stream" }, body: blob }), "WebDAV backup");
+      return { remoteId: url, remotePath: `${WEBDAV_FOLDER}/backups/${name}` };
+    },
+
+    async getNamed(name: string) {
+      const res = await ctx.fetchImpl(davUrl(conn.baseUrl, WEBDAV_FOLDER, "backups", name), { headers: headers() });
+      if (res.status === 404) return null;
+      return (await expectOk(res, "WebDAV backup download")).blob();
+    },
+
     async download(location: CloudMediaLocation) {
       if (!location.remoteId.startsWith(conn.baseUrl)) throw new CloudRequestError("This copy is not under the connection's folder.", 400);
       const res = await expectOk(await ctx.fetchImpl(location.remoteId, { headers: headers() }), "WebDAV download");

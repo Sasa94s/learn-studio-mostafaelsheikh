@@ -64,7 +64,7 @@ _Last reviewed: 2026-12-21._
 - [ ] **Cloud copies everywhere:** Save in cloud and Open from cloud on recordings and the media bin; streaming hashes for large files; sync the list of copies across devices through Firestore (metadata only).
 - [x] **Social publishing:** one post to eleven platforms and X's share page, all free, with settings per platform, pictures, videos, PDFs and subtitles from projects or files, scheduling, old posts and comments, from the Mac app ([Social Publishing](Social-Publishing.md)).
 - [x] **Series of videos:** videos told in numbered parts on this device, each with its own caption and hashtags, handed to the Publish tab; a private-avatar project is refused ([Series](Series.md)).
-- [ ] **Series, next:** the shared frame of a series (after the story frame); syncing series between devices.
+- [ ] **Series, next:** the shared frame of a series (after the story frame); a real try of the series backup on each cloud (it is tested against stand-ins only).
 - [ ] **Social publishing setup:** connect the accounts, registering the Meta and Google apps where needed, and make the first real post on each.
 - [ ] **Social publishing, next:** a calendar view of what is scheduled; LinkedIn company Pages if a company Page is used (needs LinkedIn's review).
 - [ ] **Option B storage:** PostgreSQL repository with Alembic migrations (backend stores data in memory today).

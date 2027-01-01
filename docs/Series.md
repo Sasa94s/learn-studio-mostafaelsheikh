@@ -48,16 +48,51 @@ published from the Publish tab.
 ## Storage
 
 The series are kept in this browser's local storage under `learn-studio.series.v1.<user>`, so each
-signed-in user sees only their own. Damaged entries are dropped instead of failing the page. They
-do not sync between devices yet.
+signed-in user sees only their own. Damaged entries are dropped instead of failing the page. To
+reach another device, use the backup below.
+
+## Backup to your cloud
+
+Off until the user turns it on (**Back up my series to one of my linked clouds and restore them on
+my other devices**, in the Series view, per signed-in user). Then:
+
+- **Back up now** saves the whole series list as one small JSON file in the studio's own folder of the
+  chosen linked cloud (OneDrive, Google Drive, Dropbox, S3 or WebDAV, as in
+  [Cloud Storage](Cloud-Storage.md)). Only series text goes: names, parts, captions and hashtags.
+  Videos stay on the device. A new backup replaces the last one.
+- **Restore and merge** reads that file and merges it into this device. A series on both sides keeps
+  the copy edited last; series on one side are kept.
+- The file's name comes from the signed-in account, so every device of the same account that links
+  the same cloud finds it. The name does not show the account.
+- Nothing is uploaded on its own. No file appears in anyone's cloud until **Back up now** is pressed.
+- The cloud must be linked on each device (the link is kept on the device, as in Cloud Storage).
+
+Under the hood, each connector has two optional methods, `putNamed` and `getNamed`, which keep a
+file under a fixed name in the studio's folder. Upload and download for videos are unchanged. A
+cloud whose connector has no named files cannot back up series.
+
+**Tested against stand-ins only.** The tests run each connector against a fetch stand-in that
+answers the way that provider's API does for these calls, and two stand-in devices share one
+stand-in cloud. No real service was called. Before this is relied on, it needs a real try with:
+
+| Cloud | Account Mostafa links on both devices |
+| --- | --- |
+| OneDrive | A Microsoft account, with the studio's Microsoft app registered |
+| Google Drive | A Google account, with the studio's Google desktop client |
+| Dropbox | A Dropbox account, with the studio's Dropbox app |
+| S3 or WebDAV | A bucket or a WebDAV folder the studio can write to |
+
+The backup is at most one file of series text, so the free allowance of each cloud is enough.
 
 ## Tests
 
 `frontend/src/lib/series/series.test.ts` covers numbering, hashtags, captions, the handoff, the
-private-avatar refusal and the storage. Run with `npm test` in `frontend/`.
+private-avatar refusal and the storage. `backup.test.ts` covers the backup, restore and merge
+between two stand-in devices. `frontend/src/lib/cloud/namedFiles.test.ts` covers each connector's
+named files against a fetch stand-in, never a real account. Run with `npm test` in `frontend/`.
 
 ## Not done yet
 
 - The shared frame of a series (after the story frame, piece A).
-- Syncing series between devices.
+- The shared frame of a series (piece A, story frame; its settings will be kept as the series' frame).
 - A series as a whole in one post (its parts are separate posts).

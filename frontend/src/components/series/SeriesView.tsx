@@ -7,6 +7,7 @@ import type { Series, SeriesPart } from "@/types/series";
 import { loadSeries, saveSeries } from "@/lib/series/store";
 import { MAX_CAPTION, MAX_PART_TITLE, MAX_SERIES, MAX_SERIES_NAME, addPart, createSeries, movePart, parseHashtags, partHandoff, partPostText, removePart, updatePart } from "@/lib/series/series";
 import { card, field, ghost, linkButton, primary } from "@/components/social/ui";
+import { CloudBackup } from "./CloudBackup";
 
 interface Props {
   /** Whose series these are on this device. */
@@ -99,6 +100,7 @@ export function SeriesView({ scope, projects, onUseText, onPickProject, onError 
           <button type="submit" className={ghost} disabled={!newName.trim() || list.length >= MAX_SERIES}>Create series</button>
         </form>
         {saveFailed && <p className="text-danger">This browser would not keep the series, so they last only until it closes.</p>}
+        <CloudBackup scope={scope} list={list} onMerged={setList} />
       </section>
 
       {!series ? (
