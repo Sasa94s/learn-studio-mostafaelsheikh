@@ -78,6 +78,22 @@ def widen(old: torch.Tensor, new: torch.Tensor) -> torch.Tensor:
     return out
 
 
+def rough(x: torch.Tensor) -> torch.Tensor:
+    """Makes real photos harder than they were when our network gave their points: other light and colour,
+    a smaller or smeared picture, and a patch over a part."""
+    n, size = len(x), x.shape[-1]
+    x = (x * torch.empty(n, 3, 1, 1).uniform_(0.75, 1.25)).clamp(0, 1) ** torch.empty(n, 1, 1, 1).uniform_(0.6, 1.6)
+    for i in range(n):
+        if torch.rand(()) < 0.5:
+            small = F.interpolate(x[i : i + 1], size=int(torch.randint(size // 4, size, ())), mode="area")
+            x[i] = F.interpolate(small, size=size, mode="bilinear", align_corners=False)[0]
+        if torch.rand(()) < 0.3:
+            h, w = torch.randint(size // 10, size // 3, (2,)).tolist()
+            top, side = int(torch.randint(0, size - h, ())), int(torch.randint(0, size - w, ()))
+            x[i, :, top : top + h, side : side + w] = torch.rand(3, 1, 1)
+    return x
+
+
 class Fresh:
     """Draws small sets of new hands while the network trains on the last one, so a night of new pictures
     needs the disk space of two sets only. It never starts a set that would leave less than `spare` GB."""
@@ -137,6 +153,7 @@ def main() -> None:
     a.add_argument("--fresh", type=int, default=0, help="draw sets of this many while training; the data folder holds them")
     a.add_argument("--width", type=float, default=1.0)
     a.add_argument("--resume", action="store_true", help="go on where a stopped run of this command was")
+    a.add_argument("--photos", type=Path, help="real photos with the points our own network gave them (tracker.hand_look); half of every batch")
     a.add_argument("--start", type=Path, help="go on from an earlier hand or face network of ours; the parts that fit are kept")
     o = a.parse_args()
     dev = device()
@@ -159,6 +176,9 @@ def main() -> None:
     drawing = time.time()
     images, truth, left = fresh.new(wait=True) if fresh else _load(o.data)
     start += time.time() - drawing  # waiting for the first set is not training
+    photos = np.load(o.photos) if o.photos else None
+    if photos:
+        photos = photos["images"], torch.from_numpy(photos["points"]), torch.from_numpy(photos["left"])
     while done < 1:
         done = min((time.time() - start) / 60 / o.minutes, 1)
         for g in opt.param_groups:
@@ -167,10 +187,16 @@ def main() -> None:
         if more:
             (images, truth, left), order = more, order[:0]
             print(f"step {step} a new set of {len(images)}", flush=True)
-        if len(order) < o.batch:
+        drawn = o.batch // 2 if photos else o.batch
+        if len(order) < drawn:
             order = np.random.default_rng(step).permutation(len(images))
-        idx, order = np.sort(order[: o.batch]), order[o.batch :]
-        x, t, side = torch.from_numpy(images[idx]).permute(0, 3, 1, 2).to(dev).float() / 255, truth[idx].clone(), left[idx]
+        idx, order = np.sort(order[:drawn]), order[drawn:]
+        x, t, side = torch.from_numpy(images[idx]).permute(0, 3, 1, 2).float() / 255, truth[idx].clone(), left[idx]
+        if photos:
+            i = np.random.default_rng(step).integers(len(photos[0]), size=o.batch - drawn)
+            real = torch.from_numpy(photos[0][i]).permute(0, 3, 1, 2).float() / 255
+            x, t, side = torch.cat([x, rough(real)]), torch.cat([t, photos[1][i]]), torch.cat([side, photos[2][i]])
+        x = x.to(dev)
         if torch.rand(()) < 0.5:  # in a mirror a right hand is a left hand
             x, side = x.flip(3), 1 - side
             t[..., 0] = 1 - t[..., 0]

@@ -11,8 +11,9 @@ from tracker.finder import FinderNet
 from tracker.finder_pick import GRID, nearest, pick, pick_all
 from tracker.finder_pick import SIZE as SIDE
 from tracker.hand import MARKS, Hand
+from tracker.hand_look import VIEWS, fits, see
 from tracker.hand_synth import HandMaker
-from tracker.hand_train import look_again, widen
+from tracker.hand_train import look_again, rough, widen
 from tracker.head import Head, rotation
 from tracker.labels import HEAD, INDEX, POINT_MIRROR, POINTS, SHAPES, mirror_index
 from tracker.model import FaceNet, HandNet
@@ -241,3 +242,30 @@ def test_a_wider_hand_network_starts_where_the_narrow_one_was():
     x = torch.rand(2, 3, 128, 128)
     with torch.no_grad():
         assert all(torch.allclose(a, b, atol=1e-4) for a, b in zip(small(x), big(x)))
+
+
+def test_turned_and_mirrored_looks_give_the_same_place():
+    class Dot:
+        def run(self, _, feed):
+            x = feed["image"][:, 0]
+            at = np.array([np.unravel_index(i.argmax(), i.shape)[::-1] for i in x]) + 0.5
+            p = np.zeros((len(x), 21, 3))
+            p[..., :2] = at[:, None] / 128
+            return p, np.ones(len(x))
+
+    img = np.zeros((200, 200, 3), np.uint8)
+    img[88:93, 108:113] = 255
+    p, left, _ = see(Dot(), img, [(np.array([100.0 + 80 * m[0], 100.0 + 80 * m[1]]), 80 * s, a, f) for m, s, a, f in VIEWS])
+    assert np.abs(p - (110, 90)).max() < 4
+    assert left.tolist() == [-1 if f else 1 for *_, f in VIEWS]  # a right hand in the mirror is a left one
+
+
+def test_a_gesture_says_which_fingers_are_up():
+    p = np.zeros((21, 3))
+    p[[6, 10, 14, 18], 1], p[[8, 12, 16, 20], 1] = 1, (1.5, 1.5, 0.7, 0.7)
+    assert fits(p, "peace") and fits(p, "no_gesture") and not fits(p, "palm") and not fits(p, "one")
+
+
+def test_roughened_photos_stay_pictures():
+    x = rough(torch.rand(6, 3, 160, 160))
+    assert x.shape == (6, 3, 160, 160) and (x >= 0).all() and (x <= 1).all()
