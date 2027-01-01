@@ -7,7 +7,7 @@ import { checkTake, cutClips, levelled, trimEnds, type Pcm } from "./takes";
 import { narratorOf } from "./narrator";
 import type { OwnVoice } from "./ownVoices";
 import { NATURAL } from "./speaking";
-import { VoiceTrainerOffError, modelsFor, pitchShift, startTraining, trainedFinish, trainerStatus, type TrainedModel, type TrainerRequest, type TrainerStatus } from "./trainer";
+import { VoiceTrainerOffError, modelsFor, pitchShift, startTraining, trainedFinish, trainerStatus, versionName, versionsFor, type TrainedModel, type TrainerRequest, type TrainerStatus } from "./trainer";
 import { TRAINING_SAMPLE_RATE, addTrainingAudio, createTrainingSet, exportTrainingSet, linesRead, loadTrainingSets, parseTrainingSets, removeTrainingClip, removeTrainingSet, trainingMs } from "./trainingSet";
 
 const RATE = 16000;
@@ -194,6 +194,8 @@ describe("speaking with a trained voice", () => {
     const model = (id: string, kind?: "speaking" | "singing"): TrainedModel => ({ id, kind, label: id, setId: "s", fingerprint: "f", minutes: 1, medianHz: 120, epochs: [100], canContinue: false, prepared: true });
     const status = { voices: [model("old"), model("song", "singing")], others: [{ id: "MostafaV1", kind: "singing", epochs: [200] }, { id: "MostafaV2", kind: "speaking", epochs: [200] }, { id: "unsorted", kind: null, epochs: [10] }] } as unknown as TrainerStatus;
     expect(modelsFor(status, "speaking").map((v) => v.id)).toEqual(["old", "MostafaV2"]);
+    const rounds = { ...status, others: [{ id: "MostafaV2", kind: "speaking", epochs: [140, 150, 190, 200, 210] }] } as TrainerStatus;
+    expect(versionsFor(rounds, "speaking").map(versionName)).toEqual(["MostafaV2, 150 rounds (preferred)", "MostafaV2, 200 rounds", "old, 100 rounds", "MostafaV2, 210 rounds", "MostafaV2, 190 rounds", "MostafaV2, 140 rounds"]);
     expect(modelsFor(status, "singing").map((v) => v.id)).toEqual(["song", "MostafaV1"]);
     expect(modelsFor({ voices: [] } as unknown as TrainerStatus, "speaking")).toEqual([]);
 

@@ -12,17 +12,13 @@ import { ACCEPTED_AUDIO, importAudioFile } from "@/lib/audio/localAudio";
 import { lineLacks, type LineVoice } from "@/lib/voice/lineVoice";
 import type { NarrationLine } from "@/lib/voice/narration";
 import { styleKind, type OwnVoice } from "@/lib/voice/ownVoices";
-import { modelsFor, trainedKey, type TrainedChoice, type TrainerStatus } from "@/lib/voice/trainer";
+import { trainedKey, versionName, versionsFor, type TrainerStatus } from "@/lib/voice/trainer";
 import { errorText } from "./useNarrationChoice";
 import { useMicTake } from "./useMicTake";
 
 const btn = "inline-flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1 text-[11px] font-semibold text-ink hover:border-accent disabled:opacity-40";
 const row = "flex items-center justify-between gap-2 text-[11px] text-ink-muted";
 const select = "max-w-[65%] rounded border border-edge bg-raised px-1 text-[11px] text-ink";
-
-/** Every version of the trained voices of one kind, the newest first. */
-export const versionsFor = (trainer: TrainerStatus | null, kind: VoiceModelKind): TrainedChoice[] =>
-  modelsFor(trainer, kind).flatMap((m) => m.epochs.map((epoch): TrainedChoice => ({ id: m.id, epoch, label: m.label, medianHz: m.medianHz, kind })).reverse());
 
 /** The choices of the style list that are no recorded style. */
 const LESSON = "";
@@ -158,7 +154,7 @@ function OneLine({ line, set, mine, trainer, lessonKind, disabled, onChange, onP
           <option value="none">{singing ? "None yet" : "Off"}</option>
           {versions.map((v) => (
             <option key={trainedKey(v)} value={trainedKey(v)}>
-              {`${v.label}, ${v.epoch} rounds`}
+              {versionName(v)}
             </option>
           ))}
         </select>
