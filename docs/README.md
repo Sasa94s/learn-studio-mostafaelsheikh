@@ -89,6 +89,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Video Export](Video-Export.md): MP4, WebM, GIF and thumbnail export on the author's device, presets, batch export, and how the badge is kept.
 - [Cinematic Animation](Cinematic-Animation.md): subtitles that follow the voice, an acting presenter, effects, particles and transitions, drawn the same on the stage and in the export.
 - [Acted Scenes](Acted-Scenes.md): teach through a scene that people act, with templates, a cast, a voice for each person, places and camera.
+- [Picture Stories](Picture-Stories.md): one idea as a short upright video where a simple figure acts out each sentence; the study of the reel and the planned pieces.
 - [Reaction Sounds](Reaction-Sounds.md): laughs, gasps, sighs and applause that come with the studio, by hand or by themselves in acted scenes.
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md): every pronunciation mistake that was heard, the rules that fix them, and how they stay fixed.
 - [Egyptian Language Model](Egyptian-Language-Model.md): the research project for our own Egyptian model: rule base, analysis layers, dataset and the models to train.
