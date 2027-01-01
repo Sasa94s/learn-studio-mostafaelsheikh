@@ -12,7 +12,7 @@ import type { ManifestStory, ShotFigure, ShotNumber, ShotPart, ShotPhrase, ShotP
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { Check, Pick, Range, Section, Words, btn, field } from "@/components/cinema/fields";
 import { drawStory } from "@/lib/story/draw";
-import { STORY_PARTS, optionOf, standIns } from "@/lib/story/parts";
+import { STORY_PARTS, optionOf } from "@/lib/story/parts";
 import { stillSpans, storyAdvice, storyData, storyStateAt } from "@/lib/story/play";
 import { wordsOf } from "@/lib/story/rules";
 import { STORY_LEAD_MS, editStory, sceneFromStory } from "@/lib/story/scene";
@@ -65,7 +65,6 @@ export function StoryPanel() {
     setTimeMs(STORY_LEAD_MS);
   };
   const edit: Edit = (fn) => editScene((s) => editStory(s, fn));
-  const waiting = standIns();
 
   return (
     <div className="space-y-3 text-xs" data-story-panel>
@@ -75,7 +74,6 @@ export function StoryPanel() {
             <span className="font-semibold">{data.shots.length} shots</span>
             <span className="text-ink-muted"> · about {Math.round((data.endMs - (data.shots[0]?.startMs ?? 0)) / 1000)} s</span>
           </p>
-          {waiting.length ? <p className="text-ink-muted">The {waiting.join(" and the ")} are simple stand-in drawings until their own pieces are in the studio. The shots keep their choices when they arrive.</p> : null}
           <Advice data={data} onGo={(ms) => setTimeMs(ms)} />
           <Setting story={story} edit={edit} disabled={!canEdit} />
           <Shots story={story} data={data} edit={edit} disabled={!canEdit} />

@@ -98,6 +98,38 @@ test("the Cinema panel puts subtitles, acting and effects on the scene, and Undo
   assert.equal(await clip("Dust in the light").count(), 1);
 });
 
+test("a key phrase waits for its word, then shows on the picture, and Undo takes it back", async () => {
+  const before = await pictureAt(4);
+  await cinema().getByRole("group", { name: "Key phrase look" }).getByRole("button", { name: "Stamp", exact: true }).click();
+  assert.equal(await timeline().getByRole("button", { name: /^Stamp/ }).count(), 1);
+  // It is added at the playhead and offers the words said while it is on; it waits for a later one.
+  const cue = cinema().getByLabel("Comes in with the word");
+  assert.notEqual(await cue.inputValue(), "start", "a new phrase waits for the word said at the playhead");
+  const said = (await cue.locator("option").allInnerTexts()).slice(1).map((label) => {
+    const [m, s, f] = label.trim().split(/\s+/).pop().split(":").map(Number);
+    return { label, sec: m * 60 + s + f / 25 };
+  });
+  const word = said.find((w) => w.sec > 4.6 && w.sec < 5.6);
+  assert.ok(word, `a word is said between 4.6 and 5.6 s: ${said.map((w) => w.label).join(", ")}`);
+  await cue.selectOption({ label: word.label });
+  // The phrase brings its own fonts, so the first drawing with it can come a moment later.
+  await new Promise((r) => setTimeout(r, 1500));
+  const shown = await pictureAt(word.sec + 0.8);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "key-phrase.png") });
+  const waiting = await pictureAt(4);
+  assert.equal(waiting.at, before.at);
+  assert.equal(waiting.image === before.image, true, "the phrase is on the picture before its word is said");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  assert.equal(await timeline().getByRole("button", { name: /^Stamp/ }).count(), 0);
+  const without = await pictureAt(word.sec + 0.8);
+  assert.equal(without.at, shown.at);
+  assert.notEqual(without.image, shown.image, "the phrase is not on the picture after its word is said");
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  assert.equal((await pictureAt(word.sec + 0.8)).image === shown.image, true, "the phrase came back different");
+});
+
 test("the motion model moves the presenter with the voice, and each scene can set it", async () => {
   const moved = async (what) => {
     await until(what, async () => {

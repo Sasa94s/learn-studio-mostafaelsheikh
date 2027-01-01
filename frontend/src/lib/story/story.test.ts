@@ -10,7 +10,7 @@ import { addClip, clipEnd, createTrack } from "@/lib/timeline";
 import { normalizeScene } from "@/lib/timeline/model";
 import { narrationLines, placeNarration } from "@/lib/voice/narration";
 import { drawStory, shotLayout } from "./draw";
-import { STORY_PARTS, optionOf, standIns } from "./parts";
+import { STORY_PARTS, optionOf } from "./parts";
 import { FADE_MS, moveSpans, stillSpans, storyAdvice, storyData, storyStateAt, wordTime } from "./play";
 import { applyRules, beatOf, findWord, keyPhrase, numberIn, plain, splitScript, wordsOf } from "./rules";
 import { editStory, layoutStory, sceneFromStory, shotSpans, STORY_LEAD_MS } from "./scene";
@@ -541,11 +541,6 @@ describe("the still-picture check", () => {
 });
 
 describe("the pieces", () => {
-  it("says which are still stand-ins", () => {
-    expect(standIns()).toEqual(["key phrases"]);
-    expect(standIns({ ...STORY_PARTS, phrases: { ...STORY_PARTS.phrases } })).toEqual([]);
-  });
-
   it("has a length for every move, and ids a shot can store", () => {
     const id = /^[A-Za-z0-9_-]{1,60}$/;
     const all = [...STORY_PARTS.figures.looks, ...STORY_PARTS.figures.poses, ...STORY_PARTS.props.items, ...STORY_PARTS.places.items, ...STORY_PARTS.phrases.looks, ...STORY_PARTS.numbers.kinds];

@@ -8,7 +8,7 @@ or presenting ideas", and asked for the features to be built in parallel threads
 **Status: being built.** This page is the study of the reel and the split of the work. Each piece
 below gets its own thread and pull request, and fills in its own section here when it lands.
 Built so far: [A, the story frame](#a-story-frame), [B, simple figures](Simple-Figures.md), C, the
-props and places (see below), E, the number beats: see [Number Beats](Number-Beats.md), and [F, story scenes](#piece-f-story-scenes). The other
+props and places (see below), E, the number beats (see [Number Beats](Number-Beats.md)), F, the story scenes ([their section](#piece-f-story-scenes)), and D, the key-phrase looks (see [its section](#piece-d-key-phrase-looks)). The other
 pieces are not yet. Each piece below gets its own thread and pull request, and fills in its own section here when it lands.
 
 ## The reel that was studied
@@ -300,11 +300,7 @@ figure's head when one stands there. A number takes the sides that are free.
 
 ### The pieces it draws with
 
-`lib/story/parts.ts` is the one place that names the pieces: the figures from piece B
-([Simple Figures](Simple-Figures.md)), props and places from piece C, numbers from piece E. The
-key-phrase looks (D) are **simple stand-in drawings** (`lib/story/standins.ts`) until that piece
-is in `main`; the panel says so. The stand-in is replaced by one line there, and a stored story
-keeps its choices: an id this build does not know is kept and drawn as the first of its list.
+`lib/story/parts.ts` is the one place that names the pieces: the figures from piece B ([Simple Figures](Simple-Figures.md)), the key-phrase looks from piece D, props and places from piece C, and numbers from piece E. Each is one line there, and a stored story keeps its choices: an id this build does not know is kept and drawn as the first of its list.
 
 ### In the code
 
@@ -325,7 +321,6 @@ export or publish path of its own: it goes through the studio's export, which ca
 
 ### Limits
 
-- The phrase looks are stand-ins until piece D merges.
 - The story frame (A) and sounds on motion (H) are not part of a story yet.
 - The rules read words; they do not understand the sentence. The author corrects a wrong choice
   by hand or with a mark in the script.
@@ -379,3 +374,12 @@ spotlight and a crowd). Each fills the box it is given, and does not change with
   slump), eleven feelings, and a move of 460 ms between any two poses.
 - `STORY_FIGURES` in `@/lib/figures` is the `StoryFigures` value of the contract. A figure is sized
   by the widest it gets in any pose, so it is never cut and never changes size between poses.
+
+## Piece D: key-phrase looks
+
+The six looks are in the studio as [key phrases](Cinematic-Animation.md#key-phrases): **Window >
+Cinema > Key phrases** adds one to any scene, and it comes in when its word is said. For story
+scenes, `STORY_PHRASES` in `frontend/src/lib/cinema/labels/story.ts` gives the look ids (`stamp`,
+`ribbon`, `tag`, `number`, `note`, `two-tone`), how long each moves, the words of a sentence that
+suggest it, and `draw(ctx, t, params, box)` with `t` in ms from the phrase's word, in the brand's colours for the shot's `ground` and the preset's `font`. Piece F registers it in `lib/story/parts.ts`. The `number`
+look is only the number and its unit as words; a number that counts or a bar that grows is piece E.

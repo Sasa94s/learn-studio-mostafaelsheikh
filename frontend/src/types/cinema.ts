@@ -6,6 +6,7 @@
  *
  * All times are whole milliseconds from the start of the lesson video.
  */
+import type { PhraseParams } from "@/lib/cinema/labels/looks";
 import type { ManifestSkit, SkitState } from "./skit";
 import type { ManifestStory, StoryState } from "./story";
 import type { ManifestWalk, WalkState } from "./pageWalk";
@@ -201,7 +202,8 @@ export interface VideoClipData {
 export type OverlayData =
   | { kind: "stage-layer"; layerId: StageLayerId; animation?: StageAnimationStyle; effects: EffectStack; behavior?: LayerBehavior; path?: MotionPath }
   | { kind: "annotation"; annotation: AnnotationPayload }
-  | { kind: "title"; title: TitleContent; enterMs: number; enterType?: string };
+  | { kind: "title"; title: TitleContent; enterMs: number; enterType?: string }
+  | { kind: "phrase"; inMs: number; phrase: PhraseParams };
 
 export type ManifestClip =
   | (ClipBase & { type: "video"; speed: number; video: VideoClipData })
@@ -395,6 +397,8 @@ export interface SceneState {
   media: MediaState[];
   annotations: { clipId: string; startMs: number; durationMs: number; annotation: AnnotationPayload }[];
   titles: { clipId: string; localMs: number; title: TitleContent; enterMs: number; enterType?: string }[];
+  /** Key phrases (lib/cinema/labels): `inMs` is when the phrase's word is said, from the start of its clip. */
+  phrases: { clipId: string; localMs: number; inMs: number; phrase: PhraseParams }[];
   camera: CameraState;
   subtitles: SubtitleState[];
   avatar: AvatarState | null;

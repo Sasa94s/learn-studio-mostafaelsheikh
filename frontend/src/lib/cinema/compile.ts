@@ -45,6 +45,7 @@ import { vfxDef } from "./effects";
 import { hashSeed } from "./random";
 import { distributeWords, lineRules, paginate, resolveOverlaps, resolveSubtitleStyle, wordsFromSpeech } from "./subtitles";
 import { captionLookOf, moodMarkers, voiceClipsOver } from "./timeline";
+import { sceneWords, timePhrase } from "./labels/timing";
 
 export interface CompileOptions {
   id: string;
@@ -82,7 +83,7 @@ const keyframesOf = (clip: Clip): KeyframeTrack[] =>
   );
 
 const TYPE: Partial<Record<Track["kind"], ManifestTrackType>> = {
-  "stage-layer": "overlay", annotation: "overlay", title: "overlay", video: "video", audio: "audio", caption: "subtitle", performance: "avatar", acting: "avatar", vfx: "vfx", camera: "vfx",
+  "stage-layer": "overlay", annotation: "overlay", title: "overlay", video: "video", audio: "audio", caption: "subtitle", performance: "avatar", acting: "avatar", vfx: "vfx", camera: "vfx", phrase: "overlay",
 };
 
 /** The words said in a scene, in lesson time, from the narration's own word times. */
@@ -238,6 +239,7 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
     if (scene.story) scenes[scenes.length - 1].story = storyData(scene, scene.story, off, spoken);
     if (scene.walk) scenes[scenes.length - 1].walk = walkData(scene.walk, sceneWalkTimes(scene).steps, off, off + scene.durationMs, spoken, aspect);
     const captions = new Map(scene.tracks.filter((x) => x.kind === "caption").map((x) => [x.id, segmentsOf(x, off, spoken, aspect)]));
+    const words = sceneWords(scene);
     const shownCaptions = scene.tracks.find((x) => x.kind === "caption" && !x.hidden && !(x.walkLines && scene.walk));
 
     scene.tracks.forEach((track, order) => {
@@ -348,6 +350,9 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
             });
             break;
           }
+          case "phrase":
+            clips.push({ ...common, type: "overlay", overlay: { kind: "phrase", ...timePhrase(c, c.payload, words, spoken.map((w) => ({ ...w, startMs: w.startMs - off, endMs: w.endMs - off }))) } });
+            break;
           case "caption": {
             const own = captions.get(track.id)!.filter((s) => s.id === c.id || s.id.startsWith(`${c.id}#`));
             if (own.length) clips.push({ ...common, type: "subtitle", segments: own });

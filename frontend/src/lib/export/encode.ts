@@ -4,6 +4,7 @@
  * Mediabunny (MPL-2.0, free for any use) writes the MP4 or WebM file; gifenc (MIT) writes GIFs.
  * Nothing is uploaded. Works the same in Chrome, Safari 17+, Edge and the Mac app (Electron).
  */
+import { loadPhraseFonts } from "@/lib/cinema/labels/fonts";
 import type { BlueprintPreset } from "@/types/blueprint";
 import type { LessonVideo, LocalMediaRef } from "@/types/timeline";
 import { sceneMix } from "@/lib/cinema/audio";
@@ -80,6 +81,7 @@ export async function loadFonts(preset: BlueprintPreset, video?: LessonVideo): P
   );
   // Every weight the drawing uses: a missing one would show the wrong letters until it arrives.
   await Promise.all([...new Set(families)].flatMap((f) => [300, 400, 500, 600, 700, 800, 900].map((w) => document.fonts.load(`${w} 32px "${f}"`, "مرحبا Learn").catch(() => []))));
+  await loadPhraseFonts(video, [d.arabicFont, d.latinFont].filter(Boolean));
   await document.fonts.ready;
   forgetFontWidths();
 }

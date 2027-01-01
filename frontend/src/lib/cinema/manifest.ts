@@ -1,4 +1,5 @@
 /** Reading and writing a project manifest as JSON: every value is checked, and older versions are brought up to date. */
+import { isPhraseParams } from "./labels/looks";
 import { MANIFEST_VERSION, type ProjectManifest } from "@/types/cinema";
 import { sanitizeAnnotationPayload } from "@/lib/annotations/annotations";
 import { sanitizeMediaRef } from "@/lib/timeline";
@@ -86,7 +87,8 @@ const overlay: Check = (v, path, out) => {
   if (kind === "stage-layer") shape({ layerId: id, effects: list(object) })(v, path, out);
   else if (kind === "annotation") shape({ annotation: is((a) => sanitizeAnnotationPayload(a) !== null, "is not an annotation") })(v, path, out);
   else if (kind === "title") shape({ title: shape({ templateId: id, heading: text, direction: oneOf("rtl", "ltr") }), enterMs: whole })(v, path, out);
-  else out.push(`${path}.kind: must be one of stage-layer, annotation, title`);
+  else if (kind === "phrase") shape({ inMs: whole, phrase: is(isPhraseParams, "is not a key phrase") })(v, path, out);
+  else out.push(`${path}.kind: must be one of stage-layer, annotation, title, phrase`);
 };
 const BY_TYPE: Record<string, Record<string, Check>> = {
   video: { assetId: id, speed: num(0), video: shape({ mediaType: oneOf("video", "image"), rect: shape({ x: num(), y: num(), w: num(0), h: num(0) }), fit: oneOf("contain", "cover"), radiusPercent: num(0) }) },

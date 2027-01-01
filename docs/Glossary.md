@@ -26,6 +26,7 @@
 | Concept | One unit inside a lesson: reading, video with reading, exercise, quiz, code problem or project overview. |
 | Content source | A lesson's `contentSource`: `human-supervised` or `ai-generated`. |
 | Context menu | The right-click menu on a stage layer or the empty canvas, with the options for that item (for example **Change avatar…** on the presenter). |
+| Key phrase | A few words of the sentence shown large in the picture when the voice says them, in one of six looks (stamp, ribbon, tag, number, note, two colours); a `phrase` clip on the timeline. See [Cinematic Animation](Cinematic-Animation.md#key-phrases). |
 | Keystroke callout | An on-screen label showing a shortcut (`⌘ S`) or the text being typed, made from a screen recording's keys; a `keystroke` clip on the timeline. |
 | Derived assets | Platform assets made for Learn Studio (wordmarks, drone, learn tokens), kept in `brand-kit/derived/`. |
 | Domain (blueprint) | One of the 5 parameter groups: primary character, secondary character, background, dialogue theme, drone design. |

@@ -38,6 +38,7 @@ import { compileManifest } from "./compile";
 import { applyMatrix, blurInPlace, depthBlurPx, drawFixed, drawLook, drawParticles, drawPinned, lowerThirdBox } from "./drawEffects";
 import { drawAnnotations, drawTitles, titleBox } from "./drawOverlays";
 import { drawSubtitle } from "./drawSubtitles";
+import { drawPhrases, phraseBoxes } from "./labels/draw";
 import { drawTransition, layerTransition } from "./drawTransition";
 import { drawCard, drawName, drawSkit, skitFaces, type DrawPresenter } from "@/lib/skits/draw";
 import { drawStory } from "@/lib/story/draw";
@@ -228,6 +229,7 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
   drawLook(ctx, s.effects, assets.cinema?.luts ?? new Map());
   drawParticles(ctx, s.effects, tok);
   drawFixed(ctx, preset, s.effects, tok);
+  drawPhrases(ctx, preset, s.phrases, tok);
   if (skit) drawCard(ctx, preset, skit.of, skit.state, tok);
 }
 
@@ -518,6 +520,7 @@ function drawWords(paint: Paint, f: Frame, s: SceneState) {
     const y = face.y + (who.y / 100) * H;
     avoid.push({ x: W / 2 + (x - (cam.x / 100) * W) * cam.zoom, y: H / 2 + (y - (cam.y / 100) * H) * cam.zoom, w: face.w * cam.zoom, h: face.h * cam.zoom });
   }
+  avoid.push(...phraseBoxes(ctx, preset, s.phrases, f.tok));
   let named = false;
   if (s.skit) avoid.push(...skitFaces(s.skit.of, s.skit.state, s.camera, W, H));
   for (const sub of styled) {

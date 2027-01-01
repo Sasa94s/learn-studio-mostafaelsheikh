@@ -208,7 +208,7 @@ not recorded**, so it runs the next time it can.
 ### Cinematic animation, end to end
 
 `e2e/cinema.e2e.js` opens a lesson in the real app, waits for its stand-in voice, and turns on moving
-subtitles, the acting presenter and four effects in the Cinema panel. It checks Undo and Redo, that a
+subtitles, the acting presenter and four effects in the Cinema panel. It adds a [key phrase](Cinematic-Animation.md#key-phrases) that waits for a later word, and checks that the picture is untouched before that word, has the phrase after it, and that Undo and Redo take it away and bring the same picture back. It checks Undo and Redo, that a
 moment is drawn the same, pixel for pixel, after the playhead went elsewhere and came back, that the presenter's
 right-click menu changes how it acts, that every entry of a menu taller than the window can be reached and clicked, and then
 exports two seconds as MP4 and plays the file: its size, length, picture and sound. It takes about a
