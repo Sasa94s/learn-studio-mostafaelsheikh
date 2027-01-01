@@ -5,9 +5,11 @@ while a simple drawn figure acts each sentence out with props, and the key words
 appear in the picture. Mostafa asked for it on 2027-01-01 from a reel, as "a new way of learning
 or presenting ideas", and asked for the features to be built in parallel threads.
 
-**Status: planned.** This page is the study of the reel and the split of the work. Piece E, the
-number beats, is built: see [Number Beats](Number-Beats.md). Piece B, the simple figures, is built: see [Simple Figures](Simple-Figures.md). Piece C is built, below. The other pieces are not yet. Each piece below gets its own thread and pull request, and fills in its
-own section here when it lands.
+**Status: being built.** This page is the study of the reel and the split of the work. Each piece
+below gets its own thread and pull request, and fills in its own section here when it lands.
+Built so far: [A, the story frame](#a-story-frame), [B, simple figures](Simple-Figures.md), C, the
+props and places (see below), E, the number beats: see [Number Beats](Number-Beats.md), and [F, story scenes](#piece-f-story-scenes). The other
+pieces are not yet. Each piece below gets its own thread and pull request, and fills in its own section here when it lands.
 
 ## The reel that was studied
 
@@ -81,7 +83,7 @@ The frame never changes for the whole video, and is the same in every part of th
 | In the reel | In the studio today | Missing |
 | --- | --- | --- |
 | Upright video | Vertical export ([Video Export](Video-Export.md)) | Nothing |
-| Fixed frame with series name, episode name, picture window, part tiles | Templates with zones and the four lesson frames ([Templates and Projects](Templates-and-Projects.md)) | An upright story frame around a wide picture window |
+| Fixed frame with series name, episode name, picture window, part tiles | The [story frame](#a-story-frame) | Nothing |
 | Simple whole-body figures | Drawn people and the avatar designer ([Original Looks](Original-Looks.md), [Avatar Designer](Avatar-Designer.md)), 23 acting styles | A simple figure with whole-body poses and clothes to tell people apart |
 | Props that move, things as characters | Annotations with sketch motion, effects, particles ([Annotations](Annotations.md), [Visual Effects](Visual-Effects.md)) | A library of drawn props with their own motion |
 | Places | Places of acted scenes ([Acted Scenes](Acted-Scenes.md)) | Paper, chalkboard, lab, old room and stage in the figure's style |
@@ -149,6 +151,74 @@ panel in the real app once A, B, C, D and F are in `main`.
 Two of the pieces are near paused work, and do not change it: B is a new kind of figure, not a
 change to the motion model ([Motion Model](Motion-Model.md)); F is a new scene kind beside
 acted scenes, with its own files ([Acted Scenes](Acted-Scenes.md)).
+
+## A. Story frame
+
+**Built.** A project's videos can come out as an upright page: the series' name, the episode's
+name under it, the scene playing in a wide window, and the part number on tiles. The bottom of
+the page stays empty, where apps put their caption and buttons.
+
+### In the studio
+
+Open **Window > Story frame**.
+
+| Part | What it does |
+| --- | --- |
+| **Put this project's videos in a story frame** | On: every export and every post of the project is upright (1080 x 1920 with the 1080p presets, 720 x 1280 with 720p), whatever the export preset's shape. Off: videos come out as before, and the settings are kept. |
+| The picture | The frame as it is exported, drawn by the same code. Its window shows the stage's final picture when that is on, otherwise a stand-in. The stage itself keeps showing the scene, so it is edited as before. |
+| **Names** | The series' name and the episode's name, each up to 60 and 80 letters, and whether the episode's name is in quotes («» for Arabic, “” otherwise). A name too long for the page is written smaller. |
+| **Part tiles** | The word before the number (`جزء`, `PART`, anything up to 12 letters) and the number, 1 to 999. **A tile for each letter** or **One tile for the word**, which suits joined scripts. Four shapes: soft corners, sharp corners, round, outline only. Their size. **Tiles pop in one by one** brings them in during the first second; otherwise they are there from the first frame. |
+| **Colours** | Four ready looks (Night and gold, Paper, Night with a red number, Forest) and a colour for each of the seven parts. |
+| **Fonts and sizes** | A font for each name and for the tiles, from the brand's and the catalog's fonts, which ship inside the app; the size of each name. |
+| **Picture window** | Its width, how high it sits on the page, round corners, soft dark edges, and how much of the bottom stays empty (15 to 40%, 30% from the start). |
+
+The frame is kept with the project, so it is saved, undone and carried in a `.lstudio` file like
+the rest of the project.
+
+### Rules
+
+- **Any scene plays in the window, whole.** The scene is drawn by the studio's own drawing, at the
+  window's size, in its own shape (16:9, 1:1 or 9:16), and only then put in the window. The window
+  is sized to the scene, so it never cuts into it: no figure loses a hand to the frame. The lockup
+  and the content-source badge stay on the scene, inside the window, and cannot be hidden.
+- **Nothing overlaps and nothing leaves the page.** The names sit over the window and the tiles
+  under it. When the settings ask for more than fits above the empty bottom, the window gets
+  smaller; a row of tiles wider than the page gets smaller tiles.
+- **Arabic tiles are read from the right**, with the number last. A mark stays on its letter.
+- **No blue or purple in the Studio theme.** None of the looks has one. A blue or purple pick is
+  drawn in the first look's colour instead, and the panel says so; a theme whose owner allows neon
+  keeps the pick.
+- **The same picture for the same time**: no clock and nothing kept from the frame before.
+- Every export path still calls `assertPublishable`: the frame is drawn inside the export's own
+  `prepare`, after that check.
+
+### How it fits together
+
+| File in `frontend/src/` | What it holds |
+| --- | --- |
+| `lib/storyFrame/types.ts` | `StoryFrameSettings`, its colours, and the layout's boxes. |
+| `lib/storyFrame/settings.ts` | Defaults, the looks, the limits, `cleanStoryFrame` (every value from a file brought into range), `storyFrameOf(preset)` (null while off), `withStoryFrame`, `frameForPart` for a series, and the colours that are drawn. |
+| `lib/storyFrame/layout.ts` | `storyLayout(settings, page, ratio)`: where the names, the window and each tile sit; `sceneSize`, the size the scene is drawn at. |
+| `lib/storyFrame/draw.ts` | `drawStoryFrame(ctx, t, settings, box)` with `t` in ms, as every picture-story piece draws; `drawInWindow`; `drawFramedScene`, which gives the scene a canvas of its own. |
+| `lib/storyFrame/fonts.ts` | Loads the frame's fonts from the app's own files. |
+| `components/storyFrame/StoryFramePanel.tsx` | The panel. |
+
+Registered in: `preset.storyFrame` (`types/blueprint.ts`, and `storyFrame` in the back end's preset
+model), the panel list (`lib/workspace/panels.ts`, the Mac app's Window menu, `BlueprintStudio.tsx`)
+and `lib/export/encode.ts`, where an export's page becomes upright and the scene is drawn into the
+window ([Video Export](Video-Export.md#story-frame)).
+
+For [series and parts](#the-work-in-independent-pieces) (piece G): a series keeps one
+`StoryFrameSettings` value and gives each part `frameForPart(frame, { seriesName, episodeName, partNumber })`.
+
+### Not yet
+
+- **Live streaming** sends the scene without the frame.
+- **The stage** shows the scene, not the page around it; the whole frame is seen in the panel and
+  in an export.
+- **Your own fonts** (added by file or link) cannot be picked for the frame yet, and a frame cannot
+  be saved under a name of its own; the series piece shares one frame between parts.
+- The export's batch of light and dark treatments changes the scene, not the frame's colours.
 
 ## Piece F: story scenes
 

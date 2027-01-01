@@ -27,6 +27,8 @@ class BlueprintPresetModel(BaseModel):
     stageLayout: dict[str, Any] | None = None
     typography: dict[str, Any] | None = None
     effects: dict[str, Any] | None = None
+    # The upright story frame (cleaned by frontend/src/lib/storyFrame).
+    storyFrame: dict[str, Any] | None = None
 
     @field_validator("avatars")
     @classmethod

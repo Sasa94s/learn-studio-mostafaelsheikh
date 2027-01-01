@@ -230,6 +230,7 @@ const STUDIO_PANELS = [
   ["skit", "Acted scene"],
   ["story", "Picture story"],
   ["reactions", "Reaction sounds"],
+  ["storyFrame", "Story frame"],
 ];
 
 // The canvas's workspaces, as in frontend/src/lib/workspace/workspaces.ts, in menu order

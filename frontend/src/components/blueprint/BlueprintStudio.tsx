@@ -18,7 +18,7 @@ import { NarrationHost } from "@/components/voice/NarrationHost";
 import { narratedTimeline } from "@/lib/voice/narration";
 import { SceneStage } from "@/components/timeline/SceneStage";
 import { InteractionsPanel } from "@/components/interactive/InteractionsPanel";
-import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, RefreshCw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Drama, Laugh, BookImage, Film, PenTool, Wand2, MousePointerClick, ScanFace, Radio } from "lucide-react";
+import { Captions, Download, Save, Copy, Sliders, Layers, Maximize2, Minimize2, RotateCcw, RefreshCw, Play, UserRound, Type, Mic, GitCompare, AudioLines, MessageSquare, Cloud, Circle, Move, FolderOpen, ListChecks, ZoomIn, ZoomOut, Hand, MousePointer2, LayoutTemplate, Upload, Clapperboard, Drama, Laugh, BookImage, Film, PenTool, Wand2, MousePointerClick, ScanFace, Radio, GalleryVertical } from "lucide-react";
 import { BlueprintPreset, BuiltinLayerId, CaptionEdge, ContentSourceType, StageAnimationStyle, StageAsset, StageLayerId } from "@/types/blueprint";
 import { RecordingPanel } from "@/components/recording/RecordingPanel";
 import { CaptionTakesHost } from "@/components/recording/CaptionTakes";
@@ -70,6 +70,7 @@ import { CinemaPanel } from "@/components/cinema/CinemaPanel";
 import { SkitPanel } from "@/components/skits/SkitPanel";
 import { StoryPanel } from "@/components/story/StoryPanel";
 import { ReactionsPanel } from "@/components/reactions/ReactionsPanel";
+import { StoryFramePanel } from "@/components/storyFrame/StoryFramePanel";
 import { FinalPicture } from "@/components/cinema/FinalPicture";
 import { useCanvasView } from "@/components/workspace/useCanvasView";
 import { ContextMenu, type MenuEntry } from "@/components/workspace/ContextMenu";
@@ -1789,6 +1790,7 @@ export function BlueprintStudio({
           {panel("skit", <Drama className="h-3.5 w-3.5 text-accent" />, <SkitPanel />)}
           {panel("story", <BookImage className="h-3.5 w-3.5 text-accent" />, <StoryPanel />)}
           {panel("reactions", <Laugh className="h-3.5 w-3.5 text-accent" />, <ReactionsPanel />)}
+          {panel("storyFrame", <GalleryVertical className="h-3.5 w-3.5 text-accent" />, <StoryFramePanel preset={preset} canWrite={canWrite} onChangePreset={onChangePreset} />)}
           {panel(
             "motion",
             <Move className="h-3.5 w-3.5 text-accent" />,

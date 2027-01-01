@@ -98,6 +98,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/story/story.test.ts` | Picture stories: the script cut into shots; what each sentence does; figure, props, place, key words and number chosen from the sentence, the same every time; parts set by hand kept; the script as text read back unchanged; wrong stored values; shots, pauses and added clips following the speech; one shot at a time through the project manifest, the same after a seek; every part inside the picture and the figure whole in 16:9, 1:1 and 9:16; the still-picture check and the advice. |
 | `src/lib/cinema/picture.test.ts` | Particles the same at a moment; `.cube` looks; colored code; the sound of each scene in its place; the tall stage; the preview's size; live acting; a key's own curve. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
+| `src/lib/storyFrame/storyFrame.test.ts` | The story frame: off until turned on and kept with the project; every stored value brought into range; no blue or purple in a look or drawn in the Studio theme; names over the window, tiles under it and the bottom empty, with nothing overlapping or off the page at every end of every setting and in 16:9, 1:1 and 9:16; Arabic tiles from the right; marks kept on their letters; the same picture for the same time; tiles popping in one by one; an upright file whatever the export preset. |
 | `src/lib/reactions/reactions.test.ts` | Reaction sounds: every file is there, is the one in the list and says where it is from; added at the playhead; found by the media store; in every acted scene the joke is laughed at, never over words; two people never have the same laugh, and a repeated recording never sounds the same twice; no face laughs without a sound, in every template and with every line said laughing; picked, silent and switched-off sounds; the author's own clips and a locked track stay. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: the speech Mostafa accepted stays the same; every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
 | `src/lib/audio/intonation.test.ts` | A line's melody made wider: around the same middle, with the same length and quiet, and nothing changed at 1 |
@@ -209,6 +210,14 @@ moment is drawn the same, pixel for pixel, after the playhead went elsewhere and
 right-click menu changes how it acts, that every entry of a menu taller than the window can be reached and clicked, and then
 exports two seconds as MP4 and plays the file: its size, length, picture and sound. It takes about a
 minute and a half.
+
+### Story frame, end to end
+
+`e2e/storyFrame.e2e.js` opens the **Story frame** panel from the Window menu in the real app and
+exports a still, which is wide while the frame is off. It turns the frame on, names the series and
+the episode, and exports again: the file is 1080 x 1920, with the page's colour in the corner, the
+names written, the scene in the window, the tiles under it and nothing in the bottom 30%. A two
+second MP4 comes out 720 x 1280 and plays. It takes about half a minute.
 
 ### Motion of the avatars, end to end
 

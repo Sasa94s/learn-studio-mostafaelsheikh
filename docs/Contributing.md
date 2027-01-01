@@ -42,6 +42,7 @@ without the other is not finished.
 | `frontend/src/lib/skits/`, `frontend/src/components/skits/` or `frontend/src/types/skit.ts` | [Acted Scenes](Acted-Scenes.md). Run the [end-to-end test](Testing.md#acted-scenes-end-to-end) |
 | `frontend/src/lib/reactions/`, `frontend/src/components/reactions/`, `frontend/public/reactions/` or `scripts/reactions/` | [Reaction Sounds](Reaction-Sounds.md). Run the [end-to-end test](Testing.md#acted-scenes-end-to-end) |
 | `frontend/src/lib/export/` or the Video export panel | [Video Export](Video-Export.md) |
+| `frontend/src/lib/storyFrame/` or `frontend/src/components/storyFrame/` | [Picture Stories](Picture-Stories.md#a-story-frame). Run the [end-to-end test](Testing.md#story-frame-end-to-end) |
 | `frontend/src/lib/effects/` or the Effects panel | [Visual Effects](Visual-Effects.md) |
 | `frontend/src/lib/media/` (bin, titles, packages), `components/media/`, `/api/media`, `media_items` rules | [Media Bin and Asset Library](Media-Library.md) |
 | `frontend/src/lib/review/`, `frontend/src/components/review/` or the review rules | [Review and Collaboration](Review-and-Collaboration.md) |
