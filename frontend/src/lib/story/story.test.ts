@@ -130,7 +130,9 @@ describe("the rules", () => {
     expect(shot(story, 4).number).toMatchObject({ kind: "timer", value: 20, unit: "دقيقة", word: 2 });
     expect(shot(story, 5).number).toMatchObject({ kind: "bar", value: 80, unit: "%" });
     expect(shot(story, 4).figures).toEqual([]);
-    expect(shot(story, 4).phrase).toBeUndefined();
+    // The number's words are its key phrase on the picture, not a second caption.
+    expect(shot(story, 4).phrase?.text).toBeTruthy();
+    expect(shot(story, 4).number?.label).toBe("");
     expect(numberIn(wordsOf("القلق قل ٦٠٪ في شهر"))).toMatchObject({ value: 60, unit: "%", kind: "bar", word: 2 });
     expect(numberIn(wordsOf("نزل 7.5 في المية"))).toMatchObject({ value: 7.5, unit: "%" });
     expect(numberIn(wordsOf("مفيش أرقام هنا"))).toBeNull();

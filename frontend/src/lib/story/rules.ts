@@ -260,12 +260,14 @@ export function chooseParts(story: Pick<Story, "lead" | "place">, shot: StorySho
   }
 
   if (!setByHand(shot, "phrase")) {
-    // The number's own label says the key words.
-    const key = next.number ? null : keyPhrase(words);
+    // The key words are a phrase on the picture, for a number too. A number then has no caption of its own, so
+    // the words are not drawn twice and stay large at the top.
+    const key = keyPhrase(words);
     if (key) {
       const look = pick(parts.phrases.looks, words)?.item.id ?? BEAT_PHRASE[beat];
       const phrase: ShotPhrase = { text: key.text, look: has(parts.phrases.looks, look) ? look : parts.phrases.looks[0].id, word: key.word, accent: wordsOf(key.text).length - 1 };
       next.phrase = phrase;
+      if (next.number) next.number = { ...next.number, label: "" };
     } else delete next.phrase;
   }
   return next;
