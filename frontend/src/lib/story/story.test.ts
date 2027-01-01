@@ -458,6 +458,13 @@ describe("the picture", () => {
     }
   });
 
+  it("gives a figure that stands alone most of the picture, so it reads on a phone", () => {
+    const box = { x: 0, y: 0, w: 1080, h: 1920 };
+    const layout = shotLayout({ figures: [{ look: "figure", pose: "stand", feeling: "calm", side: "left" }], props: [], phrase: { text: "كلمة", look: "stamp", word: 0 } }, box);
+    expect(layout.figures[0].w).toBeGreaterThan(box.w * 0.6);
+    expect(layout.figures[0].h).toBeGreaterThan(box.h * 0.6);
+  });
+
   it("draws the same picture at the same time, and another while something moves", () => {
     const data = timed(story);
     const at = (t: number) => {

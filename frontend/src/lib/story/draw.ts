@@ -31,6 +31,13 @@ export function shotLayout(shot: Pick<StoryShot, "figures" | "props" | "number" 
   const sideW = box.w * 0.36;
   const sideBox = (side: StorySide): StoryBox => ({ x: box.x + box.w * SIDE_X[side] - sideW / 2, y: top, w: sideW, h: bottom - top });
   const out: ShotLayout = { figures: [], props: [] };
+  // One figure with nothing beside it is the whole picture: it takes the middle of the frame, so it reads on a phone.
+  if (shot.figures.length === 1 && !shot.props.length && !shot.number) {
+    const w = box.w * 0.7;
+    out.figures[0] = { x: box.x + (box.w - w) / 2, y: top, w, h: bottom - top };
+    if (shot.phrase) out.phrase = { x: box.x + box.w * 0.06, y: box.y + box.h * 0.05, w: box.w * 0.88, h: box.h * 0.2 };
+    return out;
+  }
   const used = new Set<StorySide>([...shot.figures.map((f) => f.side), ...shot.props.map((p) => p.side)]);
   const free = SIDES.filter((s) => !used.has(s));
   let numberBox: StoryBox | null = null;
