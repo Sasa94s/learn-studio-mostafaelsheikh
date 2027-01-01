@@ -107,7 +107,8 @@ export function drawBeat(ctx: Ctx, beat: Beat, localMs: number, box: { x: number
       ctx.beginPath();
       ctx.arc(cx, cy, r, Math.PI / 2, (3 * Math.PI) / 2);
       ctx.closePath();
-      ctx.fillStyle = paint.tok.ink;
+      // Night reads dark in both themes: the edge colour, not the ink (which is light in the dark theme).
+      ctx.fillStyle = paint.tok.edge;
       ctx.fill();
       ctx.beginPath();
       ctx.arc(cx, cy, r, (3 * Math.PI) / 2, Math.PI / 2);
@@ -116,11 +117,15 @@ export function drawBeat(ctx: Ctx, beat: Beat, localMs: number, box: { x: number
       ctx.fill();
       const a = (s.angleDeg * Math.PI) / 180 - Math.PI / 2;
       ctx.beginPath();
+      // The hand has a thin outline of the surface colour, so it shows on both halves.
       ctx.moveTo(cx, cy);
       ctx.lineTo(cx + Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86);
+      ctx.lineCap = "round";
+      ctx.strokeStyle = paint.tok.surface;
+      ctx.lineWidth = Math.max(3, unit * 1.4) + Math.max(2, unit * 0.8);
+      ctx.stroke();
       ctx.strokeStyle = color;
       ctx.lineWidth = Math.max(3, unit * 1.4);
-      ctx.lineCap = "round";
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(cx, cy, Math.max(3, unit * 1.6), 0, Math.PI * 2);
