@@ -24,7 +24,7 @@ export const plain = (word: string): string =>
 /** The words of a sentence, as they are written. The narrator's word times follow the same split. */
 export const wordsOf = (text: string): string[] => text.trim().split(/\s+/).filter(Boolean);
 
-const PREFIXES = ["وال", "بال", "فال", "كال", "لل", "ال", "و", "ب", "ل", "ف", "ك"];
+const PREFIXES = ["وبال", "فبال", "وكال", "وال", "ولل", "فلل", "بال", "فال", "كال", "لل", "ال", "وب", "ول", "وك", "فب", "فل", "و", "ب", "ل", "ف", "ك"];
 
 /** Whether a written word is this list word, also behind ال, و, ب, ل, ف or ك. */
 function isWord(written: string, listed: string): boolean {

@@ -56,9 +56,13 @@ export function shotLayout(shot: Pick<StoryShot, "figures" | "props" | "number" 
       out.figures[i] = { x: b.x + k * w, y: b.y + over, w, h: b.h - over };
     });
     const room: StoryBox = figures.length ? { ...b, h: over } : b;
+    // Over a head the room is low and wide, so things stand side by side, in two rows when they are many.
+    const cols = figures.length ? (things.length > 2 ? Math.ceil(things.length / 2) : things.length) : 1;
+    const rows = Math.ceil(things.length / Math.max(1, cols));
     things.forEach((thing, k) => {
-      const h = room.h / things.length;
-      const place = { x: room.x, y: room.y + k * h, w: room.w, h };
+      const w = room.w / cols;
+      const h = room.h / rows;
+      const place = { x: room.x + (k % cols) * w, y: room.y + Math.floor(k / cols) * h, w, h };
       if ("prop" in thing) out.props[thing.prop] = place;
       else out.number = place;
     });
