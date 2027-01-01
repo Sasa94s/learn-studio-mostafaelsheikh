@@ -1,0 +1,138 @@
+# Picture Stories
+
+A picture story teaches one idea as a short upright video: a narrator speaks without stopping
+while a simple drawn figure acts each sentence out with props, and the key words of the sentence
+appear in the picture. Mostafa asked for it on 2027-01-01 from a reel, as "a new way of learning
+or presenting ideas", and asked for the features to be built in parallel threads.
+
+**Status: planned.** This page is the study of the reel and the split of the work. Nothing on
+this page is built yet. Each piece below gets its own thread and pull request, and fills in its
+own section here when it lands.
+
+## The reel that was studied
+
+<https://www.facebook.com/reel/28306928748971492> (134 s, 720 x 1280, Arabic; part 4 of a
+series that retells one book, this part about putting a worry off to a fixed daily time).
+
+It was watched in the browser of the Mac app: one frame every 3 seconds for the whole video,
+every 0.3 s from 11.6 to 17.3 s for the motion, and the sound's loudness every 0.1 s. **The
+narration was not turned into text**, so the wording is known only from the words on screen.
+Reference sheets (study only, never in the repository, the app or an export) are in the project
+files under `learn-studio/story-explainer/`:
+
+| Sheet | Shows |
+| --- | --- |
+| `reel-overview-1-132s.jpg` | The whole upright frame at 12 moments |
+| `reel-shots-0-43s.jpg`, `reel-shots-45-88s.jpg`, `reel-shots-87-133s.jpg` | The picture window every 3 s |
+| `reel-motion-11-17s.jpg` | Two shots every 0.3 s |
+
+Nothing from the reel is reused: no drawing, font file, sound or sentence. Only the way of
+teaching is followed, with figures, props and places of our own.
+
+### The frame
+
+The frame never changes for the whole video, and is the same in every part of the series:
+
+- a black upright page;
+- at the top the series name in white calligraphy and under it the episode's name in gold, in
+  quotes;
+- in the middle a wide 16:9 picture window with soft dark edges, about a third of the height;
+- under it the part number as letter tiles, `p a r t` in white and the number in red;
+- the lower third stays empty, where the platform puts its own caption and buttons.
+
+### Part by part
+
+| Seconds | Part | What is on screen | How it teaches |
+| --- | --- | --- | --- |
+| 0 to 8 | Hook | A professor figure at a chalkboard, "a clinical trial", a brain drawn in chalk, then a close-up and a tilted red stamp "turned the scales" | Opens on a surprising result, not on the topic |
+| 8 to 14 | The problem | Two figures with dizzy rings, "chronic worry"; a black storm cloud over them, "dark scenarios", lightning and rain | Names the feeling and shows it as weather |
+| 14 to 20 | Group 1 | A figure pushes a heap of black thought bubbles, which break free and swarm; a dark tag with an arrow "Group 1: suppress the thoughts"; a red ribbon "resisting failed" over a scribble | An experiment told as two groups; the first fails |
+| 20 to 30 | Group 2 | A scroll unrolls beside the figure, small pictures appear on it, a green tick, a green note "worry is allowed!" | The second group gets a strange rule |
+| 30 to 42 | The condition | A stopwatch, "the only condition", a sector fills, "15 minutes only"; then a chair under a light with a wall clock, "a set chair + a fixed time", red stamp "not outside it!" | One number and one place, each shown alone |
+| 42 to 53 | The result | A bar grows, "worry fell 60%"; a researcher in a lab; a diagram that draws itself, "control of the triggers" | The number first, then the name of why it works |
+| 53 to 75 | The metaphor | The brain becomes a character with boxing gloves and a red burst; the figure answers with a calendar, "put off to a set time"; grey puffs fly away from an alarm clock; "80% went out completely" | The idea as a small fight the viewer can retell |
+| 75 to 100 | A story from heritage | A scroll "engineering..."; then a scholar in silhouette in an old arched room with scales and a book, a window that goes from day to night | Links the idea to a known story, in a different drawing style |
+| 90 to 108 | Order against chaos | "Random free time" as scribbles around a figure holding his head, against "strict appointments" as calendars; a dial half night and half day, "night's work" and "day's work"; three boxes on a table | Two pictures side by side in time |
+| 108 to 123 | To the viewer | A figure with hands on the chest; then alone on a stage in a light before a crowd, with a heart and sweat drops | Turns from the study to the viewer's own life |
+| 123 to 134 | What to do | A calendar with a red cross, an anchor with a two-colour phrase, a 3-second timer with an on/off switch, a badge "Step 5" | Ends on numbered steps, and stops without an outro |
+
+### What the parts have in common
+
+- **Figure.** A round white head, two short lines for eyes, brows and a mouth only when the
+  feeling needs them, a thin body. The same kind of figure plays everyone, told apart by
+  clothes (jacket and tie, hoodie, glasses). Always the whole body or a clear bust, acting with
+  the arms: pushing, pointing, holding the head, hands on the chest, sitting, standing at a desk.
+- **Props.** One or two per shot, each a plain drawing that moves: it unrolls, fills, grows,
+  turns, bursts or flies away. A thing can become a character (the brain).
+- **Places.** Plain paper for most shots; a few real places for the story beats (classroom,
+  lab, old room, stage).
+- **Words.** At most one phrase a shot, three to five words, in one of six looks: a tilted red
+  stamp, a red ribbon, a dark tag with an arrow, a big number with its unit, a green handwritten
+  note, and a phrase with one word in a second colour. There are no running subtitles.
+- **Pace.** About 45 shots in 134 s, so a new picture every 2 to 4 seconds, and something moves
+  inside every shot.
+- **Sound.** The narrator speaks almost without a break: the only silence longer than 0.3 s is
+  at 80.8 s, where the heritage story starts. No music could be measured under the voice (the
+  gaps between phrases fall to silence), and the sound is the same in both ears. Whether there
+  are sound effects on the pictures was not heard.
+
+## What the studio has, and what is missing
+
+| In the reel | In the studio today | Missing |
+| --- | --- | --- |
+| Upright video | Vertical export ([Video Export](Video-Export.md)) | Nothing |
+| Fixed frame with series name, episode name, picture window, part tiles | Templates with zones and the four lesson frames ([Templates and Projects](Templates-and-Projects.md)) | An upright story frame around a wide picture window |
+| Simple whole-body figures | Drawn people and the avatar designer ([Original Looks](Original-Looks.md), [Avatar Designer](Avatar-Designer.md)), 23 acting styles | A simple figure with whole-body poses and clothes to tell people apart |
+| Props that move, things as characters | Annotations with sketch motion, effects, particles ([Annotations](Annotations.md), [Visual Effects](Visual-Effects.md)) | A library of drawn props with their own motion |
+| Places | Places of acted scenes ([Acted Scenes](Acted-Scenes.md)) | Paper, chalkboard, lab, old room and stage in the figure's style |
+| Six looks of key phrases, on the spoken word | Moving subtitles and callouts ([Cinematic Animation](Cinematic-Animation.md)) | The six looks, and showing a phrase when its word is said |
+| Numbers, a growing bar, a filling timer, a dial, a diagram | Nothing of this kind | Number and chart beats |
+| A shot for every sentence | Timeline from the script; acted scenes from a script as text | A story scene: a script turned into shots with figure, prop, place and phrase |
+| Series with numbered parts | Projects and the Publish tab ([Projects](Projects.md), [Social Publishing](Social-Publishing.md)) | A series that holds its parts, numbers them and shares the frame |
+| Narration without a break | The voice engine and Egyptian pronunciation ([Voice Engine](Voice-Engine.md), [Egyptian Pronunciation](Egyptian-Pronunciation.md)) | A check that no picture stands still too long under the voice |
+| Sounds on the pictures (not confirmed) | Reaction sounds; click and whoosh sounds of page walkthroughs (pull request 106, open) | Sounds tied to a prop's motion |
+
+## The work, in independent pieces
+
+Each piece is an extensible studio feature with its own settings, not a one-off sample. Each
+keeps to its own folders so the threads do not meet in the same files. The only shared places
+are the one-line registrations (Window menu, the compositor's list of drawers, the docs lists,
+this page, the plan and the roadmap), so the pull requests merge one at a time.
+
+| Piece | What it adds | Own folders | Needs |
+| --- | --- | --- | --- |
+| **A. Story frame** | An upright frame as a template: series name, episode name, picture window, part tiles; fonts, colours, tile style and window height as settings; any scene of the studio plays inside the window | `frontend/src/lib/storyFrame/`, `components/storyFrame/` | Nothing |
+| **B. Simple figures** | A "simple figure" base in the avatar designer: head, face marks, body, clothes and colours as settings; a pose library (stand, sit, point, push, hold the head, hands on the chest, at a desk, walk) with moves between poses; a silhouette look | `frontend/src/lib/figures/`, `components/figures/` | Nothing |
+| **C. Props and places** | A library of drawn props, each with its own motions (unroll, fill, grow, turn, burst, fly away, draw itself), a face option that makes a prop a character, and five places | `frontend/src/lib/storyProps/`, `frontend/public/story/` | Nothing |
+| **D. Key-phrase looks** | The six looks as text presets in the compositor, with a setting for the word that brings the phrase in, read from the voice's word times | `frontend/src/lib/cinema/labels/` | Nothing |
+| **E. Number beats** | A number that counts, a bar that grows, a timer sector that fills, a day and night dial, a diagram of boxes and arrows that draws itself | `frontend/src/lib/storyData/` | Nothing |
+| **F. Story scenes** | A new scene kind and the **Picture story** panel: the script is split into shots, each with a figure and pose, props, a place and a phrase, chosen by rules and changed by hand; beat kinds taken from the reel (hook, problem, two groups, rule, number, metaphor, story, to the viewer, steps); a check that warns when a picture stands still longer than a set time | `frontend/src/types/story.ts`, `frontend/src/lib/story/`, `components/story/` | Starts now with stand-in drawings; joins A to E as each merges |
+| **G. Series and parts** | A series in the project library: its parts, the number of each, the shared frame, and the caption and hashtags of a part passed to the Publish tab | `frontend/src/lib/series/`, `components/series/` | A, for the shared frame; the rest starts now |
+| **H. Sounds on motion** | A sound on a prop's motion and between shots, from the studio's own sounds | `frontend/src/lib/story/sound/` | Pull request 106 merged (its sounds), C and F |
+
+### What the pieces agree on
+
+So that the pieces can be built apart and still fit:
+
+- Every drawing is a pure function of the time, `draw(ctx, t, params, box)`, drawn by the
+  compositor, so the stage and the export show the same thing
+  ([Cinematic Animation](Cinematic-Animation.md)). No second renderer.
+- A shot names its parts by id: `figure` (look id, pose id, feeling), `props` (prop id, motion
+  id, start), `place` id, `phrase` (text, look id, word index) and `number` (kind, value, unit).
+  Piece F owns this shape in `types/story.ts`; pieces B to E publish their lists of ids.
+- A figure is never cut by the window's edge, moving or still
+  ([whole hands](Motion-Capture.md#whole-hands)), and is made in the avatar designer.
+- Every export and publish path calls `assertPublishable` ([Private Avatars](Private-Avatars.md)).
+- All drawings, fonts and sounds are our own or freely licensed, and work offline.
+- The default Studio theme has no blue or purple neon.
+
+### Order
+
+A, B, C, D and E start together. F starts with them against stand-ins and is the last to merge.
+G starts with the series library and takes the frame when A merges. H waits for pull request
+106. A first whole sample (one idea, about 60 s, upright) is made through the Picture story
+panel in the real app once A, B, C, D and F are in `main`.
+
+Two of the pieces are near paused work, and do not change it: B is a new kind of figure, not a
+change to the motion model ([Motion Model](Motion-Model.md)); F is a new scene kind beside
+acted scenes, with its own files ([Acted Scenes](Acted-Scenes.md)).
