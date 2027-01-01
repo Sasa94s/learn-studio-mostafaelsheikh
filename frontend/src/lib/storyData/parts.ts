@@ -30,6 +30,10 @@ interface NumberParams {
   unit: string;
   label: string;
   showMs: number;
+  /** The font families of the open preset, as CSS. */
+  font: string;
+  /** What is behind the number: the shot's place, not the app's theme. */
+  ground: "light" | "dark";
 }
 interface StoryNumbers {
   kinds: readonly StoryMotion[];
@@ -45,10 +49,11 @@ const KINDS: readonly StoryMotion[] = [
   { id: "diagram", label: "Drawn diagram", words: ["خطوات", "خطوة", "مراحل", "بيوصل", "يربط"], ms: 1400 },
 ];
 
-const PAINT: BeatPaint = {
-  tok: BRAND_TOKENS.dark,
-  font: (px, weight) => `${weight} ${px.toFixed(2)}px system-ui, sans-serif`,
-};
+/** The paint for a shot: brand tokens of the ground it stands on, and the preset's font families. */
+export function paintFor(p: Pick<NumberParams, "ground" | "font">): BeatPaint {
+  const fams = p.font.trim() || "system-ui, sans-serif";
+  return { tok: BRAND_TOKENS[p.ground === "light" ? "light" : "dark"], font: (px, weight) => `${weight} ${px.toFixed(2)}px ${fams}` };
+}
 
 /**
  * The beat a shot's number asks for. The shot gives the value, its unit and its label; the kind
@@ -77,7 +82,7 @@ export function beatFromNumber(p: NumberParams): Beat | undefined {
 
 const draw: StoryDraw<NumberParams> = (ctx, t, params, box) => {
   const beat = beatFromNumber(params);
-  if (beat) drawBeat(ctx, beat, t, box, PAINT);
+  if (beat) drawBeat(ctx, beat, t, box, paintFor(params));
 };
 
 /** Piece E's number beats, as a shot's number field draws them. */

@@ -138,9 +138,15 @@ describe("the list for picture stories", () => {
     expect(storyNumbers.kinds.map((k) => k.id)).toEqual([...BEAT_KINDS]);
     for (const k of storyNumbers.kinds) expect(k.ms).toBeGreaterThan(0);
   });
+  it("draws in the ink of the shot's ground, with the preset's fonts", async () => {
+    const { paintFor } = await import("./parts");
+    expect(paintFor({ ground: "light", font: "Amiri" }).tok).toBe(BRAND_TOKENS.light);
+    expect(paintFor({ ground: "dark", font: "Amiri" }).tok).toBe(BRAND_TOKENS.dark);
+    expect(paintFor({ ground: "dark", font: "Amiri, serif" }).font(20, 700)).toBe("700 20.00px Amiri, serif");
+  });
   it("builds a beat from a shot's number and draws it without a crash, before and after its time", async () => {
     const { storyNumbers, beatFromNumber } = await import("./parts");
-    const shot = { kind: "count", value: 60, unit: "%", label: "انخفض", showMs: 2000 };
+    const shot = { kind: "count", value: 60, unit: "%", label: "انخفض", showMs: 2000, font: "system-ui, sans-serif", ground: "dark" as const };
     expect(beatFromNumber(shot)).toMatchObject({ kind: "count", to: 60, durationMs: 2000 });
     expect(beatFromNumber({ ...shot, kind: "pie" })).toBeUndefined();
     const { ctx } = recorder();
@@ -148,7 +154,7 @@ describe("the list for picture stories", () => {
   });
   it("draws a diagram from the label, with one arrow between each two boxes", async () => {
     const { beatFromNumber } = await import("./parts");
-    const b = beatFromNumber({ kind: "diagram", value: 0, unit: "", label: "خطوة ١|خطوة ٢|خطوة ٣", showMs: 3000 });
+    const b = beatFromNumber({ kind: "diagram", value: 0, unit: "", label: "خطوة ١|خطوة ٢|خطوة ٣", showMs: 3000, font: "", ground: "light" });
     expect(b).toMatchObject({ kind: "diagram", nodes: ["خطوة ١", "خطوة ٢", "خطوة ٣"], edges: [[0, 1], [1, 2]] });
   });
 });
