@@ -16,6 +16,7 @@ import {
 import type { StageChange } from "@/lib/avatars/library";
 import { createPrivateAvatar, isPrivateAvatarId, splitPrivate, validatePrivateAvatar } from "@/lib/avatars/privateAvatars";
 import { ACCEPTED_PORTRAIT_TYPES, readPortraitFile } from "@/lib/avatars/portrait";
+import { FACE_PACK_ACCEPT, readFacePackFile } from "@/lib/avatars/facePack";
 import { isBluePurple } from "@/lib/blueprint/contrast";
 import { AvatarPortraitView } from "./AvatarPortraitView";
 import { AvatarDesigner } from "./designer/AvatarDesigner";
@@ -94,6 +95,55 @@ export function PortraitPicker({
           setBusy(true);
           try {
             await onPicked(await readPortraitFile(file));
+          } catch (err) {
+            onError(err instanceof Error ? err.message : String(err));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    </>
+  );
+}
+
+/**
+ * Reads a face pack: one file with a picture and the map of its face. The picture then moves its
+ * mouth, eyes and brows. Shown only for private cartoons, and it replaces their picture as one step.
+ */
+export function FacePackPicker({
+  label,
+  onPicked,
+  onError,
+}: {
+  label: string;
+  onPicked: (result: Awaited<ReturnType<typeof readFacePackFile>>) => void | Promise<void>;
+  onError: (message: string) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => input.current?.click()}
+        className="inline-flex items-center gap-1.5 rounded border border-edge bg-raised px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-accent disabled:opacity-40"
+      >
+        <Upload className="h-3.5 w-3.5" /> {busy ? "Reading…" : label}
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept={FACE_PACK_ACCEPT}
+        className="hidden"
+        aria-label={label}
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          setBusy(true);
+          try {
+            await onPicked(await readFacePackFile(file));
           } catch (err) {
             onError(err instanceof Error ? err.message : String(err));
           } finally {
@@ -492,9 +542,23 @@ export function AvatarLibrary({
                 label={draft.portrait ? "Replace portrait…" : "Browse portrait…"}
                 onError={setError}
                 onPicked={(portrait) =>
-                  patch({ portrait, portraitReferenceFile: portrait.fileName })
+                  patch({ portrait, portraitReferenceFile: portrait.fileName, faceMap: undefined })
                 }
               />
+              {isPrivateAvatarId(draft.id) && (
+                <FacePackPicker
+                  label="Browse face pack…"
+                  onError={setError}
+                  onPicked={({ portrait, faceMap }) =>
+                    patch({ portrait, portraitReferenceFile: portrait.fileName, faceMap })
+                  }
+                />
+              )}
+              {isPrivateAvatarId(draft.id) && (
+                <p className="text-[10px] text-ink-muted">
+                  {draft.faceMap ? "With a face map: its mouth, eyes and brows move." : "Without a face map: the picture moves as a whole."}
+                </p>
+              )}
               {draft.portrait && (
                 <p className="text-[10px] text-ink-muted">
                   {draft.portrait.width}×{draft.portrait.height}, stored scaled down

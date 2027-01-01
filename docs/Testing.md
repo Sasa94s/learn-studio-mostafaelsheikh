@@ -46,6 +46,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/avatars/motion.test.ts` | Motion styles (defaults per kind, clamping, custom and back to a preset, checks, part of the persona); Arabic visemes (lips on ب and م, written vowels, shadda, ج in Egyptian and MSA, English terms, digits, timing in a word); the motion planner (estimated word times, same seed same plan, own lines only, pointing before its word and looking at the target, no pointing when the persona never points, blink rate and no blinks on closed lips, livelier styles add gestures, a beat's own style, frames); `motionPreset` in the track; the TalkingHead adapter. |
 | `src/lib/avatars/animationScript.test.ts` | Motion capture: channel names and parts; blendshapes; head turn from the matrix; standing, leaning, tilting and a raised arm from pose points; hidden arms skipped; open hand and fist; mirrored hand labels; keyframe reduction; gaps filled and rare channels dropped; values between keyframes; each framing keeps its parts; TalkingHead targets per framing; script checks; save, list, load and delete on the device; `visibleParts` in the persona. The MediaPipe models are not run in tests. |
 | `src/lib/avatars/performance.test.ts` | Performance clips: placed at the playhead on a free track, found at a time, kept through save, split and hide, broken refs dropped; visible parts of a frame; the flat picture's pose stays in bounds; export source and trims; the export performer with a fake model renderer and with none; posing a synthetic Mixamo skeleton (bone and shape names, arms and forearms aimed, head turn, face shapes, finger curl toward the palm, hidden parts at rest, spine lean and tilt); each avatar's model on the device; the kit AI avatar's own model: when it is used, every bone and face shape present, size, and the wrists turning. |
+| `src/lib/avatars/facePack.test.ts` | The face pack a private cartoon can be made from: a pack that is one file with its picture and the map measured on that picture is read; a file that is not a pack, an unknown version, a picture not inside the file, a non-image type, a damaged map, a map measured on another size, or a picture over 768 px is refused with the reason. |
 | `src/lib/avatars/pictureFace.test.ts` | The kit's Cartoon pictures speaking: only they have a face map (never a Real presenter or an uploaded portrait); mouth opens, lips close over the teeth, one lid blinks at a time; no seam where the moving part meets the still part; wild values stay in bounds. A face map with depth, brows and irises: the middle of the face travels with a turn and a nod, each brow rises and lowers apart from the other and from the eye, both irises slide the same way and keep their size, and a map without them plays as before; in a nod the brow and the eye stay as far apart, a face with depth tilts further, the brows lift with an open mouth and the cheeks come in; the tongue shows for ل ن ت د on every kit picture. A private avatar's own portrait moves only with a face map that is checked: a map missing a part or with a wrong size is refused. |
 | `src/lib/avatars/liveMirror.test.ts` | Following the camera, with a fake tracker and clock: values steadied, eyelids faster than the body, a hidden part held and then let go, each picture read once with a growing time, stopping frees the tracker, a reading error stops it and is reported. |
 | `src/lib/audio/voicePreview.test.ts` | Time stretch keeps pitch; pitch shift (+3 and +12 semitones) changes pitch and keeps length; mono mix, resampling, 10-second trim and normalizing; WAV and base64 round trip within the stored size. |
@@ -293,6 +294,14 @@ bar item need a try on a Mac.
 `e2e/space.e2e.js` presses Space with the focus on the stage, a button, a list, a slider and a dock
 tab, and checks that it plays and pauses from the playhead, that Space and drag pans instead, and
 that text fields and dialogs keep the key.
+
+### A face pack, end to end
+
+`e2e/facePack.e2e.js` runs the real app with a made-up drawn face (its picture and its map are made
+in the test, so no likeness is in git). **New private cartoon** takes a face pack, the note "With a
+face map" shows, the avatar is saved and put on stage after the switch to the Cartoon kind. A pack
+whose map was measured on another size is refused with the reason. It checks the pack's path through
+the app, not how the face moves: the player's motion is checked by `pictureFace.test.ts`.
 
 ### Windows, end to end
 
