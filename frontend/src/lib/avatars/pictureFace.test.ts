@@ -190,7 +190,7 @@ describe("the kit's Cartoon pictures", () => {
 });
 
 describe("a drawn face that turns, frowns, glances and shows its tongue", () => {
-  const base = faceMapFor(KIT_AVATARS.find((a) => faceMapFor(a)?.drawn?.lid)!)!;
+  const base = faceMapFor(KIT_AVATARS.find((a) => faceMapFor(a)?.drawn?.lid && faceMapFor(a)?.chin)!)!;
   const eyeMiddle = (eye: PictureFaceMap["eyeLeft"]) => {
     const [a, b] = [middle(eye.upper), middle(eye.lower)];
     return { cx: a[0], cy: (a[1] + b[1]) / 2, r: (b[1] - a[1]) * 0.3 };
@@ -257,6 +257,51 @@ describe("a drawn face that turns, frowns, glances and shows its tongue", () => 
     expect(nod.darkMiddle(...irisBox(map.eyeLeft)).y - rest.darkMiddle(...irisBox(map.eyeLeft)).y).toBeGreaterThan(3);
     // Nothing is torn: the picture stays whole and the corner of the box is the picture's own.
     expect(Array.from(turned.out.slice(0, 4))).toEqual(Array.from(rest.out.slice(0, 4)));
+  });
+
+  it("keeps the face's size in a nod: the whole head goes, and brow and eye stay as far apart", () => {
+    const rest = play({});
+    const nod = play({ "head.pitch": 0.07 });
+    const open = irisBox(map.eyeLeft);
+    const eyeY = (p: ReturnType<typeof play>) => p.darkMiddle(open[0], open[1] + 20, open[2], open[3] + 45).y;
+    const wide = [map.eyeLeft.upper[0][0], topOf(map.eyeLeft) - 90, map.eyeLeft.upper[map.eyeLeft.upper.length - 1][0], topOf(map.eyeLeft) + 24] as const;
+    const browY = (p: ReturnType<typeof play>, by: number) => p.darkMiddle(wide[0], wide[1] + by, wide[2], topOf(map.eyeLeft) - 8 + by).y;
+    const moved = eyeY(nod) - eyeY(rest);
+    expect(moved).toBeGreaterThan(8);
+    // The brow came down with the eye: under 4% of the squeeze a flat slide of the middle alone would give.
+    expect(Math.abs(browY(nod, moved) - browY(rest, 0) - moved)).toBeLessThan(2);
+    // A face with depth also tilts further than a flat one.
+    const tilt = (with_: PictureFaceMap) => Math.abs(play({ "head.roll": 0.04 }, with_).darkMiddle(...irisBox(map.eyeLeft)).x - play({}, with_).darkMiddle(...irisBox(map.eyeLeft)).x);
+    expect(tilt(map)).toBeGreaterThan(tilt({ ...map, depth: undefined }) * 1.5);
+  }, 60_000);
+
+  it("lifts the brows a little with an open mouth, and brings the cheeks in as the face gets longer", () => {
+    expect(faceMotion({ "face.jawOpen": 0.5 }).browLeft[0]).toBeGreaterThan(0.15);
+    expect(faceMotion({ "face.jawOpen": 0.5, "face.browDownLeft": 0.3 }).browLeft[0]).toBeLessThan(0);
+    // A column of the cheek beside the mouth comes from further out when the jaw is down.
+    const src = picture(map);
+    const [mx, my] = middle(map.mouthLower);
+    const jawHalf = (map.chin![map.chin!.length - 1][0] - map.chin![0][0]) / 2;
+    const mouthHalf = (map.mouthLower[map.mouthLower.length - 1][0] - map.mouthLower[0][0]) / 2;
+    const x = Math.round(mx + (mouthHalf * 1.3 + jawHalf * 0.85) / 2);
+    for (let y = 0; y < map.height; y++) for (let d = -1; d <= 1; d++) src.data.set([0, 0, 0, 255], (y * map.width + x + d) * 4);
+    const line = (frame: Record<string, number>, with_: PictureFaceMap) => {
+      const box = faceBox(with_);
+      const out = new Uint8ClampedArray(box.w * box.h * 4);
+      warpFace(src, with_, faceMotion(frame), out);
+      // A row between the lips and the chin.
+      const y = Math.round(my + (Math.max(...map.chin!.map((p) => p[1])) - my) * 0.3) - box.y;
+      let n = 0;
+      let sx = 0;
+      for (let i = x - 20; i <= x + 20; i++) {
+        if (out[(y * box.w + i - box.x) * 4] > 150) continue;
+        n++;
+        sx += i;
+      }
+      return sx / n;
+    };
+    expect(line({}, map) - line({ "face.jawOpen": 1 }, map)).toBeGreaterThan(1);
+    expect(line({ "face.jawOpen": 1 }, { ...map, depth: undefined })).toBeCloseTo(line({}, { ...map, depth: undefined }), 1);
   });
 
   it("raises and lowers each brow, and leaves the eye where it is", () => {
