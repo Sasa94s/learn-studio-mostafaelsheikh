@@ -189,7 +189,7 @@ replaced; do not delete it.
 | Cinematic animation: moving subtitles, acting presenter, effects, particles, transitions, one drawing for stage and export | Done; speed on the Mac mini to be measured. See [Cinematic Animation](Cinematic-Animation.md) |
 | Egyptian language model (research) | Rule base, labels, dataset of 162 lines from the studio and 22 test sentences, export, checks, sounds by rule and our tokenizer built; the models are next. See [Egyptian Language Model](Egyptian-Language-Model.md#steps) |
 | Acted scenes: templates, cast, a voice for each person, places, camera, script as text | Done; made with the real voice engine, and Mostafa still has to hear the voices. See [Acted Scenes](Acted-Scenes.md) |
-| Picture stories: one idea as a short upright video, a simple figure acting out each sentence with props, key phrases and numbers, in a series frame | Planned (asked 2027-01-01 from a reel). The reel is studied and the work is split into eight independent pieces, A to H, each for its own thread. See [Picture Stories](Picture-Stories.md) |
+| Picture stories: one idea as a short upright video, a simple figure acting out each sentence with props, key phrases and numbers, in a series frame | In progress (asked 2027-01-01 from a reel). The reel is studied and the work is split into eight independent pieces, A to H, each for its own thread. Built so far: simple figures (B), props and places (C), number beats (E), series (G). See [Picture Stories](Picture-Stories.md) |
 | Reaction sounds: 55 laughs, gasps, sighs, applause and more, in a panel and by themselves in acted scenes | Done. See [Reaction Sounds](Reaction-Sounds.md) |
 | Annotations (callouts, arrows, shapes, highlights, spotlight, blur, pixelate, sketch motion) | Done on the timeline; drawn in exports; Lottie layers next. See [Annotations](Annotations.md) |
 | Motion: keyframes, behaviors, motion paths, zoom and pan, SmartFocus (PR H) | Done on the timeline, with the **Motion** panel; SmartFocus uses a sample track until recordings land. See [Motion](Motion.md) |
@@ -226,7 +226,7 @@ replaced; do not delete it.
 
 | Item | Notes |
 | --- | --- |
-| Picture stories, pieces A to H | Piece C (props and places) is built on its branch and waits for F's registration; piece E (number beats) is built in pull request 112. A, B and D are not started; F joins them, G needs A for the frame, H waits for pull request 106. The reel's narration was not turned into text, and whether it has sound effects is not known. See [Picture Stories](Picture-Stories.md#the-work-in-independent-pieces) and [Number Beats](Number-Beats.md). |
+| Picture stories, pieces A to H | Piece B (simple figures) is built: a second base in the avatar designer with poses and a silhouette look, waiting for F's registration; not yet judged by eye by Mostafa. Piece C (props and places) and piece E (number beats) are built. A and D are not in yet; F joins them, G needs A for the frame, H waits for pull request 106. The reel's narration was not turned into text, and whether it has sound effects is not known. See [Picture Stories](Picture-Stories.md#the-work-in-independent-pieces) [Simple Figures](Simple-Figures.md) and [Number Beats](Number-Beats.md). |
 | Create the production Firebase project and deploy | Follow [Deployment](Deployment.md); needs Mostafa's accounts. |
 | PostgreSQL storage for Option B | Repository plus Alembic migrations; FastAPI is in memory until then. |
 | SQL grader | SQL code problems only check regex criteria today. |

@@ -4,60 +4,20 @@
  * setting is a new row here and the place in draw.ts that reads it; stored designs without it get
  * its default. See docs/Avatar-Designer.md.
  */
+import { FIGURE_TABS } from "@/lib/figures/settings";
+import { choice, color, only, slider, strength, toggle, unless, type ChoiceSetting, type DesignValue, type Setting, type SettingTab } from "./settingTypes";
 
-export type DesignValue = string | number | boolean;
+export type { ChoiceSetting, ColorSetting, DesignFocus, DesignValue, Option, Setting, SettingTab, SliderSetting, SwitchSetting } from "./settingTypes";
+
+/** How a designed avatar is drawn: the detailed face from the waist up, or the simple whole figure (lib/figures). */
+export type DesignBase = "drawn" | "figure";
 
 /** A designed avatar: the drawing base and the value of each setting. */
 export interface AvatarDesign {
   version: 1;
-  /** How it is drawn. Only the drawn base exists today; a 3D base will read the same settings. */
-  base: "drawn";
+  base: DesignBase;
   values: Record<string, DesignValue>;
 }
-
-/** What a tile or the preview shows closely. */
-export type DesignFocus = "face" | "eyes" | "nose" | "mouth" | "head" | "figure";
-
-export interface Option {
-  id: string;
-  label: string;
-}
-interface Base {
-  id: string;
-  label: string;
-  /** Shown only when another setting has one of these values, or with `not`, none of them. */
-  when?: { id: string; is?: readonly DesignValue[]; not?: readonly DesignValue[] };
-}
-export type ChoiceSetting = Base & { type: "choice"; options: readonly Option[]; default: string; focus: DesignFocus };
-export type ColorSetting = Base & { type: "color"; swatches: readonly string[]; default: string; /** Offers "same as the hair" or "none" as an empty value. */ auto?: string };
-export type SliderSetting = Base & { type: "slider"; min: number; max: number; default: number };
-export type SwitchSetting = Base & { type: "switch"; default: boolean };
-export type Setting = ChoiceSetting | ColorSetting | SliderSetting | SwitchSetting;
-
-export interface SettingTab {
-  id: string;
-  label: string;
-  /** How closely the preview looks while this tab is open. */
-  focus: DesignFocus;
-  settings: readonly Setting[];
-}
-
-const options = (list: string): Option[] =>
-  list.split(",").map((s) => {
-    const label = s.trim();
-    return { id: label.toLowerCase().replace(/[^a-z0-9]+/g, "-"), label };
-  });
-const choice = (id: string, label: string, focus: DesignFocus, list: string, when?: Base["when"]): ChoiceSetting => {
-  const all = options(list);
-  return { type: "choice", id, label, focus, options: all, default: all[0].id, when };
-};
-const color = (id: string, label: string, swatches: readonly string[], when?: Base["when"], auto?: string): ColorSetting => ({ type: "color", id, label, swatches, default: auto ? "" : swatches[0], when, auto });
-/** From -100 to 100 around what is drawn, or from 0 to 100 for a strength. */
-const slider = (id: string, label: string, when?: Base["when"]): SliderSetting => ({ type: "slider", id, label, min: -100, max: 100, default: 0, when });
-const strength = (id: string, label: string, by: number, when?: Base["when"]): SliderSetting => ({ type: "slider", id, label, min: 0, max: 100, default: by, when });
-const toggle = (id: string, label: string, when?: Base["when"]): SwitchSetting => ({ type: "switch", id, label, default: false, when });
-const unless = (id: string, ...not: DesignValue[]) => ({ id, not });
-const only = (id: string, ...is: DesignValue[]) => ({ id, is });
 
 // No blue or purple: the studio's rule for its default theme (docs/Brand-and-Guardrails.md).
 export const SKIN_TONES = ["#d9a074", "#fbe3d0", "#f6d3b8", "#efc19c", "#e5b088", "#cf9062", "#bd7d50", "#a86a42", "#8f5836", "#754529", "#5b3520", "#442718"];
@@ -226,12 +186,22 @@ export const TABS: readonly SettingTab[] = [
 ];
 
 export const SETTINGS: readonly Setting[] = TABS.flatMap((t) => t.settings);
-export const settingById = (id: string): Setting | undefined => SETTINGS.find((s) => s.id === id);
+const FIGURE_SETTINGS: readonly Setting[] = FIGURE_TABS.flatMap((t) => t.settings);
+
+export const BASES: readonly { id: DesignBase; label: string }[] = [
+  { id: "drawn", label: "Detailed face" },
+  { id: "figure", label: "Simple figure" },
+];
+const baseOf = (raw: unknown): DesignBase => ((raw as { base?: unknown } | null)?.base === "figure" ? "figure" : "drawn");
+/** The tabs and the settings of a base. */
+export const tabsOf = (base: DesignBase = "drawn"): readonly SettingTab[] => (base === "figure" ? FIGURE_TABS : TABS);
+export const settingsOf = (base: DesignBase = "drawn"): readonly Setting[] => (base === "figure" ? FIGURE_SETTINGS : SETTINGS);
+export const settingById = (id: string, base: DesignBase = "drawn"): Setting | undefined => settingsOf(base).find((s) => s.id === id);
 
 /** Planned, so the full list is known before it is drawn. Shown in the designer and in the docs. */
 export const PLANNED: readonly string[] = [
   "3D base: the same settings on the 3D cartoon model, with full hand gestures",
-  "Whole figure with trousers, skirt, shoes, height and body type",
+  "The detailed face on a whole figure, with trousers, skirt, shoes and height (the simple figure is whole already)",
   "More of each part, and a slider for each half of the face",
   "Hair extensions, fringe and parting as settings of their own",
   "Face paint, tattoos and henna",
@@ -263,10 +233,11 @@ function cleanValue(s: Setting, v: unknown): DesignValue {
 export function cleanDesign(raw: unknown): AvatarDesign {
   const o = (raw && typeof raw === "object" ? raw : {}) as { values?: unknown };
   const values = (o.values && typeof o.values === "object" ? o.values : {}) as Record<string, unknown>;
-  return { version: 1, base: "drawn", values: Object.fromEntries(SETTINGS.map((s) => [s.id, cleanValue(s, values[s.id])])) };
+  const base = baseOf(raw);
+  return { version: 1, base, values: Object.fromEntries(settingsOf(base).map((s) => [s.id, cleanValue(s, values[s.id])])) };
 }
 
-export const designOf = (values: Record<string, DesignValue> = {}): AvatarDesign => cleanDesign({ values });
+export const designOf = (values: Record<string, DesignValue> = {}, base: DesignBase = "drawn"): AvatarDesign => cleanDesign({ base, values });
 
 /** What is wrong with a design written by hand, in words. Empty means all of it is used as written. */
 export function designProblems(raw: unknown): string[] {
@@ -274,9 +245,9 @@ export function designProblems(raw: unknown): string[] {
   if (!o.values || typeof o.values !== "object") return ["The design has no values."];
   const out: string[] = [];
   if (o.version !== 1) out.push("The version must be 1.");
-  if (o.base !== "drawn") out.push('The base must be "drawn".');
+  if (o.base !== "drawn" && o.base !== "figure") out.push('The base must be "drawn" or "figure".');
   for (const [id, v] of Object.entries(o.values)) {
-    const s = settingById(id);
+    const s = settingById(id, baseOf(o));
     if (!s) out.push(`There is no setting "${id}".`);
     else if (cleanValue(s, v) !== (typeof v === "string" && s.type === "color" ? v.toLowerCase() : v)) {
       const allowed = s.type === "choice" ? s.options.map((x) => x.id).join(", ") : s.type === "slider" ? `a whole number from ${s.min} to ${s.max}` : s.type === "color" ? "a color like #d9a074" : "true or false";
@@ -293,15 +264,17 @@ export function isShown(s: Setting, design: AvatarDesign): boolean {
 }
 
 /** Another look by chance, that still goes together: brows, beard and lashes follow, and most extras stay off. */
-export function randomDesign(random: () => number = Math.random, keep: Partial<Record<string, DesignValue>> = {}): AvatarDesign {
+export function randomDesign(random: () => number = Math.random, keep: Partial<Record<string, DesignValue>> = {}, base: DesignBase = "drawn"): AvatarDesign {
   const pick = <T,>(list: readonly T[]): T => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
   const values: Record<string, DesignValue> = {};
-  for (const s of SETTINGS) {
+  for (const s of settingsOf(base)) {
     if (s.type === "choice") values[s.id] = pick(s.options).id;
     else if (s.type === "color") values[s.id] = s.auto ? "" : pick(s.swatches);
     else if (s.type === "slider") values[s.id] = s.min < 0 ? Math.round((random() + random() - 1) * 45) : s.default;
     else values[s.id] = false;
   }
+  // A figure by chance keeps its drawing and its pose: only who it is changes.
+  if (base === "figure") return cleanDesign({ base, values: { ...values, style: "flat", pose: "stand", feeling: "calm", mirrored: false, ...keep } });
   const rarely = (id: string, chance: number) => random() > chance && (values[id] = (settingById(id) as ChoiceSetting).default);
   for (const [id, chance] of Object.entries({ texture: 0.5, freckles: 0.25, mark: 0.2, detail: 0.06, lines: 0.2, eyeColorTwo: 0.03, browDetail: 0.08, browBetween: 0.08, earShape: 0.5, shading: 0.3, chinDetail: 0.25, hairDye: 0.25, cover: 0.25, glasses: 0.35, piercing: 0.06, necklace: 0.3, wrist: 0.4, pattern: 0.4 })) rarely(id, chance);
   if (random() < 0.5) {

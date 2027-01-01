@@ -240,6 +240,28 @@ test("an avatar made in the designer goes to the library with the parts that wer
   await again.waitFor({ state: "hidden" });
 });
 
+// A simple figure (docs/Simple-Figures.md) is a second base of the same designer. Saving one here puts
+// it in the library, so the next test measures that it speaks and moves like every other avatar.
+test("a simple figure made in the designer goes to the library and shows its poses", async () => {
+  await button("Design an avatar").click();
+  const designer = page.getByRole("dialog", { name: "Design an avatar" });
+  await designer.getByRole("button", { name: "Worker", exact: true }).click();
+  await designer.getByRole("tab", { name: "Pose", exact: true }).click();
+  await designer.getByTestId("figure-poses").waitFor();
+  await designer.getByRole("radio", { name: "Pushing" }).check({ force: true });
+  await designer.getByLabel("Name").fill("Simple worker");
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "designer-figure.png") });
+  await designer.getByRole("button", { name: "Save avatar" }).click();
+  await designer.waitFor({ state: "hidden" });
+  const card = section("Cartoon").getByRole("listitem").filter({ hasText: "Simple worker" });
+  await card.getByRole("button", { name: "Design", exact: true }).click();
+  const again = page.getByRole("dialog", { name: "Design Simple worker" });
+  await again.getByRole("tab", { name: "Pose", exact: true }).click();
+  assert.equal(await again.getByRole("radio", { name: "Pushing" }).isChecked(), true);
+  await again.getByRole("button", { name: "Close", exact: true }).click();
+  await again.waitFor({ state: "hidden" });
+});
+
 // Mostafa (24 Dec): the studio's job is to move whichever avatar is picked. So every avatar in the
 // library, Real and Cartoon, must move its face (or its 3D model) while it talks; none may stay still.
 test("every avatar in the library moves while it talks", async (t) => {
