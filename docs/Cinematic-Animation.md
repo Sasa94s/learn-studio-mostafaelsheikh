@@ -132,6 +132,7 @@ Settings of one phrase:
 | **Look** | One of the six. The other settings stay. |
 | **Comes in with the word** | The spoken word that brings the phrase in, out of the words said while its clip is on. A new phrase takes the word said at the playhead. **The start of its clip** makes it come in with the clip. |
 | **Ahead of the word** | Starts it this many ms before the word (after it, with a minus), so a stamp can land exactly on the word. |
+| | A new stamp starts 250 ms ahead of its word by default, because its slam takes about that long to land. Changing the setting changes only that phrase. |
 | **Its words come one by one** | For a note and two colours: when the voice says the phrase's own words, each word comes as it is said; otherwise at the look's own pace. Off brings them together. |
 | **Size**, **Tilt** | Against the look's own. |
 | **Choose its place** | The middle of the phrase, across and down the picture. Each look has a place of its own until one is chosen. |

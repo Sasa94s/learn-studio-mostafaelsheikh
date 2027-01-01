@@ -101,7 +101,8 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [ ] **Picture stories, H: sounds on motion:** a sound on a prop's motion and between shots (after the page walkthrough sounds).
 - [ ] **Acted scenes, next:** add a woman's and a child's voice Mostafa approves; livelier acting from recordings with real feeling; light music from the media library; walking in, sitting and handing things over; saving your own scene as a template.
 - [x] **Page walkthrough:** explain web pages that move, like short tutorial reels: typed addresses, zooms, framed parts with tags, clicks, eight kinds of cards, numbered parts, a presenter with the words beside them, hidden private parts and five sounds, in upright and wide video, with three templates ([Page Walkthrough](Page-Walkthrough.md)).
-- [ ] **Page walkthrough, next:** capture a page by its address in the Mac app; pick parts from the page's own elements; a video of a page; save an own walkthrough as a template.
+- [x] **Page walkthrough, capture:** take the picture of a page's typed address in the Mac app, one press per address, in a hidden empty session, kept on this device ([Page Walkthrough](Page-Walkthrough.md)).
+- [ ] **Page walkthrough, next:** pick parts from the page's own elements; a video of a page; save an own walkthrough as a template.
 - [x] **A study of Mostafa's own recordings:** four videos measured for speech, head, face and lips ([Recording Studies](Recording-Studies.md)).
 - [x] **At the slides,** the first of Mostafa's four manners, as an acting style ([Acting styles](Cinematic-Animation.md#acting-styles)).
 - [ ] **The other three manners** (live solving, to the camera, interview), and the pace and pauses of all four as ways of speaking, each after a yes on a sample.
