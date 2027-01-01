@@ -276,7 +276,7 @@ skin and light of the picture stay as they are and nothing shimmers:
 - **Tongue:** for ل ن ت د the tip of the tongue rises behind the upper teeth (`tongueUp`), and for ث ذ
   it comes between the teeth (`tongueOut`), on every picture. Shut lips hide it.
 
-An uploaded portrait has no face map, so it follows as a whole picture. A **private avatar** (owner only) can carry a face map of its own, measured on its own portrait and saved with the avatar on this device: then its picture speaks like a kit picture does. The map is checked before it is used, and a private avatar with a map is still never published or exported. The map is never in git, the kit library or the public build.
+An uploaded portrait has no face map, so it follows as a whole picture. A **private avatar** (owner only) can carry a face map of its own, measured on its own portrait: it comes in a **face pack** (one JSON file with the picture and its map, see [Private avatars](Private-Avatars.md#use-them)), and it is saved with the avatar on this device. Then its picture speaks like a kit picture does. The map is checked before it is used, and a private avatar with a map is still never published or exported. The map is never in git, the kit library or the public build.
 
 A picture whose face map says more moves more. All three are optional, and a map without them plays
 exactly as before:

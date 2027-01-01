@@ -13,9 +13,20 @@ _Last reviewed: 2026-12-24._
 In **Stage Canvas → Avatars → My private avatars** (owner only):
 
 1. **New private cartoon**, then **Browse portrait…** and pick a picture from your computer. Save.
+   To make the picture move its mouth, eyes and brows, use **Browse face pack…** instead: one
+   `.json` file that holds the picture and the map of its face (see below). A picture without a
+   face map moves as a whole picture.
 2. **Put on stage** shows it in the Cartoon slot, like any other avatar. It is also in
    **Change avatar…** on the presenter's right-click menu, marked with a crossed-out eye.
 3. A rigged 3D model (`.glb`) can be added in the **Motion capture** panel, as for any avatar.
+
+**Face pack** (`learn-studio-face-pack`, version 1): one JSON file with the picture as a data URL
+(PNG, WebP or JPEG), its width and height, and the face map measured on that exact picture. The
+studio refuses a pack it cannot read and says why: not a face pack, an unknown version, a picture
+not stored inside the file, a damaged map, a map measured on another size, or a picture larger than
+768 px (the studio does not scale a picture under its map). Picking a plain picture after a pack
+removes the map. A pack is read on this device and saved only with the private avatar, like its
+picture; it is never in git, the kit library or the public build.
 
 Pictures of existing characters never go into the repository, the public build, the installed app
 or the shared project files. The studio has no list of them and downloads none.
