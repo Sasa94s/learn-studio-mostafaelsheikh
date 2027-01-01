@@ -94,7 +94,7 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [ ] **Picture stories, B: simple figures:** a simple whole-body figure in the avatar designer, with clothes, a pose library and a silhouette look.
 - [x] **Picture stories, C: props and places:** eight drawn props with their own motions, props as characters, and five places, drawn from the time alone ([Picture Stories](Picture-Stories.md#piece-c-props-and-places)).
 - [ ] **Picture stories, D: key-phrase looks:** six looks for a short phrase, brought in by the spoken word.
-- [ ] **Picture stories, E: number beats:** a counting number, a growing bar, a filling timer, a day and night dial and a diagram that draws itself.
+- [x] **Picture stories, E: number beats:** a counting number, a growing bar, a filling timer, a day and night dial and a diagram that draws itself; the drawings and their list are built, and the story panel places them (piece F) ([Number Beats](Number-Beats.md)).
 - [ ] **Picture stories, F: story scenes:** the script split into shots with figure, props, place and phrase, in the Picture story panel, with a check for pictures that stand still.
 - [ ] **Picture stories, G: series and parts:** a series that holds its parts, numbers them, shares the frame and passes captions to the Publish tab.
 - [ ] **Picture stories, H: sounds on motion:** a sound on a prop's motion and between shots (after the page walkthrough sounds).

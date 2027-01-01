@@ -226,7 +226,7 @@ replaced; do not delete it.
 
 | Item | Notes |
 | --- | --- |
-| Picture stories, pieces A to H | Piece C (props and places) is built on its branch and waits for F's registration. A, B, D and E are not started; F joins them, G needs A for the frame, H waits for pull request 106. The reel's narration was not turned into text, and whether it has sound effects is not known. See [Picture Stories](Picture-Stories.md#the-work-in-independent-pieces). |
+| Picture stories, pieces A to H | Piece C (props and places) is built on its branch and waits for F's registration; piece E (number beats) is built in pull request 112. A, B and D are not started; F joins them, G needs A for the frame, H waits for pull request 106. The reel's narration was not turned into text, and whether it has sound effects is not known. See [Picture Stories](Picture-Stories.md#the-work-in-independent-pieces) and [Number Beats](Number-Beats.md). |
 | Create the production Firebase project and deploy | Follow [Deployment](Deployment.md); needs Mostafa's accounts. |
 | PostgreSQL storage for Option B | Repository plus Alembic migrations; FastAPI is in memory until then. |
 | SQL grader | SQL code problems only check regex criteria today. |
