@@ -14,6 +14,7 @@ const path = require("node:path");
 const { after, before, test } = require("node:test");
 const { _electron } = require("playwright-core");
 const { useTestMicrophone } = require("./microphone");
+const { useTestScreen } = require("./screen");
 
 const ROOT = path.join(__dirname, "..");
 const SHOTS = process.env.LEARN_STUDIO_E2E_SHOTS;
@@ -36,6 +37,7 @@ async function launch() {
   page.on("dialog", (d) => void d.accept());
   await page.getByRole("region", { name: "Timeline", exact: true }).waitFor({ timeout: 60_000 });
   await useTestMicrophone(page);
+  await useTestScreen(page);
 }
 
 const shot = async (name) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
@@ -97,7 +99,7 @@ test("a sentence said again replaces the mistake without stopping the recording"
   await openPanel();
   await page.getByRole("radio", { name: /Voice only/ }).click();
   await page.getByRole("checkbox", { name: /Read the script/ }).uncheck();
-  await page.getByRole("button", { name: "Check my sound" }).click();
+  await page.getByRole("button", { name: "Test the microphone" }).click();
   await page.getByText("Sounds good.").waitFor();
   await shot("panel");
   await page.getByRole("button", { name: "Record", exact: true }).click();
@@ -184,6 +186,67 @@ test("without Screen Recording allowed, the panel says what to do", async () => 
   await refuse(false);
   await again();
   await page.getByRole("radio", { name: /Screen 1/ }).waitFor();
+});
+
+test("every input has its own test before recording, and the shared screen is recorded without asking again", async () => {
+  await openPanel();
+  await page.getByRole("radio", { name: /Screen lesson/ }).click();
+  for (const name of [/My camera too/, /^Microphone/, /System audio/]) await page.getByRole("checkbox", { name }).check();
+  const tests = page.getByRole("region", { name: "Test before recording" });
+  const row = (name) => tests.getByRole("listitem", { name, exact: true });
+  const rows = ["Screen", "Camera", "Microphone", "System audio"];
+  const shares = () => page.evaluate(() => window.testScreen.shares.map((s) => s.getTracks().some((t) => t.readyState === "live")));
+  // The microphone worked in the first test, and the panel remembers.
+  for (const name of rows) await row(name).getByText(name === "Microphone" ? "Works" : "Not tested", { exact: true }).waitFor();
+  assert.deepEqual(await shares(), [], "nothing is shared until a test is asked for");
+
+  await tests.getByRole("button", { name: "Test all" }).click();
+  for (const name of rows) await row(name).getByText("Works", { exact: true }).waitFor();
+  await row("Screen").getByText("This is what will be recorded.").waitFor();
+  await row("Screen").getByText("1280 × 720").waitFor();
+  await row("Camera").getByText("This is how you will look.").waitFor();
+  await row("System audio").getByText("The computer's sound is coming in.").waitFor();
+  for (const name of ["Microphone", "System audio"]) {
+    await row(name).getByRole("button", { name: /5 seconds?/ }).click();
+    await row(name).getByRole("button", { name: "Playing your test…" }).waitFor();
+    await row(name).getByRole("button", { name: /5 seconds?/ }).waitFor();
+    assert.ok(await row(name).getByRole("button", { name: "Play it again" }).isEnabled());
+  }
+  await shot("input-tests");
+
+  // Another window is shown as soon as it is picked, and a black picture is said in words.
+  await page.getByRole("radio", { name: /Notes/ }).click();
+  await until("the new window is shared", async () => (await shares()).join() === "false,true");
+  await page.evaluate(() => void (window.testScreen.black = true));
+  await row("Screen").getByText(/The picture is black/).waitFor();
+  await row("Screen").getByText("Needs a look").waitFor();
+  await page.evaluate(() => void (window.testScreen.black = false));
+  await row("Screen").getByText("Works", { exact: true }).waitFor();
+
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await bar().waitFor();
+  assert.equal(await tests.locator("video").count(), 0, "the tests close when the recording starts");
+  assert.equal((await shares()).length, 2, "the screen is not asked for again");
+  await wait(2500);
+  await page.getByRole("button", { name: "Stop recording" }).click();
+  const review = page.getByRole("dialog", { name: /^Review of/ });
+  await review.waitFor({ timeout: 30_000 });
+  const take = await page.evaluate(() => JSON.parse(localStorage.getItem("learn-studio.recording-takes.v1"))[0]);
+  assert.deepEqual(take.media.map((m) => m.kind).sort(), ["camera", "mic", "screen", "system-audio"]);
+  await page.keyboard.press("Escape");
+  await review.waitFor({ state: "detached" });
+  assert.deepEqual(await shares(), [false, false]);
+
+  // Refused, the row says why, and closing a test closes what it opened.
+  await page.evaluate(() => void (window.testScreen.refuse = true));
+  await row("Screen").getByRole("button", { name: "Test the screen" }).click();
+  await row("Screen").getByText(/permission was refused/).waitFor();
+  await page.evaluate(() => void (window.testScreen.refuse = false));
+  await row("Screen").getByRole("button", { name: "Test the screen" }).click();
+  await row("Screen").getByText("This is what will be recorded.").waitFor();
+  await row("Screen").getByRole("button", { name: "Stop testing the screen" }).click();
+  assert.deepEqual(await shares(), [false, false, false]);
+  for (const name of [/My camera too/, /System audio/]) await page.getByRole("checkbox", { name }).uncheck();
 });
 
 test("several takes of one caption are compared word for word, joined, and changed later", async () => {

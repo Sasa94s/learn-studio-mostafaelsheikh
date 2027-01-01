@@ -23,7 +23,7 @@ import { pointerIsTracked } from "@/components/workspace/ResizeHandles";
 import type { WindowMode } from "@/components/workspace/WindowButtons";
 import { WindowFrame } from "@/components/workspace/WindowFrame";
 import { MicMeter } from "./MicMeter";
-import { SourceCheck } from "./SourceCheck";
+import { InputTests } from "./InputTests";
 import { openCaptionTakes, useOpenCaption } from "./captionTakesStore";
 import { changeRecordingSettings, optionsFor, useRecordingSettings } from "./recordingSettings";
 import { useReadyDevices } from "./useReadyDevices";
@@ -133,7 +133,6 @@ function CaptionTakes({ captionId, minimized, big }: { captionId: string; minimi
   /** The playhead while nothing plays, in words from the start of the caption. */
   const [head, setHead] = useState(0);
   const [playing, setPlaying] = useState<Playing | null>(null);
-  const [checking, setChecking] = useState(false);
   const [together, setTogether] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -312,7 +311,6 @@ function CaptionTakes({ captionId, minimized, big }: { captionId: string; minimi
   /** Records the picked words again, or a new take in the layer above `standing`. */
   const record = async (replaces: Selected | null = selected, standing = shown?.take.id ?? null) => {
     stopPlaying();
-    setChecking(false);
     controller.clearError();
     // The take that was just saved is there already, before the window is drawn again.
     const now = takesOfCaption(controller.getSnapshot().takes, scene, caption);
@@ -592,10 +590,7 @@ function CaptionTakes({ captionId, minimized, big }: { captionId: string; minimi
                     </span>
                   )}
                 </div>
-                {checking && <SourceCheck options={nextOptions} />}
-                <button type="button" aria-expanded={checking} onClick={() => setChecking((c) => !c)} className="text-accent underline-offset-2 hover:underline">
-                  {checking ? "Close the check" : nextMode === "camera" ? "Check my picture and sound" : "Check my sound"}
-                </button>
+                <InputTests options={nextOptions} />
               </>
             ) : phase === "countdown" ? (
               <div className="flex items-center gap-3">

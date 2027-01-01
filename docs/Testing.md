@@ -79,6 +79,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/cursor/timeline.test.ts` | Recording-to-timeline time through trim and speed; `cursorEffects` on a screen clip survives a save and load; keystroke clips placed where the keys play, made again without duplicates, locked tracks left alone, broken payloads dropped. |
 | `src/lib/recording/prompter.test.ts` | Script reader: a lesson's scripts, Arabic direction, position by words per minute, line steps, the script track (skipped and repeated lines), captions from it, the voice gate, settings repair. |
 | `src/lib/recording/lineUp.test.ts`, `follow.test.ts`, `montage.test.ts`, `captionTakes.test.ts` | Several takes of a caption: the same words found in a slower, later and quieter take, words estimated from pauses, where a caption splits; choosing, splitting, moved cuts and one level; on the timeline, room made and given back, the AI voice and the avatar leaving and coming back, one shared track, locked tracks; numbers and layers of takes, a part that was said again in its place; a picture that waits for its word and never goes back. |
+| `src/lib/recording/picture.test.ts` | The picture of an input: black, too dark for a camera, a dark theme on a screen is fine. |
 | `src/lib/recording/devices.test.ts` | Devices kept ready: opened together, a copy for each recording, closed when not wanted, unplugged ones noticed, Bluetooth microphones not held. |
 | `src/lib/live/live.test.ts` | Live streaming: platforms start switched off, stored settings repaired, what stops a platform from going live, upload needed and the quality that fits, the quality following the internet, and the picture layouts for wide and upright. |
 | `src/lib/interactive/player.test.ts` | In-video quizzes stop forward playback and long seeks, the seek limit, grading, hotspot timing and link safety, chapters, Arabic transcript search, authoring problems, and the round trip through timeline markers and hotspot clips. |
@@ -234,9 +235,13 @@ exports two seconds around the laugh: the laugh is heard before the voice. It ta
 ### Recording, end to end
 
 `e2e/recording.e2e.js` records with Chromium's fake camera and a microphone made in the page
-(`e2e/microphone.js`) that "says" three sentences, each a tone, over and over. No real device is opened. It takes about six minutes. It checks that:
+(`e2e/microphone.js`) that "says" three sentences, each a tone, over and over, and a screen made in the page
+(`e2e/screen.js`). No real device is opened and the real screen is not captured. It takes about seven minutes. It checks that:
 
-- the sound check says *Sounds good*, and a running take is already on the disk;
+- every input has its own test: the screen and the camera are seen, the microphone and the system audio are played back, a black
+  or refused screen is said in words, another window is shown when it is picked, the recording carries on with the shared screen
+  without asking again, and a closed test leaves nothing open;
+- the microphone's test says *Sounds good*, and a running take is already on the disk;
 - **Say it again** leaves the mistake out of the review, of playback and of the timeline, where the
   two parts meet, and the saved file has its length;
 - in the script reader, **R** goes back to the line and the review names it;
