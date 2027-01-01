@@ -103,7 +103,7 @@ function plan(ctx: Ctx, p: PhraseParams, box: PhraseBox, env: PhraseEnv, shrink 
   const rtl = isRtl(p.text);
   // On a tall frame the width is small, so letters take a larger share of it.
   // A phrase is never smaller than this on the picture, so a short one still reads on a phone.
-  const wanted = Math.max(box.w * 0.05, box.w * 0.068 * look.scale * (p.size ?? 1) * shrink * (box.w / box.h < 0.8 ? 1.7 : 1));
+  const wanted = Math.max(box.w * 0.085, box.w * 0.068 * look.scale * (p.size ?? 1) * shrink * (box.w / box.h < 0.8 ? 1.7 : 1));
   const boxed = look.id === "stamp" || look.id === "ribbon" || look.id === "tag";
   const room = box.w * (1 - 2 * EDGE) * (look.id === "ribbon" ? 0.8 : 0.9);
   let em = wanted;
