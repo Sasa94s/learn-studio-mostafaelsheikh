@@ -141,23 +141,6 @@ export function drawHair(r: Reader, l: Layout, line: number): HairLayers {
       for (let i = 0; i < 8; i++) front += strand(curve([[MID - w * 0.62 + i * w * 0.17, 202 - (i % 3) * 3], [MID - w * 0.6 + i * w * 0.16, 170 - h * 0.35], [MID - w * 0.34 + i * w * 0.13, 146 - h * 0.62]]), i, 3.4);
       break;
     }
-    case "close-crop": {
-      // Curly hair cut close to the head: a smooth outline, and tiny kinks that only just show.
-      const y = 200 - rise;
-      const line0: Pt[] = [[-0.95, 300], [-0.93, 256], [-0.87, y + 40], [-0.76, y + 13], [-0.45, y + 1], [0, y - 4], [0.45, y + 1], [0.76, y + 13], [0.87, y + 40], [0.93, 256], [0.95, 300]];
-      const shape = cap(5 + 9 * v, 1 + 3 * v, 292, line0);
-      front = fill(shape, paint, line > 0 ? `stroke="${ink}" stroke-width="${n(line * 0.8)}"` : "");
-      const rnd = seeded(23);
-      for (const [x, yy] of along(line0.map(([x, yy]): Pt => [MID + x * w, yy]), 6)) front += stroke(`M${n(x)} ${n(yy - 4)}q${n((rnd() - 0.5) * 4)} 3 ${n((rnd() - 0.5) * 5)} ${n(3 + rnd() * 4)}`, base, 1.8, 'opacity=".6"');
-      let kinks = "";
-      for (let i = 0; i < 900; i++) {
-        const [x, yy, q, a] = [MID + (rnd() - 0.5) * 2.08 * w, lerp(104, 292, rnd()), 2 + rnd() * 1.6, rnd() * 6.283];
-        const [dx, dy] = [Math.cos(a) * q, Math.sin(a) * q];
-        kinks += `M${n(x)} ${n(yy)}q${n(dx - dy)} ${n(dy + dx)} ${n(dx * 2)} ${n(dy * 2)}`;
-      }
-      front += `<clipPath id="crop"><path d="${shape}"/></clipPath><g clip-path="url(#crop)">${stroke(kinks, tone(base, 0.24), 1.2, 'opacity=".5"')}</g>`;
-      break;
-    }
     case "cropped-curls": {
       // Tight curls cut short: a bumpy outline, small coils all over, and a hairline that ends in single hairs.
       const y = 200 - rise;

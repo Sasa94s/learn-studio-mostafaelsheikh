@@ -130,8 +130,7 @@ export const TABS: readonly SettingTab[] = [
       slider("browThick", "Thickness", unless("brows", "none")),
       slider("browHeight", "Height", unless("brows", "none")),
       slider("browTilt", "Tilt", unless("brows", "none")),
-      slider("browSpace", "Distance apart", unless("brows", "none")),
-      choice("browBetween", "Between the brows", "eyes", "Clear, Fine hairs, Joined", unless("brows", "none")),
+      choice("browBetween", "Between the brows", "eyes", "Clear, Fine hairs", unless("brows", "none")),
       choice("browDetail", "Brow detail", "eyes", "None, Slit, Two slits", unless("brows", "none")),
     ],
   },
@@ -148,9 +147,6 @@ export const TABS: readonly SettingTab[] = [
     id: "mouth", label: "Mouth", focus: "mouth",
     settings: [
       choice("lips", "Lip shape", "mouth", "Medium, Full, Thin, Heart, Wide, Full lower lip"),
-      slider("upperLip", "Upper lip fullness"),
-      slider("lowerLip", "Lower lip fullness"),
-      choice("lipTint", "Natural lip color", "mouth", "Rosy, Muted, Pink, Brown"),
       slider("mouthWidth", "Width"),
       slider("mouthHeight", "Height"),
       slider("smile", "Smile"),
@@ -177,12 +173,12 @@ export const TABS: readonly SettingTab[] = [
   {
     id: "hair", label: "Hair", focus: "head",
     settings: [
-      choice("hair", "Hairstyle", "head", "Short, Buzz cut, Side part, Slicked back, Quiff, Cropped curls, Close crop, Curly, Afro, Bob, Long straight, Long wavy, Long curls, Bun, Ponytail, Braids, None"),
+      choice("hair", "Hairstyle", "head", "Short, Buzz cut, Side part, Slicked back, Quiff, Cropped curls, Curly, Afro, Bob, Long straight, Long wavy, Long curls, Bun, Ponytail, Braids, None"),
       color("hairColor", "Hair color", HAIR_TONES),
       choice("hairDye", "Hair dye", "head", "None, Tips, Fade, Highlights, Roots", unless("hair", "none")),
       color("dyeColor", "Dye color", ["#d6a75f", "#c9683a", "#a23e34", "#e08a9a", "#2f7d5b", "#ecd19a", "#2b1d18"], unless("hairDye", "none")),
       slider("hairVolume", "Volume", unless("hair", "none", "buzz-cut")),
-      slider("hairline", "Hairline height", only("hair", "short", "buzz-cut", "quiff", "cropped-curls", "close-crop")),
+      slider("hairline", "Hairline height", only("hair", "short", "buzz-cut", "quiff", "cropped-curls")),
       choice("cover", "Head cover", "head", "None, Hijab, Turban, Taqiyah, Cap, Beanie, Headband"),
       color("coverColor", "Head cover color", ["#2f7d5b", "#d9a441", "#f1ead8", "#d58d84", "#a23e34", "#6f4a2f", "#d3bd94", "#3a3c40", "#1f2022"], unless("cover", "none")),
     ],
@@ -191,7 +187,6 @@ export const TABS: readonly SettingTab[] = [
     id: "beard", label: "Beard", focus: "mouth",
     settings: [
       choice("beard", "Beard", "mouth", "None, Stubble, Trimmed, Short, Full, Long, Goatee, Moustache, Moustache and stubble"),
-      slider("beardFill", "Beard fullness", only("beard", "trimmed")),
       color("beardColor", "Beard color", HAIR_TONES, unless("beard", "none"), "Same as hair"),
     ],
   },

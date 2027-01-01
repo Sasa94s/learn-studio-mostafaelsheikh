@@ -76,8 +76,7 @@ export function layoutOf(r: Reader) {
   const eyeY = 306 - 14 * r.num("eyeHeight");
   const noseLong: Record<string, number> = { button: -8, long: 13, upturned: -6 };
   const noseY = 384 + (noseLong[r.text("nose")] ?? 0) + 11 * r.num("noseLength") - 8 * r.num("noseHeight");
-  const lipShape = LIPS[r.text("lips")];
-  const lip = { ...lipShape, up: lipShape.up * (1 + 0.5 * r.num("upperLip")), low: lipShape.low * (1 + 0.5 * r.num("lowerLip")) };
+  const lip = LIPS[r.text("lips")];
   const mouthY = Math.max(noseY + 34 + lip.up * 0.6, 436 + f.long * 0.4 - 9 * r.num("mouthHeight"));
   return { wide, right, chinY, jawX: wide * jaw, eye, eyeW, eyeX, eyeY, noseY, lip, mouthY: Math.min(mouthY, chinY - 34), mouthW: 50 * lip.w * (1 + 0.18 * r.num("mouthWidth")), bodyY: 566 + 12 * r.num("neck") };
 }
@@ -146,15 +145,7 @@ function lidColor(r: Reader): string {
 }
 const LINER: Record<string, { px: number; wing: number }> = { none: { px: 4.5, wing: 0 }, thin: { px: 6, wing: 0 }, winged: { px: 7, wing: 20 }, "bold-wing": { px: 10, wing: 32 }, kohl: { px: 8, wing: 7 } };
 const linerColor = (r: Reader) => (r.is("liner", "none") ? tone(r.text("skin"), -0.78) : r.text("linerColor"));
-/** How much of the skin's own red, green and blue light the lips keep, so they follow every skin tone. */
-const LIP_KEEPS: Record<string, readonly [number, number, number]> = { muted: [0.68, 0.5, 0.62], pink: [0.92, 0.5, 0.68], brown: [0.5, 0.36, 0.4] };
-function naturalLip(r: Reader): string {
-  const skin = r.text("skin");
-  const keeps = LIP_KEEPS[r.text("lipTint")];
-  if (!keeps) return blend(skin, "#a8413a", lightness(skin) > 0.45 ? 0.42 : 0.3);
-  const light = toRgb(skin).map((v, i) => 255 * Math.pow(Math.pow(v / 255, 2.2) * keeps[i], 1 / 2.2));
-  return `#${light.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
-}
+const naturalLip = (skin: string) => blend(skin, "#a8413a", lightness(skin) > 0.45 ? 0.42 : 0.3);
 
 /** Where the face is, for the player that moves it (pictureFace.ts). */
 export function faceMapOf(r: Reader, l: Layout, chin: readonly Pt[], ground: number): PictureFaceMap {
@@ -162,7 +153,7 @@ export function faceMapOf(r: Reader, l: Layout, chin: readonly Pt[], ground: num
   const mirror = (p: readonly Pt[]) => [...p].reverse().map(flip);
   const mouth = mouthLine(r, l);
   const from = Math.min(...upper.map((p) => p[1])) - 2;
-  const lips = r.is("lipstick", "none") ? naturalLip(r) : r.text("lipColor");
+  const lips = r.is("lipstick", "none") ? naturalLip(r.text("skin")) : r.text("lipColor");
   return {
     width: WIDTH,
     height: HEIGHT,
@@ -304,7 +295,7 @@ function drawMouth(r: Reader, l: Layout): { defs: string; art: string } {
   const skin = r.text("skin");
   const line = mouthLine(r, l);
   const { lip } = l;
-  const bare = naturalLip(r);
+  const bare = naturalLip(r.text("skin"));
   const painted = !r.is("lipstick", "none");
   const color = painted ? blend(bare, r.text("lipColor"), 0.15 + 0.85 * r.num("lipStrength")) : bare;
   const side = (h: number, bow: number, up: boolean): Pt[] =>
@@ -423,7 +414,7 @@ function drawBrows(r: Reader, l: Layout): string {
   const color = r.text("browColor") || tone(r.text("hairColor"), lightness(r.text("hairColor")) > 0.55 ? -0.35 : -0.12);
   const thick = k.thick * (1 + 0.5 * r.num("browThick"));
   const base = l.eyeY - l.eye.up * 1.14 - 22 + (k.low ?? 0) - 10 * r.num("browHeight");
-  const from = Math.max(MID + 9, MID + l.eyeX - 37 - (k.low ? 7 : 0) + 14 * r.num("browSpace"));
+  const from = Math.max(MID + 9, MID + l.eyeX - 37 - (k.low ? 7 : 0));
   const long = 82 * k.long;
   const rise = k.rise + 14 * r.num("browTilt");
   const mid = (s: number): Pt => {
@@ -461,13 +452,11 @@ function drawBrows(r: Reader, l: Layout): string {
   const ring = r.is("piercing", "brow") ? oval(mid(0.86)[0], mid(0.86)[1] - half(0.86) - 4, 3.4, 3.4, "#dfe2de", 'stroke="#6b6e69" stroke-width="1.2"') + oval(mid(0.9)[0], mid(0.9)[1] + half(0.9) + 5, 3.4, 3.4, "#dfe2de", 'stroke="#6b6e69" stroke-width="1.2"') : "";
   o = `${o}${cuts}${ring}<g transform="translate(${2 * MID} 0) scale(-1 1)">${o}</g>`;
   if (!r.is("browBetween", "clear")) {
-    const joined = r.is("browBetween", "joined");
     const rnd = seeded(41);
     const wide = from - MID + 6;
-    if (joined) o += oval(MID, mid(0)[1], wide, half(0) * 0.8, color, 'opacity=".45" filter="url(#b3)"');
-    for (let i = 0; i < (joined ? 44 : 20); i++) {
+    for (let i = 0; i < 20; i++) {
       const u = (rnd() - 0.5) * 2;
-      o += stroke(`M${n(MID + u * wide)} ${n(mid(0)[1] + (rnd() - 0.4) * half(0) * 1.7)}q${n(u * 2)} -4 ${n(u * 5)} -7`, color, joined ? 1.9 : 1.5, `opacity="${joined ? 0.8 : 0.5}"`);
+      o += stroke(`M${n(MID + u * wide)} ${n(mid(0)[1] + (rnd() - 0.4) * half(0) * 1.7)}q${n(u * 2)} -4 ${n(u * 5)} -7`, color, 1.5, 'opacity="0.5"');
     }
   }
   return o;
@@ -478,16 +467,13 @@ function trimmedBeard(r: Reader, l: Layout, color: string, light: string): { art
   const my = l.mouthY;
   const w = l.mouthW;
   const lipLow = my + l.lip.low;
-  // A lighter beard is shorter, lets the skin show and leaves the chin under the lip free.
-  const amount = r.num("beardFill");
-  const less = Math.max(0, -amount);
-  const edge = lowerEdge(l, 3 + 2 * amount, 7 + 7 * amount);
+  const edge = lowerEdge(l, 3, 7);
   const cheek = l.wide * 0.98;
-  const inner: Pt[] = [[MID + cheek - 14, 296], [MID + cheek * 0.86, 372], [MID + cheek * 0.72, my - 16], [MID + w + 24, my - 2], [MID + w + 13, my + 12], [MID + w * lerp(0.86, 1.15, less), lerp(lipLow + 9, l.chinY - 34, less)], [MID + w * lerp(0.42, 0.62, less), lerp(lipLow + 17, l.chinY - 20, less)], [MID, lerp(lipLow + 19, l.chinY - 22, less)]];
+  const inner: Pt[] = [[MID + cheek - 14, 296], [MID + cheek * 0.86, 372], [MID + cheek * 0.72, my - 16], [MID + w + 24, my - 2], [MID + w + 13, my + 12], [MID + w * 0.86, lipLow + 9], [MID + w * 0.42, lipLow + 17], [MID, lipLow + 19]];
   const area = `${poly(edge, false)}L${curve([...inner, ...inner.slice(0, -1).reverse().map(flip)]).slice(1)}Z`;
   const outer = `${poly(edge, false)}L${n(MID + l.wide + 8)} 296H${n(MID - l.wide - 8)}Z`;
   const rnd = seeded(29);
-  let o = `<clipPath id="beard"><path d="${outer}"/></clipPath><g clip-path="url(#beard)">${fill(area, color, 'opacity=".34" filter="url(#b8)"')}${fill(area, color, `opacity="${(0.76 + (amount > 0 ? 0.2 : 0.36) * amount).toFixed(2)}" filter="url(#b3)"`)}`;
+  let o = `<clipPath id="beard"><path d="${outer}"/></clipPath><g clip-path="url(#beard)">${fill(area, color, 'opacity=".34" filter="url(#b8)"')}${fill(area, color, 'opacity="0.76" filter="url(#b3)"')}`;
   // Single hairs outside the edge, so it does not end in a line.
   const border = along(inner, 10);
   for (let i = 0; i < 330; i++) {

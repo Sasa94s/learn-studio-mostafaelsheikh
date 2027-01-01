@@ -35,12 +35,12 @@ Blue and purple need **Allow blue and purple (neon palette)**, as everywhere in 
 | Skin | Any tone; 5 textures with strength; freckles; beauty mark; vitiligo, birthmark, scar, pimples; lines |
 | Eyes | 8 shapes; any color, or one for each eye; size, distance, height, tilt, iris |
 | Lashes | Natural, full, doll, and three kinds of extensions; any color; length, curl, lower lashes |
-| Brows | 8 shapes or none; color; thickness, height, tilt, distance apart; fine hairs or joined in the middle; slits |
+| Brows | 8 shapes or none; color; thickness, height, tilt; fine hairs between them; slits |
 | Nose | 8 shapes; width, length, height |
-| Mouth | 6 lip shapes; fullness of each lip; 4 natural lip colors that follow the skin tone; width, height, smile |
+| Mouth | 6 lip shapes; width, height, smile |
 | Make-up | Eyeshadow, eyeliner, lipstick and blush, each with styles, color and strength; contour; highlighter |
-| Hair | 16 styles or none; any color; tips, fade, highlights, roots; volume; hairline height for short styles; hijab, turban, taqiyah, cap, beanie, headband |
-| Beard | 8 styles or none; fullness of the trimmed one; its own color |
+| Hair | 15 styles or none; any color; tips, fade, highlights, roots; volume; hairline height for short styles; hijab, turban, taqiyah, cap, beanie, headband |
+| Beard | 8 styles or none; its own color |
 | Accessories | Glasses, lenses, earrings, piercing, necklace, watch or bracelet, headphones |
 | Outfit | 10 outfits; two colors; 5 patterns |
 | Body | 4 hand poses, build, neck length and width, outline thickness |
@@ -88,7 +88,7 @@ Every part is our own drawing. No art was taken from another product.
 
 To make an avatar look like one person, measure the photo first (distances as a share of the face's width: eyes, brows, nose,
 mouth, chin, hairline), set the sliders from it, then choose the shapes. **Hooded** eyes, **Full tapered** brows, a **Strong** nose, a
-**Trimmed** beard with its fullness, **Cropped curls**, **Close crop**, the fullness of each lip, natural lip colors, **Detailed** ears and **Sculpted** shading were added for this. A recipe of a real person's
+**Trimmed** beard, **Cropped curls**, **Detailed** ears and **Sculpted** shading were added for this. A recipe of a real person's
 face stays out of this repository.
 
 A file written before a setting existed gets that setting's default.
