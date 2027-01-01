@@ -20,6 +20,7 @@
  * ```
  */
 import type { Skit } from "./skit";
+import type { Story } from "./story";
 import type { LineVoice } from "@/lib/voice/lineVoice";
 import type { StageAnimationStyle, StageLayerId } from "./blueprint";
 
@@ -172,6 +173,8 @@ export interface Scene {
   voicedLines?: string[];
   /** The scene is acted: who is in it and what they say (types/skit.ts). */
   skit?: Skit;
+  /** The scene is a picture story: a narrator, and a shot for every sentence (types/story.ts). */
+  story?: Story;
 }
 
 export interface LessonVideo {

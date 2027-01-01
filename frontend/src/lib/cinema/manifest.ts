@@ -127,6 +127,12 @@ const skit = shape({
   cast: list(shape({ id, name: text, look: opt(object), energy: num(0, 1) })),
   lines: list(timed({ id, who: id, text, emotion: id, gesture: id, visemes: list(object) })),
 });
+const story = shape({
+  endMs: whole,
+  maxStillMs: whole,
+  change: oneOf("cut", "fade"),
+  shots: list(timed({ id, text, beat: id, place: id, untilMs: whole, figures: list(shape({ look: id, pose: id, feeling: id, side: id })), props: list(shape({ prop: id, motion: id, word: whole, side: id })), wordMs: list(whole) })),
+});
 const levels = list(num(0, 1));
 const manifest = shape(
   {
@@ -138,7 +144,7 @@ const manifest = shape(
     durationMs: whole,
     backgroundColor: is((v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v), "must be a #rrggbb color"),
     scenes: list(
-      shape({ id, title: text, startMs: whole, durationMs: whole, transition: opt(shape({ type: id, durationMs: whole, scope: oneOf("scene", "layers"), layerIds: list(id), seed: whole })), skit: opt(skit) })
+      shape({ id, title: text, startMs: whole, durationMs: whole, transition: opt(shape({ type: id, durationMs: whole, scope: oneOf("scene", "layers"), layerIds: list(id), seed: whole })), skit: opt(skit), story: opt(story) })
     ),
     tracks: list(
       shape({

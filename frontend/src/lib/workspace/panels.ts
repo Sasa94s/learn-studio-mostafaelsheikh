@@ -33,6 +33,7 @@ export type PanelId =
   | "captions"
   | "cinema"
   | "skit"
+  | "story"
   | "reactions";
 
 /** Which edge a panel's x is measured from, so panels stay put when the window resizes. */
@@ -261,6 +262,13 @@ export const PANELS: PanelDef[] = [
     id: "skit",
     title: "Acted scene",
     hint: "Teach through a scene that people act: templates, cast, voices, script, places and camera",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
+  },
+  {
+    id: "story",
+    title: "Picture story",
+    hint: "Turn a script into shots: a figure acts each sentence with props, a place, a key phrase and numbers",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
   },

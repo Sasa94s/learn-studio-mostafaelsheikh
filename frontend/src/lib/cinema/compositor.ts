@@ -40,6 +40,7 @@ import { drawAnnotations, drawTitles, titleBox } from "./drawOverlays";
 import { drawSubtitle } from "./drawSubtitles";
 import { drawTransition, layerTransition } from "./drawTransition";
 import { drawCard, drawName, drawSkit, skitFaces, type DrawPresenter } from "@/lib/skits/draw";
+import { drawStory } from "@/lib/story/draw";
 import { evaluateProjectAtTime } from "./evaluate";
 import type { CinemaAssets } from "./prepare";
 
@@ -165,6 +166,8 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
     c.restore();
   };
   if (skit) drawSkit(ctx, skit.of, skit.state, opts.theme, tok, presenterPart, "place");
+  // A picture story fills the picture itself; what the author adds on the timeline is drawn over it.
+  if (s.story) drawStory(ctx, s.story.of, s.story.state, sceneStart(s, f) + s.localMs, { x: 0, y: 0, w: W, h: H }, { theme: opts.theme, font: `"${preset.dialogueTheme.arabicFont}", "${preset.dialogueTheme.latinFont}", system-ui, sans-serif` });
   for (const m of s.media) drawMedia(ctx, f, m);
   const blur = depthBlurPx(s.effects, W);
   if (blur > 0.3) blurInPlace(ctx, blur);
