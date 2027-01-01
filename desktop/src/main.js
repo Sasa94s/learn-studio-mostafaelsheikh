@@ -5,6 +5,7 @@ const path = require("node:path");
 const { app, BrowserWindow, Menu, Tray, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell, systemPreferences } = require("electron");
 const { resolveConfig, isAppUrl } = require("./config");
 const { watchFullScreen } = require("./fullScreen");
+const { capturePage } = require("./pageCapture");
 const { resolveStaticPath, mimeType } = require("./staticFiles");
 const { signInWithBrowser } = require("./googleAuth");
 const { cloudSignIn, cloudRefresh } = require("./cloudAuth");
@@ -410,6 +411,21 @@ ipcMain.handle("desktop:media-remove", (event, name) => {
 ipcMain.handle("desktop:media-list", (event) => {
   assertAppSender(event);
   return media().list();
+});
+
+// A page walkthrough's picture of a page the person typed the address of (src/pageCapture.js).
+// One at a time; nothing is captured unless the person asks.
+let pageCaptureBusy = false;
+ipcMain.handle("desktop:page-capture", async (event, url) => {
+  assertAppSender(event);
+  if (pageCaptureBusy) throw new Error("A page is already being captured.");
+  pageCaptureBusy = true;
+  try {
+    const shot = await capturePage(url, { BrowserWindow, session });
+    return { png: new Uint8Array(shot.png), width: shot.width, height: shot.height };
+  } finally {
+    pageCaptureBusy = false;
+  }
 });
 
 // Takes while they record, and media files too big for one message.

@@ -239,6 +239,8 @@ export interface DesktopBridge {
   voice?: DesktopVoiceBridge;
   /** Social publishing. Older app builds do not have it. */
   social?: DesktopSocialBridge;
+  /** A picture of a web page at an address the person typed, taken on this device. Older app builds do not have it. */
+  pageCapture?(url: string): Promise<{ png: Uint8Array; width: number; height: number }>;
 }
 
 declare global {

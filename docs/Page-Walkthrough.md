@@ -38,6 +38,15 @@ up to 40 MB, kept on this device like all other media. **Add pages from pictures
 once. A page without a picture is drawn as a plain stand-in, so a walkthrough can be written before
 the screenshots exist.
 
+**Take the picture of this address** (Mac app only) appears under a page whose address is a web
+address (http or https). Press it and the app opens that address once, in a hidden window with its
+own empty session (no cookies, no saved logins, no downloads, no permissions), takes one picture of
+the whole page at 1280 pixels wide, and throws the window away. Before the picture, the window goes
+down the whole page once, so that parts which load only on a scroll are in it, then back to the top.
+The picture is stored on this device like the others. Nothing is crawled, and nothing is captured unless a person presses the button for
+an address they typed. The window is shown almost transparent and cannot be clicked for the length
+of the capture, because a hidden window is not painted and a tall page would come back empty.
+
 **Hidden parts:** drag over anything nobody should read, such as a name, an email or a key. It is
 blurred in every frame, in the preview and in the export, wherever the picture moves.
 
@@ -118,10 +127,10 @@ hidden parts. The script that builds it is beside it (`film.js.txt`).
 ## Limits and what is next
 
 - A page is a picture: nothing on it is live, and a video of a page cannot be used yet.
-- The Mac app does not capture a page by its address yet; screenshots are made outside the studio.
+- A page is captured once, as it is at that moment; its picture is not refreshed later.
+- Capture runs only in the Mac app; in the browser, use pictures of pages.
 - Only the narrator speaks. A step cannot be given to another voice.
-- Next: capture a page by address in the Mac app, parts picked from the page's own elements, and
-  saving an own walkthrough as a template.
+- Next: parts picked from the page's own elements, and saving an own walkthrough as a template.
 
 Rights: use pictures of pages you may show. The reels this feature was learned from were only
 watched; none of their footage, sounds or branding is in the studio.

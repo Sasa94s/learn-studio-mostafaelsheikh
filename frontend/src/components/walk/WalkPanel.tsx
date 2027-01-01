@@ -13,6 +13,7 @@ import type { LocalMediaRef } from "@/types/timeline";
 import { useStudioScene } from "@/components/timeline/useStudioScene";
 import { Check, Pick, Range, Section, Words, btn, field, pressed } from "@/components/cinema/fields";
 import { TALK_PRESETS, TALK_STYLES } from "@/lib/cinema/talkStyles";
+import { getDesktopBridge } from "@/lib/desktop";
 import { getMediaStore } from "@/lib/media/localStore";
 import { addScene } from "@/lib/timeline";
 import { addPage, addStep, movePage, moveStep, removePage, removeStep, setPage, setStep } from "@/lib/walk/edit";
@@ -149,6 +150,25 @@ function Pages({ walk, edit, disabled }: PartProps) {
   const [said, setSaid] = useState<string | null>(null);
   const files = useRef<HTMLInputElement>(null);
   const target = useRef<string | null>(null);
+  const [capturing, setCapturing] = useState<string | null>(null);
+
+  /** Takes a picture of the page at the address the person typed, on this device. Only on a press. */
+  const capture = async (p: WalkPage) => {
+    const bridge = getDesktopBridge();
+    if (!bridge?.pageCapture || capturing) return;
+    setCapturing(p.id);
+    setSaid(`Opening ${p.url} to take its picture…`);
+    try {
+      const shot = await bridge.pageCapture(p.url);
+      const rec = await getMediaStore().putMedia(new Blob([copyBytes(shot.png)], { type: "image/png" }), { name: `${p.title}.png`, source: "step-capture", width: shot.width, height: shot.height });
+      edit((w) => setPage(w, p.id, { media: { mediaId: rec.id, sha256: rec.sha256, durationMs: 0, mimeType: rec.mime, width: shot.width, height: shot.height } }));
+      setSaid(null);
+    } catch (err) {
+      setSaid(`The picture was not taken: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setCapturing(null);
+    }
+  };
 
   /** Keeps the pictures on this device; each becomes a page, or the picture of the page that asked. One Undo step. */
   const take = async (list: File[]) => {
@@ -212,7 +232,7 @@ function Pages({ walk, edit, disabled }: PartProps) {
           <button type="button" className="mt-1 text-accent underline-offset-2 hover:underline" aria-expanded={openId === p.id} onClick={() => setOpenId(openId === p.id ? null : p.id)}>
             {openId === p.id ? "Less" : "Name, address, picture and hidden parts"}
           </button>
-          {openId === p.id ? <PageSettings page={p} edit={edit} disabled={disabled} onPicture={() => ((target.current = p.id), files.current?.click())} /> : null}
+          {openId === p.id ? <PageSettings page={p} edit={edit} disabled={disabled} onPicture={() => ((target.current = p.id), files.current?.click())} canCapture={!!getDesktopBridge()?.pageCapture && webAddress(p.url)} capturing={capturing === p.id} onCapture={() => void capture(p)} /> : null}
         </div>
       ))}
       <button type="button" className={btn} disabled={disabled || walk.pages.length >= MAX_PAGES} onClick={() => ((target.current = null), files.current?.click())}>
@@ -230,7 +250,24 @@ function Pages({ walk, edit, disabled }: PartProps) {
   );
 }
 
-function PageSettings({ page, edit, disabled, onPicture }: { page: WalkPage; edit: Edit; disabled: boolean; onPicture: () => void }) {
+/** The picture's bytes in a buffer of their own, as a Blob takes them. */
+function copyBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(bytes.byteLength);
+  out.set(bytes);
+  return out;
+}
+
+/** Whether the address is a web address the app takes a picture of (http or https, no logins). */
+function webAddress(text: string): boolean {
+  try {
+    const url = new URL(text.trim());
+    return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function PageSettings({ page, edit, disabled, onPicture, canCapture, capturing, onCapture }: { page: WalkPage; edit: Edit; disabled: boolean; onPicture: () => void; canCapture: boolean; capturing: boolean; onCapture: () => void }) {
   const set = (patch: Partial<WalkPage>) => edit((w) => setPage(w, page.id, patch));
   return (
     <div className="mt-2 space-y-2">
@@ -241,6 +278,11 @@ function PageSettings({ page, edit, disabled, onPicture }: { page: WalkPage; edi
       <button type="button" className={btn} disabled={disabled} onClick={onPicture}>
         <ImagePlus className="h-3 w-3" /> {page.media ? "Another picture" : "Give it a picture"}
       </button>
+      {canCapture ? (
+        <button type="button" className={btn} disabled={disabled || capturing} onClick={onCapture} title="Opens this address once, here, and keeps only its picture">
+          {capturing ? "Taking the picture…" : "Take the picture of this address"}
+        </button>
+      ) : null}
       <p className="text-ink-muted">Drag over a part nobody should read, such as a name or a key. It is blurred in every frame.</p>
       <PartPicker page={page} label={`Hide a part of ${page.title}`} others={page.blurs} disabled={disabled || page.blurs.length >= 12} onPick={(box) => set({ blurs: [...page.blurs, box] })} />
       {page.blurs.length ? (
