@@ -139,7 +139,7 @@ function plan(ctx: Ctx, p: PhraseParams, box: PhraseBox, env: PhraseEnv, shrink 
   }
   const tilt = p.tilt ?? look.tilt;
   const fill = cinemaColor(p.color ?? look.color, env.tok);
-  const made = { look, words, em, items, hw, hh, cx: 0, cy: 0, tilt, rtl, arrow: look.id === "tag" ? (p.arrow ?? "down-left") : "none", font, color: fill, textColor: cinemaColor(p.textColor ?? (boxed && look.textColor === "white" ? readableOn(fill) : look.textColor), env.tok) } satisfies Omit<Plan, "ext">;
+  const made = { look, words, em, items, hw, hh, cx: 0, cy: 0, tilt, rtl, arrow: look.id === "tag" ? (p.arrow ?? "none") : "none", font, color: fill, textColor: cinemaColor(p.textColor ?? (boxed && look.textColor === "white" ? readableOn(fill) : look.textColor), env.tok) } satisfies Omit<Plan, "ext">;
   // What the tilted block, its ribbon tails and its arrow take around the middle.
   const tail = look.id === "ribbon" ? em * 0.7 : 0;
   const a = (tilt * Math.PI) / 180;
