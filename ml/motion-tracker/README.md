@@ -44,6 +44,7 @@ downloaded by you; measuring only):
 ```bash
 python -m tracker.hand_synth data/hands/train --count 130000 --seed 13   # 160 x 160 pictures, about 10 GB
 python -m tracker.hand_train data/hands/train data/hand.pt --minutes 150   # also writes hand.onnx
+python -m tracker.hand_train data/fresh data/hand.pt --fresh 40000 --width 1.6 --minutes 440 --resume   # or: draws small sets as it trains, under 6 GB, and goes on after a stop
 python -m tracker.hand_photos <photos folder> data/hand.onnx <hand_landmarker.task>
 ```
 
