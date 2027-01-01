@@ -6,7 +6,7 @@ appear in the picture. Mostafa asked for it on 2027-01-01 from a reel, as "a new
 or presenting ideas", and asked for the features to be built in parallel threads.
 
 **Status: planned.** This page is the study of the reel and the split of the work. Piece E, the
-number beats, is built: see [Number Beats](Number-Beats.md). The other pieces are not yet. Each piece below gets its own thread and pull request, and fills in its
+number beats, is built: see [Number Beats](Number-Beats.md). Piece B, the simple figures, is built: see [Simple Figures](Simple-Figures.md). Piece C is built, below. The other pieces are not yet. Each piece below gets its own thread and pull request, and fills in its
 own section here when it lands.
 
 ## The reel that was studied
@@ -228,11 +228,11 @@ figure's head when one stands there. A number takes the sides that are free.
 
 ### The pieces it draws with
 
-`lib/story/parts.ts` is the one place that names the pieces: props and places from piece C,
-numbers from piece E. The figures (B) and the key-phrase looks (D) are **simple stand-in
-drawings** (`lib/story/standins.ts`) until their pieces are in `main`; the panel says so. Each
-stand-in is replaced by one line there, and a stored story keeps its choices: an id this build
-does not know is kept and drawn as the first of its list.
+`lib/story/parts.ts` is the one place that names the pieces: the figures from piece B
+([Simple Figures](Simple-Figures.md)), props and places from piece C, numbers from piece E. The
+key-phrase looks (D) are **simple stand-in drawings** (`lib/story/standins.ts`) until that piece
+is in `main`; the panel says so. The stand-in is replaced by one line there, and a stored story
+keeps its choices: an id this build does not know is kept and drawn as the first of its list.
 
 ### In the code
 
@@ -253,11 +253,10 @@ export or publish path of its own: it goes through the studio's export, which ca
 
 ### Limits
 
-- The figures and the phrase looks are stand-ins until pieces B and D merge.
+- The phrase looks are stand-ins until piece D merges.
 - The story frame (A) and sounds on motion (H) are not part of a story yet.
 - The rules read words; they do not understand the sentence. The author corrects a wrong choice
   by hand or with a mark in the script.
-- No whole sample has been made yet: it waits for the real figures.
 
 ## Piece C: props and places
 
@@ -295,3 +294,16 @@ spotlight and a crowd). Each fills the box it is given, and does not change with
   and `words`, and each prop lists its motions with `ms`. They mirror F's `StoryOption` and
   `StoryMotion` until F's types land, and then they are switched to them.
 - `public/story/catalogue.json` is the same list as JSON. A test fails when the two differ.
+
+## Piece B: simple figures
+
+**Status: built** in `frontend/src/lib/figures/` and `components/figures/` (tests in
+`figures.test.ts`), waiting for piece F's registration in `lib/story/parts.ts`. The full page is
+[Simple Figures](Simple-Figures.md).
+
+- A second base in the avatar designer: eight ready figures, settings for the figure, head, face
+  marks and clothes, and a silhouette look.
+- Fifteen poses (the eight planned ones, and explain, at the board, wave, think, cheer, shrug and
+  slump), eleven feelings, and a move of 460 ms between any two poses.
+- `STORY_FIGURES` in `@/lib/figures` is the `StoryFigures` value of the contract. A figure is sized
+  by the widest it gets in any pose, so it is never cut and never changes size between poses.

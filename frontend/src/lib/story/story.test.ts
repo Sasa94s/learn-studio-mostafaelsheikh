@@ -14,7 +14,6 @@ import { STORY_PARTS, optionOf, standIns } from "./parts";
 import { FADE_MS, moveSpans, stillSpans, storyAdvice, storyData, storyStateAt, wordTime } from "./play";
 import { applyRules, beatOf, findWord, keyPhrase, numberIn, plain, splitScript, wordsOf } from "./rules";
 import { editStory, layoutStory, sceneFromStory, shotSpans, STORY_LEAD_MS } from "./scene";
-import { FIGURE_REACH, STAND_IN_FIGURES } from "./standins";
 import { BEATS, MAX_SHOTS, STILL_MS, addShot, chooseAgain, cleanStory, moveShot, newStory, parseStoryScript, removeShot, setShotPart, setShotText, setStory, splitShot, storyBrief, storyScript, withStoryScript } from "./story";
 
 /** A story of our own words, with every part of the way of teaching in it. */
@@ -163,7 +162,7 @@ describe("the rules", () => {
     expect(shot(story, 1).props.map((p) => p.prop)).toContain("cloud");
     expect(shot(story, 6).props[0]).toMatchObject({ prop: "brain", word: 0 });
     expect(shot(story, 7).place).toBe("old-room");
-    expect(shot(story, 7).figures[0].look).toBe("silhouette");
+    expect(shot(story, 7).figures[0].look).toBe("figure-scholar");
     expect(shot(story, 8).place).toBe("stage");
     expect(shot(story, 1).figures[0]).toMatchObject({ feeling: "worried", side: "right" });
     // The same part of the story does not hold one pose for two shots in a row.
@@ -189,11 +188,11 @@ describe("by hand", () => {
     let story = made();
     const id = shot(story, 1).id;
     story = setShotPart(story, id, "place", { place: "lab" });
-    story = setShotPart(story, id, "figures", { figures: [{ look: "hoodie", pose: "sit", feeling: "sad", side: "left" }] });
+    story = setShotPart(story, id, "figures", { figures: [{ look: "figure-student", pose: "sit", feeling: "sad", side: "left" }] });
     story = setShotText(story, id, "المخ بيتعب من المذاكرة الكتير");
     const s = shot(story, 1);
     expect(s.place).toBe("lab");
-    expect(s.figures).toEqual([{ look: "hoodie", pose: "sit", feeling: "sad", side: "left" }]);
+    expect(s.figures).toEqual([{ look: "figure-student", pose: "sit", feeling: "sad", side: "left" }]);
     expect(s.props[0].prop).toBe("brain");
     expect(s.byHand).toEqual(["figures", "place"]);
     // One part goes back to the rules, then all of them.
@@ -202,7 +201,7 @@ describe("by hand", () => {
     expect(shot(story, 1).place).not.toBe("lab");
     story = chooseAgain(story, id);
     expect(shot(story, 1).byHand).toBeUndefined();
-    expect(shot(story, 1).figures[0].look).not.toBe("hoodie");
+    expect(shot(story, 1).figures[0].look).not.toBe("figure-student");
   });
 
   it("follows a new kind of shot, and the shots after it follow too", () => {
@@ -240,8 +239,8 @@ describe("by hand", () => {
   });
 
   it("follows the story's own choices where the rules chose", () => {
-    const story = setStory(made(), { lead: "jacket", place: "lab" });
-    expect(shot(story, 2).figures[0].look).toBe("jacket");
+    const story = setStory(made(), { lead: "figure-professor", place: "lab" });
+    expect(shot(story, 2).figures[0].look).toBe("figure-professor");
     expect(shot(story, 2).place).toBe("lab");
     // A place the sentence names still wins.
     expect(shot(story, 7).place).toBe("old-room");
@@ -305,7 +304,7 @@ describe("a stored story", () => {
   it("is repaired or refused when its values are wrong", () => {
     expect(cleanStory(null)).toBeNull();
     expect(cleanStory({ version: 2, shots: [] })).toBeNull();
-    const story = cleanStory({ version: 1, maxStillMs: 99, maxWords: 500, pace: 9, change: "spin", lead: "no such look!", shots: [{ id: "a", text: "x".repeat(900), beat: "dance", figures: [{ look: "plain", pose: "stand", feeling: "bored", side: "up" }, 7], props: [{ prop: "clock", motion: "appear", word: 40 }], place: 5, pauseMs: -4, byHand: ["place", "hat"], phrase: { text: "", look: "stamp" }, number: { kind: "bar", value: Infinity } }, { id: "a", text: "again" }, { text: "no id" }] })!;
+    const story = cleanStory({ version: 1, maxStillMs: 99, maxWords: 500, pace: 9, change: "spin", lead: "no such look!", shots: [{ id: "a", text: "x".repeat(900), beat: "dance", figures: [{ look: "figure", pose: "stand", feeling: "bored", side: "up" }, 7], props: [{ prop: "clock", motion: "appear", word: 40 }], place: 5, pauseMs: -4, byHand: ["place", "hat"], phrase: { text: "", look: "stamp" }, number: { kind: "bar", value: Infinity } }, { id: "a", text: "again" }, { text: "no id" }] })!;
     expect(story).toMatchObject({ maxStillMs: STILL_MS.min, maxWords: 20, pace: 1.2, change: "cut", lead: STORY_PARTS.figures.looks[0].id });
     expect(story.shots).toHaveLength(1);
     expect(story.shots[0]).toMatchObject({ beat: "problem", figures: [{ feeling: "calm", side: "middle" }], props: [{ word: 0, side: "left" }], pauseMs: 0, byHand: ["place"] });
@@ -433,7 +432,7 @@ describe("the picture", () => {
       expect(b.h).toBeGreaterThan(box.h * 0.1);
     };
     const sides = ["left", "middle", "right"] as const;
-    const figure = (side: (typeof sides)[number]) => ({ look: "plain", pose: "stand", feeling: "calm" as const, side });
+    const figure = (side: (typeof sides)[number]) => ({ look: "figure", pose: "stand", feeling: "calm" as const, side });
     const prop = (side: (typeof sides)[number]) => ({ prop: "clock", motion: "appear", word: 0, side });
     const phrase = { text: "كلمتين مهمين", look: "stamp", word: 0 };
     const number = { kind: "count", value: 5, unit: "", label: "", word: 0 };
@@ -455,28 +454,6 @@ describe("the picture", () => {
         }
       }
     }
-  });
-
-  it("never lets the stand-in figure leave its box, in any pose, look or moment", () => {
-    const box = { x: 100, y: 50, w: 260, h: 400 };
-    const narrow = { x: 100, y: 50, w: 120, h: 400 };
-    for (const b of [box, narrow]) {
-      for (const look of STAND_IN_FIGURES.looks) {
-        for (const pose of STAND_IN_FIGURES.poses) {
-          for (const from of [undefined, "cheer", "push"]) {
-            for (const t of [0, 90, 225, 450, 700, 1234, 3300]) {
-              const { ctx, reach } = recorder();
-              STAND_IN_FIGURES.draw(ctx, t, { look: look.id, pose: pose.id, feeling: "dizzy", side: "middle", speaking: false, ground: "light", ...(from ? { from } : {}) }, b);
-              expect(reach.minX).toBeGreaterThanOrEqual(b.x - 0.5);
-              expect(reach.maxX).toBeLessThanOrEqual(b.x + b.w + 0.5);
-              expect(reach.minY).toBeGreaterThanOrEqual(b.y - 0.5);
-              expect(reach.maxY).toBeLessThanOrEqual(b.y + b.h + 0.5);
-            }
-          }
-        }
-      }
-    }
-    expect(FIGURE_REACH).toBeLessThan(0.5);
   });
 
   it("draws the same picture at the same time, and another while something moves", () => {
@@ -563,8 +540,8 @@ describe("the still-picture check", () => {
 
 describe("the pieces", () => {
   it("says which are still stand-ins", () => {
-    expect(standIns()).toEqual(["figures", "key phrases"]);
-    expect(standIns({ ...STORY_PARTS, figures: { ...STAND_IN_FIGURES } })).toEqual(["key phrases"]);
+    expect(standIns()).toEqual(["key phrases"]);
+    expect(standIns({ ...STORY_PARTS, phrases: { ...STORY_PARTS.phrases } })).toEqual([]);
   });
 
   it("has a length for every move, and ids a shot can store", () => {

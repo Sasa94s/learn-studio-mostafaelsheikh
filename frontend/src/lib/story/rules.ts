@@ -124,20 +124,20 @@ export function beatOf(text: string, index: number, before: StoryBeat | undefine
 // ------------------------------------------------------------------ the parts of a shot
 
 const BEAT_POSES: Record<StoryBeat, string[]> = {
-  hook: ["point", "think"],
-  problem: ["hold-head", "shrug"],
+  hook: ["explain", "point"],
+  problem: ["hold-head", "slump", "shrug"],
   groups: ["stand", "push"],
-  rule: ["point", "stand"],
+  rule: ["present", "point"],
   number: ["point", "stand"],
   metaphor: ["push", "think"],
-  story: ["sit", "stand"],
-  viewer: ["chest", "point"],
+  story: ["explain", "sit"],
+  viewer: ["hands-on-chest", "point"],
   steps: ["walk", "point", "cheer"],
 };
 const BEAT_FEELING: Record<StoryBeat, StoryFeeling> = { hook: "surprised", problem: "worried", groups: "calm", rule: "calm", number: "happy", metaphor: "thinking", story: "calm", viewer: "happy", steps: "proud" };
 const BEAT_PROP: Partial<Record<StoryBeat, string>> = { problem: "cloud", groups: "boxes", rule: "scroll", metaphor: "brain", story: "scroll", steps: "boxes" };
 const BEAT_PLACE: Partial<Record<StoryBeat, string>> = { story: "old-room", viewer: "stage" };
-const BEAT_LOOK: Partial<Record<StoryBeat, string>> = { story: "silhouette" };
+const BEAT_LOOK: Partial<Record<StoryBeat, string>> = { story: "figure-scholar" };
 const BEAT_PHRASE: Record<StoryBeat, string> = { hook: "stamp", problem: "tag", groups: "tag", rule: "note", number: "two-tone", metaphor: "two-tone", story: "two-tone", viewer: "two-tone", steps: "note" };
 
 const FEELING_WORDS: [StoryFeeling, string[]][] = [

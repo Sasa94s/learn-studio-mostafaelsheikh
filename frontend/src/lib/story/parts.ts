@@ -7,7 +7,8 @@
 import type { StoryOption, StoryParts, StoryPlaces, StoryProps } from "@/types/story";
 import { storyNumbers } from "@/lib/storyData/parts";
 import { STORY_PLACES, STORY_PROPS, drawStoryPlace, drawStoryProp, type StoryPlaceId, type StoryPropId } from "@/lib/storyProps";
-import { STAND_IN_FIGURES, STAND_IN_PHRASES } from "./standins";
+import { STORY_FIGURES } from "@/lib/figures";
+import { STAND_IN_PHRASES } from "./standins";
 
 /** The places where what is drawn over them stands on a dark ground. */
 const DARK_PLACES: readonly string[] = ["board", "stage"];
@@ -22,7 +23,7 @@ const places: StoryPlaces = {
 };
 
 export const STORY_PARTS: StoryParts = {
-  figures: STAND_IN_FIGURES,
+  figures: STORY_FIGURES,
   props,
   places,
   phrases: STAND_IN_PHRASES,
@@ -30,7 +31,7 @@ export const STORY_PARTS: StoryParts = {
 };
 
 /** The pieces still drawn by a stand-in, for the panel's note. */
-export const standIns = (parts: StoryParts = STORY_PARTS): string[] => [...(parts.figures === STAND_IN_FIGURES ? ["figures"] : []), ...(parts.phrases === STAND_IN_PHRASES ? ["key phrases"] : [])];
+export const standIns = (parts: StoryParts = STORY_PARTS): string[] => parts.phrases === STAND_IN_PHRASES ? ["key phrases"] : [];
 
 /** The option with this id, or the first of the list: a story never fails to draw because a piece renamed something. */
 export const optionOf = <T extends StoryOption>(list: readonly T[], id: string): T => list.find((o) => o.id === id) ?? list[0];

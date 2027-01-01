@@ -8,6 +8,7 @@ import type { MovingPart, PictureFaceMap } from "../pictureFace";
 import { SLEEVE, drawBody } from "./body";
 import { HEIGHT, WIDTH, drawFace, faceMapOf, layoutOf, reader } from "./face";
 import { drawHair, hairShadow } from "./hair";
+import { figurePicture } from "@/lib/figures/picture";
 import { cleanDesign, type AvatarDesign, type DesignFocus } from "./settings";
 
 export interface DesignPicture {
@@ -23,6 +24,7 @@ export interface DesignPicture {
 const svg = (defs: string, art: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}"><defs>${defs}</defs>${art}</svg>`;
 
 function drawDesign(design: AvatarDesign): DesignPicture {
+  if (design.base === "figure") return figurePicture(design);
   const r = reader(design);
   const l = layoutOf(r);
   const line = 11 * r.num("outline");
@@ -91,7 +93,7 @@ export function designPicture(raw: AvatarDesign): DesignPicture & { urls?: Desig
   const known = seen.get(raw);
   if (known) return known;
   const design = cleanDesign(raw);
-  const key = JSON.stringify(design.values);
+  const key = design.base + JSON.stringify(design.values);
   const old = drawn.get(key);
   const picture = old ?? drawDesign(design);
   // The latest one asked for goes last; the first ones are forgotten.

@@ -8,7 +8,10 @@ so it works offline.
 New avatars are made here, not with a new drawing script each time. Claude uses the same designer
 from the [command line](#from-the-command-line).
 
-_Last reviewed: 2026-12-24._
+The designer has two bases: the **detailed face** described here, and the **simple figure**, a whole
+body with poses for picture stories, which has its own page: [Simple Figures](Simple-Figures.md).
+
+_Last reviewed: 2027-01-01._
 
 ## Use it
 
@@ -56,6 +59,9 @@ npm run -s avatar -- list hair                       # the settings of a tab, or
 npm run -s avatar -- new karim.avatar.json start=teacher name=Karim hair=curly glasses=round
 npm run -s avatar -- check karim.avatar.json         # says what is wrong in a file written by hand
 npm run -s avatar -- draw karim.avatar.json karim.png
+npm run -s avatar -- list figure                     # the settings of the simple figure
+npm run -s avatar -- new ali.avatar.json start=figure-worker name=Ali pose=push
+npm run -s avatar -- draw ali.avatar.json ali.png pose=cheer feeling=happy   # try values without changing the file
 ```
 
 Open the file in the designer with **Open recipe…** and save the avatar. In code,
@@ -104,13 +110,13 @@ A file written before a setting existed gets that setting's default.
 
 ## Limits and what comes next
 
-- The avatar is drawn from the front, from the waist up. The arms sway and do not make gestures; that needs the 3D base.
+- The detailed face is drawn from the front, from the waist up. The arms sway and do not make gestures; that needs the 3D base. The [simple figure](Simple-Figures.md) is whole and has poses.
 - An avatar in [Private Avatars](Private-Avatars.md) still needs an uploaded picture.
 
 Planned, also shown in the designer under **Coming to the designer** (`PLANNED` in `settings.ts`):
 
 - the same settings on the [3D cartoon model](Character-Model.md), with full hand gestures (`base: "3d"`);
-- the whole figure: trousers, skirt, shoes, height, body type;
+- the detailed face on a whole figure, with trousers, skirt, shoes and height (the [simple figure](Simple-Figures.md) is whole already);
 - more of each part, and a slider for each half of the face;
 - hair extensions, fringe and parting as settings of their own;
 - face paint, tattoos and henna; nail color and rings; teeth (gap, braces);
