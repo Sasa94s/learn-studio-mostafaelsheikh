@@ -31,30 +31,17 @@ export function shotLayout(shot: Pick<StoryShot, "figures" | "props" | "number" 
   const sideW = box.w * 0.36;
   const sideBox = (side: StorySide): StoryBox => ({ x: box.x + box.w * SIDE_X[side] - sideW / 2, y: top, w: sideW, h: bottom - top });
   const out: ShotLayout = { figures: [], props: [] };
-  // One figure with a few things beside it: the figure is big and centred, and each thing sits close
-  // to it on its own side, so nothing is small or far away. Things on the middle go above its head.
+  // One figure with a few things: the figure takes the full width and most of the height, and the things
+  // stand in a band above its head, in order across the picture, so each is close to the figure and none is small.
   if (shot.figures.length === 1 && !shot.number && shot.props.length <= 3) {
-    const overHead = shot.props.some((p) => p.side === "middle");
-    const headH = overHead ? (bottom - top) * 0.3 : 0;
-    const figW = shot.props.length ? box.w * 0.5 : box.w * 0.7;
-    const figTop = top + headH;
-    out.figures[0] = { x: box.x + (box.w - figW) / 2, y: figTop, w: figW, h: bottom - figTop };
-    const propW = box.w * 0.3;
-    const propH = Math.min(propW * 1.1, (bottom - top) * 0.4);
-    const figMidY = figTop + (bottom - figTop) * 0.3;
-    shot.props.forEach((p, i) => {
-      if (p.side === "middle") {
-        const n = shot.props.filter((q) => q.side === "middle").length;
-        const slot = shot.props.filter((q) => q.side === "middle").indexOf(p);
-        const w = Math.min(box.w * 0.5, box.w * 0.6 / n);
-        out.props[i] = { x: box.x + box.w / 2 - w / 2 + (slot - (n - 1) / 2) * w * 0.6, y: top, w, h: headH };
-      } else {
-        const x = p.side === "left" ? box.x + box.w * 0.03 : box.x + box.w * 0.97 - propW;
-        const sameSide = shot.props.filter((q) => q.side === p.side && q.side !== "middle");
-        const slot = sameSide.indexOf(p);
-        const y = Math.min(bottom - propH, Math.max(top, figMidY - propH / 2 + slot * (propH + box.h * 0.02)));
-        out.props[i] = { x, y, w: propW, h: propH };
-      }
+    const range = bottom - top;
+    const band = shot.props.length ? range * 0.3 : 0;
+    const figTop = top + band;
+    out.figures[0] = { x: box.x + box.w * 0.03, y: figTop, w: box.w * 0.94, h: bottom - figTop };
+    const n = shot.props.length;
+    shot.props.forEach((_, i) => {
+      const w = (box.w * 0.94) / n;
+      out.props[i] = { x: box.x + box.w * 0.03 + i * w, y: top, w, h: band };
     });
     if (shot.phrase) out.phrase = { x: box.x + box.w * 0.06, y: box.y + box.h * 0.05, w: box.w * 0.88, h: box.h * 0.2 };
     return out;
