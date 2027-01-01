@@ -123,7 +123,8 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `connectors.test.js` | The other connectors, each: connecting, the exact requests for text, pictures, videos and documents, its own limits and failures, old posts, comments and likes; YouTube's subtitles and playlists. |
 | `fullScreen.test.js` | Waiting for the window in and out of full screen as macOS and Linux report it, and a window that was already full screen. |
 | `voice.test.js` | The voice engine bridge: its own address and paths only; starting the installed engine once and stopping only that one; `start.sh` run twice, or with its port taken. |
-| `testRecord.test.js` | The record of end-to-end results: the same code in two copies, what counts as a change, failures adding up, and the lock, also after a killed run. |
+| `testRecord.test.js` | The record of end-to-end results: the same code in two copies, what counts as a change, failures adding up, and the lock: old but alive, after a killed run, and with a reused process number. |
+| `macRefresh.test.js` | `mac-refresh.sh` with a stand-in for npm: a second run leaves while a check is running, the first goes on to a newer commit, and a killed run does not hold the next. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
 | `live.test.js` | Live streaming: the RTMP handshake, chunks and FLV packets; stream keys never returned to the page or sent to another server; a refused or lost platform leaving the others alone; making and ending YouTube and Facebook lives (fake servers). One test sends to a local `ffmpeg` and is skipped without it. |
 
@@ -149,7 +150,8 @@ record of the results (`~/Library/Application Support/Learn Studio Build/tests` 
 - **Two tries.** A file that failed twice on the same code is not run a third time until the code
   changes.
 - **One at a time.** One file runs at a time on the computer; another run waits and says for what. A
-  run that was killed does not hold the others.
+  run that was killed does not hold the others. What counts is whether the process that took the lock
+  still runs (its number and its start time), never how old the lock is.
 - The page is not built again when its code did not change.
 - `npm run test:e2e -- windows --again` runs whatever is recorded, for a test that passes and fails by
   turns. `LEARN_STUDIO_E2E_SHOW` and `LEARN_STUDIO_E2E_SHOTS` do the same.
