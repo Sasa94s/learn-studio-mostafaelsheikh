@@ -57,7 +57,7 @@ export function addPhrase(scene: Scene, look: PhraseLookId, atMs: number, patch:
   const durationMs = Math.min(PHRASE_LIMITS.holdMs, scene.durationMs);
   const startMs = Math.max(0, Math.min(Math.round(atMs), scene.durationMs - durationMs));
   const cue = "cue" in patch ? patch.cue : cueNear(scene, startMs, durationMs / 2);
-  const payload = cleanPhrase({ text: SAMPLE[look], leadMs: 0, size: 1, ...patch, look, ...(cue ? { cue } : {}) })!;
+  const payload = cleanPhrase({ text: SAMPLE[look], leadMs: phraseLook(look).lead ?? 0, size: 1, ...patch, look, ...(cue ? { cue } : {}) })!;
   const clip = { id: newId("clip"), kind: "phrase", label: phraseLook(look).label, startMs, durationMs, sourceInMs: 0, speed: 1, payload } as Clip<"phrase">;
   return { scene: place(scene, clip), clipId: clip.id };
 }

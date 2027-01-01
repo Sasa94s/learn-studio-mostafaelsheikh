@@ -19,6 +19,8 @@ export interface PhraseLook {
   entry: PhraseEntry;
   /** How long it takes to come in, in ms. With words that come one by one, this is for each word. */
   ms: number;
+  /** Ahead of the word, in ms, when a new phrase of this look starts: so its entry lands on the word. */
+  lead?: number;
   /** The look's own colour: the box of a stamp, ribbon or tag, the letters of a number or a note, the second colour of two colours. */
   color: CinemaColor;
   /** The letters on a box; the first colour of two colours. */
@@ -43,7 +45,7 @@ export const PHRASE_LOOKS: readonly PhraseLook[] = [
   {
     id: "stamp", label: "Stamp", note: "A tilted red stamp that lands with a thud: a verdict on what is shown",
     words: ["ممنوع", "مرفوض", "غلط", "خطأ", "فشل", "قلب", "قلبت", "أبدا", "مستحيل", "never", "wrong", "failed", "forbidden"],
-    entry: "slam", ms: 260, color: "danger", textColor: "white", tilt: -9, weight: 800, hand: false, maxChars: 12, scale: 1.15, x: 26, y: 26, oneByOne: false,
+    entry: "slam", ms: 260, lead: 250, color: "danger", textColor: "white", tilt: -9, weight: 800, hand: false, maxChars: 12, scale: 1.15, x: 26, y: 26, oneByOne: false,
   },
   {
     id: "ribbon", label: "Ribbon", note: "A red ribbon that unrolls across a corner: the result in two words",
