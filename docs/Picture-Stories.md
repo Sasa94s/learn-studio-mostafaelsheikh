@@ -7,8 +7,9 @@ or presenting ideas", and asked for the features to be built in parallel threads
 
 **Status: being built.** This page is the study of the reel and the split of the work. Each piece
 below gets its own thread and pull request, and fills in its own section here when it lands.
-Built so far: [A, the story frame](#a-story-frame), and E, the number beats: see
-[Number Beats](Number-Beats.md).
+Built so far: [A, the story frame](#a-story-frame), [B, simple figures](Simple-Figures.md), C, the
+props and places (see below), and E, the number beats: see [Number Beats](Number-Beats.md). The other
+pieces are not yet. Each piece below gets its own thread and pull request, and fills in its own section here when it lands.
 
 ## The reel that was studied
 
@@ -255,3 +256,16 @@ spotlight and a crowd). Each fills the box it is given, and does not change with
   and `words`, and each prop lists its motions with `ms`. They mirror F's `StoryOption` and
   `StoryMotion` until F's types land, and then they are switched to them.
 - `public/story/catalogue.json` is the same list as JSON. A test fails when the two differ.
+
+## Piece B: simple figures
+
+**Status: built** in `frontend/src/lib/figures/` and `components/figures/` (tests in
+`figures.test.ts`), waiting for piece F's registration in `lib/story/parts.ts`. The full page is
+[Simple Figures](Simple-Figures.md).
+
+- A second base in the avatar designer: eight ready figures, settings for the figure, head, face
+  marks and clothes, and a silhouette look.
+- Fifteen poses (the eight planned ones, and explain, at the board, wave, think, cheer, shrug and
+  slump), eleven feelings, and a move of 460 ms between any two poses.
+- `STORY_FIGURES` in `@/lib/figures` is the `StoryFigures` value of the contract. A figure is sized
+  by the widest it gets in any pose, so it is never cut and never changes size between poses.

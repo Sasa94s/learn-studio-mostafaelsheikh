@@ -11,8 +11,10 @@ import { validateAvatar } from "@/lib/avatars/library";
 import { RECIPE_EXT, createDesignedAvatar, readRecipe, withDesign, writeRecipe } from "@/lib/avatars/designer/designedAvatar";
 import { designView } from "@/lib/avatars/designer/draw";
 import { previewFrame } from "@/lib/avatars/designer/previewTalk";
-import { PLANNED, TABS, designOf, isShown, randomDesign, type AvatarDesign, type ChoiceSetting, type ColorSetting, type DesignFocus, type DesignValue, type Setting, type SliderSetting } from "@/lib/avatars/designer/settings";
+import { PLANNED, designOf, isShown, randomDesign, tabsOf, type AvatarDesign, type ChoiceSetting, type ColorSetting, type DesignFocus, type DesignValue, type Setting, type SliderSetting } from "@/lib/avatars/designer/settings";
 import { STARTERS } from "@/lib/avatars/designer/starters";
+import { FIGURE_STARTERS } from "@/lib/figures";
+import { FigurePoses } from "@/components/figures/FigurePoses";
 import { useDesignHistory } from "./useDesignHistory";
 
 const button = "inline-flex items-center gap-1 rounded border border-edge bg-raised px-2 py-1.5 font-semibold text-ink hover:border-accent disabled:opacity-40";
@@ -142,7 +144,7 @@ export function AvatarDesigner({ avatar, others, onSave, onClose }: Props) {
   const [start] = useState(() => avatar ?? createDesignedAvatar(STARTERS[0].design));
   const [name, setName] = useState(avatar?.name ?? "");
   const [neon, setNeon] = useState(avatar?.palette === "neon");
-  const [tabId, setTabId] = useState(avatar ? TABS[0].id : START);
+  const [tabId, setTabId] = useState(avatar ? tabsOf(avatar.design?.base)[0].id : START);
   const { design, change, undo, redo, canUndo, canRedo } = useDesignHistory(start.design ?? designOf());
   const [before, setBefore] = useState(false);
   const [talking, setTalking] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -154,7 +156,9 @@ export function AvatarDesigner({ avatar, others, onSave, onClose }: Props) {
 
   const original = start.design ?? design;
   const shown = before ? original : design;
-  const tab = TABS.find((t) => t.id === tabId);
+  const tabs = tabsOf(design.base);
+  // A tab of the other kind of avatar falls back to the ready ones.
+  const tab = tabs.find((t) => t.id === tabId);
   const focus = tab?.focus ?? "figure";
   const profile = useMemo(() => withDesign(start, shown), [start, shown]);
   const dirty = canUndo || (avatar ? name !== avatar.name || neon !== (avatar.palette === "neon") : name !== "");
@@ -260,7 +264,7 @@ export function AvatarDesigner({ avatar, others, onSave, onClose }: Props) {
             <button type="button" className={button} onClick={() => setTalking(!talking)}>
               {talking ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />} {talking ? "Stop talking" : "Talk"}
             </button>
-            <button type="button" className={button} onClick={() => change(randomDesign())}>
+            <button type="button" className={button} onClick={() => change(randomDesign(Math.random, {}, design.base))}>
               <Dices className="h-3.5 w-3.5" /> Surprise me
             </button>
           </div>
@@ -315,13 +319,13 @@ export function AvatarDesigner({ avatar, others, onSave, onClose }: Props) {
 
         <div className="min-w-0">
           <div role="tablist" aria-label="Parts of the avatar" className="mb-3 flex flex-wrap gap-1">
-            {[{ id: START, label: "Ready faces" }, ...TABS].map((t) => (
-              <button key={t.id} type="button" role="tab" id={`design-tab-${t.id}`} aria-selected={tabId === t.id} aria-controls="design-panel" onClick={() => setTabId(t.id)} className={`rounded-full px-3 py-1.5 font-semibold ${tabId === t.id ? "bg-accent text-accent-ink" : "bg-raised text-ink-body hover:text-ink"}`}>
+            {[{ id: START, label: "Ready faces" }, ...tabs].map((t) => (
+              <button key={t.id} type="button" role="tab" id={`design-tab-${t.id}`} aria-selected={(tab ? tabId : START) === t.id} aria-controls="design-panel" onClick={() => setTabId(t.id)} className={`rounded-full px-3 py-1.5 font-semibold ${(tab ? tabId : START) === t.id ? "bg-accent text-accent-ink" : "bg-raised text-ink-body hover:text-ink"}`}>
                 {t.label}
               </button>
             ))}
           </div>
-          <div role="tabpanel" id="design-panel" aria-labelledby={`design-tab-${tabId}`} className="space-y-4">
+          <div role="tabpanel" id="design-panel" aria-labelledby={`design-tab-${tab ? tabId : START}`} className="space-y-4">
             {tab ? (
               <>
                 {settings.filter((s) => !tunes(s)).map(row)}
@@ -331,12 +335,23 @@ export function AvatarDesigner({ avatar, others, onSave, onClose }: Props) {
                     {settings.filter(tunes).map(row)}
                   </fieldset>
                 )}
+                {design.base === "figure" && tab.id === "pose" && <FigurePoses design={design} />}
               </>
             ) : (
               <>
                 <p className="text-ink-muted">Start from a face you like, then change any part of it.</p>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
                   {ready.map((r) => (
+                    <button key={r.id} type="button" onClick={() => change(r.design)} className="overflow-hidden rounded-lg border-2 border-transparent bg-raised text-center hover:border-edge">
+                      <Picture design={r.design} focus="figure" label="" className="aspect-[30/31] w-full" />
+                      <span className="block truncate px-1 py-1 text-ink">{r.name}</span>
+                    </button>
+                  ))}
+                </div>
+                <h3 className="font-semibold text-ink">Simple figures</h3>
+                <p className="text-ink-muted">A whole figure with a round head and a few face marks, for picture stories. It stands, sits, points, pushes and walks.</p>
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
+                  {FIGURE_STARTERS.map((r) => (
                     <button key={r.id} type="button" onClick={() => change(r.design)} className="overflow-hidden rounded-lg border-2 border-transparent bg-raised text-center hover:border-edge">
                       <Picture design={r.design} focus="figure" label="" className="aspect-[30/31] w-full" />
                       <span className="block truncate px-1 py-1 text-ink">{r.name}</span>

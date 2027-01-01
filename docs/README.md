@@ -91,6 +91,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Cinematic Animation](Cinematic-Animation.md): subtitles that follow the voice, an acting presenter, effects, particles and transitions, drawn the same on the stage and in the export.
 - [Acted Scenes](Acted-Scenes.md): teach through a scene that people act, with templates, a cast, a voice for each person, places and camera.
 - [Picture Stories](Picture-Stories.md): one idea as a short upright video where a simple figure acts out each sentence; the study of the reel and the planned pieces.
+- [Simple Figures](Simple-Figures.md): a whole simple figure made in the avatar designer, with clothes, 15 poses, moves between them and a silhouette look, for picture stories.
 - [Number Beats](Number-Beats.md): counting numbers, growing bars, filling timers, a day and night dial and drawn diagrams for picture stories.
 - [Reaction Sounds](Reaction-Sounds.md): laughs, gasps, sighs and applause that come with the studio, by hand or by themselves in acted scenes.
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md): every pronunciation mistake that was heard, the rules that fix them, and how they stay fixed.
