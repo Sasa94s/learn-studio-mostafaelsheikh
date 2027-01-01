@@ -100,13 +100,31 @@ function writeResult(folder, file, key, passed, where) {
   }
 }
 
-/** When a process started, so a reused process number is not taken for the same process. */
-function startedAt(pid) {
+/** When a process started, or "" when `ps` cannot tell. A fixed `zone` reads the same in every shell. */
+function startedAt(pid, zone = process.env.TZ) {
+  const env = { ...process.env, LC_ALL: "C", TZ: zone };
+  if (zone === undefined) delete env.TZ;
   try {
-    return execFileSync("ps", ["-o", "lstart=", "-p", String(pid)], { env: { ...process.env, LC_ALL: "C" }, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    return execFileSync("ps", ["-o", "lstart=", "-p", String(pid)], { env, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
   } catch {
     return "";
   }
+}
+
+/**
+ * Whether the process that took a lock still runs. Its age says nothing: a check can take long. Only
+ * proof that it is gone counts: no process has its number, or the one that has it started at another time.
+ */
+function isAlive({ pid, started, startedUtc }) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0); // sends nothing, only asks
+  } catch (e) {
+    if (e.code === "ESRCH") return false;
+  }
+  const [then, now] = startedUtc ? [startedUtc, startedAt(pid, "UTC")] : [started, startedAt(pid)];
+  if (!then || !now || then === now) return true;
+  return Math.abs(Date.parse(then) - Date.parse(now)) <= 2000; // Linux may round it to the next second
 }
 
 /** The holder of the lock, or null. `text` is the lock as read, `alive` false after a crash. */
@@ -119,16 +137,19 @@ function readLock(lock) {
   }
   try {
     const holder = JSON.parse(text);
-    return { ...holder, text, alive: !!holder.started && startedAt(holder.pid) === holder.started };
+    return { ...holder, text, alive: isAlive(holder) };
   } catch {
     return { text, alive: false };
   }
 }
 
-/** Takes the lock if it is free or its holder is gone. Returns a function that gives it back, or null. */
-function tryLock(folder, what) {
+/**
+ * Takes the lock if it is free or its holder is gone. Returns a function that gives it back, or null.
+ * The lock belongs to process `pid`, this one unless told otherwise (scripts/lock.js).
+ */
+function tryLock(folder, what, { name = "running.lock", pid = process.pid } = {}) {
   fs.mkdirSync(folder, { recursive: true });
-  const lock = path.join(folder, "running.lock");
+  const lock = path.join(folder, name);
   const held = readLock(lock);
   if (held?.alive) return null;
   const mine = `${lock}.${process.pid}`;
@@ -142,7 +163,8 @@ function tryLock(folder, what) {
     }
     fs.rmSync(`${mine}.old`, { force: true });
   }
-  const text = JSON.stringify({ pid: process.pid, started: startedAt(process.pid), since: new Date().toISOString(), ...what });
+  // `started` stays for copies of the repository from before `startedUtc`.
+  const text = JSON.stringify({ pid, started: startedAt(pid), startedUtc: startedAt(pid, "UTC"), since: new Date().toISOString(), ...what });
   fs.writeFileSync(mine, text);
   try {
     fs.linkSync(mine, lock); // fails when the lock exists, so only one run can win
