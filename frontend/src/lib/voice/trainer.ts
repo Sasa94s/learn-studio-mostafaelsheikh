@@ -248,6 +248,18 @@ const HEARD_AS: Record<string, { pitch: number; index: number }> = {
   "MostafaV2@150": { pitch: 4, index: 0 },
   "MostafaV2@200": { pitch: 0, index: 0.4 },
 };
+/** Of the versions he heard, the one he called better (2027-01-01). It is offered first, never chosen for him. */
+const PREFERRED = "MostafaV2@150";
+
+/** Every version of the trained voices of one kind: the preferred one, the others he called good, then the newest first. */
+export function versionsFor(trainer: TrainerStatus | null, kind: VoiceModelKind): TrainedChoice[] {
+  const all = modelsFor(trainer, kind).flatMap((m) => m.epochs.map((epoch): TrainedChoice => ({ id: m.id, epoch, label: m.label, medianHz: m.medianHz, kind })).reverse());
+  const rank = (v: TrainedChoice) => (trainedKey(v) === PREFERRED ? 0 : HEARD_AS[trainedKey(v)] ? 1 : 2);
+  return all.sort((a, b) => rank(a) - rank(b));
+}
+
+/** A version as the lists show it. */
+export const versionName = (v: TrainedChoice) => `${v.label}, ${v.epoch} rounds${trainedKey(v) === PREFERRED ? " (preferred)" : ""}`;
 
 /**
  * Says finished lines again in the trained voice: words, pace and tone stay the line's own.

@@ -14,10 +14,10 @@ import { downloadBlob } from "@/lib/export/encode";
 import { saveVoiceFile, voiceFileName } from "@/lib/voice/voiceFile";
 import { removeOwnVoice, removeVoiceStyle, styleKind, type OwnVoice } from "@/lib/voice/ownVoices";
 import { PACE, PAUSES, SPEAKING_STYLES, parseSpeaking, styleOf } from "@/lib/voice/speaking";
-import { VOICES_SORTED, modelsFor, trainedKey, trainerStatus, type TrainerStatus } from "@/lib/voice/trainer";
+import { VOICES_SORTED, modelsFor, trainedKey, trainerStatus, versionName, versionsFor, type TrainerStatus } from "@/lib/voice/trainer";
 import { stopNarration, tryLine, useNarrationJob } from "./NarrationHost";
 import { useAutoVoiceWork } from "./AutoVoice";
-import { LineVoices, versionsFor } from "./LineVoices";
+import { LineVoices } from "./LineVoices";
 import { StyleTuner } from "./StyleTuner";
 import { VoiceFileForm } from "./VoiceFileForm";
 import { errorText, useNarrationChoice } from "./useNarrationChoice";
@@ -212,7 +212,7 @@ export function NarrationSection({ canManageVoices = false }: { canManageVoices?
                 <option value="">Off</option>
                 {versions.map((v) => (
                   <option key={trainedKey(v)} value={trainedKey(v)}>
-                    {`${v.label}, ${v.epoch} rounds`}
+                    {versionName(v)}
                   </option>
                 ))}
               </select>
