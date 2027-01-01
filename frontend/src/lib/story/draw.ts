@@ -46,6 +46,18 @@ export function shotLayout(shot: Pick<StoryShot, "figures" | "props" | "number" 
     if (shot.phrase) out.phrase = { x: box.x + box.w * 0.06, y: box.y + box.h * 0.05, w: box.w * 0.88, h: box.h * 0.2 };
     return out;
   }
+  // A number with a few things and no figure: the number is big in the middle, and the things stand in a band above it.
+  if (shot.number && !shot.figures.length && shot.props.length <= 3) {
+    const range = bottom - top;
+    const band = shot.props.length ? range * 0.3 : 0;
+    shot.props.forEach((_, i) => {
+      const w = (box.w * 0.94) / shot.props.length;
+      out.props[i] = { x: box.x + box.w * 0.03 + i * w, y: top, w, h: band };
+    });
+    out.number = { x: box.x + box.w * 0.1, y: top + band, w: box.w * 0.8, h: range - band };
+    if (shot.phrase) out.phrase = { x: box.x + box.w * 0.06, y: box.y + box.h * 0.05, w: box.w * 0.88, h: box.h * 0.2 };
+    return out;
+  }
   const used = new Set<StorySide>([...shot.figures.map((f) => f.side), ...shot.props.map((p) => p.side)]);
   const free = SIDES.filter((s) => !used.has(s));
   let numberBox: StoryBox | null = null;

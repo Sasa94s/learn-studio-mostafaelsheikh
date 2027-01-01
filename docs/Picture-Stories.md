@@ -281,6 +281,19 @@ nothing itself.
 a cut or a fade between shots, the narrator's pace (0.8 to 1.2; the speech is made again),
 running subtitles (off: the key phrase is the text on the picture), and the two limits below.
 
+### Follow-up: story frame in the panel
+
+The Picture story panel does not offer the [story frame](#a-story-frame) yet. A picture story can already be framed
+through **Window > Story frame** (the preset's frame, off by default). A switch in the panel is a follow-up, not part
+of piece F.
+
+### Upright layout
+
+In an upright picture a shot with one figure (and up to three things) gives the figure the full width, and the things
+stand in a band above its head. A number shot with up to three things puts the number big in the middle, with the
+things in a band above it. Key phrases are at least 8.5% of the picture's width, and a tag has no arrow unless one is
+asked for.
+
 ### The still-picture check
 
 The reel changes its picture every 2 to 4 seconds. The check reads how long every move takes
