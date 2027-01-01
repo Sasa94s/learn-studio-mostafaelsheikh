@@ -92,7 +92,7 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [x] **Lips in step with the sound:** the mouth shut in every pause and within 70 ms of the voice, checked in every style; a turned face with clean sides that blinks and dips as it turns ([Cinematic Animation](Cinematic-Animation.md#the-lips), [How a face turns](Cartoon-Studies.md#how-a-face-turns)).
 - [ ] **Picture stories, A: story frame:** an upright frame with the series name, the episode name, a wide picture window and part tiles, as a template ([Picture Stories](Picture-Stories.md#the-work-in-independent-pieces)).
 - [ ] **Picture stories, B: simple figures:** a simple whole-body figure in the avatar designer, with clothes, a pose library and a silhouette look.
-- [ ] **Picture stories, C: props and places:** drawn props with their own motion, props as characters, and five places.
+- [x] **Picture stories, C: props and places:** eight drawn props with their own motions, props as characters, and five places, drawn from the time alone ([Picture Stories](Picture-Stories.md#piece-c-props-and-places)).
 - [ ] **Picture stories, D: key-phrase looks:** six looks for a short phrase, brought in by the spoken word.
 - [ ] **Picture stories, E: number beats:** a counting number, a growing bar, a filling timer, a day and night dial and a diagram that draws itself.
 - [ ] **Picture stories, F: story scenes:** the script split into shots with figure, props, place and phrase, in the Picture story panel, with a check for pictures that stand still.

@@ -1,0 +1,249 @@
+{
+  "props": [
+    {
+      "id": "clock",
+      "label": "Clock",
+      "labelAr": "ساعة",
+      "words": [
+        "ساعة",
+        "وقت",
+        "موعد"
+      ],
+      "motions": [
+        "appear",
+        "fill",
+        "turn",
+        "burst",
+        "fly-away",
+        "draw"
+      ]
+    },
+    {
+      "id": "stopwatch",
+      "label": "Stopwatch",
+      "labelAr": "ستوب ووتش",
+      "words": [
+        "دقيقة",
+        "دقايق",
+        "ثواني",
+        "ثانية",
+        "الشرط"
+      ],
+      "motions": [
+        "appear",
+        "fill",
+        "turn",
+        "burst",
+        "fly-away",
+        "draw"
+      ]
+    },
+    {
+      "id": "calendar",
+      "label": "Calendar",
+      "labelAr": "تقويم",
+      "words": [
+        "تقويم",
+        "ميعاد",
+        "يوم",
+        "أيام"
+      ],
+      "motions": [
+        "appear",
+        "unroll",
+        "turn",
+        "burst",
+        "fly-away",
+        "draw"
+      ]
+    },
+    {
+      "id": "scroll",
+      "label": "Scroll",
+      "labelAr": "ورقة ملفوفة",
+      "words": [
+        "ورقة",
+        "كتاب",
+        "نص",
+        "مقال"
+      ],
+      "motions": [
+        "appear",
+        "unroll",
+        "turn",
+        "burst",
+        "fly-away",
+        "draw"
+      ]
+    },
+    {
+      "id": "cloud",
+      "label": "Cloud",
+      "labelAr": "سحابة",
+      "words": [
+        "قلق",
+        "توتر",
+        "سحابة"
+      ],
+      "motions": [
+        "appear",
+        "burst",
+        "fly-away",
+        "turn"
+      ]
+    },
+    {
+      "id": "scales",
+      "label": "Scales",
+      "labelAr": "ميزان",
+      "words": [
+        "ميزان",
+        "عدل",
+        "الحق"
+      ],
+      "motions": [
+        "appear",
+        "turn",
+        "fly-away",
+        "draw"
+      ]
+    },
+    {
+      "id": "boxes",
+      "label": "Boxes",
+      "labelAr": "صناديق",
+      "words": [
+        "صناديق",
+        "أفكار",
+        "مواعيد",
+        "خيارات"
+      ],
+      "motions": [
+        "appear",
+        "grow",
+        "turn",
+        "burst",
+        "fly-away",
+        "draw"
+      ]
+    },
+    {
+      "id": "brain",
+      "label": "Brain",
+      "labelAr": "مخ",
+      "words": [
+        "مخ",
+        "دماغ",
+        "عقل"
+      ],
+      "motions": [
+        "appear",
+        "burst",
+        "turn",
+        "fly-away",
+        "draw"
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "paper",
+      "label": "Plain paper",
+      "labelAr": "ورق سادة",
+      "words": [
+        "ورقة",
+        "كتاب"
+      ]
+    },
+    {
+      "id": "board",
+      "label": "Chalkboard",
+      "labelAr": "سبورة",
+      "words": [
+        "درس",
+        "شرح",
+        "السبورة"
+      ]
+    },
+    {
+      "id": "lab",
+      "label": "Lab",
+      "labelAr": "معمل",
+      "words": [
+        "تجربة",
+        "معمل",
+        "مختبر"
+      ]
+    },
+    {
+      "id": "old-room",
+      "label": "Old room",
+      "labelAr": "أوضة قديمة",
+      "words": [
+        "قديم",
+        "زمان",
+        "تاريخ"
+      ]
+    },
+    {
+      "id": "stage",
+      "label": "Stage",
+      "labelAr": "مسرح",
+      "words": [
+        "جمهور",
+        "عرض",
+        "مسرح"
+      ]
+    }
+  ],
+  "motions": [
+    {
+      "id": "appear",
+      "label": "Appears",
+      "labelAr": "يظهر",
+      "ms": 600
+    },
+    {
+      "id": "unroll",
+      "label": "Unrolls",
+      "labelAr": "يتفرد",
+      "ms": 1200
+    },
+    {
+      "id": "fill",
+      "label": "Fills",
+      "labelAr": "يتملى",
+      "ms": 2000
+    },
+    {
+      "id": "grow",
+      "label": "Grows",
+      "labelAr": "يكبر",
+      "ms": 1000
+    },
+    {
+      "id": "turn",
+      "label": "Turns",
+      "labelAr": "يلف",
+      "ms": 1400
+    },
+    {
+      "id": "burst",
+      "label": "Bursts",
+      "labelAr": "يتفرقع",
+      "ms": 900
+    },
+    {
+      "id": "fly-away",
+      "label": "Flies away",
+      "labelAr": "يطير بعيد",
+      "ms": 2200
+    },
+    {
+      "id": "draw",
+      "label": "Draws itself",
+      "labelAr": "يترسم بنفسه",
+      "ms": 1600
+    }
+  ]
+}

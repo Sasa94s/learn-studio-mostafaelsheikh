@@ -34,6 +34,7 @@ without the other is not finished.
 | Guardrails, brand assets, tokens, Role Lens timing | [Brand and Guardrails](Brand-and-Guardrails.md) |
 | `frontend/src/types/timeline.ts` or `frontend/src/lib/timeline/` | [Timeline](Timeline.md) |
 | `frontend/src/lib/annotations/`, `frontend/src/components/annotations/` or `frontend/src/types/annotation.ts` | [Annotations](Annotations.md) |
+| `frontend/src/lib/storyProps/` or `frontend/public/story/` (picture-story props and places) | [Picture Stories](Picture-Stories.md#piece-c-props-and-places) |
 | `frontend/src/lib/cinema/`, `frontend/src/components/cinema/` or `frontend/src/types/cinema.ts` | [Cinematic Animation](Cinematic-Animation.md). Run the [end-to-end test](Testing.md#cinematic-animation-end-to-end) |
 | `frontend/src/lib/skits/`, `frontend/src/components/skits/` or `frontend/src/types/skit.ts` | [Acted Scenes](Acted-Scenes.md). Run the [end-to-end test](Testing.md#acted-scenes-end-to-end) |
 | `frontend/src/lib/reactions/`, `frontend/src/components/reactions/`, `frontend/public/reactions/` or `scripts/reactions/` | [Reaction Sounds](Reaction-Sounds.md). Run the [end-to-end test](Testing.md#acted-scenes-end-to-end) |
