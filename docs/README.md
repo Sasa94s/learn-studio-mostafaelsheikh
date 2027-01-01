@@ -45,6 +45,7 @@ Everything else is labelled `مولّد بالذكاء الاصطناعي` (AI-g
 - [Blueprint Studio](Blueprint-Studio.md): the 5 domains, guardrails, contrast checks, presets, versions and diffs.
 - [Projects and the File Menu](Projects.md): new, open, recent, save, save as, revert and close; the start screen; where projects are kept; `.lstudio` files.
 - [Social Publishing](Social-Publishing.md): write once, publish or schedule to eleven platforms for free, manage old posts and comments. One page each: [Facebook](Social-Facebook.md), [Instagram](Social-Instagram.md), [YouTube](Social-YouTube.md), [LinkedIn](Social-LinkedIn.md), [Threads](Social-Threads.md), [Telegram](Social-Telegram.md), [Discord](Social-Discord.md), [Mastodon](Social-Mastodon.md), [Bluesky](Social-Bluesky.md), [WordPress](Social-WordPress.md), [DEV](Social-DEV.md), [X](Social-X.md).
+- [Series](Series.md): videos told in numbered parts, each with its own caption and hashtags, handed to the Publish tab.
 - [Templates, Import and Project Files](Templates-and-Projects.md): stage templates and zones, the drone and its box, subtitle edges, drag-and-drop import, `.lstudio` project files and the lesson preview.
 - [Blueprint Parameter Reference](Blueprint-Parameter-Reference.md): every parameter, generated from the schema.
 - [Course Authoring](Course-Authoring.md): courses, lessons, the six concept types, and the learner view.

@@ -6,6 +6,7 @@
 - [Blueprint Studio](Blueprint-Studio.md)
 - [Projects and the File Menu](Projects.md)
 - [Social Publishing](Social-Publishing.md)
+- [Series](Series.md)
 - [Social: Facebook](Social-Facebook.md)
 - [Social: Instagram](Social-Instagram.md)
 - [Social: YouTube](Social-YouTube.md)
