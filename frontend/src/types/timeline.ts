@@ -21,6 +21,7 @@
  */
 import type { Skit } from "./skit";
 import type { Story } from "./story";
+import type { PageWalk } from "./pageWalk";
 import type { LineVoice } from "@/lib/voice/lineVoice";
 import type { StageAnimationStyle, StageLayerId } from "./blueprint";
 
@@ -175,6 +176,8 @@ export interface Scene {
   skit?: Skit;
   /** The scene is a picture story: a narrator, and a shot for every sentence (types/story.ts). */
   story?: Story;
+  /** The scene walks through web pages step by step (types/pageWalk.ts). */
+  walk?: PageWalk;
 }
 
 export interface LessonVideo {

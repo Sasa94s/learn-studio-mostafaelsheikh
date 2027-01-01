@@ -95,6 +95,8 @@ Export) arranges them for the job. Covered in depth on
   final picture on the stage, effects, the acting presenter, subtitle styles and scene changes; see
   [Cinematic Animation](Cinematic-Animation.md)), **Acted scene** (teach through a scene that people
   act: templates, cast, voices, script, places and camera; see [Acted Scenes](Acted-Scenes.md)), **Story frame** (an upright page around the video, with the series' and the episode's names and the part number on tiles; see [Picture Stories](Picture-Stories.md#a-story-frame)), **Picture story** (a pasted script becomes shots: a simple figure acts each sentence with props, key words and numbers; see [Picture Stories](Picture-Stories.md#piece-f-story-scenes)), **Reaction sounds** (hear a laugh, a gasp, a sigh or applause
+  [Cinematic Animation](Cinematic-Animation.md)), **Page walkthrough** (explain web pages that move, step by step; see [Page Walkthrough](Page-Walkthrough.md)), **Acted scene** (teach through a scene that people
+  act: templates, cast, voices, script, places and camera; see [Acted Scenes](Acted-Scenes.md)), **Story frame** (an upright page around the video, with the series' and the episode's names and the part number on tiles; see [Picture Stories](Picture-Stories.md#a-story-frame)), **Reaction sounds** (hear a laugh, a gasp, a sigh or applause
   and add it at the playhead; see [Reaction Sounds](Reaction-Sounds.md)), **Cursor effects**
   (cursor look, smoothing, highlight, click effects and keystroke callouts of the scene's screen
   recording, with a live preview; see [Cursor Effects](Cursor-Effects.md)), **Review**

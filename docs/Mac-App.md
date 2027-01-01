@@ -216,6 +216,10 @@ test failed, and a test that hangs is stopped, so the check always ends. They ru
   not run again ([how](Testing.md#no-test-runs-twice)).
 - When `main` has a newer commit by the end of the build, the check is left to that commit
   (`last-check` says `skipped`), so several merges in a row are checked once, on the last one.
+- Only one `mac-refresh.sh` works at a time, build and check together. It holds
+  `mac-refresh.lock` beside `last-commit`, which counts while its process runs, however long that
+  takes. Another run says `already running` and leaves, even when the job that started it believes the
+  first one is dead. When the first is done it goes on by itself to a commit pulled meanwhile.
 
 ## Build and run
 

@@ -21,6 +21,7 @@ import { focusAt, focusSpan, lookAtZoom, turnHead } from "@/lib/skits/focus";
 import { lookSide, skitStateAt } from "@/lib/skits/acting";
 import { listenAt, presenterListens } from "@/lib/skits/listen";
 import { storyStateAt } from "@/lib/story/play";
+import { walkStateAt } from "@/lib/walk/play";
 import type { CameraView } from "@/types/motion";
 import { clampCamera, mixCamera, sampleCamera, type CameraSpan } from "@/lib/motion/camera";
 import { ease } from "@/lib/motion/easing";
@@ -118,6 +119,7 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
     effects: [],
     skit: null,
     story: scene.story ? { of: scene.story, state: storyStateAt(scene.story, t) } : null,
+    walk: null,
   };
   const spans: CameraSpan[] = [];
   for (const track of shown) {
@@ -183,6 +185,10 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
       const side = lookSide(skit, part, attention);
       if (side) state.avatar = turnHead(state.avatar, side, attention!.share);
     }
+  }
+  if (scene.walk) {
+    state.walk = { of: scene.walk, state: walkStateAt(scene.walk, t, m.width / m.height) };
+    if (scene.walk.presenterData) state.avatar = avatarStateAt(`walk-${scene.id}`, scene.walk.presenterData, t, () => 0);
   }
   state.camera = cameraAt(scene.skit ? spans.map((s) => focusSpan(scene.skit!, s, m.width / m.height)) : spans, state.effects, t, own ? undefined : state.skit!.state.camera);
   return state;

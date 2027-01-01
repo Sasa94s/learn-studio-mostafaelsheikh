@@ -36,6 +36,8 @@ import { lineSpans } from "@/lib/skits/scene";
 import { storyData } from "@/lib/story/play";
 import type { ManifestSkit, Skit, SkitEmotion } from "@/types/skit";
 import { narrationClips } from "@/lib/voice/narration";
+import { walkData } from "@/lib/walk/play";
+import { sceneWalkTimes } from "@/lib/walk/scene";
 import { wordsInStep } from "./inStep";
 import { visemesFromWords } from "./lips";
 import { posesBySeed, posesFromWords } from "./talkStyles";
@@ -234,8 +236,9 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
     const spoken = spokenWords(scene, off, opts.analysis);
     if (scene.skit) scenes[scenes.length - 1].skit = skitData(scene, scene.skit, off, spoken);
     if (scene.story) scenes[scenes.length - 1].story = storyData(scene, scene.story, off, spoken);
+    if (scene.walk) scenes[scenes.length - 1].walk = walkData(scene.walk, sceneWalkTimes(scene).steps, off, off + scene.durationMs, spoken, aspect);
     const captions = new Map(scene.tracks.filter((x) => x.kind === "caption").map((x) => [x.id, segmentsOf(x, off, spoken, aspect)]));
-    const shownCaptions = scene.tracks.find((x) => x.kind === "caption" && !x.hidden);
+    const shownCaptions = scene.tracks.find((x) => x.kind === "caption" && !x.hidden && !(x.walkLines && scene.walk));
 
     scene.tracks.forEach((track, order) => {
       const type = TYPE[track.kind];
@@ -360,7 +363,8 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
         muted: track.muted,
         locked: track.locked,
         // The stage has room for one plain caption track: the first. A track with a look of its own is always drawn.
-        hidden: track.hidden || (track.kind === "caption" && track !== shownCaptions && !captionLookOf(track)),
+        // A page walkthrough shows its words itself; its caption track is there to be read, searched and saved as a file.
+        hidden: track.hidden || (track.kind === "caption" && track !== shownCaptions && !captionLookOf(track)) || (!!track.walkLines && !!scene.walk),
         order,
         clips,
         ...(type === "subtitle" ? { subtitleStyle: resolveSubtitleStyle(captionLookOf(track)), direction: captionTrackFromTimeline(track).direction } : {}),

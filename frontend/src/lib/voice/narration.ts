@@ -20,6 +20,9 @@ import { decodeWav, encodeWav, pitchShift } from "@/lib/audio/voicePreview";
 import { wavWithRange } from "@/lib/audio/intonation";
 import { layoutSkit, lineSpans } from "@/lib/skits/scene";
 import { layoutStory, shotSpans, storyNarration } from "@/lib/story/scene";
+import { layoutWalk, walkSpans } from "@/lib/walk/scene";
+import { plainSay } from "@/lib/walk/walk";
+import type { PageWalk } from "@/types/pageWalk";
 import { deliveryOf } from "@/lib/skits/skit";
 import type { Skit, SkitVoice } from "@/types/skit";
 import { recordedLines } from "@/lib/recording/captionTakes";
@@ -120,6 +123,7 @@ export function hasAiNarration(lesson: Pick<Lesson, "video"> | null | undefined,
 export function narrationLines(scene: Scene | null, concepts: Concept[]): NarrationLine[] {
   if (scene?.skit) return skitNarration(scene.skit, scene.readings);
   if (scene?.story) return storyNarration(scene.story, scene.readings);
+  if (scene?.walk) return walkNarration(scene.walk, scene.readings);
   const segments = concepts.find((c) => c.id === scene?.conceptId)?.videoMeta?.scriptSegments ?? [];
   return [...segments]
     .sort((a, b) => a.startSec - b.startSec)
@@ -138,6 +142,17 @@ function skitNarration(skit: Skit, readings: Scene["readings"]): NarrationLine[]
       const { voice, look } = skit.cast.find((m) => m.id === l.who)!;
       const { pace, pauses, range } = deliveryOf(skit, l);
       return { segmentId: l.id, shotCode: `L${String(i + 1).padStart(2, "0")}`, written: l.text.trim(), words, spoken: speakableText(words), role: { ...voice, pace: voice.pace * pace, pauses, range, ...(look ? {} : { presenter: true as const }) } };
+    })
+    .filter((l) => l.spoken);
+}
+
+/** What a page walkthrough says, step by step, in the lesson's own narrator. */
+function walkNarration(walk: PageWalk, readings: Scene["readings"]): NarrationLine[] {
+  return walk.steps
+    .map((s, i) => {
+      const written = plainSay(s.say);
+      const words = speakableWords(written, readings?.[s.id]);
+      return { segmentId: s.id, shotCode: `W${String(i + 1).padStart(2, "0")}`, written, words, spoken: speakableText(words) };
     })
     .filter((l) => l.spoken);
 }
@@ -454,7 +469,7 @@ function withWords(scene: Scene, line: NarrationLine, startMs: number, take: Nar
 export function placeNarration(input: Scene, concepts: Concept[], takes: NarrationTake[]): Scene {
   if (!takes.length) return input;
   const lines = narrationLines(input, concepts);
-  const spans = input.skit ? lineSpans(input) : input.story ? shotSpans(input) : null;
+  const spans = input.skit ? lineSpans(input) : input.story ? shotSpans(input) : input.walk ? walkSpans(input) : null;
   const starts = spans ? lines.map((l) => spans.find((s) => s.id === l.segmentId)?.startMs ?? input.durationMs) : lineStarts(input, lines, concepts.find((c) => c.id === input.conceptId));
   const byId = new Map(takes.map((t) => [t.segmentId, t]));
   const target = narrationTrack(input);
@@ -492,6 +507,8 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
   // The people of an acted scene answer each other: every line is placed again after the one before it.
   if (scene.skit) scene = layoutSkit(scene, scene.skit);
   if (scene.story) scene = layoutStory(scene, scene.story);
+  // A page walkthrough's steps follow each other: each moves to where its words now end.
+  if (scene.walk) scene = layoutWalk(scene, scene.walk);
   const voiced = new Set([...(scene.voicedLines ?? []), ...takes.map((t) => t.segmentId)]);
   return { ...scene, voicedLines: [...voiced] };
 }

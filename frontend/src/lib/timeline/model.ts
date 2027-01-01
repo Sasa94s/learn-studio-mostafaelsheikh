@@ -6,6 +6,7 @@ import type { Clip, LessonVideo, Marker, Scene, Track, TrackKind, Transition, Tr
 import { STAGE_LAYERS } from "@/lib/stage/layout";
 import { cleanSkit } from "@/lib/skits/skit";
 import { cleanStory } from "@/lib/story/story";
+import { cleanWalk } from "@/lib/walk/walk";
 import { parseLineVoices } from "@/lib/voice/lineVoice";
 import { parseReadings } from "@/lib/voice/senses";
 import { clipKindSpec } from "./registry";
@@ -173,6 +174,8 @@ export function normalizeScene(raw: unknown): Scene | null {
   if (skit) scene.skit = skit;
   const story = cleanStory(r.story);
   if (story) scene.story = story;
+  const walk = cleanWalk(r.walk);
+  if (walk) scene.walk = walk;
   if (Array.isArray(r.voicedLines)) {
     const voiced = [...new Set(r.voicedLines.filter((id): id is string => typeof id === "string" && !!id))];
     if (voiced.length) scene.voicedLines = voiced;

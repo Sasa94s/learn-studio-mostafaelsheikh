@@ -8,6 +8,7 @@
  */
 import type { ManifestSkit, SkitState } from "./skit";
 import type { ManifestStory, StoryState } from "./story";
+import type { ManifestWalk, WalkState } from "./pageWalk";
 import type { StageAnimationStyle, StageLayerId } from "./blueprint";
 import type { AnnotationPayload } from "./annotation";
 import type { EmotionSettings, VisibleParts } from "./animationScript";
@@ -255,6 +256,8 @@ export interface ManifestScene {
   skit?: ManifestSkit;
   /** The shots of a picture story, in time. */
   story?: ManifestStory;
+  /** The pages it walks through, and its steps in time. */
+  walk?: ManifestWalk;
 }
 
 export interface ProjectManifest {
@@ -274,6 +277,9 @@ export interface ProjectManifest {
 
 /** Brand token names and plain black or white; never a free colour, so no neon can come in. */
 export type CinemaColor = "accent" | "ink" | "surface" | "danger" | "ok" | "marker" | "white" | "black" | "none";
+
+/** The colors a frame around something can take. */
+export type FrameColor = Extract<CinemaColor, "accent" | "ok" | "marker" | "danger">;
 
 export type WordMotion = "none" | "fill" | "pop" | "type" | "box";
 export type StyleCurve = "linear" | "ease-out" | "ease-in-out" | "brand" | "spring";
@@ -398,6 +404,8 @@ export interface SceneState {
   skit: { of: ManifestSkit; state: SkitState } | null;
   /** The shot a picture story shows. */
   story: { of: ManifestStory; state: StoryState } | null;
+  /** What the window of a page walkthrough shows. */
+  walk: { of: ManifestWalk; state: WalkState } | null;
 }
 
 export interface RenderGraph {

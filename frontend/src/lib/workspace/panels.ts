@@ -34,6 +34,7 @@ export type PanelId =
   | "cinema"
   | "skit"
   | "story"
+  | "walk"
   | "reactions"
   | "storyFrame";
 
@@ -272,6 +273,13 @@ export const PANELS: PanelDef[] = [
     hint: "Turn a script into shots: a figure acts each sentence with props, a place, a key phrase and numbers",
     defaultOpen: false,
     defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 420, h: null },
+  },
+  {
+    id: "walk",
+    title: "Page walkthrough",
+    hint: "Explain web pages that move: typed addresses, zooms, frames, clicks, cards and sounds, step by step",
+    defaultOpen: false,
+    defaultRect: { anchor: "right", x: PANEL_GAP, y: PANEL_GAP, w: 440, h: null },
   },
   {
     id: "reactions",

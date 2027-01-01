@@ -4,9 +4,10 @@ A series is videos that belong together and are told in order, as parts 1, 2, 3 
 part is one video from a project, with its own title, caption and hashtags. The series is kept on
 the device of the signed-in user, and the Publish tab takes a part's text when you ask for it.
 
-**Status: first version.** The series library, part numbers, captions and hashtags, and the handoff
-to the Publish tab are built. The shared frame of the series waits for the story frame (picture
-stories, piece A; see [Picture Stories](Picture-Stories.md)).
+**Status: first version.** The series library, part numbers, captions and hashtags, the handoff
+to the Publish tab, the backup to your own cloud and the shared frame are built. The backup is
+tested against stand-ins only, and the frame needs a look from Mostafa (see
+[Picture Stories](Picture-Stories.md)).
 
 ## Where it is
 
@@ -18,8 +19,21 @@ store) and `frontend/src/components/series/` (the view). Types: `frontend/src/ty
 | Part | Notes |
 | --- | --- |
 | Name | One line, up to 80 characters. |
-| Shared frame | Not chosen yet; it will be one of the story frames ([Picture Stories](Picture-Stories.md)). |
+| Shared frame | Off, or on: every part is upright in the series frame ([Story frame](Picture-Stories.md#a-story-frame)). |
 | Parts | In order. Each has a number, a title, a video (optional), a caption and hashtags. |
+
+## Shared frame
+
+Turn on **Shared frame** in the series' view. The series keeps one story frame
+(`lib/storyFrame`, the same as a picture story's): the series name on top, the episode name in
+quotes and the part number as tiles. Each part gets its own copy with its title and its number
+(`partFrame`), so the parts share the frame and differ only in their episode name and number.
+
+- The preview in the view is drawn with the same code the export uses.
+- **Put this part's frame on its project** writes the part's frame to the part's project, when that
+  project is open in a tab (its edits are kept with the tab). Then its exports and posts come out
+  upright in that frame. A project that uses a private avatar is refused ([Private Avatars](Private-Avatars.md)).
+- The frame does not change the project's scene; it only frames it.
 
 ## Parts and numbers
 
@@ -94,5 +108,4 @@ named files against a fetch stand-in, never a real account. Run with `npm test` 
 ## Not done yet
 
 - The shared frame of a series (after the story frame, piece A).
-- The shared frame of a series (piece A, story frame; its settings will be kept as the series' frame).
 - A series as a whole in one post (its parts are separate posts).

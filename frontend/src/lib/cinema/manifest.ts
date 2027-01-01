@@ -133,6 +133,13 @@ const story = shape({
   change: oneOf("cut", "fade"),
   shots: list(timed({ id, text, beat: id, place: id, untilMs: whole, figures: list(shape({ look: id, pose: id, feeling: id, side: id })), props: list(shape({ prop: id, motion: id, word: whole, side: id })), wordMs: list(whole) })),
 });
+const walk = shape({
+  startMs: whole,
+  endMs: whole,
+  pages: list(shape({ id, blurs: list(object) })),
+  steps: list(timed({ id, action: id, words: list(object), before: object, after: object })),
+  parts: list(text),
+});
 const levels = list(num(0, 1));
 const manifest = shape(
   {
@@ -144,7 +151,7 @@ const manifest = shape(
     durationMs: whole,
     backgroundColor: is((v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v), "must be a #rrggbb color"),
     scenes: list(
-      shape({ id, title: text, startMs: whole, durationMs: whole, transition: opt(shape({ type: id, durationMs: whole, scope: oneOf("scene", "layers"), layerIds: list(id), seed: whole })), skit: opt(skit), story: opt(story) })
+      shape({ id, title: text, startMs: whole, durationMs: whole, transition: opt(shape({ type: id, durationMs: whole, scope: oneOf("scene", "layers"), layerIds: list(id), seed: whole })), skit: opt(skit), story: opt(story), walk: opt(walk) })
     ),
     tracks: list(
       shape({

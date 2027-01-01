@@ -47,7 +47,7 @@ export function FinalPicture(props: Props) {
   const { scene, playing } = useStudioScene();
   const mode = usePreviewMode();
   const cinematic = sceneIsCinematic(scene) || !!scene?.transitionIn;
-  const show = !!scene && !props.off && (mode === "on" || (mode === "auto" && (props.editing || !!scene.skit || !!scene.story || (playing && cinematic))));
+  const show = !!scene && !props.off && (mode === "on" || (mode === "auto" && (props.editing || !!scene.skit || !!scene.story || !!scene.walk || (playing && cinematic))));
   return show ? <Picture {...props} /> : null;
 }
 

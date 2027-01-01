@@ -165,8 +165,8 @@ function withoutOldVoices(scene: Scene, next: Skit): Scene {
 }
 
 export const hasSkit = (video: LessonVideo): boolean => video.scenes.some((s) => !!s.skit);
-/** Whether the presenter on the stage has a part in one of the scenes. */
-export const presenterActs = (video: LessonVideo): boolean => video.scenes.some((s) => s.skit?.cast.some((m) => !m.look));
+/** Whether the presenter on the stage has a part in one of the scenes, or presents a page walkthrough. */
+export const presenterActs = (video: LessonVideo): boolean => video.scenes.some((s) => s.skit?.cast.some((m) => !m.look) || (!!s.walk && s.walk.presenter !== "none"));
 
-/** Whether one of those parts is played by the presenter's Cartoon version. */
-export const cartoonActs = (video: LessonVideo): boolean => video.scenes.some((s) => s.skit?.cast.some((m) => !m.look && !m.asOnStage));
+/** Whether one of those is played by the presenter's Cartoon version. */
+export const cartoonActs = (video: LessonVideo): boolean => video.scenes.some((s) => s.skit?.cast.some((m) => !m.look && !m.asOnStage) || s.walk?.presenter === "cartoon");
