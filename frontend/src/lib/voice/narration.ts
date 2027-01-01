@@ -19,6 +19,7 @@ import { wordsInStep } from "@/lib/cinema/inStep";
 import { decodeWav, encodeWav, pitchShift } from "@/lib/audio/voicePreview";
 import { wavWithRange } from "@/lib/audio/intonation";
 import { layoutSkit, lineSpans } from "@/lib/skits/scene";
+import { layoutStory, shotSpans, storyNarration } from "@/lib/story/scene";
 import { layoutWalk, walkSpans } from "@/lib/walk/scene";
 import { plainSay } from "@/lib/walk/walk";
 import type { PageWalk } from "@/types/pageWalk";
@@ -88,6 +89,8 @@ export interface NarrationLine {
   expression?: ScriptSegment["expression"];
   /** The voice of the person who says it, in an acted scene. */
   role?: SkitVoice & { pauses: number; /** How wide the melody is made. */ range: number; /** The presenter's own part. */ presenter?: true };
+  /** The narrator's pace for this line, against the lesson's own, in a picture story. */
+  pace?: number;
 }
 
 export interface NarrationTake {
@@ -119,6 +122,7 @@ export function hasAiNarration(lesson: Pick<Lesson, "video"> | null | undefined,
 /** The lines the scene's script has to say. Empty when the scene was not made from a script. */
 export function narrationLines(scene: Scene | null, concepts: Concept[]): NarrationLine[] {
   if (scene?.skit) return skitNarration(scene.skit, scene.readings);
+  if (scene?.story) return storyNarration(scene.story, scene.readings);
   if (scene?.walk) return walkNarration(scene.walk, scene.readings);
   const segments = concepts.find((c) => c.id === scene?.conceptId)?.videoMeta?.scriptSegments ?? [];
   return [...segments]
@@ -465,7 +469,7 @@ function withWords(scene: Scene, line: NarrationLine, startMs: number, take: Nar
 export function placeNarration(input: Scene, concepts: Concept[], takes: NarrationTake[]): Scene {
   if (!takes.length) return input;
   const lines = narrationLines(input, concepts);
-  const spans = input.skit ? lineSpans(input) : input.walk ? walkSpans(input) : null;
+  const spans = input.skit ? lineSpans(input) : input.story ? shotSpans(input) : input.walk ? walkSpans(input) : null;
   const starts = spans ? lines.map((l) => spans.find((s) => s.id === l.segmentId)?.startMs ?? input.durationMs) : lineStarts(input, lines, concepts.find((c) => c.id === input.conceptId));
   const byId = new Map(takes.map((t) => [t.segmentId, t]));
   const target = narrationTrack(input);
@@ -502,6 +506,7 @@ export function placeNarration(input: Scene, concepts: Concept[], takes: Narrati
   });
   // The people of an acted scene answer each other: every line is placed again after the one before it.
   if (scene.skit) scene = layoutSkit(scene, scene.skit);
+  if (scene.story) scene = layoutStory(scene, scene.story);
   // A page walkthrough's steps follow each other: each moves to where its words now end.
   if (scene.walk) scene = layoutWalk(scene, scene.walk);
   const voiced = new Set([...(scene.voicedLines ?? []), ...takes.map((t) => t.segmentId)]);

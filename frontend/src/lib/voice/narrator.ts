@@ -144,7 +144,7 @@ export function narratorOf({ picked, pickedStyle, speaking, voices, mine, traine
     if (line.role?.presenter && !own && !trained && mine.length && (!picked || picked === DEFAULT_VOICE)) return { voice: mine[0].id, style: autoStyle(mine[0], line), trained: null, sung: null };
     return { voice, style: styleFor(scene, line), trained, sung: null };
   };
-  const spoken = ({ role }: NarrationLine): Pick<SaidLine, "speaking" | "pitch" | "range"> => ({ speaking: role ? combineSpeaking(speaking, { pace: role.pace, pauses: role.pauses }) : speaking, pitch: role?.pitch ?? 0, range: role?.range ?? 1 });
+  const spoken = ({ role, pace }: NarrationLine): Pick<SaidLine, "speaking" | "pitch" | "range"> => ({ speaking: role ? combineSpeaking(speaking, { pace: role.pace, pauses: role.pauses }) : pace ? combineSpeaking(speaking, { pace, pauses: 1 }) : speaking, pitch: role?.pitch ?? 0, range: role?.range ?? 1 });
   return {
     own,
     mine,

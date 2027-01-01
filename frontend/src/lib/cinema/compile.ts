@@ -33,6 +33,7 @@ import { effectiveClipEffects } from "@/lib/effects/timeline";
 import { EASING_POINTS } from "@/lib/motion/easing";
 import { clipEnd, lessonDuration, sceneStarts } from "@/lib/timeline";
 import { lineSpans } from "@/lib/skits/scene";
+import { storyData } from "@/lib/story/play";
 import type { ManifestSkit, Skit, SkitEmotion } from "@/types/skit";
 import { narrationClips } from "@/lib/voice/narration";
 import { walkData } from "@/lib/walk/play";
@@ -235,6 +236,7 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
     });
     const spoken = spokenWords(scene, off, opts.analysis);
     if (scene.skit) scenes[scenes.length - 1].skit = skitData(scene, scene.skit, off, spoken);
+    if (scene.story) scenes[scenes.length - 1].story = storyData(scene, scene.story, off, spoken);
     if (scene.walk) scenes[scenes.length - 1].walk = walkData(scene.walk, sceneWalkTimes(scene).steps, off, off + scene.durationMs, spoken, aspect);
     const captions = new Map(scene.tracks.filter((x) => x.kind === "caption").map((x) => [x.id, segmentsOf(x, off, spoken, aspect)]));
     const words = sceneWords(scene);

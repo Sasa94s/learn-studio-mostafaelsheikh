@@ -20,6 +20,7 @@ import type {
 import { focusAt, focusSpan, lookAtZoom, turnHead } from "@/lib/skits/focus";
 import { lookSide, skitStateAt } from "@/lib/skits/acting";
 import { listenAt, presenterListens } from "@/lib/skits/listen";
+import { storyStateAt } from "@/lib/story/play";
 import { walkStateAt } from "@/lib/walk/play";
 import type { CameraView } from "@/types/motion";
 import { clampCamera, mixCamera, sampleCamera, type CameraSpan } from "@/lib/motion/camera";
@@ -118,6 +119,7 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
     performance: null,
     effects: [],
     skit: null,
+    story: scene.story ? { of: scene.story, state: storyStateAt(scene.story, t) } : null,
     walk: null,
   };
   const spans: CameraSpan[] = [];

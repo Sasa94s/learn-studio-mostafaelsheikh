@@ -8,7 +8,7 @@ or presenting ideas", and asked for the features to be built in parallel threads
 **Status: being built.** This page is the study of the reel and the split of the work. Each piece
 below gets its own thread and pull request, and fills in its own section here when it lands.
 Built so far: [A, the story frame](#a-story-frame), [B, simple figures](Simple-Figures.md), C, the
-props and places (see below), E, the number beats (see [Number Beats](Number-Beats.md)), and D, the key-phrase looks (see [its section](#piece-d-key-phrase-looks)). The other
+props and places (see below), E, the number beats (see [Number Beats](Number-Beats.md)), F, the story scenes ([their section](#piece-f-story-scenes)), and D, the key-phrase looks (see [its section](#piece-d-key-phrase-looks)). The other
 pieces are not yet. Each piece below gets its own thread and pull request, and fills in its own section here when it lands.
 
 ## The reel that was studied
@@ -219,6 +219,111 @@ For [series and parts](#the-work-in-independent-pieces) (piece G): a series keep
 - **Your own fonts** (added by file or link) cannot be picked for the frame yet, and a frame cannot
   be saved under a name of its own; the series piece shares one frame between parts.
 - The export's batch of light and dark treatments changes the scene, not the frame's colours.
+
+## Piece F: story scenes
+
+**Window > Picture story** turns a script into a scene of shots. Paste what the narrator says and
+press **Make the shots**: the story comes as a new scene, each sentence is one shot with its own
+picture, and the narrator's voice is made by itself, as for any lesson
+([Voice Engine](Voice-Engine.md)). The script is the only thing the author has to write; the
+rest is chosen by rules and changed by hand.
+
+The stage and the export draw a story through the one compositor, so they show the same picture
+([Cinematic Animation](Cinematic-Animation.md)). A story scene stands beside an acted scene and
+shares no file with it ([Acted Scenes](Acted-Scenes.md)).
+
+### From the script to the shots
+
+- **Cutting.** A shot is a line or a sentence. A sentence longer than *Longest sentence in one
+  shot* (5 to 20 words, usually 10) is cut at a comma, else before a joining word, else in the
+  middle, never leaving fewer than three words on a side. A scrap of one or two words joins the
+  sentence before it. A story holds up to 160 shots.
+- **What a shot does.** The first shot is the *hook*. A sentence with a number in digits is a
+  *number*. Words such as "خطوة", "مجموعة", "شرط", "زمان", "زي", "إنت", "قلق" (and their English
+  ones) make it *steps*, *two groups*, *rule*, *story*, *metaphor*, *to the viewer* or *problem*.
+  A sentence that says nothing of this goes on with the part it is in.
+- **Who and what.** Each kind of shot has its usual poses, feeling, prop, place and phrase look.
+  Words of the sentence win over the usual choice: each pose, prop, place, phrase
+  look and number kind carries its own `words`, so a piece that brings more drawings brings
+  their words with it. A word is found behind ال and the joining letters (وبالمخ finds مخ), and
+  never inside another word. The same pose is not held two shots in a row. One figure plays
+  the whole story (*The figure who plays everyone*), so words never swap who it is; only a
+  *story* shot from the past has its own figure, in silhouette. Another figure is set by hand.
+- **The key words.** Two to four words in a row that say the most, inside one clause, never
+  starting or ending on a small word. They come in when their first word is said.
+- **A number** is shown alone, with its unit and the key words of the rest as its label. A
+  percent is a bar; a unit of time is a timer.
+- **When.** A prop, a phrase and a number come in on a word of the sentence. With the narrator's
+  word times the moment is exact; before the voice is made it is estimated from the sentence.
+  When a sentence is said again and takes longer, the later shots move with it, and so does
+  anything the author added on them.
+
+The same script always gives the same shots.
+
+### By hand
+
+Every shot in the panel shows its sentence, its kind and its length, and opens to **Figure,
+props, place and words**: up to two figures (look, what it does, feeling, side), up to three
+props (motion, the word it comes in on, side, *Has a face*), the place, the key phrase (words,
+look, word, the word in the second colour) and the number. A part changed by hand says *set by
+hand* and the rules leave it alone from then on, also when the sentence changes; the arrow beside
+it gives it back to the rules. Shots can be added, removed, moved, split after a word, and given a
+quiet moment after them. Everything is one step of Undo.
+
+**Whole script as text** shows the story as a script and reads it back. Two marks are optional:
+a kind at the start of a line (`[هوك]`, `[مشكلة]`, `[مجموعتين]`, `[قاعدة]`, `[رقم]`, `[تشبيه]`,
+`[حكاية]`, `[للمشاهد]`, `[خطوات]`, or the English names) and `« »` around the words to show in
+the picture. A sentence that did not change keeps its shot and its voice. **Copy the writing
+brief** copies a request for a script in this shape, for any writing assistant; the studio sends
+nothing itself.
+
+**Story** holds the choices for the whole story: the figure who plays everyone, the usual place,
+a cut or a fade between shots, the narrator's pace (0.8 to 1.2; the speech is made again),
+running subtitles (off: the key phrase is the text on the picture), and the two limits below.
+
+### The still-picture check
+
+The reel changes its picture every 2 to 4 seconds. The check reads how long every move takes
+from the pieces (`ms`, `loops`) and warns where nothing comes in, moves or changes for longer
+than *Warn when the picture stands still longer than* (1 to 6 s, usually 2.5) while the narrator
+goes on. The shot gets a mark, and **Advice** at the top says how long and offers **Go to shot**.
+A talking mouth does not count as a move. Advice also says when no shot shows a number, none
+speaks to the viewer, the story does not end on steps, or it is shorter than 45 s or longer than
+150 s. Advice stops nobody.
+
+### Where the parts stand
+
+The key phrase has a band at the top. Under it the picture has three sides. A figure has its
+whole side to itself, so no part of it is ever cut, in 16:9, 1:1 and 9:16
+([whole hands](Motion-Capture.md#whole-hands)). Props on a side share it, and sit over the
+figure's head when one stands there. A number takes the sides that are free.
+
+### The pieces it draws with
+
+`lib/story/parts.ts` is the one place that names the pieces: the figures from piece B ([Simple Figures](Simple-Figures.md)), the key-phrase looks from piece D, props and places from piece C, and numbers from piece E. Each is one line there, and a stored story keeps its choices: an id this build does not know is kept and drawn as the first of its list.
+
+### In the code
+
+| File | What it holds |
+| --- | --- |
+| `types/story.ts` | The stored story and the contract of the pieces |
+| `lib/story/rules.ts` | Cutting, kinds, and the choice of every part |
+| `lib/story/story.ts` | The stored story made safe, the edits, the script as text, the brief |
+| `lib/story/scene.ts` | The story on the timeline: lines, lengths, the narrator |
+| `lib/story/play.ts` | The state at a moment, the moves, the still-picture check, the advice |
+| `lib/story/draw.ts` | Where the parts stand, and the drawing |
+| `components/story/StoryPanel.tsx` | The panel |
+
+The story is stored as `Scene.story`; its sentences are the captions of a track marked
+`storyLines`, hidden unless running subtitles are on ([Timeline](Timeline.md)). A story adds no
+export or publish path of its own: it goes through the studio's export, which calls
+`assertPublishable`.
+
+### Limits
+
+- The story frame (A) and sounds on motion (H) are not part of a story yet.
+- The rules read words; they do not understand the sentence. The author corrects a wrong choice
+  by hand or with a mark in the script.
 
 ## Piece C: props and places
 

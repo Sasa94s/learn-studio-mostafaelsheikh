@@ -1,0 +1,33 @@
+/**
+ * What a picture story is drawn with. Each piece of picture stories registers here with one line:
+ * simple figures (piece B), props and places (piece C), key-phrase looks (piece D) and number
+ * beats (piece E). All four are in main, so these lists are the real pieces. See docs/Picture-Stories.md.
+ */
+import type { StoryOption, StoryParts, StoryPlaces, StoryProps } from "@/types/story";
+import { storyNumbers } from "@/lib/storyData/parts";
+import { STORY_PLACES, STORY_PROPS, drawStoryPlace, drawStoryProp, type StoryPlaceId, type StoryPropId } from "@/lib/storyProps";
+import { STORY_FIGURES } from "@/lib/figures";
+import { STORY_PHRASES } from "@/lib/cinema/labels";
+
+/** The places where what is drawn over them stands on a dark ground. */
+const DARK_PLACES: readonly string[] = ["board", "stage"];
+
+const props: StoryProps = {
+  items: STORY_PROPS,
+  draw: (ctx, t, p, box) => drawStoryProp(ctx, t, { prop: p.prop as StoryPropId, motion: p.motion, ...(p.face ? { face: true as const } : {}) }, box),
+};
+const places: StoryPlaces = {
+  items: STORY_PLACES.map((p) => (DARK_PLACES.includes(p.id) ? { ...p, dark: true as const } : p)),
+  draw: (ctx, t, p, box) => drawStoryPlace(ctx, t, { place: p.place as StoryPlaceId }, box),
+};
+
+export const STORY_PARTS: StoryParts = {
+  figures: STORY_FIGURES,
+  props,
+  places,
+  phrases: STORY_PHRASES,
+  numbers: storyNumbers,
+};
+
+/** The option with this id, or the first of the list: a story never fails to draw because a piece renamed something. */
+export const optionOf = <T extends StoryOption>(list: readonly T[], id: string): T => list.find((o) => o.id === id) ?? list[0];
