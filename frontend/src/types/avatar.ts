@@ -64,6 +64,12 @@ export interface AvatarProfile {
   imageUrl?: string;
   /** Made in the avatar designer: drawn from this recipe wherever it shows. An uploaded portrait goes before it. */
   design?: AvatarDesign;
+  /**
+   * Where the face is in the uploaded portrait, measured on the picture itself: the mouth, eyes,
+   * head and chin, as a face map. Only a private avatar's own portrait has one. Kept on this device
+   * with the avatar, never in the kit, and it lets the picture speak like a kit picture does.
+   */
+  faceMap?: import("@/lib/avatars/pictureFace").PictureFaceMap;
   /** Where the eyes are in imageUrl (percent of the image), for the stage's glasses overlay. */
   glassesAnchor?: { xPercent: number; yPercent: number; widthPercent: number };
   /** Theme this avatar came with, if any. */
