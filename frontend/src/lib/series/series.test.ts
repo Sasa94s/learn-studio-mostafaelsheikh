@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { StudioProject } from "@/types/project";
 import { PRIVATE_AVATAR_PREFIX } from "@/lib/avatars/privateId";
 import { PrivateAvatarError } from "@/lib/avatars/privateAvatars";
-import { addPart, createSeries, movePart, parseHashtags, parseSeriesList, partHandoff, partPostText, removePart, renumber, serializeSeriesList, updatePart } from "./series";
+import { DEFAULT_STORY_FRAME } from "@/lib/storyFrame/settings";
+import type { BlueprintPreset } from "@/types/blueprint";
+import { addPart, createSeries, movePart, parseHashtags, parseSeriesList, partFrame, partHandoff, partPostText, presetWithPartFrame, removePart, renumber, serializeSeriesList, setSeriesFrame, updatePart } from "./series";
 import { loadSeries, saveSeries, seriesKey } from "./store";
 
 const NOW = "2027-01-01T12:00:00.000Z";
@@ -127,5 +129,50 @@ describe("saving on this device", () => {
     } finally {
       delete (globalThis as { localStorage?: unknown }).localStorage;
     }
+  });
+});
+
+describe("shared frame", () => {
+  const frameOn = { ...DEFAULT_STORY_FRAME, enabled: true };
+
+  it("a part gets the series' frame with its own title and number, and the series name", () => {
+    let s = createSeries("Learn SQL", NOW);
+    s = setSeriesFrame(s, frameOn, NOW);
+    s = addPart(s, { title: "Joins", project: null }, NOW);
+    s = addPart(s, { title: "Indexes", project: null }, NOW);
+    const f1 = partFrame(s, s.parts[0])!;
+    const f2 = partFrame(s, s.parts[1])!;
+    expect([f1.seriesName, f1.episodeName, f1.partNumber]).toEqual(["Learn SQL", "Joins", 1]);
+    expect([f2.episodeName, f2.partNumber]).toEqual(["Indexes", 2]);
+    expect(f1.enabled).toBe(true);
+  });
+
+  it("a series without a frame gives its parts none", () => {
+    const s = addPart(createSeries("No frame"), { title: "x", project: null }, NOW);
+    expect(partFrame(s, s.parts[0])).toBeNull();
+    expect(setSeriesFrame(setSeriesFrame(s, frameOn), null).frame).toBeNull();
+  });
+
+  it("the preset of a project gets the part's frame, and a private-avatar project is refused", () => {
+    let s = createSeries("S");
+    s = setSeriesFrame(s, frameOn, NOW);
+    s = addPart(s, { title: "T", project: { id: "p1", name: "V" } }, NOW);
+    const part = s.parts[0];
+    const preset = { avatars: { primaryId: "kit-primary", secondaryId: "kit-secondary" } } as unknown as BlueprintPreset;
+    const out = presetWithPartFrame(s, part, { preset });
+    expect(out.storyFrame?.enabled).toBe(true);
+    expect(out.storyFrame?.episodeName).toBe("T");
+    const priv = { avatars: { primaryId: `${PRIVATE_AVATAR_PREFIX}c`, secondaryId: "kit-secondary" } } as unknown as BlueprintPreset;
+    expect(() => presetWithPartFrame(s, part, { preset: priv })).toThrow(PrivateAvatarError);
+  });
+
+  it("keeps a series' frame when the list is read back, and drops a damaged one", () => {
+    let s = setSeriesFrame(createSeries("Keep frame", NOW), frameOn, NOW);
+    s = addPart(s, { title: "one", project: null }, NOW);
+    const back = parseSeriesList(serializeSeriesList([s]));
+    expect(back[0].frame?.enabled).toBe(true);
+    expect(back[0].frame?.seriesName).toBe("Keep frame");
+    const bad = JSON.stringify({ version: 1, series: [{ ...s, frame: "broken" }] });
+    expect(parseSeriesList(bad)[0].frame).toBeNull();
   });
 });

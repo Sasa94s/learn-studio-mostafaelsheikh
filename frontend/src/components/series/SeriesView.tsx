@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import type { StudioProject } from "@/types/project";
 import type { Series, SeriesPart } from "@/types/series";
@@ -8,6 +8,11 @@ import { loadSeries, saveSeries } from "@/lib/series/store";
 import { MAX_CAPTION, MAX_PART_TITLE, MAX_SERIES, MAX_SERIES_NAME, addPart, createSeries, movePart, parseHashtags, partHandoff, partPostText, removePart, updatePart } from "@/lib/series/series";
 import { card, field, ghost, linkButton, primary } from "@/components/social/ui";
 import { CloudBackup } from "./CloudBackup";
+import { DEFAULT_STORY_FRAME } from "@/lib/storyFrame/settings";
+import { drawStoryFrame } from "@/lib/storyFrame/draw";
+import type { StoryFrameSettings } from "@/lib/storyFrame/types";
+import type { BlueprintPreset } from "@/types/blueprint";
+import { partFrame, presetWithPartFrame, setSeriesFrame } from "@/lib/series/series";
 
 interface Props {
   /** Whose series these are on this device. */
@@ -20,10 +25,26 @@ interface Props {
   onPickProject: (projectId: string) => void;
   /** Says why something was refused, or null. */
   onError: (message: string | null) => void;
+  /** Writes a project's preset, when the project is open in a tab. Returns false when it is not. */
+  onApplyPreset: (projectId: string, preset: BlueprintPreset) => boolean;
+}
+
+/** A picture of one part's frame, drawn with the same code the export uses. */
+function FrameThumb({ frame, label }: { frame: StoryFrameSettings; label: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx || !ref.current) return;
+    const { width: w, height: h } = ref.current;
+    ctx.clearRect(0, 0, w, h);
+    // Late in the intro, so every tile is in.
+    drawStoryFrame(ctx, 60_000, frame, { x: 0, y: 0, w, h });
+  }, [frame]);
+  return <canvas ref={ref} width={180} height={320} role="img" aria-label={label} className="h-64 w-auto rounded border border-line" />;
 }
 
 /** Series: the parts of a series in order, each with its project, caption and hashtags. Nothing is posted from here. */
-export function SeriesView({ scope, projects, onUseText, onPickProject, onError }: Props) {
+export function SeriesView({ scope, projects, onUseText, onPickProject, onError, onApplyPreset }: Props) {
   const [list, setList] = useState<Series[]>(() => loadSeries(scope));
   const [selected, setSelected] = useState<string | null>(list[0]?.id ?? null);
   const [newName, setNewName] = useState("");
@@ -61,6 +82,20 @@ export function SeriesView({ scope, projects, onUseText, onPickProject, onError 
       const { text } = partHandoff(series, part, projects);
       onError(null);
       onUseText(text);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  /** Writes the part's frame to its project, when the project is open in a tab (its edits are kept with the tab). */
+  const applyFrame = (part: SeriesPart) => {
+    if (!series) return;
+    const project = part.projectId ? projects.find((p) => p.id === part.projectId) ?? null : null;
+    if (!project) return onError("This part has no project on this device.");
+    try {
+      const preset = presetWithPartFrame(series, part, project);
+      if (!onApplyPreset(project.id, preset)) return onError(`Open "${project.name}" in a tab first, then put its frame on.`);
+      onError(null);
     } catch (e) {
       onError(e instanceof Error ? e.message : String(e));
     }
@@ -121,7 +156,24 @@ export function SeriesView({ scope, projects, onUseText, onPickProject, onError 
                 onBlur={(e) => change((s) => ({ ...s, name: e.target.value.trim() || "Untitled series" }))}
               />
             </label>
-            <p className="mt-2 text-ink-muted">Shared frame: not chosen yet. The series will show its frame once the story frame is in the studio.</p>
+            <label className="mt-3 flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={!!series.frame?.enabled}
+                onChange={(e) => change((s) => setSeriesFrame(s, e.target.checked ? { ...DEFAULT_STORY_FRAME, enabled: true } : null))}
+              />
+              <span>Shared frame: every part is upright, with the series name on top, the episode name in quotes and the part number as tiles.</span>
+            </label>
+            {series.frame && (
+              <div className="mt-3 flex flex-wrap gap-3" aria-label="Frame preview">
+                {series.parts.slice(0, 2).map((part) => {
+                  const f = partFrame(series, part);
+                  return f ? <FrameThumb key={part.id} frame={f} label={`Frame of part ${part.number}`} /> : null;
+                })}
+                {series.parts.length === 0 && <p className="text-ink-muted">Add a part to see its frame here.</p>}
+              </div>
+            )}
           </section>
 
           <section className={`${card} space-y-2`} aria-label="Parts">
@@ -180,6 +232,9 @@ export function SeriesView({ scope, projects, onUseText, onPickProject, onError 
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <button type="button" className={ghost} onClick={() => use(part)}>Use in New post</button>
+                    {series.frame && part.projectId && (
+                      <button type="button" className={ghost} onClick={() => applyFrame(part)}>Put this part&apos;s frame on its project</button>
+                    )}
                     <span className="text-ink-muted" dir="auto">{partPostText(series, part).split("\n\n")[0]}</span>
                   </div>
                 </li>
