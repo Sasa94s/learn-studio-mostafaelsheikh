@@ -136,3 +136,40 @@ panel in the real app once A, B, C, D and F are in `main`.
 Two of the pieces are near paused work, and do not change it: B is a new kind of figure, not a
 change to the motion model ([Motion Model](Motion-Model.md)); F is a new scene kind beside
 acted scenes, with its own files ([Acted Scenes](Acted-Scenes.md)).
+
+## Piece C: props and places
+
+**Status: built** in `frontend/src/lib/storyProps/` (tests in `storyProps.test.ts`), waiting for
+piece F's registration in `lib/story/parts.ts`. Nothing from the reel is used: every shape is ours.
+
+### Props
+
+| Prop | Shape | Motions that suit it |
+| --- | --- | --- |
+| `clock` | A dial at ten past ten | appear, fill, turn, burst, fly-away, draw |
+| `stopwatch` | A stopwatch whose sector fills as time runs | appear, fill, turn, burst, fly-away, draw |
+| `calendar` | A month with a red header | appear, unroll, turn, burst, fly-away, draw |
+| `scroll` | A paper scroll with a roll at each end | appear, unroll, turn, burst, fly-away, draw |
+| `cloud` | A cloud that can burst into puffs | appear, burst, fly-away, turn |
+| `scales` | Scales with a level beam | appear, turn, fly-away, draw |
+| `boxes` | Three boxes stacked | appear, grow, turn, burst, fly-away, draw |
+| `brain` | Two lobes that can burst apart | appear, burst, turn, fly-away, draw |
+
+The eight motions are `appear`, `unroll`, `fill`, `grow`, `turn`, `burst`, `fly-away` and `draw`.
+Each takes its `ms` (600 to 2200) and holds its end state; none loops. A prop with `face` set is a
+character: two eyes and a mouth, worried while it bursts.
+
+### Places
+
+`paper`, `board` (a chalkboard with a chart), `lab`, `old-room` (arched windows) and `stage` (a
+spotlight and a crowd). Each fills the box it is given, and does not change with time.
+
+### The contract with piece F
+
+- `drawStoryProp(ctx, t, { prop, motion, face? }, box)` and `drawStoryPlace(ctx, t, { place }, box)`
+  follow `StoryDraw<P>`: `t` is in ms from the prop's own start, and nothing is drawn before 0.
+  The prop is drawn as a square of 80% of the box's shorter side, centred in the box, so F gives it the box of its side.
+- `STORY_PROPS` and `STORY_PLACES` are the lists for the rules: each option has `id`, `label`
+  and `words`, and each prop lists its motions with `ms`. They mirror F's `StoryOption` and
+  `StoryMotion` until F's types land, and then they are switched to them.
+- `public/story/catalogue.json` is the same list as JSON. A test fails when the two differ.
