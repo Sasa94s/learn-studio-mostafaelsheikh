@@ -111,6 +111,7 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
     media: [],
     annotations: [],
     titles: [],
+    phrases: [],
     camera: { x: 50, y: 50, zoom: 1, rotate: 0 },
     subtitles: [],
     avatar: null,
@@ -134,7 +135,8 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
           if (o.kind === "stage-layer") {
             // The track on top wins, as on the stage.
             state.layers[o.layerId as StageLayerId] = { clipId: c.id, localMs, ...(o.animation ? { animation: o.animation } : {}), effects: o.effects, ...layerFrame(c, localMs, m.width / m.height) };
-          } else if (o.kind === "annotation") state.annotations.push({ clipId: c.id, startMs: c.startMs, durationMs: c.durationMs, annotation: o.annotation });
+          } else if (o.kind === "phrase") state.phrases.push({ clipId: c.id, localMs, inMs: o.inMs, phrase: o.phrase });
+          else if (o.kind === "annotation") state.annotations.push({ clipId: c.id, startMs: c.startMs, durationMs: c.durationMs, annotation: o.annotation });
           else state.titles.push({ clipId: c.id, localMs, title: o.title, enterMs: o.enterMs, ...(o.enterType ? { enterType: o.enterType } : {}) });
           break;
         }
