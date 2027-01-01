@@ -6,7 +6,7 @@ import { evaluateProjectAtTime } from "../evaluate";
 import { manifestProblems } from "../manifest";
 import { sceneIsCinematic } from "../timeline";
 import { drawPhrase, phraseBounds } from "./draw";
-import { PHRASE_LOOKS, PHRASE_LOOK_IDS, cleanPhrase, splitNumber, type PhraseParams } from "./looks";
+import { PHRASE_LOOKS, PHRASE_LOOK_IDS, cleanPhrase, phraseLook, splitNumber, type PhraseParams } from "./looks";
 import { STORY_PHRASES, familiesOf } from "./story";
 import { addPhrase, cueOfText, phraseClips, setPhrase } from "./timeline";
 import { cueChoices, cueIndex, phraseMoveMs, phrasePose, sceneWords, timePhrase } from "./timing";
@@ -54,6 +54,16 @@ const FRAME = { x: 0, y: 0, w: 1280, h: 720 };
 const phrase = (look: string, text: string, more: Partial<PhraseParams> = {}): PhraseParams => ({ text, look, showMs: 2600, seed: 3, ...more });
 
 describe("key phrase looks", () => {
+  it("a new stamp starts 250 ms ahead of its word, so its slam lands on the word", () => {
+    expect(phraseLook("stamp").lead).toBe(250);
+    const scene = { ...createScene({ title: "Worry", durationMs: 8000 }), id: "scene-1", tracks: [], markers: [] } as Scene;
+    const { scene: next, clipId } = addPhrase(scene, "stamp", 2000, {});
+    const clip = next.tracks.flatMap((t) => t.clips).find((c) => c.id === clipId) as Clip<"phrase">;
+    expect(clip.payload.leadMs).toBe(250);
+    expect(phraseLook("ribbon").lead).toBeUndefined();
+  });
+
+
   it("has the six looks of the reel, each with its own way in", () => {
     expect(PHRASE_LOOK_IDS).toEqual(["stamp", "ribbon", "tag", "number", "note", "two-tone"]);
     expect(new Set(PHRASE_LOOKS.map((l) => l.entry)).size).toBe(6);
@@ -234,7 +244,7 @@ describe("a phrase on the timeline", () => {
   });
 
   it("is in the manifest, and the picture has it from its word on", () => {
-    const made = addPhrase(spokenScene(), "stamp", 2000, { text: "مسموح", cue: { wordIndex: 3, word: "مسموح" } });
+    const made = addPhrase(spokenScene(), "stamp", 2000, { text: "مسموح", cue: { wordIndex: 3, word: "مسموح" }, leadMs: 0 });
     const m = compileManifest({ version: 1, scenes: [made.scene] }, { id: "p", width: 1280, height: 720 });
     expect(manifestProblems(m)).toEqual([]);
     const at = (t: number) => evaluateProjectAtTime(m, t).scenes[0].phrases;
