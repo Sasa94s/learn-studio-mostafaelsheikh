@@ -43,6 +43,7 @@
 | Hidden test | A criterion learners see only as "Hidden test N" with pass or fail. |
 | Imported item | An image, SVG or video placed on the stage by drop, paste or Import; the file stays in the device's asset library. |
 | Keyframe | A value of a layer property (move, scale, rotate, opacity) at a time in its clip; the stage eases between keys. |
+| Pose (of a simple figure) | How a [simple figure](Simple-Figures.md) holds its whole body: stand, sit, point, push and eleven more. A change of pose is a short move, never a jump. |
 | Quiz checkpoint | A quiz inside the video: the player pauses at its time and asks its questions; a required one must be answered before the video goes on. |
 | SCORM 1.2 | The packaging standard learning management systems import; the studio's export reports status, score and resume data through it. |
 | Kit original | One of the two avatars described by the production kit. Read-only; edit a clone instead. |
@@ -87,6 +88,7 @@
 | Selection window | The box drawn by dragging on empty canvas; it selects every layer it touches. |
 | Side dock | A column at the left or right edge of the canvas holding groups of tabbed panels; drag a tab to move it between groups or float it. Can fold to icons. |
 | Sign-off | `reviewerSignoff`: who approved a lesson and when. In Firestore also stored with the content's SHA-256 in `lesson_signoffs`. |
+| Simple figure | A whole person drawn with a few flat shapes, made in the avatar designer, that acts out a sentence of a picture story with its body. A silhouette figure is one dark shape with no face. See [Simple Figures](Simple-Figures.md). |
 | Sketch motion | An annotation outline that draws itself in, hand-drawn, when it appears. |
 | SmartFocus | Zoom-and-pan clips made from the clicks and typing of a cursor track, editable afterwards. |
 | Spoken form | A line written the way the narrator must be given it to say it in Egyptian, with marks where it needs them (بِالسَّنْيَة for بالثانية). Kept beside the script's own spelling in the [Egyptian Language Model](Egyptian-Language-Model.md) dataset. |

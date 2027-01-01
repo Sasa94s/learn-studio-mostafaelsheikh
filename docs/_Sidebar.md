@@ -41,6 +41,7 @@
 - [Cinematic Animation](Cinematic-Animation.md)
 - [Acted Scenes](Acted-Scenes.md)
 - [Picture Stories](Picture-Stories.md)
+- [Simple Figures](Simple-Figures.md)
 - [Number Beats](Number-Beats.md)
 - [Reaction Sounds](Reaction-Sounds.md)
 - [Egyptian Pronunciation](Egyptian-Pronunciation.md)
