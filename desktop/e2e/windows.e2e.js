@@ -62,6 +62,17 @@ async function openPanel(title) {
   await page.getByRole("menuitemcheckbox", { name: new RegExp(`^${title}`) }).click();
   await page.keyboard.press("Escape");
 }
+/** Waits until the box stops moving, so a size is read once the panel has finished opening or resizing. */
+async function settled(el) {
+  let last = null;
+  for (let i = 0; i < 100; i++) {
+    const b = await el.boundingBox();
+    if (last && b && ["x", "y", "width", "height"].every((k) => near(b[k], last[k], 0.5))) return b;
+    last = b;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.fail("the box never stopped moving");
+}
 /** Waits until `fn` holds: sizes settle a frame or two after a click. */
 async function until(what, fn) {
   for (let i = 0; i < 100; i++) {
@@ -206,7 +217,7 @@ test("a floating panel resizes from its left edge, minimizes and maximizes", asy
   await openPanel("Avatars");
   const panel = page.locator('section[data-panel="avatars"]');
   await panel.waitFor();
-  const before = await panel.boundingBox();
+  const before = await settled(panel);
   await drag({ x: before.x + 2, y: before.y + 200 }, { x: before.x + 82, y: before.y + 200 });
   await page.mouse.up();
   await until("only its left edge moved", async () => {
@@ -279,11 +290,11 @@ test("the camera box and the take's window while recording", async () => {
     return was.x === now.x && was.y === now.y && was.width === now.width && was.height === now.height;
   });
 
-  const size = await frame.boundingBox();
+  const size = await settled(frame);
   await drag({ x: size.x + size.width - 5, y: size.y + size.height - 5 }, { x: size.x + size.width - 125, y: size.y + size.height - 65 });
   await page.mouse.up();
   await until("the review is smaller", async () => near((await frame.boundingBox()).width, size.width - 120, 6));
-  const small = await frame.boundingBox();
+  const small = await settled(frame);
   await drag({ x: small.x + small.width - 5, y: small.y + small.height - 5 }, { x: small.x + small.width + 60, y: small.y + small.height + 30 });
   await page.keyboard.press("Escape");
   await page.mouse.up();
