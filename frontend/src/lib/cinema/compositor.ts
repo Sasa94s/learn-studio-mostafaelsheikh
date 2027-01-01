@@ -38,8 +38,10 @@ import { compileManifest } from "./compile";
 import { applyMatrix, blurInPlace, depthBlurPx, drawFixed, drawLook, drawParticles, drawPinned, lowerThirdBox } from "./drawEffects";
 import { drawAnnotations, drawTitles, titleBox } from "./drawOverlays";
 import { drawSubtitle } from "./drawSubtitles";
+import { drawPhrases, phraseBoxes } from "./labels/draw";
 import { drawTransition, layerTransition } from "./drawTransition";
 import { drawCard, drawName, drawSkit, skitFaces, type DrawPresenter } from "@/lib/skits/draw";
+import { drawWalk } from "@/lib/walk/draw";
 import { evaluateProjectAtTime } from "./evaluate";
 import type { CinemaAssets } from "./prepare";
 
@@ -127,7 +129,8 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
     ctx.scale(cam.zoom, cam.zoom);
     ctx.translate((-cam.x / 100) * W, (-cam.y / 100) * H);
   }
-  paintWall(paint);
+  // A walkthrough fills the frame itself: the wall behind it has no shelves or plants.
+  paintWall(s.walk ? { ...paint, preset: { ...preset, background: { ...preset.background, shelvingVisible: false, plantAccents: false } } } : paint);
   const skit = s.skit;
   const presenterPart: DrawPresenter = (c, box, region) => {
     // Their Cartoon version, or the presenter as the stage draws them, in the place of their part.
@@ -203,6 +206,18 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
     draw(s, layer, change && changing(layer) ? layerTransition(change.tr, W, H, false) : null);
   }
   if (skit) drawSkit(ctx, skit.of, skit.state, opts.theme, tok, presenterPart, "people");
+  if (s.walk) {
+    const { of, state } = s.walk;
+    // Whoever presents stands whole in the place the walkthrough keeps for them: their Cartoon version, or the picture on the stage.
+    const actor = (of.presenter === "cartoon" && assets.actor) || assets;
+    drawWalk(ctx, preset, of, state, tok, {
+      picture: (page) => (page.media ? assets.cinema?.pages.get(page.media.mediaId) : null),
+      presenter: (c, box) => {
+        const act = actor.performer?.at(f.source, f.t, { ...box, seen: seenOf(c, box) }, s) ?? null;
+        layerPainters({ ...paint, assets: { ...assets, ...actor }, ctx: c, g: { ...g, presenter: box } }, { caption: null, motion: () => STILL, act: () => act }).presenter();
+      },
+    });
+  }
   drawTitles(ctx, preset, s.titles, tok);
   drawAnnotations(ctx, preset, s.annotations, (s.annotations[0] ? sceneStart(s, f) : 0) + s.localMs, tok);
   drawPinned(ctx, preset, s.effects, tok);
@@ -211,6 +226,7 @@ function drawScene(ctx: Ctx, f: Frame, s: SceneState, change?: { from: SceneStat
   drawLook(ctx, s.effects, assets.cinema?.luts ?? new Map());
   drawParticles(ctx, s.effects, tok);
   drawFixed(ctx, preset, s.effects, tok);
+  drawPhrases(ctx, preset, s.phrases, tok);
   if (skit) drawCard(ctx, preset, skit.of, skit.state, tok);
 }
 
@@ -501,6 +517,7 @@ function drawWords(paint: Paint, f: Frame, s: SceneState) {
     const y = face.y + (who.y / 100) * H;
     avoid.push({ x: W / 2 + (x - (cam.x / 100) * W) * cam.zoom, y: H / 2 + (y - (cam.y / 100) * H) * cam.zoom, w: face.w * cam.zoom, h: face.h * cam.zoom });
   }
+  avoid.push(...phraseBoxes(ctx, preset, s.phrases, f.tok));
   let named = false;
   if (s.skit) avoid.push(...skitFaces(s.skit.of, s.skit.state, s.camera, W, H));
   for (const sub of styled) {

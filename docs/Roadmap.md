@@ -64,7 +64,8 @@ _Last reviewed: 2026-12-21._
 - [ ] **Cloud copies everywhere:** Save in cloud and Open from cloud on recordings and the media bin; streaming hashes for large files; sync the list of copies across devices through Firestore (metadata only).
 - [x] **Social publishing:** one post to eleven platforms and X's share page, all free, with settings per platform, pictures, videos, PDFs and subtitles from projects or files, scheduling, old posts and comments, from the Mac app ([Social Publishing](Social-Publishing.md)).
 - [x] **Series of videos:** videos told in numbered parts on this device, each with its own caption and hashtags, handed to the Publish tab; a private-avatar project is refused ([Series](Series.md)).
-- [ ] **Series, next:** the shared frame of a series (after the story frame); a real try of the series backup on each cloud (it is tested against stand-ins only).
+- [x] **Series shared frame:** a series can share one story frame across its parts; each part gets its own name and number ([Series](Series.md#shared-frame)).
+- [ ] **Series, next:** a real try of the series backup on each cloud (it is tested against stand-ins only).
 - [ ] **Social publishing setup:** connect the accounts, registering the Meta and Google apps where needed, and make the first real post on each.
 - [ ] **Social publishing, next:** a calendar view of what is scheduled; LinkedIn company Pages if a company Page is used (needs LinkedIn's review).
 - [ ] **Option B storage:** PostgreSQL repository with Alembic migrations (backend stores data in memory today).
@@ -93,12 +94,14 @@ Every Camtasia feature, what the studio has and the pull request for the rest: [
 - [x] **Picture stories, A: story frame:** an upright frame with the series name, the episode name, a wide picture window and part tiles, for every export and post of a project ([Picture Stories](Picture-Stories.md#a-story-frame)).
 - [x] **Picture stories, B: simple figures:** a simple whole-body figure as a second base in the avatar designer, with clothes, 15 poses with moves between them, 11 feelings and a silhouette look; never cut in any pose; the story panel places it (piece F) ([Simple Figures](Simple-Figures.md)).
 - [x] **Picture stories, C: props and places:** eight drawn props with their own motions, props as characters, and five places, drawn from the time alone ([Picture Stories](Picture-Stories.md#piece-c-props-and-places)).
-- [ ] **Picture stories, D: key-phrase looks:** six looks for a short phrase, brought in by the spoken word.
+- [x] **Picture stories, D: key-phrase looks:** six looks for a short phrase, brought in by the spoken word, in the Cinema panel for every scene and ready for story scenes ([Key phrases](Cinematic-Animation.md#key-phrases)).
 - [x] **Picture stories, E: number beats:** a counting number, a growing bar, a filling timer, a day and night dial and a diagram that draws itself; the drawings and their list are built, and the story panel places them (piece F) ([Number Beats](Number-Beats.md)).
 - [ ] **Picture stories, F: story scenes:** the script split into shots with figure, props, place and phrase, in the Picture story panel, with a check for pictures that stand still.
 - [ ] **Picture stories, G: series and parts:** a series that holds its parts, numbers them, shares the frame and passes captions to the Publish tab.
 - [ ] **Picture stories, H: sounds on motion:** a sound on a prop's motion and between shots (after the page walkthrough sounds).
 - [ ] **Acted scenes, next:** add a woman's and a child's voice Mostafa approves; livelier acting from recordings with real feeling; light music from the media library; walking in, sitting and handing things over; saving your own scene as a template.
+- [x] **Page walkthrough:** explain web pages that move, like short tutorial reels: typed addresses, zooms, framed parts with tags, clicks, eight kinds of cards, numbered parts, a presenter with the words beside them, hidden private parts and five sounds, in upright and wide video, with three templates ([Page Walkthrough](Page-Walkthrough.md)).
+- [ ] **Page walkthrough, next:** capture a page by its address in the Mac app; pick parts from the page's own elements; a video of a page; save an own walkthrough as a template.
 - [x] **A study of Mostafa's own recordings:** four videos measured for speech, head, face and lips ([Recording Studies](Recording-Studies.md)).
 - [x] **At the slides,** the first of Mostafa's four manners, as an acting style ([Acting styles](Cinematic-Animation.md#acting-styles)).
 - [ ] **The other three manners** (live solving, to the camera, interview), and the pace and pauses of all four as ways of speaking, each after a yes on a sample.
@@ -188,6 +191,7 @@ Totally offline on Mostafa's Mac with open models (decided 2026-12-21). Plan: [A
 - [x] **The Real presenter speaks too:** the kit's Real photos move their lips, eyelids and head (Primary presenter its hands too), without a model or footage; a lesson's scenes act with the voice from the start; the motion check fails for any avatar in the library that stays still while it talks ([Motion Capture](Motion-Capture.md#the-kit-pictures), [Testing](Testing.md#motion-of-the-avatars-end-to-end)).
 - [x] **Pictures with a whole moving face:** a picture whose face map has depth, brows and irises turns and nods in depth, raises and lowers its brows and glances while it speaks, and every picture shows the tongue for ل ن ت د ث ذ ([The kit pictures](Motion-Capture.md#the-kit-pictures)).
 - [x] **A drawn face keeps its volume:** the whole head goes with a turn or a nod, the chin drops with the jaw and the cheeks come in, and the brows lift on an open mouth, so the face no longer looks squeezed while it talks.
+- [x] **An own picture carries its face map:** a private avatar's uploaded portrait can move its lips, eyes, brows and head with a face map measured for it, kept on this device (owner only).
 - [ ] **Whole moving face for every picture:** depth, brows and irises in the face maps of the designed avatars and the kit pictures (each to be shown to Mostafa first), and a face map for an avatar's own picture, kept on the device.
 - [x] **Whole hands while moving:** the 3D model's and the drawn people's arms bend to keep each hand inside the shot, with the same avatar, size, place and camera; checked in every acting style and frame size ([Whole hands](Motion-Capture.md#whole-hands)).
 - [x] **Hands that never jump:** folded hands no longer trade places in one frame when a new pose starts; checked in every acting style.

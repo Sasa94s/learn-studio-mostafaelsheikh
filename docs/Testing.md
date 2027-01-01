@@ -46,7 +46,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `src/lib/avatars/motion.test.ts` | Motion styles (defaults per kind, clamping, custom and back to a preset, checks, part of the persona); Arabic visemes (lips on ب and م, written vowels, shadda, ج in Egyptian and MSA, English terms, digits, timing in a word); the motion planner (estimated word times, same seed same plan, own lines only, pointing before its word and looking at the target, no pointing when the persona never points, blink rate and no blinks on closed lips, livelier styles add gestures, a beat's own style, frames); `motionPreset` in the track; the TalkingHead adapter. |
 | `src/lib/avatars/animationScript.test.ts` | Motion capture: channel names and parts; blendshapes; head turn from the matrix; standing, leaning, tilting and a raised arm from pose points; hidden arms skipped; open hand and fist; mirrored hand labels; keyframe reduction; gaps filled and rare channels dropped; values between keyframes; each framing keeps its parts; TalkingHead targets per framing; script checks; save, list, load and delete on the device; `visibleParts` in the persona. The MediaPipe models are not run in tests. |
 | `src/lib/avatars/performance.test.ts` | Performance clips: placed at the playhead on a free track, found at a time, kept through save, split and hide, broken refs dropped; visible parts of a frame; the flat picture's pose stays in bounds; export source and trims; the export performer with a fake model renderer and with none; posing a synthetic Mixamo skeleton (bone and shape names, arms and forearms aimed, head turn, face shapes, finger curl toward the palm, hidden parts at rest, spine lean and tilt); each avatar's model on the device; the kit AI avatar's own model: when it is used, every bone and face shape present, size, and the wrists turning. |
-| `src/lib/avatars/pictureFace.test.ts` | The kit's Cartoon pictures speaking: only they have a face map (never a Real presenter or an uploaded portrait); mouth opens, lips close over the teeth, one lid blinks at a time; no seam where the moving part meets the still part; wild values stay in bounds. A face map with depth, brows and irises: the middle of the face travels with a turn and a nod, each brow rises and lowers apart from the other and from the eye, both irises slide the same way and keep their size, and a map without them plays as before; in a nod the brow and the eye stay as far apart, a face with depth tilts further, the brows lift with an open mouth and the cheeks come in; the tongue shows for ل ن ت د on every kit picture. |
+| `src/lib/avatars/pictureFace.test.ts` | The kit's Cartoon pictures speaking: only they have a face map (never a Real presenter or an uploaded portrait); mouth opens, lips close over the teeth, one lid blinks at a time; no seam where the moving part meets the still part; wild values stay in bounds. A face map with depth, brows and irises: the middle of the face travels with a turn and a nod, each brow rises and lowers apart from the other and from the eye, both irises slide the same way and keep their size, and a map without them plays as before; in a nod the brow and the eye stay as far apart, a face with depth tilts further, the brows lift with an open mouth and the cheeks come in; the tongue shows for ل ن ت د on every kit picture. A private avatar's own portrait moves only with a face map that is checked: a map missing a part or with a wrong size is refused. |
 | `src/lib/avatars/liveMirror.test.ts` | Following the camera, with a fake tracker and clock: values steadied, eyelids faster than the body, a hidden part held and then let go, each picture read once with a growing time, stopping frees the tracker, a reading error stops it and is reported. |
 | `src/lib/audio/voicePreview.test.ts` | Time stretch keeps pitch; pitch shift (+3 and +12 semitones) changes pitch and keeps length; mono mix, resampling, 10-second trim and normalizing; WAV and base64 round trip within the stored size. |
 | `src/lib/audio/audioEditing.test.ts` | Fades, volume points, mute and solo, setting bounds; EQ band gains, compressor, noise gate; EBU Tech 3341 case 1 at 48 and 44.1 kHz, silence gating, true peak, levelling gain; waveform peaks, speech detection and ducking points, auto sync of two recordings at different rates, visualizer bars; RNNoise framing with a stand-in (two-frame delay, resampling, blend); the mixer's ducking, master levelling under the ceiling, missing media, WAV header. |
@@ -101,6 +101,7 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `desktop/e2e/windowMenu.e2e.js` | The Window and Workspace menus in a 1024 x 640 window: each fits the window, every item is reachable by mouse and keyboard, Story frame included. |
 | `src/lib/reactions/reactions.test.ts` | Reaction sounds: every file is there, is the one in the list and says where it is from; added at the playhead; found by the media store; in every acted scene the joke is laughed at, never over words; two people never have the same laugh, and a repeated recording never sounds the same twice; no face laughs without a sound, in every template and with every line said laughing; picked, silent and switched-off sounds; the author's own clips and a locked track stay. |
 | `src/lib/skits/skits.test.ts` | Acted scenes: the speech Mostafa accepted stays the same; every template whole, with no tip left and the same after its script is read back; wrong stored values; lines, pauses and added clips on the timeline; one voice per person, and only changed ones made again; teaching lines slower than acted ones; the owner's own voice for the presenter's part only; the same picture after a seek, no jumps; hands clear of the head, the body, each other and the neighbour for all twenty people; the cut to the laugh; the card; the author's own camera winning. |
+| `src/lib/walk/walk.test.ts` | Page walkthroughs: every template whole and on made-up pages; key words and the narrator's lines; wrong stored values; edits; steps in time and speech setting their length; each sound at its moment, on its own track, with one level; the same picture after a seek; nothing jumps between frames; a framed part whole in both shapes of video; typing, clicks, cards, words and part numbers; every layout inside the frame with the presenter whole; the manifest |
 | `src/lib/audio/intonation.test.ts` | A line's melody made wider: around the same middle, with the same length and quiet, and nothing changed at 1 |
 | `src/lib/captions/captions.test.ts` | VTT and SRT import and export (tags, Windows line ends, broken blocks); Whisper words into cues by length, pause and sentence end; filler detection (يعني only between pauses); the lit word; cue text, timing, split, merge and insert; ripple times; text-based editing cutting words and the silence between deleted neighbours; right-to-left tracks; caption governance; translation keeping cue times; chapter checks; caption tracks on the timeline, and a cut rippling the audio track too; Whisper word chunks with missing ends; the model files per device; language codes; JSON pulled from a chatty model answer. The models themselves are not run in tests. |
 | `src/lib/desktop.test.ts` | The Mac app bridge is used only when the app exposes it. |
@@ -124,7 +125,8 @@ The **Check** GitHub workflow runs the same steps except the end-to-end tests (`
 | `connectors.test.js` | The other connectors, each: connecting, the exact requests for text, pictures, videos and documents, its own limits and failures, old posts, comments and likes; YouTube's subtitles and playlists. |
 | `fullScreen.test.js` | Waiting for the window in and out of full screen as macOS and Linux report it, and a window that was already full screen. |
 | `voice.test.js` | The voice engine bridge: its own address and paths only; starting the installed engine once and stopping only that one; `start.sh` run twice, or with its port taken. |
-| `testRecord.test.js` | The record of end-to-end results: the same code in two copies, what counts as a change, failures adding up, and the lock, also after a killed run. |
+| `testRecord.test.js` | The record of end-to-end results: the same code in two copies, what counts as a change, failures adding up, and the lock: old but alive, after a killed run, and with a reused process number. |
+| `macRefresh.test.js` | `mac-refresh.sh` with a stand-in for npm: a second run leaves while a check is running, the first goes on to a newer commit, and a killed run does not hold the next. |
 | `updater.test.js` | Version comparison, feed validation (HTTPS only, SHA-256 required), newer-only updates, checksums, finding the app bundle. |
 | `live.test.js` | Live streaming: the RTMP handshake, chunks and FLV packets; stream keys never returned to the page or sent to another server; a refused or lost platform leaving the others alone; making and ending YouTube and Facebook lives (fake servers). One test sends to a local `ffmpeg` and is skipped without it. |
 
@@ -150,7 +152,8 @@ record of the results (`~/Library/Application Support/Learn Studio Build/tests` 
 - **Two tries.** A file that failed twice on the same code is not run a third time until the code
   changes.
 - **One at a time.** One file runs at a time on the computer; another run waits and says for what. A
-  run that was killed does not hold the others.
+  run that was killed does not hold the others. What counts is whether the process that took the lock
+  still runs (its number and its start time), never how old the lock is.
 - The page is not built again when its code did not change.
 - `npm run test:e2e -- windows --again` runs whatever is recorded, for a test that passes and fails by
   turns. `LEARN_STUDIO_E2E_SHOW` and `LEARN_STUDIO_E2E_SHOTS` do the same.
@@ -205,7 +208,7 @@ not recorded**, so it runs the next time it can.
 ### Cinematic animation, end to end
 
 `e2e/cinema.e2e.js` opens a lesson in the real app, waits for its stand-in voice, and turns on moving
-subtitles, the acting presenter and four effects in the Cinema panel. It checks Undo and Redo, that a
+subtitles, the acting presenter and four effects in the Cinema panel. It adds a [key phrase](Cinematic-Animation.md#key-phrases) that waits for a later word, and checks that the picture is untouched before that word, has the phrase after it, and that Undo and Redo take it away and bring the same picture back. It checks Undo and Redo, that a
 moment is drawn the same, pixel for pixel, after the playhead went elsewhere and came back, that the presenter's
 right-click menu changes how it acts, that every entry of a menu taller than the window can be reached and clicked, and then
 exports two seconds as MP4 and plays the file: its size, length, picture and sound. It takes about a
@@ -250,6 +253,13 @@ speech from the stand-in engine. It checks that the listener's laugh is on the t
 laughs off and on, and adds applause from the Reaction sounds panel. It pastes a shorter script and undoes it, gives a part to another person
 and then to the presenter, as their Cartoon version and as the picture on the stage, checks that a moment is drawn the same after going elsewhere and back, and
 exports two seconds around the laugh: the laugh is heard before the voice. It takes about two and a half minutes.
+
+### Page walkthroughs, end to end
+
+`e2e/walk.e2e.js` adds a page walkthrough from a template in the real app and waits until every step has its
+speech from the stand-in engine and the sounds are on the timeline. It checks that the picture moves between steps and is the same after going elsewhere and back,
+turns the sounds off and on, gives a page a picture, drags a hidden part over it, rewords one step (only that one is said again), adds a step and undoes it,
+and exports two seconds: the first sound and the voice are in the file. It takes about a minute and a half.
 
 ### Recording, end to end
 

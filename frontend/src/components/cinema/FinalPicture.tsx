@@ -21,6 +21,7 @@ import { actingClip, captionLookOf, sceneIsCinematic } from "@/lib/cinema/timeli
 import { cartoonActs, presenterActs } from "@/lib/skits/scene";
 import { loadStageAssets } from "@/lib/export/assets";
 import { loadFonts } from "@/lib/export/encode";
+import { phraseFontKey } from "@/lib/cinema/labels/fonts";
 import { drawStageFrame, type PresenterPerformer, type StageAssets } from "@/lib/export/frame";
 import { frameSize } from "@/lib/export/presets";
 import { timelineExportSource } from "@/lib/export/source";
@@ -47,7 +48,7 @@ export function FinalPicture(props: Props) {
   const { scene, playing } = useStudioScene();
   const mode = usePreviewMode();
   const cinematic = sceneIsCinematic(scene) || !!scene?.transitionIn;
-  const show = !!scene && !props.off && (mode === "on" || (mode === "auto" && (props.editing || !!scene.skit || (playing && cinematic))));
+  const show = !!scene && !props.off && (mode === "on" || (mode === "auto" && (props.editing || !!scene.skit || !!scene.walk || (playing && cinematic))));
   return show ? <Picture {...props} /> : null;
 }
 
@@ -104,7 +105,7 @@ function Picture({ preset, avatar, cartoon, stageTheme, theme, presenter, reduce
   const actorKey = JSON.stringify([cartoon.id, cartoon.updatedAt, avatar.id, cartoonActs(video), source?.performances?.map((p) => p.media.mediaId)]);
   const actor = useLoaded<NonNullable<StageAssets["actor"]> & { dispose?(): void }>(actorKey, async () => (source ? loadActor(source, cartoon, avatar) : null));
   const [fonts, setFonts] = useState(0);
-  const fontKey = JSON.stringify([preset.dialogueTheme.arabicFont, preset.dialogueTheme.latinFont, preset.dialogueTheme.monoFont, preset.typography, video.scenes.flatMap((s) => s.tracks.map((t) => (t.kind === "caption" ? captionLookOf(t)?.fontFamily : undefined))).filter(Boolean)]);
+  const fontKey = JSON.stringify([preset.dialogueTheme.arabicFont, preset.dialogueTheme.latinFont, preset.dialogueTheme.monoFont, preset.typography, video.scenes.flatMap((s) => s.tracks.map((t) => (t.kind === "caption" ? captionLookOf(t)?.fontFamily : undefined))).filter(Boolean), phraseFontKey(video)]);
   const presetRef = useRef(preset);
   presetRef.current = preset;
   const videoRef = useRef(video);

@@ -27,6 +27,8 @@ export interface CinemaAssets {
   luts: ReadonlyMap<string, Lut>;
   /** Imported stage items by asset id; null when the file is missing. */
   stage: ReadonlyMap<string, FrameAsset | null>;
+  /** The pictures of the pages a walkthrough shows, by media id; null when the file is missing. */
+  pages: ReadonlyMap<string, FrameAsset | null>;
   /** The picture of each media clip playing now, by clip id; null when the file is missing. */
   frames: ReadonlyMap<string, FrameAsset | null>;
   /** The preview's own: drawing asks for the pictures it needs next, and does not wait. */
@@ -135,11 +137,15 @@ const everyClip = (source: ExportSource): Clip[] =>
     .filter((s) => !source.cinema!.sceneId || s.id === source.cinema!.sceneId)
     .flatMap((s) => s.tracks.filter((t) => !t.hidden).flatMap((t) => t.clips));
 
+/** The pictures of the pages its walkthroughs show. */
+const walkPages = (source: ExportSource): LocalMediaRef[] =>
+  (source.cinema?.video.scenes ?? []).filter((s) => !source.cinema!.sceneId || s.id === source.cinema!.sceneId).flatMap((s) => s.walk?.pages.flatMap((p) => (p.media ? [p.media] : [])) ?? []);
+
 /** What the files of a source are, so a change of anything else does not load them again. */
 export function cinemaKey(source: ExportSource, preset: BlueprintPreset): string {
   const clips = everyClip(source);
   const ids = clips.flatMap((c) => (c.kind === "audio" || c.kind === "media" ? [c.payload.media.mediaId] : c.kind === "vfx" && c.payload.lut ? [c.payload.lut.mediaId] : []));
-  return JSON.stringify([[...new Set(ids)].sort(), needsLoudness(clips), (resolveStageLayout(preset).assets ?? []).map((a) => a.id)]);
+  return JSON.stringify([[...new Set(ids)].sort(), needsLoudness(clips), (resolveStageLayout(preset).assets ?? []).map((a) => a.id), [...new Set(walkPages(source).map((m) => m.mediaId))].sort()]);
 }
 
 const needsLoudness = (clips: Clip[]) => clips.some((c) => c.kind === "acting" || (c.kind === "vfx" && !!c.payload.react));
@@ -150,7 +156,15 @@ export async function prepareCinema(source: ExportSource, preset: BlueprintPrese
   const analysis = new Map<string, AudioAnalysis>();
   const luts = new Map<string, Lut>();
   const stage = new Map<string, FrameAsset | null>();
+  const pages = new Map<string, FrameAsset | null>();
   const jobs: Promise<void>[] = [];
+  for (const ref of new Map(walkPages(source).map((m) => [m.mediaId, m])).values()) {
+    jobs.push(
+      resolve(ref)
+        .then(async (b) => void pages.set(ref.mediaId, b ? await picture(b.type ? b : new Blob([b], { type: ref.mimeType })) : null))
+        .catch(() => void pages.set(ref.mediaId, null))
+    );
+  }
   if (needsLoudness(clips)) {
     const sounds = new Map(clips.flatMap((c) => (c.kind === "audio" ? [[c.payload.media.mediaId, c.payload.media] as const] : [])));
     for (const [id, ref] of sounds) jobs.push(analysisOf(ref).then((a) => void (a && analysis.set(id, a))));
@@ -213,6 +227,7 @@ export async function prepareCinema(source: ExportSource, preset: BlueprintPrese
     motions,
     luts,
     stage,
+    pages,
     frames,
     live: !!opts.live,
     load(graph) {

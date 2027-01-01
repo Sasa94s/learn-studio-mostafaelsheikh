@@ -7,6 +7,7 @@
 import type { AvatarPortrait, AvatarProfile } from "@/types/avatar";
 import type { BlueprintPreset } from "@/types/blueprint";
 import { DEFAULT_AVATAR_SELECTION, DEFAULT_FRAMING, newAvatarId, validateAvatar } from "./library";
+import { isFaceMap } from "./pictureFace";
 import { PRIVATE_AVATAR_PREFIX, isPrivateAvatarId } from "./privateId";
 
 export { isPrivateAvatarId };
@@ -33,6 +34,7 @@ export function createPrivateAvatar(portrait?: AvatarPortrait, now = new Date().
 /** Problems that stop a private avatar, or an archived one, from being saved. */
 export function validatePrivateAvatar(a: AvatarProfile): string[] {
   const problems = validateAvatar(a);
+  if (a.faceMap !== undefined && (!a.portrait || !isFaceMap(a.faceMap))) problems.push("The face map needs the avatar's own picture and its measured parts.");
   if (!isPrivateAvatarId(a.id)) problems.push("This is not a private avatar.");
   if (a.kind !== "secondary-cartoon-3d") problems.push("A private avatar is always a Cartoon avatar.");
   if (!a.portrait) problems.push("Browse for the cartoon's picture first.");

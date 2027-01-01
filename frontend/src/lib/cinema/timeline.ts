@@ -15,6 +15,7 @@ import { trackAudioSettings } from "@/lib/audio/timelineAudio";
 import { cleanVoiceMotion } from "@/lib/voiceMotion/settings";
 import { addClip, clipEnd, createTrack, newId, registerClipKind, sanitizeMediaRef, updateClip } from "@/lib/timeline";
 import "@/lib/captions/timeline";
+import "./labels/timeline";
 import { AUDIO_BANDS, cleanVfxParams, vfxDef, type VfxType } from "./effects";
 
 export interface VfxClipPayload {
@@ -245,6 +246,6 @@ export function moodsFromScript(scene: Scene, segments: Pick<ScriptSegment, "sta
 /** Whether a scene holds anything only the final picture shows. */
 export function sceneIsCinematic(scene: Scene | null): boolean {
   if (!scene) return false;
-  if (scene.skit) return true;
-  return scene.tracks.some((t) => !t.hidden && t.clips.length > 0 && (t.kind === "vfx" || t.kind === "acting" || (t.kind === "caption" && !!captionLookOf(t))));
+  if (scene.skit || scene.walk) return true;
+  return scene.tracks.some((t) => !t.hidden && t.clips.length > 0 && (t.kind === "vfx" || t.kind === "acting" || t.kind === "phrase" || (t.kind === "caption" && !!captionLookOf(t))));
 }

@@ -23,6 +23,7 @@ import { TRANSITION_TYPES, clipEnd, clipsAt, formatTimecode, removeClip, updateC
 import { usePreviewMode } from "./FinalPicture";
 import { Check, Pick, Range, Section, Words, btn, field, pressed } from "./fields";
 import { SceneVoiceMotion } from "./VoiceMotionControls";
+import { KeyPhrases } from "./labels/KeyPhrases";
 
 const COLORS: { id: CinemaColor; label: string }[] = [
   { id: "white", label: "White" },
@@ -73,6 +74,7 @@ export function CinemaPanel({ avatar }: { avatar: AvatarProfile }) {
       <Effects />
       <Presenter avatar={avatar} />
       <Subtitles />
+      <KeyPhrases />
       <SceneChange />
       <MediaFrame />
     </div>

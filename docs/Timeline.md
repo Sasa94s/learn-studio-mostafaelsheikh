@@ -60,7 +60,7 @@ behavior, motion path), which follows splits and start trims through a clip edit
 
 Added by features: `performance` clips on a `performance` track, an animation script the presenter plays ([Motion Capture](Motion-Capture.md#on-the-timeline-and-in-the-export)).
 
-Added by features: `vfx` clips on `vfx` tracks, `acting` clips on an `acting` track, `mood` markers, `captionLook` on caption tracks and `mediaLook` on media clips ([Cinematic Animation](Cinematic-Animation.md)).
+Added by features: `vfx` clips on `vfx` tracks, `acting` clips on an `acting` track, `mood` markers, `captionLook` on caption tracks and `mediaLook` on media clips ([Cinematic Animation](Cinematic-Animation.md)); `phrase` clips on `phrase` tracks ([Key phrases](Cinematic-Animation.md#key-phrases)).
 
 Added by features: `Scene.skit`, `skitLines` on its caption track and `skitLine` on each of its captions ([Acted Scenes](Acted-Scenes.md)). The lines are placed from the script, so moving one of these captions by hand lasts until the script changes.
 

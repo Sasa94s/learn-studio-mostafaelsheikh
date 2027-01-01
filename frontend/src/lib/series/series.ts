@@ -4,6 +4,8 @@
  * handed to the composer; nothing is posted from this module.
  */
 import type { Series, SeriesPart } from "@/types/series";
+import { cleanStoryFrame, frameForPart, withStoryFrame, storyFrameOf } from "@/lib/storyFrame/settings";
+import type { StoryFrameSettings } from "@/lib/storyFrame/types";
 import { assertPublishable } from "@/lib/avatars/privateAvatars";
 import type { StudioProject } from "@/types/project";
 
@@ -49,7 +51,7 @@ export function renumber(parts: SeriesPart[]): SeriesPart[] {
 }
 
 export function createSeries(name: string, now = new Date().toISOString()): Series {
-  return { id: newSeriesId("series"), name: cleanName(name, MAX_SERIES_NAME, "Untitled series"), createdAt: now, updatedAt: now, frameId: null, parts: [] };
+  return { id: newSeriesId("series"), name: cleanName(name, MAX_SERIES_NAME, "Untitled series"), createdAt: now, updatedAt: now, frame: null, parts: [] };
 }
 
 export function addPart(
@@ -100,6 +102,32 @@ export function removePart(series: Series, partId: string, now = new Date().toIS
   return { ...series, parts: renumber(series.parts.filter((p) => p.id !== partId)), updatedAt: now };
 }
 
+/** The series' shared frame, on or off, and what it is for each part. */
+export function setSeriesFrame(series: Series, frame: StoryFrameSettings | null, now = new Date().toISOString()): Series {
+  return { ...series, frame: frame ? cleanStoryFrame({ ...frame, seriesName: series.name }) : null, updatedAt: now };
+}
+
+/** A part's own frame: the series' frame with the series name, the part's title and its number. Null when the series has none. */
+export function partFrame(series: Series, part: SeriesPart): StoryFrameSettings | null {
+  if (!series.frame) return null;
+  return frameForPart(series.frame, { seriesName: series.name, episodeName: part.title, partNumber: part.number });
+}
+
+/**
+ * The project's preset with the part's frame on (or the project's frame as it was, when the series has none).
+ * The project must be publishable, as for a handoff (docs/Private-Avatars.md).
+ */
+export function presetWithPartFrame<P extends { storyFrame?: StoryFrameSettings; avatars?: unknown }>(series: Series, part: SeriesPart, project: { preset: P }): P {
+  assertPublishable(project.preset as Parameters<typeof assertPublishable>[0]);
+  const frame = partFrame(series, part);
+  return frame ? withStoryFrame(project.preset, frame) : project.preset;
+}
+
+/** Whether a project's own frame is on, for the view to say so. */
+export function projectFrameOn(project: { preset: { storyFrame?: StoryFrameSettings } }): boolean {
+  return storyFrameOf(project.preset) !== null;
+}
+
 /** The line above a part's caption: "Series · Part 4: Title". */
 export function partHeader(series: Series, part: SeriesPart): string {
   return `${series.name} · Part ${part.number}${part.title ? `: ${part.title}` : ""}`;
@@ -130,7 +158,12 @@ export function parseSeriesList(raw: string | null): Series[] {
   try {
     const v = JSON.parse(raw) as { version?: unknown; series?: unknown };
     if (v.version !== VERSION || !Array.isArray(v.series)) return [];
-    return v.series.filter(isSeries).slice(0, MAX_SERIES).map((s) => ({ ...s, name: cleanName(s.name, MAX_SERIES_NAME, "Untitled series"), parts: renumber(s.parts.map(cleanPart)) }));
+    return v.series.filter(isSeries).slice(0, MAX_SERIES).map((s) => ({
+      ...s,
+      name: cleanName(s.name, MAX_SERIES_NAME, "Untitled series"),
+      frame: s.frame && typeof s.frame === "object" ? cleanStoryFrame(s.frame) : null,
+      parts: renumber(s.parts.map(cleanPart)),
+    }));
   } catch {
     return [];
   }

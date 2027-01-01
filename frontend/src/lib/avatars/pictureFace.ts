@@ -314,9 +314,33 @@ const FACE_MAPS: Record<string, PictureFaceMap> = {
   },
 };
 
+/** Whether a face map has the parts the player reads. Checked before a saved one is used. */
+export function isFaceMap(m: unknown): m is PictureFaceMap {
+  if (!m || typeof m !== "object") return false;
+  const f = m as Partial<PictureFaceMap>;
+  const pts = (p: unknown) => Array.isArray(p) && p.length >= 2 && p.every((q) => Array.isArray(q) && q.length === 2 && q.every((n) => Number.isFinite(n)));
+  const eye = (e: unknown) => !!e && typeof e === "object" && pts((e as { upper?: unknown }).upper) && pts((e as { lower?: unknown }).lower) && Number.isFinite((e as { skinFromY?: unknown }).skinFromY);
+  const h = f.head as PictureFaceMap["head"] | undefined;
+  return (
+    Number.isFinite(f.width) &&
+    Number.isFinite(f.height) &&
+    (f.width ?? 0) > 0 &&
+    (f.height ?? 0) > 0 &&
+    pts(f.mouthUpper) &&
+    pts(f.mouthLower) &&
+    eye(f.eyeRight) &&
+    eye(f.eyeLeft) &&
+    !!h &&
+    [h.cx, h.cy, h.rx, h.ry, h.pivotX, h.pivotY].every(Number.isFinite) &&
+    h.rx > 0 &&
+    h.ry > 0
+  );
+}
+
 /** The face map of the picture an avatar shows, or null when its face must not move. */
-export function faceMapFor(avatar: Pick<AvatarProfile, "kind" | "portrait" | "imageUrl" | "design">): PictureFaceMap | null {
-  if (avatar.portrait) return null;
+export function faceMapFor(avatar: Pick<AvatarProfile, "kind" | "portrait" | "imageUrl" | "design" | "faceMap">): PictureFaceMap | null {
+  // An uploaded portrait moves only when its owner measured its face (a private avatar's own picture).
+  if (avatar.portrait) return avatar.faceMap && isFaceMap(avatar.faceMap) ? avatar.faceMap : null;
   if (avatar.design) return designUrls(avatar.design).map;
   if (!avatar.imageUrl) return null;
   return Object.hasOwn(FACE_MAPS, avatar.imageUrl) ? FACE_MAPS[avatar.imageUrl] : null;

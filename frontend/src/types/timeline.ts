@@ -20,6 +20,7 @@
  * ```
  */
 import type { Skit } from "./skit";
+import type { PageWalk } from "./pageWalk";
 import type { LineVoice } from "@/lib/voice/lineVoice";
 import type { StageAnimationStyle, StageLayerId } from "./blueprint";
 
@@ -172,6 +173,8 @@ export interface Scene {
   voicedLines?: string[];
   /** The scene is acted: who is in it and what they say (types/skit.ts). */
   skit?: Skit;
+  /** The scene walks through web pages step by step (types/pageWalk.ts). */
+  walk?: PageWalk;
 }
 
 export interface LessonVideo {

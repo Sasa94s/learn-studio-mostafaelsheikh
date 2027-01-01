@@ -228,6 +228,7 @@ const STUDIO_PANELS = [
   ["captions", "Captions"],
   ["cinema", "Cinema"],
   ["skit", "Acted scene"],
+  ["walk", "Page walkthrough"],
   ["reactions", "Reaction sounds"],
   ["storyFrame", "Story frame"],
 ];

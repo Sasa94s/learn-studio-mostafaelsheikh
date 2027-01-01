@@ -35,6 +35,8 @@ import { clipEnd, lessonDuration, sceneStarts } from "@/lib/timeline";
 import { lineSpans } from "@/lib/skits/scene";
 import type { ManifestSkit, Skit, SkitEmotion } from "@/types/skit";
 import { narrationClips } from "@/lib/voice/narration";
+import { walkData } from "@/lib/walk/play";
+import { sceneWalkTimes } from "@/lib/walk/scene";
 import { wordsInStep } from "./inStep";
 import { visemesFromWords } from "./lips";
 import { posesBySeed, posesFromWords } from "./talkStyles";
@@ -42,6 +44,7 @@ import { vfxDef } from "./effects";
 import { hashSeed } from "./random";
 import { distributeWords, lineRules, paginate, resolveOverlaps, resolveSubtitleStyle, wordsFromSpeech } from "./subtitles";
 import { captionLookOf, moodMarkers, voiceClipsOver } from "./timeline";
+import { sceneWords, timePhrase } from "./labels/timing";
 
 export interface CompileOptions {
   id: string;
@@ -79,7 +82,7 @@ const keyframesOf = (clip: Clip): KeyframeTrack[] =>
   );
 
 const TYPE: Partial<Record<Track["kind"], ManifestTrackType>> = {
-  "stage-layer": "overlay", annotation: "overlay", title: "overlay", video: "video", audio: "audio", caption: "subtitle", performance: "avatar", acting: "avatar", vfx: "vfx", camera: "vfx",
+  "stage-layer": "overlay", annotation: "overlay", title: "overlay", video: "video", audio: "audio", caption: "subtitle", performance: "avatar", acting: "avatar", vfx: "vfx", camera: "vfx", phrase: "overlay",
 };
 
 /** The words said in a scene, in lesson time, from the narration's own word times. */
@@ -232,8 +235,10 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
     });
     const spoken = spokenWords(scene, off, opts.analysis);
     if (scene.skit) scenes[scenes.length - 1].skit = skitData(scene, scene.skit, off, spoken);
+    if (scene.walk) scenes[scenes.length - 1].walk = walkData(scene.walk, sceneWalkTimes(scene).steps, off, off + scene.durationMs, spoken, aspect);
     const captions = new Map(scene.tracks.filter((x) => x.kind === "caption").map((x) => [x.id, segmentsOf(x, off, spoken, aspect)]));
-    const shownCaptions = scene.tracks.find((x) => x.kind === "caption" && !x.hidden);
+    const words = sceneWords(scene);
+    const shownCaptions = scene.tracks.find((x) => x.kind === "caption" && !x.hidden && !(x.walkLines && scene.walk));
 
     scene.tracks.forEach((track, order) => {
       const type = TYPE[track.kind];
@@ -343,6 +348,9 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
             });
             break;
           }
+          case "phrase":
+            clips.push({ ...common, type: "overlay", overlay: { kind: "phrase", ...timePhrase(c, c.payload, words, spoken.map((w) => ({ ...w, startMs: w.startMs - off, endMs: w.endMs - off }))) } });
+            break;
           case "caption": {
             const own = captions.get(track.id)!.filter((s) => s.id === c.id || s.id.startsWith(`${c.id}#`));
             if (own.length) clips.push({ ...common, type: "subtitle", segments: own });
@@ -358,7 +366,8 @@ export function compileManifest(video: LessonVideo, opts: CompileOptions): Proje
         muted: track.muted,
         locked: track.locked,
         // The stage has room for one plain caption track: the first. A track with a look of its own is always drawn.
-        hidden: track.hidden || (track.kind === "caption" && track !== shownCaptions && !captionLookOf(track)),
+        // A page walkthrough shows its words itself; its caption track is there to be read, searched and saved as a file.
+        hidden: track.hidden || (track.kind === "caption" && track !== shownCaptions && !captionLookOf(track)) || (!!track.walkLines && !!scene.walk),
         order,
         clips,
         ...(type === "subtitle" ? { subtitleStyle: resolveSubtitleStyle(captionLookOf(track)), direction: captionTrackFromTimeline(track).direction } : {}),

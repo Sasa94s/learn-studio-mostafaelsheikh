@@ -20,6 +20,7 @@ import type {
 import { focusAt, focusSpan, lookAtZoom, turnHead } from "@/lib/skits/focus";
 import { lookSide, skitStateAt } from "@/lib/skits/acting";
 import { listenAt, presenterListens } from "@/lib/skits/listen";
+import { walkStateAt } from "@/lib/walk/play";
 import type { CameraView } from "@/types/motion";
 import { clampCamera, mixCamera, sampleCamera, type CameraSpan } from "@/lib/motion/camera";
 import { ease } from "@/lib/motion/easing";
@@ -110,12 +111,14 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
     media: [],
     annotations: [],
     titles: [],
+    phrases: [],
     camera: { x: 50, y: 50, zoom: 1, rotate: 0 },
     subtitles: [],
     avatar: null,
     performance: null,
     effects: [],
     skit: null,
+    walk: null,
   };
   const spans: CameraSpan[] = [];
   for (const track of shown) {
@@ -132,7 +135,8 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
           if (o.kind === "stage-layer") {
             // The track on top wins, as on the stage.
             state.layers[o.layerId as StageLayerId] = { clipId: c.id, localMs, ...(o.animation ? { animation: o.animation } : {}), effects: o.effects, ...layerFrame(c, localMs, m.width / m.height) };
-          } else if (o.kind === "annotation") state.annotations.push({ clipId: c.id, startMs: c.startMs, durationMs: c.durationMs, annotation: o.annotation });
+          } else if (o.kind === "phrase") state.phrases.push({ clipId: c.id, localMs, inMs: o.inMs, phrase: o.phrase });
+          else if (o.kind === "annotation") state.annotations.push({ clipId: c.id, startMs: c.startMs, durationMs: c.durationMs, annotation: o.annotation });
           else state.titles.push({ clipId: c.id, localMs, title: o.title, enterMs: o.enterMs, ...(o.enterType ? { enterType: o.enterType } : {}) });
           break;
         }
@@ -181,6 +185,10 @@ function sceneAt(m: ProjectManifest, scene: ManifestScene, t: number): SceneStat
       const side = lookSide(skit, part, attention);
       if (side) state.avatar = turnHead(state.avatar, side, attention!.share);
     }
+  }
+  if (scene.walk) {
+    state.walk = { of: scene.walk, state: walkStateAt(scene.walk, t, m.width / m.height) };
+    if (scene.walk.presenterData) state.avatar = avatarStateAt(`walk-${scene.id}`, scene.walk.presenterData, t, () => 0);
   }
   state.camera = cameraAt(scene.skit ? spans.map((s) => focusSpan(scene.skit!, s, m.width / m.height)) : spans, state.effects, t, own ? undefined : state.skit!.state.camera);
   return state;
