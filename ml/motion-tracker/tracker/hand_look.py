@@ -1,7 +1,7 @@
 """Gives real hand photos the points our own network sees in them, and keeps only the ones to trust.
 
-    python -m tracker.hand_look <hagrid-sample-30k-384p folder> data/hand.onnx data/photos.npz
-    python -m tracker.hand_train data/hands/train data/hand-2.pt --photos data/photos.npz --start data/hand.pt
+    python -m tracker.hand_look <hagrid-sample-30k-384p folder> data/hand.onnx data/photos
+    python -m tracker.hand_train data/hands/train data/hand-2.pt --photos data/photos --start data/hand.pt
 
 The photos are HaGRID's (https://github.com/ai-forever/hagrid), from the smaller copy at
 https://huggingface.co/datasets/cj-mills/hagrid-sample-30k-384p. Read from it: the box around each hand,
@@ -105,14 +105,14 @@ def jobs(folder: Path) -> list:
     """Photo, box, side (empty when not given) and gesture of every hand."""
     import pyarrow.parquet
 
-    out = []
+    out, pictures = [], next(folder.glob("hagrid_*"))
     for r in pyarrow.parquet.read_table(folder / "annotations_df.parquet").to_pylist():
         name = next((g for g in r["labels"] if g != "no_gesture"), None)
         if name is None:
             continue
         for box, g in zip(r["bboxes"], r["labels"]):
             given = r["leading_hand"] if g != "no_gesture" and r["leading_conf"] > 0.9 else ""
-            out.append((folder / "hagrid_30k" / f"train_val_{name}" / f"{r['__index_level_0__']}.jpg", box, given, g))
+            out.append((folder / pictures / f"train_val_{name}" / f"{r['__index_level_0__']}.jpg", box, given, g))
     return out
 
 
@@ -125,9 +125,17 @@ def main() -> None:
     o = a.parse_args()
     todo = jobs(o.photos)
     with mp.get_context("spawn").Pool(initializer=_start, initargs=(o.onnx, o.apart)) as pool:
-        kept = [r for r in pool.imap(_one, todo, chunksize=32) if r]
-    np.savez(o.out, images=np.stack([r[0] for r in kept]), points=np.stack([r[1] for r in kept]), left=np.array([r[2] for r in kept], np.float32))
-    print(f"kept {len(kept)} of {len(todo)} hands")
+        # One picture at a time to the disk: a large set does not fit in memory. The file has room for all
+        # of them, and the room that is left at the end takes no space; points.npy says how many there are.
+        o.out.mkdir(parents=True, exist_ok=True)
+        images, rest = np.lib.format.open_memmap(o.out / "images.npy", "w+", np.uint8, (len(todo), SIZE, SIZE, 3)), []
+        for r in pool.imap(_one, todo, chunksize=32):
+            if r:
+                images[len(rest)] = r[0]
+                rest.append(r[1:])
+    np.save(o.out / "points.npy", np.stack([r[0] for r in rest]))
+    np.save(o.out / "left.npy", np.array([r[1] for r in rest], np.float32))
+    print(f"kept {len(rest)} of {len(todo)} hands")
 
 
 if __name__ == "__main__":

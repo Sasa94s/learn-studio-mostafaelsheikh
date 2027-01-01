@@ -176,9 +176,7 @@ def main() -> None:
     drawing = time.time()
     images, truth, left = fresh.new(wait=True) if fresh else _load(o.data)
     start += time.time() - drawing  # waiting for the first set is not training
-    photos = np.load(o.photos) if o.photos else None
-    if photos:
-        photos = photos["images"], torch.from_numpy(photos["points"]), torch.from_numpy(photos["left"])
+    photos = _load(o.photos) if o.photos else None
     while done < 1:
         done = min((time.time() - start) / 60 / o.minutes, 1)
         for g in opt.param_groups:
@@ -193,7 +191,8 @@ def main() -> None:
         idx, order = np.sort(order[:drawn]), order[drawn:]
         x, t, side = torch.from_numpy(images[idx]).permute(0, 3, 1, 2).float() / 255, truth[idx].clone(), left[idx]
         if photos:
-            i = np.random.default_rng(step).integers(len(photos[0]), size=o.batch - drawn)
+            i = np.random.default_rng(step).integers(len(photos[1]), size=o.batch - drawn)
+            i.sort()
             real = torch.from_numpy(photos[0][i]).permute(0, 3, 1, 2).float() / 255
             x, t, side = torch.cat([x, rough(real)]), torch.cat([t, photos[1][i]]), torch.cat([side, photos[2][i]])
         x = x.to(dev)
