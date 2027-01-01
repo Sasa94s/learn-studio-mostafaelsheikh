@@ -29,19 +29,43 @@ function capturableUrl(text) {
   return url.href;
 }
 
-/** Scrolls down the page, then back up, and gives back its height. Runs in the page, and is our own text. */
+/**
+ * Scrolls down the page, then back up, and gives back its height. Runs in the page, and is our own
+ * text. Each step waits for a frame, so a scroll event is seen where it happened; the bottom waits
+ * until the page stops changing (its late parts are in), up to a limit. Nothing here waits a fixed
+ * time for the late parts: the page says when it is done.
+ */
 const SCROLL_THROUGH = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const frame = () => new Promise((r) => {
+    let done = false;
+    const go = () => { if (!done) { done = true; r(); } };
+    requestAnimationFrame(go);
+    setTimeout(go, 150);
+  });
   const height = () => Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0);
+  const settled = () => new Promise((resolve) => {
+    let quiet;
+    const finish = () => { mo.disconnect(); clearTimeout(quiet); clearTimeout(limit); resolve(); };
+    const mo = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(finish, 500); });
+    mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+    quiet = setTimeout(finish, 500);
+    const limit = setTimeout(finish, 4000);
+  });
   const step = Math.max(200, window.innerHeight);
   let y = 0;
   for (let i = 0; i < 300 && y < height(); i++) {
     window.scrollTo(0, y);
-    await wait(120);
+    await frame();
+    await wait(60);
     y += step;
   }
+  window.scrollTo(0, height());
+  await frame();
+  await settled();
   window.scrollTo(0, 0);
-  await wait(400);
+  await frame();
+  await wait(100);
   return height();
 })()`;
 
