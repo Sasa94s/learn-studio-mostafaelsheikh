@@ -48,7 +48,7 @@ def main() -> None:
     a.add_argument("--lr", type=float, default=3e-3)
     o = a.parse_args()
     torch.manual_seed(0)
-    images = np.load(o.data / "images.npy")
+    images = np.load(o.data / "images.npy", mmap_mode="r")
     boxes = torch.from_numpy(np.load(o.data / "boxes.npy"))
     net = FinderNet()
     net.head[1].bias.data[0] = -5
@@ -58,7 +58,7 @@ def main() -> None:
         done = min((time.time() - start) / 60 / o.minutes, 1)
         for g in opt.param_groups:
             g["lr"] = o.lr * min(1, (step + 1) / 200) * (0.5 + 0.5 * np.cos(np.pi * done))
-        i = rng.integers(0, len(images), o.batch)
+        i = np.sort(rng.integers(0, len(images), o.batch))
         x, b = torch.from_numpy(images[i]).permute(0, 3, 1, 2).float() / 255, boxes[i].clone()
         if rng.random() < 0.5:
             x, b[..., 0] = x.flip(3), torch.where(b[..., 2] > 0, 1 - b[..., 0], b[..., 0])

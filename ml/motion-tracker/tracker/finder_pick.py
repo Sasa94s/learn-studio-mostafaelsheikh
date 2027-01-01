@@ -14,8 +14,9 @@ def pick(out: np.ndarray) -> np.ndarray:
     return np.stack([1 / (1 + np.exp(-v[:, 0])), (best % grid + v[:, 1]) / grid, (best // grid + v[:, 2]) / grid, np.exp(v[:, 3])], 1)
 
 
-def pick_all(out: np.ndarray, sure: float = 0.5) -> list[np.ndarray]:
-    """For each picture, every face it is at least that sure of, the surest first. Same columns as `pick`."""
+def pick_all(out: np.ndarray, sure: float = 0.5, apart: float = 0.4) -> list[np.ndarray]:
+    """For each picture, every face it is at least that sure of, the surest first. Same columns as `pick`.
+    Two answers closer than `apart` of their size are one face."""
     grid, found = out.shape[-1], []
     for one in out:
         p = 1 / (1 + np.exp(-one[0]))
@@ -23,7 +24,7 @@ def pick_all(out: np.ndarray, sure: float = 0.5) -> list[np.ndarray]:
         rows = np.stack([p[y, x], (x + one[1, y, x]) / grid, (y + one[2, y, x]) / grid, np.exp(one[3, y, x])], 1)
         kept: list[np.ndarray] = []
         for r in rows[np.argsort(-rows[:, 0])]:  # two answers for one face: the surer one stays
-            if all(np.linalg.norm(r[1:3] - k[1:3]) > 0.4 * max(r[3], k[3]) for k in kept):
+            if all(np.linalg.norm(r[1:3] - k[1:3]) > apart * max(r[3], k[3]) for k in kept):
                 kept.append(r)
         found.append(np.array(kept).reshape(-1, 4))
     return found

@@ -150,7 +150,7 @@ largest one is followed.
 A third network, of the same kind as the face's but 1.6 times as wide (128 x 128 crop), gives the 21
 points of a hand that MediaPipe also gives, with depth, and whether it is a left hand. It learns from drawn
 hands and, since version 4, real photos. The drawn ones are GNM Body's right hand, bent by its bones, in signs, relaxed, holding things, clasped or gloved, and
-mirrored for the left. It has to be told roughly where the hand is; there is no hand finder yet.
+mirrored for the left. [The hand finder](#the-hand-finder) tells it roughly where the hand is.
 
 Measured on 2027-01-01 on 846 real hands from films and sign language lessons, with 21 points placed by people.
 The numbers are the error in percent of the hand's size, on the 710 hands MediaPipe found. Ours gets a rough box
@@ -200,14 +200,38 @@ is known to show: whether every finger is up or folded as the gesture needs, and
 Version 3 was scored on 1,500 of them. A hand that is not found counts as wrong, and MediaPipe does not find 4%.
 What to keep in mind:
 
-- Ours is given a rough box around the hand; MediaPipe finds it itself, in a cut-out and then in the whole photo. Until
-  ours has a hand finder this is not a full comparison.
+- Ours is given a rough box around the hand here; MediaPipe finds it itself, in a cut-out and then in the whole photo.
+  [With its own finder](#the-hand-finder) ours is scored on the whole photo too.
 - Our training photos were chosen with the same rule for fingers. With the rule's limit set at the best place for each
   tracker, ours leads by 96.2% to 93.1%, and by another rule, how straight each finger is, by 93.7% to 86.3%.
 - It says nothing about how exact each point is. MediaPipe is better at that.
 - Ours is behind on three raised fingers (83% against 91%).
 
-**Hands do not change over yet:** they need a finder first, and a test on moving video.
+### The hand finder
+
+The same small network as the face finder, from random weights, trained for 60 minutes on 80,000 cuts of HaGRID's
+photos and the boxes around their hands. Scored on whole photos of the people kept out of training:
+
+| | Ours | MediaPipe |
+| --- | --- | --- |
+| Marked hands found (3,778 in 3,000 photos) | 92.1% | 83.3% |
+| Photos with a hand seen where none is marked | 3.0% | 0.6% |
+
+Some of those 3.0% are real hands that nobody marked; others are an elbow, a neck or a fold of cloth. How sure the
+finder must be was chosen on these same photos. Both parts together, on the whole photo, 4,000 hands that make a gesture:
+
+| The hand in the picture | Hands | Ours: fingers right | MediaPipe: fingers right |
+| --- | --- | --- | --- |
+| All | 4,000 | 92.0% | 85.0% |
+| Under 10% of the picture's longer side | 932 | 79.5% | 56.4% |
+| 10% to 20% | 2,209 | 95.7% | 93.2% |
+| Over 20%, near the camera | 859 | 95.9% | 94.8% |
+
+Left is told from right in 94.8% against 86.1%. **Most of the lead is on small, far hands. Near the camera, as in the
+studio, the two are about level.** These are still photos of people holding a gesture, so they say nothing about fast
+hands, crossed hands or steadiness.
+
+**Hands do not change over yet:** they need a test on moving video first.
 
 What is left in the film and sign language photos, measured on version 4:
 
@@ -296,8 +320,8 @@ It is optional.
 2. **Real test.** Done, automatic. See [the real test](#the-real-test).
 3. **Closer points.** Level with MediaPipe on the photos, except lip position outdoors. Next: more people's
    faces in training, half-open mouths, and fewer false faces from the finder.
-4. **Hands.** Version 5 is ahead of MediaPipe on gestures in front of a camera and behind it on harder photos. Next: a
-   hand finder, then a test on moving video.
+4. **Hands.** Version 5 is ahead of MediaPipe on gestures in front of a camera and behind it on harder photos. It has
+   its own finder. Next: a test on moving video, with following a hand from one picture to the next.
 5. **Body**, drawn from GNM Body with the same method.
 6. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
    parts that have not passed.

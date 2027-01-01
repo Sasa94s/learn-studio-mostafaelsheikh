@@ -12,6 +12,8 @@ from tracker.finder import FinderNet
 from tracker.finder_pick import GRID, nearest, pick, pick_all
 from tracker.finder_pick import SIZE as SIDE
 from tracker.hand import MARKS, Hand
+from tracker.hand_finder import cut
+from tracker.hand_finder_test import match
 from tracker.hand_gestures import _nearest
 from tracker.hand_look import VIEWS, fits, kept_out, see
 from tracker.hand_synth import HandMaker
@@ -285,3 +287,19 @@ def test_the_hand_in_the_box_is_scored_and_no_other():
 def test_some_people_stay_out_of_training():
     out = np.mean([kept_out(f"person {i}") for i in range(3000)])
     assert 0.07 < out < 0.13
+
+
+def test_a_cut_photo_keeps_its_hands_in_place():
+    boxes = np.array([[0.1, 0.2, 0.1, 0.2], [0.7, 0.6, 0.2, 0.1]])  # of a photo of 400 x 200
+    whole = np.array([[60, 60], [320, 130]])
+    for seed in range(40):
+        middle, side, hands = cut(np.random.default_rng(seed), (400, 200), boxes)
+        back = (hands[:, :2] - 0.5) * side + middle
+        assert len(hands) < 3 and all(np.abs(whole - b).sum(1).min() < 1e-6 for b in back)
+        assert (hands[:, :2] > -0.3).all() and (hands[:, :2] < 1.3).all()
+
+
+def test_hands_found_and_seen_where_there_is_none():
+    hands = np.array([[100, 100, 50], [300, 100, 50]], float)
+    assert match(np.array([[110, 100, 40], [500, 100, 40]], float), hands) == (1, 1)
+    assert match(np.zeros((0, 3)), hands) == (0, 0)
