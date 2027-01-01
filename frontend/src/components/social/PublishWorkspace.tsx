@@ -239,6 +239,12 @@ export function PublishWorkspace({ projects, courses, avatars, themeIdOf, draftK
           onError={(m) => setProblems(m ? [m] : [])}
           onPickProject={(id) => setPicker({ startWith: id })}
           onUseText={useText}
+          onApplyPreset={(id, preset) => {
+            // Only a project open in a tab can be written to; its edits then go with the tab.
+            if (!projects.tabs.some((t) => t.project.id === id)) return false;
+            projects.edit(id, { preset });
+            return true;
+          }}
         />
       )}
       {view === "accounts" && <AccountsView social={social} />}
