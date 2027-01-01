@@ -13,8 +13,6 @@ const INK = "#1f201c";
 const WHITE = "#fbfaf5";
 const RED = "#c23a22";
 const GREEN = "#2f7a4d";
-const GOLD = "#d9a520";
-const SAND = "#d9c29a";
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p;

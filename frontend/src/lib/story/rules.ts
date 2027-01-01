@@ -240,7 +240,9 @@ export function chooseParts(story: Pick<Story, "lead" | "place">, shot: StorySho
     // A number is shown alone, as in the reel; everything else is acted.
     if (next.number) next.figures = [];
     else {
-      const look = pick(parts.figures.looks, words)?.item.id ?? (has(parts.figures.looks, BEAT_LOOK[beat]) ? BEAT_LOOK[beat]! : story.lead);
+      // One person plays the whole story, so the viewer never sees them swapped: words do not change
+      // who it is. Only a story from the past has its own figure, in silhouette.
+      const look = has(parts.figures.looks, BEAT_LOOK[beat]) ? BEAT_LOOK[beat]! : story.lead;
       const usual = BEAT_POSES[beat].filter((id) => has(parts.figures.poses, id));
       const last = before?.figures[0]?.pose;
       // The same part of the story does not repeat a pose from one shot to the next.

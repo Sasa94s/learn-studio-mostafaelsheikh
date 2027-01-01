@@ -173,10 +173,12 @@ shares no file with it ([Acted Scenes](Acted-Scenes.md)).
   ones) make it *steps*, *two groups*, *rule*, *story*, *metaphor*, *to the viewer* or *problem*.
   A sentence that says nothing of this goes on with the part it is in.
 - **Who and what.** Each kind of shot has its usual poses, feeling, prop, place and phrase look.
-  Words of the sentence win over the usual choice: each figure look, pose, prop, place, phrase
+  Words of the sentence win over the usual choice: each pose, prop, place, phrase
   look and number kind carries its own `words`, so a piece that brings more drawings brings
   their words with it. A word is found behind ال and the joining letters (وبالمخ finds مخ), and
-  never inside another word. The same pose is not held two shots in a row.
+  never inside another word. The same pose is not held two shots in a row. One figure plays
+  the whole story (*The figure who plays everyone*), so words never swap who it is; only a
+  *story* shot from the past has its own figure, in silhouette. Another figure is set by hand.
 - **The key words.** Two to four words in a row that say the most, inside one clause, never
   starting or ending on a small word. They come in when their first word is said.
 - **A number** is shown alone, with its unit and the key words of the rest as its label. A

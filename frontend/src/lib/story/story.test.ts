@@ -163,6 +163,8 @@ describe("the rules", () => {
     expect(shot(story, 6).props[0]).toMatchObject({ prop: "brain", word: 0 });
     expect(shot(story, 7).place).toBe("old-room");
     expect(shot(story, 7).figures[0].look).toBe("figure-scholar");
+    // One person plays every other shot, whatever its words say.
+    expect(new Set(story.shots.filter((s, i) => i !== 7 && s.figures.length).map((s) => s.figures[0].look))).toEqual(new Set([story.lead]));
     expect(shot(story, 8).place).toBe("stage");
     expect(shot(story, 1).figures[0]).toMatchObject({ feeling: "worried", side: "right" });
     // The same part of the story does not hold one pose for two shots in a row.
