@@ -118,6 +118,21 @@ class HandMaker:
             far = np.linalg.norm(flat(t)[:, None] - flat(curve)[None], axis=2).min(1)
             self.lines = np.maximum(self.lines, np.clip(1.4 - far / 0.004, 0, 1) * (self.inner > 0.3))
 
+        # The back of the hand: cords from the wrist to each knuckle with hollows between, and redder knuckles.
+        outer = np.clip(-(n @ self.hand.palm.astype(np.float32)) * 2, 0, 1) * self.hand.is_hand
+        flat = lambda q: np.column_stack([q @ self.hand.along, q @ self.hand.side])  # noqa: E731
+        at, root, knuckles = flat(t), flat(joint[[0]])[0], flat(joint[[5, 9, 13, 17]])
+        far = []
+        for k in knuckles:
+            d = k - root
+            s = np.clip((at - root) @ d / (d @ d), 0.1, 1.0)
+            far.append(np.linalg.norm(at - root - s[:, None] * d, axis=1))
+        before = (at - root) @ (knuckles[1] - root) / ((knuckles[1] - root) @ (knuckles[1] - root)) < 1.05
+        self.cords = np.clip(1.4 - np.min(far, 0) / 0.0045, 0, 1) * outer * before
+        self.hollows = np.clip(1 - self.cords * 1.5, 0, 1) * outer * before
+        top = [i for i in range(5, 20) if i % 4 in (1, 2)]
+        self.knuckles = np.clip(1.5 - np.min([np.linalg.norm(t - joint[i], axis=1) for i in top], 0) / 0.012, 0, 1) * outer
+
     def _skin(self, rng, tone, skin):
         t = self.hand.template
         color = np.tile(skin, (len(t), 1))
@@ -133,6 +148,9 @@ class HandMaker:
         paint(self.inner, pale, 0.2 + 0.6 * tone * rng.uniform(0.4, 1))  # palms are paler, the more so on dark skin
         paint(self.fold, skin * np.array([0.62, 0.48, 0.45]), rng.uniform(0, 0.7))
         paint(self.lines, skin * np.array([0.68, 0.5, 0.46]), rng.uniform(0, 0.7))
+        paint(self.hollows, skin * np.array([0.78, 0.72, 0.72]), rng.uniform(0, 0.7))
+        paint(self.cords, np.minimum(skin * 1.12, 1), rng.uniform(0, 0.6))
+        paint(self.knuckles, skin * np.array([1.0, 0.76, 0.72]) * rng.uniform(0.75, 1.05), rng.uniform(0, 0.7))
         polish = rng.random() < 0.15
         paint(self.nail, rng.random(3) if polish else skin * 0.5 + np.array([0.45, 0.32, 0.3]), rng.uniform(0.2, 0.9) if not polish else 1)
         if rng.random() < 0.15:  # a ring
@@ -164,16 +182,22 @@ class HandMaker:
         if holds:
             w = turn(self.hand.side, pose["wrist"][0]) @ turn(self.hand.palm, -pose["wrist"][1])
             held = thing(rng, p, w @ self.hand.side, w @ self.hand.palm)
-        rot = random_rotation(rng)
+        # People show the back of the hand about three times as often as the palm.
+        faces = -1 if rng.random() < 0.82 else 1
+        shown = lambda q: (q @ self.hand.palm)[2] * faces  # noqa: E731
+        for _ in range(50):
+            rot = random_rotation(rng)
+            if shown(rot) > 0:
+                break
         if arm is not None:  # the forearm comes from this side of the picture, and the palm or the back faces us
             for _ in range(200):
                 to = (rot @ self.hand.fore) * (-1 if left else 1, 1, 1)
-                if to[:2] @ arm > 0.75 and abs((rot @ self.hand.palm)[2]) > 0.5:
+                if to[:2] @ arm > 0.75 and shown(rot) > 0.5:
                     break
                 rot = random_rotation(rng)
         elif rng.random() < 0.3:  # arms come from below, and as often from the side
             for _ in range(20):
-                if (rot @ -self.hand.fore)[1] > -0.2:
+                if (rot @ -self.hand.fore)[1] > -0.2 and shown(rot) > 0:
                     break
                 rot = random_rotation(rng)
         flip = np.array([-1, 1, 1]) if left else np.ones(3)
