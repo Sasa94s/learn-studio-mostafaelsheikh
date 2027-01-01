@@ -1,0 +1,42 @@
+[
+  {
+    "id": "whoosh",
+    "label": "Whoosh",
+    "arabic": "هواء بين جزئين",
+    "file": "whoosh.wav",
+    "sha256": "b17c947ba886bb586698ea50d5d64dcb36ab591795707954a9d75de0e5549276",
+    "durationMs": 420
+  },
+  {
+    "id": "click",
+    "label": "Click",
+    "arabic": "نقرة",
+    "file": "click.wav",
+    "sha256": "10c146f34d996d1af6416fbf85e932a3c15de5953bacbc846b5dfd61a75caeff",
+    "durationMs": 70
+  },
+  {
+    "id": "keys",
+    "label": "Typing",
+    "arabic": "كتابة على لوحة المفاتيح",
+    "file": "keys.wav",
+    "sha256": "993774bcf76a345248ea87cf82a033e145dd8777f78b8c4f0a8c6fba3d470979",
+    "durationMs": 1600
+  },
+  {
+    "id": "chime",
+    "label": "Page opens",
+    "arabic": "نغمة فتح صفحة",
+    "file": "chime.wav",
+    "sha256": "5541e44d4e4eb37b225484cc5314ea709ec4bb7cce82b608dca119457cae2a39",
+    "durationMs": 620
+  },
+  {
+    "id": "pop",
+    "label": "Pop",
+    "arabic": "ظهور علامة",
+    "file": "pop.wav",
+    "sha256": "9a8d742d617799f5fa34fc5eea684553d49b66455c23daaa46feef15a48b8b98",
+    "durationMs": 160
+  }
+]

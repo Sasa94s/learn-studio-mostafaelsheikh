@@ -7,6 +7,7 @@
  * All times are whole milliseconds from the start of the lesson video.
  */
 import type { ManifestSkit, SkitState } from "./skit";
+import type { ManifestWalk, WalkState } from "./pageWalk";
 import type { StageAnimationStyle, StageLayerId } from "./blueprint";
 import type { AnnotationPayload } from "./annotation";
 import type { EmotionSettings, VisibleParts } from "./animationScript";
@@ -252,6 +253,8 @@ export interface ManifestScene {
   transition?: { type: TransitionType; durationMs: number; scope: "scene" | "layers"; layerIds: StageLayerId[]; seed: number };
   /** The people who act it, and their lines in time. */
   skit?: ManifestSkit;
+  /** The pages it walks through, and its steps in time. */
+  walk?: ManifestWalk;
 }
 
 export interface ProjectManifest {
@@ -271,6 +274,9 @@ export interface ProjectManifest {
 
 /** Brand token names and plain black or white; never a free colour, so no neon can come in. */
 export type CinemaColor = "accent" | "ink" | "surface" | "danger" | "ok" | "marker" | "white" | "black" | "none";
+
+/** The colors a frame around something can take. */
+export type FrameColor = Extract<CinemaColor, "accent" | "ok" | "marker" | "danger">;
 
 export type WordMotion = "none" | "fill" | "pop" | "type" | "box";
 export type StyleCurve = "linear" | "ease-out" | "ease-in-out" | "brand" | "spring";
@@ -393,6 +399,8 @@ export interface SceneState {
   effects: EffectState[];
   /** What the people of an acted scene do; their looks are in the manifest's scene. */
   skit: { of: ManifestSkit; state: SkitState } | null;
+  /** What the window of a page walkthrough shows. */
+  walk: { of: ManifestWalk; state: WalkState } | null;
 }
 
 export interface RenderGraph {
