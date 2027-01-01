@@ -189,3 +189,5 @@ Three kinds of tests, all on this computer and with no real account ([Testing](T
 the plan of each platform, the service against a scripted network, and the whole Mac app from the
 first **Connect** to deleting an old post. They check the studio against what the platforms
 document. **No real post has been made yet**, so the first one on each platform is still to be tried.
+
+A series of videos, each part with its own caption and hashtags, hands its text to this tab: see [Series](Series.md).

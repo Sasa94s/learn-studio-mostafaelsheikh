@@ -18,10 +18,11 @@ import { Composer, type Preparing } from "./Composer";
 import { LibraryView } from "./LibraryView";
 import { MediaPicker } from "./MediaPicker";
 import { QueueView } from "./QueueView";
+import { SeriesView } from "@/components/series/SeriesView";
 import { card, ghost, primary } from "./ui";
 import { useSocial } from "./useSocial";
 
-type View = "compose" | "queue" | "library" | "accounts";
+type View = "compose" | "queue" | "library" | "accounts" | "series";
 
 /** On the website nothing is connected, so one stand-in per platform shows how a post would be split. */
 const STAND_INS: SocialAccount[] = PLATFORMS.map((p) => ({ id: `sample-${p.id}`, platform: p.id, name: "Not connected here", connectedAt: "" }));
@@ -166,12 +167,22 @@ export function PublishWorkspace({ projects, courses, avatars, themeIdOf, draftK
     return true;
   };
 
+  /** Puts a text in the composer; the text already there is kept unless the person replaces it. */
+  const useText = (text: string) => {
+    if (draft.text.trim()) setReuse(text);
+    else {
+      setDraft((d) => ({ ...d, text }));
+      setView("compose");
+    }
+  };
+
   const waiting = social.snapshot?.jobs.filter((j) => ["waiting", "running", "scheduled"].includes(j.state)).length ?? 0;
   const attention = social.snapshot?.jobs.filter((j) => ["failed", "check", "missed"].includes(j.state)).length ?? 0;
   const tabs: [View, string][] = [
     ["compose", "New post"],
     ["queue", `Queue${waiting ? ` (${waiting})` : ""}${attention ? ` · ${attention} need you` : ""}`],
     ["library", "All posts"],
+    ["series", "Series"],
     ["accounts", "Accounts"],
   ];
 
@@ -218,13 +229,16 @@ export function PublishWorkspace({ projects, courses, avatars, themeIdOf, draftK
         <LibraryView
           social={social}
           onAccounts={() => setView("accounts")}
-          onReuse={(text) => {
-            if (draft.text.trim()) setReuse(text);
-            else {
-              setDraft((d) => ({ ...d, text }));
-              setView("compose");
-            }
-          }}
+          onReuse={useText}
+        />
+      )}
+      {view === "series" && (
+        <SeriesView
+          scope={draftKey}
+          projects={all}
+          onError={(m) => setProblems(m ? [m] : [])}
+          onPickProject={(id) => setPicker({ startWith: id })}
+          onUseText={useText}
         />
       )}
       {view === "accounts" && <AccountsView social={social} />}
