@@ -18,19 +18,19 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .finder_pick import SIZE as SMALL
-from .finder_pick import pick_all
+from .finder_pick import find
 from .hand_look import FINGERS, fits, jobs
 from .hand_photos import SIDE, look
 from .realphotos import crop
 
 
-def _start(onnx: str, task: str, finder: str | None):
-    global _net, _mp, _finder
+def _start(onnx: str, task: str, finder: str | None, cut: float = 0):
+    global _net, _mp, _finder, _cut
     import mediapipe
     import onnxruntime as ort
     from mediapipe.tasks.python import BaseOptions, vision
 
+    _cut = cut
     cv2.setNumThreads(1)
     opt = ort.SessionOptions()
     opt.intra_op_num_threads = 1
@@ -45,15 +45,6 @@ def _nearest(found, size, middle: np.ndarray, near: float):
     hands = [(np.array([(q.x, q.y) for q in pts]) * size, c[0].category_name) for pts, c in zip(found.hand_landmarks, found.handedness)]
     hands = [q for q in hands if np.linalg.norm(q[0].mean(0) - middle) < near / 2]
     return min(hands, key=lambda q: np.linalg.norm(q[0].mean(0) - middle), default=None)
-
-
-def find(finder, img: np.ndarray, sure: float = 0.7) -> np.ndarray:
-    """Middle and side, in pixels, of each hand in the whole picture, the surest first."""
-    size = np.array(img.shape[1::-1], float)
-    big = size.max()
-    x = crop(img, size / 2, big, SMALL)
-    found = pick_all(finder.run(None, {"image": x.transpose(2, 0, 1)[None].astype(np.float32) / 255})[0], sure, 0.7)[0]
-    return np.column_stack([(found[:, 1:3] - 0.5) * big + size / 2, found[:, 3] * big])
 
 
 def _whole(img, at, big, given, gesture):
@@ -73,6 +64,8 @@ def _one(job):
     img = cv2.cvtColor(cv2.imread(str(file)), cv2.COLOR_BGR2RGB)
     x, y, w, h = np.array(box) * ((img.shape[1], img.shape[0]) * 2)
     big = max(w, h) * 1.25
+    if _cut:  # the camera's picture ends inside the hand
+        img = img[: int(y + h * (1 - _cut))]
     whole, at = img, np.array([x + w / 2, y + h / 2])
     if _finder:
         return _whole(img, at, big, given, gesture)
@@ -92,11 +85,12 @@ def main() -> None:
     a.add_argument("onnx")
     a.add_argument("task")
     a.add_argument("--finder")
+    a.add_argument("--cut", type=float, default=0, help="with --finder: end the photo this part of the hand above its lower side")
     a.add_argument("--count", type=int, default=4000)
     o = a.parse_args()
     todo = [j for j in jobs(o.photos, out_of_training=True) if j[2] and j[3] in FINGERS]
     todo = [todo[i] for i in np.random.default_rng(0).permutation(len(todo))[: o.count]]
-    with mp.get_context("spawn").Pool(initializer=_start, initargs=(o.onnx, o.task, o.finder)) as pool:
+    with mp.get_context("spawn").Pool(initializer=_start, initargs=(o.onnx, o.task, o.finder, o.cut)) as pool:
         rows = pool.map(_one, todo, chunksize=16)
     name, r = np.array([r[0] for r in rows]), np.array([r[1:] for r in rows], float)
     print(f"{len(r)} hands of people kept out of training. MediaPipe found {r[:, 4].mean():.1%}" + (f", ours {r[:, 5].mean():.1%}." if o.finder else "."))

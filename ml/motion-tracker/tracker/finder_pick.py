@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from .realphotos import crop
+
 SIZE = 192  # the picture the finder reads
 GRID = 24
 
@@ -34,3 +36,12 @@ def nearest(out: np.ndarray, sure: float = 0.5) -> np.ndarray:
     """The one face to follow: the largest it is sure of, since that person sits in front of the camera."""
     found = pick_all(out[:1], sure)[0]
     return found[found[:, 3].argmax()] if len(found) else pick(out[:1])[0]
+
+
+def find(finder, img: np.ndarray, sure: float = 0.7) -> np.ndarray:
+    """Middle x and y and side in pixels, and how sure, of each hand in the whole picture, the surest first."""
+    size = np.array(img.shape[1::-1], float)
+    big = size.max()
+    x = crop(img, size / 2, big, SIZE)
+    found = pick_all(finder.run(None, {"image": x.transpose(2, 0, 1)[None].astype(np.float32) / 255})[0], sure, 0.7)[0]
+    return np.column_stack([(found[:, 1:3] - 0.5) * big + size / 2, found[:, 3] * big, found[:, 0]])

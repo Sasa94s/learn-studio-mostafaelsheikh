@@ -52,6 +52,7 @@ python -m tracker.hand_gestures <HaGRID sample folder> data/hand.onnx <hand_land
 python -m tracker.hand_finder <HaGRID sample folder> data/hand-places --count 80000   # pictures for the hand finder, 9 GB
 python -m tracker.finder data/hand-places data/hand-finder.pt --minutes 60
 python -m tracker.hand_finder_test <HaGRID sample folder> data/hand-finder.onnx <hand_landmarker.task>
+python -m tracker.hand_video <video or HaGRID sample folder> data/hand.onnx data/hand-finder.onnx <hand_landmarker.task>   # moving pictures; prints numbers only
 ```
 
 To build the optional page for marking by hand, which tests both on a real recording, and check it with a drawn video:
@@ -81,6 +82,7 @@ Set `MOTION_TRACKER_DATA` to keep it elsewhere. Training uses the Apple GPU when
 | `tracker/hand_look.py` | Points for real hand photos from our own network, keeping the ones to trust. |
 | `tracker/hand_gestures.py` | Scores on people at a camera kept out of training, by the gesture they make. |
 | `tracker/hand_finder.py`, `hand_finder_test.py` | Pictures that teach where hands are, and the hand finder's scores. |
+| `tracker/hand_follow.py`, `hand_video.py` | Follows hands from one picture to the next, and compares that with MediaPipe on moving pictures. |
 | `tracker/hand_train.py`, `hand_photos.py` | The hand network's training, and its scores on real photos. |
 | `tracker/talking.py` | A short drawn video with true points, to check the test page. |
 | `realtest/` | The offline page that compares both trackers on a real recording. |

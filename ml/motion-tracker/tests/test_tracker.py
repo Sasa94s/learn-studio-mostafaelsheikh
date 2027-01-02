@@ -14,10 +14,12 @@ from tracker.finder_pick import SIZE as SIDE
 from tracker.hand import MARKS, Hand
 from tracker.hand_finder import cut
 from tracker.hand_finder_test import match
+from tracker.hand_follow import Follower
 from tracker.hand_gestures import _nearest
 from tracker.hand_look import VIEWS, fits, kept_out, see
 from tracker.hand_synth import HandMaker
-from tracker.hand_train import look_again, rough, widen
+from tracker.hand_train import cut_off, look_again, nudge, rough, smear, widen
+from tracker.hand_video import follow_stats
 from tracker.head import Head, rotation
 from tracker.labels import HEAD, INDEX, POINT_MIRROR, POINTS, SHAPES, mirror_index
 from tracker.model import FaceNet, HandNet
@@ -303,3 +305,69 @@ def test_hands_found_and_seen_where_there_is_none():
     hands = np.array([[100, 100, 50], [300, 100, 50]], float)
     assert match(np.array([[110, 100, 40], [500, 100, 40]], float), hands) == (1, 1)
     assert match(np.zeros((0, 3)), hands) == (0, 0)
+
+
+def test_a_hand_is_followed_and_forgotten(monkeypatch):
+    shape = np.random.default_rng(0).uniform(-20, 20, (21, 2))
+    places = {"now": np.array([[100.0, 100, 40, 0.5]])}
+    monkeypatch.setattr("tracker.hand_follow.find", lambda finder, img, sure: places["now"])
+    for name in ("look", "read"):
+        monkeypatch.setattr(f"tracker.hand_follow.{name}", lambda net, img, at, side, angle=0: (shape + at, 3.0))
+    follow = Follower(None, None)
+    assert follow(None) == []  # not sure enough of a new hand
+    places["now"][0, 3] = 0.9
+    assert len(follow(None)) == 1
+    places["now"] = np.array([[108.0, 100, 40, 0.5]])
+    assert len(follow(None)) == 1 and follow.hands[0].left  # but of one that was there
+    places["now"] = np.zeros((0, 4))
+    assert [len(follow(None)) for _ in range(4)] == [0] * 4 and not follow.hands  # missed, then gone
+
+
+def test_shaking_is_what_leaves_the_straight_way():
+    p = np.random.default_rng(0).uniform(0, 100, (21, 2))
+    still = follow_stats([[(p + i * 3, True)] for i in range(6)])
+    assert still["shake"] < 1e-9 and still["lost_for_a_moment"] == 0 and still["hands"] == 4
+    gap = follow_stats([[(p, True)], [], [(p, True)], [(p, False)], [(p, True)]])
+    assert gap["lost_for_a_moment"] == 0.5 and gap["side_changed"] == 0.5
+
+
+def test_a_hand_that_moved_while_the_shutter_was_open_keeps_its_middle():
+    torch.manual_seed(0)
+    x = torch.zeros(64, 1, 96, 96)
+    x[:, :, 44:52, 44:52] = 1
+    out = smear(x, 1.0, 0.3)
+    at = torch.arange(96.0)
+    for axis in (2, 3):
+        mass = out.sum(dim=(1, 5 - axis))
+        assert ((mass * at).sum(1) / mass.sum(1) - 47.5).abs().max() < 0.2
+    assert (out.amax((1, 2, 3)) < 0.9).float().mean() > 0.5 and torch.equal(smear(x, 0.0, 0.3), x)
+
+
+def test_a_nudged_picture_takes_its_points_along():
+    torch.manual_seed(0)
+    x = torch.zeros(16, 3, 96, 96)
+    x[:, :, 20:24, 60:64] = 1
+    out, turn, go = nudge(x)
+    want = (torch.tensor([62.0, 22.0]) / 96 - 0.5) @ turn + go
+    mass = (out.mean(1) > 0.4).float()
+    at = (torch.arange(96.0) + 0.5) / 96
+    got = torch.stack([(mass.sum(1) * at).sum(1), (mass.sum(2) * at).sum(1)], 1) / mass.sum((1, 2))[:, None]
+    assert (got - want).abs().max() < 0.01 and (want - torch.tensor([62.0, 22.0]) / 96).abs().max() > 0.01
+
+
+def test_a_hand_that_leaves_the_picture_is_black_past_the_edge():
+    torch.manual_seed(0)
+    flat = 0.2 + 0.6 * torch.rand(200, 21, 2)
+    out, seen = cut_off(torch.ones(200, 1, 64, 64), flat, 1.0)
+    dark = (out[:, 0] == 0).float().mean((1, 2))
+    assert dark.min() > 0.15 and dark.max() < 0.7
+    # Rows are cut at the bottom more often than anything else.
+    assert ((out[:, 0, -1] == 0).all(1) & (out[:, 0, 0] == 1).all(1)).float().mean() > 0.5
+    moved = (seen != flat).any(2).any(1)
+    assert 0.35 < moved.float().mean() < 0.65
+    for k in torch.nonzero(moved)[:20, 0]:
+        at = (seen[k] * 64).floor().long().clamp(1, 62)
+        near = [out[k, 0, y - 1 : y + 2, x - 1 : x + 2].max() for x, y in at]
+        assert min(near) == 1  # every framed point can be seen
+    same, free = cut_off(torch.ones(5, 1, 64, 64), flat[:5], 0.0)
+    assert same.min() == 1 and torch.equal(free, flat[:5])
