@@ -150,23 +150,23 @@ largest one is followed.
 A third network, of the same kind as the face's but 1.6 times as wide (128 x 128 crop), gives the 21
 points of a hand that MediaPipe also gives, with depth, and whether it is a left hand. It learns from drawn
 hands and, since version 4, real photos. The drawn ones are GNM Body's right hand, bent by its bones, in signs, relaxed, holding things, clasped or gloved, and
-mirrored for the left. It has to be told roughly where the hand is; there is no hand finder yet.
+mirrored for the left. [The hand finder](#the-hand-finder) tells it roughly where the hand is.
 
 Measured on 2027-01-01 on 846 real hands from films and sign language lessons, with 21 points placed by people.
 The numbers are the error in percent of the hand's size, on the 710 hands MediaPipe found. Ours gets a rough box
 around the hand and MediaPipe finds it itself in the same cut-out.
 
-| | Version 1 | Version 2 | Version 3 | Version 4 | MediaPipe | Better now |
-| --- | --- | --- | --- | --- | --- | --- |
-| All points, average | 20.5 | 17.0 | 16.7 | 15.3 | 13.5 | MediaPipe |
-| All points, the middle hand | 15.5 | 12.3 | 12.1 | 11.0 | 7.8 | MediaPipe |
-| Fingertips, average | 24.8 | 21.0 | 20.4 | 18.7 | 15.3 | MediaPipe |
-| Average on the half kept apart | 21.1 | 17.7 | 17.2 | 16.1 | 14.0 | MediaPipe |
-| Average on hands from films | Not kept | Not kept | Not kept | 15.0 | 13.4 | Tie |
-| Points within a tenth of the hand, a hand not found counts as wrong | 33% | 43% | 44% | 48% | 56% | MediaPipe |
-| Left told from right | 72% | 74% | 76% | 82% | Not measured | |
+| | Version 1 | Version 2 | Version 3 | Version 4 | Version 5 | Version 6 | MediaPipe | Better now |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| All points, average | 20.5 | 17.0 | 16.7 | 15.3 | 15.2 | 14.9 | 13.5 | MediaPipe |
+| All points, the middle hand | 15.5 | 12.3 | 12.1 | 11.0 | 10.7 | 10.9 | 7.8 | MediaPipe |
+| Fingertips, average | 24.8 | 21.0 | 20.4 | 18.7 | 18.3 | 17.8 | 15.3 | MediaPipe |
+| Average on the half kept apart | 21.1 | 17.7 | 17.2 | 16.1 | 15.9 | 15.6 | 14.0 | MediaPipe |
+| Average on hands from films | Not kept | Not kept | Not kept | 15.0 | 15.4 | 15.3 | 13.4 | MediaPipe |
+| Points within a tenth of the hand, a hand not found counts as wrong | 33% | 43% | 44% | 48% | 48% | 48% | 56% | MediaPipe |
+| Left told from right | 72% | 74% | 76% | 82% | 82% | 84% | Not measured | |
 
-**MediaPipe is still better at hands, so hands do not change over.** On the 136 hands it missed, ours is 24.7
+**On these harder photos MediaPipe is still better.** On the 136 hands it missed, ours is 24.9
 off, which is too far to use. The half kept apart is the one the joint marks were not measured on; poses,
 sharpness and failures were looked at in all the photos, so it is not wholly unseen.
 
@@ -175,17 +175,103 @@ sharpness and failures were looked at in all the photos, so it is not wholly uns
   pictures were about four times too sharp, and several joints were not where people mark them. Held things,
   clasped hands and more gloves were added. After the first look the hand is turned so its fingers point up, and
   a look may no longer zoom in on points that gather because the network is unsure.
-
 - **Version 3:** a network 1.6 times as wide, started from version 2's weights, 440 minutes on new hands drawn while
   it trained. Palm lines, more clasped hands, and the back of the hand with its cords and knuckles were added;
   real photos show the back in 74% of hands and the drawings did in 45%, now 68%.
-
   It brought only 0.3. On drawn hands it is 9.3 off (7.3 for the middle hand), so what held it back was how drawn
   hands differ from real ones, not computing.
 - **Version 4:** the same network, going on for under three hours with real photos as half of every batch, in two
   rounds: 17,800 hands labelled by version 3, then 110,800 labelled by the result.
+- **Version 5:** the same network, trained again from version 3 on new drawings and on HaGRID, without one person in
+  ten. Drawn thumbs had stood too far from the hand and fingers were bent too often; both now follow the real photos.
+  Two rounds: 18,500 hands, then 98,600. A network with twice the layers was tried and gained nothing (15.4).
+- **Version 6:** the same network, going on from version 5 in two parts, 75 and 150 minutes, on 38,000 hands labelled by
+  version 5. Half of the pictures are seen twice, a little moved, and both answers must be the same hand. Some are
+  blurred as a fast hand is, and a third are cut by the edge of the camera's picture. Each part came from a fault
+  seen on [moving pictures](#hands-in-a-moving-video).
 
-What is left, in the real photos:
+### People in front of a camera
+
+The photos above are film and sign language. This second test is nearer to how the studio is used: 4,000 HaGRID hands,
+of people at a camera, none of them in training since version 5. Nobody placed points on them, so it counts what the photo
+is known to show: whether every finger is up or folded as the gesture needs, and which hand it is.
+
+| | Version 3, drawings only | Version 5 | Version 6 | MediaPipe | Better now |
+| --- | --- | --- | --- | --- | --- |
+| Fingers as the gesture needs | 71.0% | 96.0% | 98.6% | 92.6% | Ours |
+| Left told from right | 82.5% | 98.6% | 99.5% | 94.2% | Ours |
+
+Version 3 was scored on 1,500 of them. A hand that is not found counts as wrong, and MediaPipe does not find 4%.
+What to keep in mind:
+
+- Ours is given a rough box around the hand here; MediaPipe finds it itself, in a cut-out and then in the whole photo.
+  [With its own finder](#the-hand-finder) ours is scored on the whole photo too.
+- Our training photos were chosen with the same rule for fingers. With the rule's limit set at the best place for each
+  tracker, version 5 leads by 96.2% to 93.1%, and by another rule, how straight each finger is, by 93.7% to 86.3%.
+- It says nothing about how exact each point is. MediaPipe is better at that.
+- Version 5 was behind on three raised fingers (83% against 91%).
+
+### The hand finder
+
+The same small network as the face finder, from random weights, trained for 60 minutes on 80,000 cuts of HaGRID's
+photos and the boxes around their hands. Scored on whole photos of the people kept out of training:
+
+| | Ours | MediaPipe |
+| --- | --- | --- |
+| Marked hands found (3,778 in 3,000 photos) | 92.1% | 83.3% |
+| Photos with a hand seen where none is marked | 3.0% | 0.6% |
+
+Some of those 3.0% are real hands that nobody marked; others are an elbow, a neck or a fold of cloth. How sure the
+finder must be was chosen on these same photos. Both parts together (version 6), on the whole photo, 4,000 hands that make a gesture:
+
+| The hand in the picture | Hands | Ours: fingers right | MediaPipe: fingers right |
+| --- | --- | --- | --- |
+| All | 4,000 | 94.0% | 85.0% |
+| Under 10% of the picture's longer side | 932 | 83.3% | 56.4% |
+| 10% to 20% | 2,209 | 97.2% | 93.2% |
+| Over 20%, near the camera | 859 | 97.4% | 94.8% |
+
+Left is told from right in 95.5% against 86.1%. **Most of the lead is on small, far hands; near the camera it is small.**
+With the photo ending a fifth of the hand above its lower side, as when a hand rests at the bottom of a webcam's picture, it
+is 69.4% against 64.9% (1,500 hands).
+
+### Hands in a moving video
+
+`tracker/hand_follow.py` follows up to two hands. A hand that was there a picture ago needs one look, placed by its last
+points; the finder brings new hands and says when one has gone. MediaPipe runs in its own video mode.
+
+**On Mostafa's recording**, on the Mac, without the video leaving it: 1,200 pictures, in eight parts of five seconds
+between 8:40 and 10:10, where the hands are. Nobody marked it, so this is not about who is right:
+
+| | Ours | MediaPipe |
+| --- | --- | --- |
+| Pictures with a hand | 54.9% | 54.3% |
+| Hands MediaPipe saw that ours saw too | 96.4% | |
+| Same side (left or right) on those | 99.5% | |
+| Lost for one picture | 0.1% | 0.0% |
+| Shaking, % of the hand's size | 0.75 | 0.46 |
+| Time for a picture, one core of the Mac | 16 ms | 14 ms |
+
+Shaking is how far a hand is off the straight way between the picture before and the one after. **Ours follows the hand
+through the recording at the speed of the camera, and shakes more than MediaPipe.** It is worst where the
+hand is partly below the picture's edge, 2.3 against 0.8. Version 5 gave 7.8 there, which is why version 6 learns from cut
+hands. The follower's settings and the faults to train on were chosen on this same recording, so a
+second one would be the cleaner test.
+
+**On photos that are moved**, 60 of people kept out of training, 30 pictures each, with a camera's blur. How they were
+moved is known, so points that are moved back should not change:
+
+| Hand sizes a second | Ours: seen, jumps | MediaPipe: seen, jumps |
+| --- | --- | --- |
+| 0.3 | 95.3%, 0.36 | 91.6%, 0.41 |
+| 1.5 | 94.2%, 0.55 | 91.6%, 0.53 |
+| 5 | 80.6%, 1.87 | 75.8%, 2.29 |
+
+Version 6 is trained on this kind of change, so the recording is the fairer test of steadiness.
+
+**Hands do not change over yet:** they should be as steady as MediaPipe on a real video first, hands cut by the edge above all.
+
+What is left in the film and sign language photos, measured on version 4:
 
 - On the 15% of them where it takes the hand for the other side it is 35 off (MediaPipe 28 on the same hands); on
   the rest 12.0 against 11.0.
@@ -200,7 +286,7 @@ What is left, in the real photos:
 
 Our own network looks at each photo six times, turned, moved and in a mirror. Its answer is used for training only
 when the looks agree, the hand is the left or right one people gave, and the fingers that the gesture's name says are
-up are up. 71% of the hands passed in the second round. The photo is then made darker, smaller or partly covered, so
+up are up. 71% of the hands passed in version 4's second round and in version 5's. The photo is then made darker, smaller or partly covered, so
 the network learns from a harder picture than the one it answered. MediaPipe has no part in it.
 
 The licence asks for credit, and that work adapted from the photos is shared alike. Whether trained weights count as
@@ -272,8 +358,8 @@ It is optional.
 2. **Real test.** Done, automatic. See [the real test](#the-real-test).
 3. **Closer points.** Level with MediaPipe on the photos, except lip position outdoors. Next: more people's
    faces in training, half-open mouths, and fewer false faces from the finder.
-4. **Hands.** Version 4 is trained, partly on real photos, and still behind MediaPipe. Next: joints
-   drawn where people mark them, the thumb first, left told from right, and a hand finder.
+4. **Hands.** Version 6 is ahead of MediaPipe on gestures in front of a camera and behind it on harder photos. It finds
+   and follows hands in a moving video by itself, and shakes more there. Next: steadier points, then the harder photos.
 5. **Body**, drawn from GNM Body with the same method.
 6. **Change over in the app**, part by part, each only after it passes. MediaPipe stays for the
    parts that have not passed.

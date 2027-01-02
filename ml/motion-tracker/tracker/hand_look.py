@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import multiprocessing as mp
+import zlib
 from pathlib import Path
 
 import cv2
@@ -101,18 +102,23 @@ def _one(job):
     return pic, np.column_stack([points * k + at[:, 2], (depth - depth[0]) * k]).astype(np.float32) / SIZE, float(side)
 
 
-def jobs(folder: Path) -> list:
-    """Photo, box, side (empty when not given) and gesture of every hand."""
+def kept_out(user: str) -> bool:
+    """One person in ten never reaches training, to score on (tracker.hand_gestures)."""
+    return zlib.crc32(user.encode()) % 10 == 0
+
+
+def jobs(folder: Path, out_of_training: bool = False) -> list:
+    """Photo, box, side (empty when not given) and gesture of every hand, of the people to train on or the others."""
     import pyarrow.parquet
 
     out, pictures = [], next(folder.glob("hagrid_*"))
     for r in pyarrow.parquet.read_table(folder / "annotations_df.parquet").to_pylist():
         name = next((g for g in r["labels"] if g != "no_gesture"), None)
-        if name is None:
+        if name is None or kept_out(r["user_id"]) != out_of_training:
             continue
         for box, g in zip(r["bboxes"], r["labels"]):
             given = r["leading_hand"] if g != "no_gesture" and r["leading_conf"] > 0.9 else ""
-            out.append((folder / pictures / f"train_val_{name}" / f"{r['__index_level_0__']}.jpg", box, given, g))
+            out.append((pictures / f"train_val_{name}" / f"{r['__index_level_0__']}.jpg", box, given, g))
     return out
 
 
@@ -122,8 +128,11 @@ def main() -> None:
     a.add_argument("onnx")
     a.add_argument("out", type=Path)
     a.add_argument("--apart", type=float, default=0.07, help="how far the looks may be apart, in parts of the hand")
+    a.add_argument("--count", type=int, default=0, help="this many hands only, for a first round")
     o = a.parse_args()
     todo = jobs(o.photos)
+    if o.count:
+        todo = [todo[i] for i in np.random.default_rng(0).permutation(len(todo))[: o.count]]
     with mp.get_context("spawn").Pool(initializer=_start, initargs=(o.onnx, o.apart)) as pool:
         # One picture at a time to the disk: a large set does not fit in memory. The file has room for all
         # of them, and the room that is left at the end takes no space; points.npy says how many there are.

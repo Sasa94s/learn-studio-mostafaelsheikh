@@ -28,11 +28,11 @@ def sample_pose(rng: np.random.Generator, holds: bool = False) -> dict:
     """How far each joint bends. Signs, relaxed hands, pinches, grips and anything between."""
     kind, bend = 0.8 if holds else rng.random(), np.zeros((5, 3))
     apart = 0.03 if rng.random() < 0.7 else 0.12  # neighbours mostly bend alike
-    if kind < 0.35:
+    if kind < 0.42:
         opened = np.array(list(SIGNS.values())[rng.integers(len(SIGNS))], float)
         close = 1 - opened if rng.random() < 0.6 else np.clip((1 - opened) * rng.uniform(0.5, 1) + rng.uniform(0, 0.3, 5), 0, 1)
     elif kind < 0.7:  # relaxed: each finger a little more closed than the one before it
-        close = np.clip(rng.uniform(0, 0.6) + np.arange(5) * rng.uniform(-0.03, 0.12) + rng.normal(0, apart, 5), 0, 1)
+        close = np.clip(rng.uniform(0, 0.6 if rng.random() < 0.6 else 0.1) + np.arange(5) * rng.uniform(-0.03, 0.12) + rng.normal(0, apart, 5), 0, 1)
     elif kind < 0.9:  # around a thing: bent alike, not shut
         close = np.clip(rng.uniform(0.2, 0.9) + rng.normal(0, apart, 5), 0, 1)
     else:
@@ -44,10 +44,13 @@ def sample_pose(rng: np.random.Generator, holds: bool = False) -> dict:
         root, middle = np.clip(c + rng.normal(0, apart, 2) + np.array([1, -1]) * hook * (0.1 < c < 0.9), -0.12, 1)
         bend[f] = root * 1.5, max(middle, 0) * 1.8, max(middle, 0) * rng.uniform(0.5, 1.1)
     t = close[0]
-    bend[0] = rng.uniform(-0.1, 0.5) * t, np.clip(t + rng.normal(0, 0.15), -0.1, 1) * 0.9, np.clip(t + rng.normal(0, 0.25), -0.25, 1) * 1.2
+    bend[0] = rng.uniform(-0.1, 0.5) * t, np.clip(t + rng.normal(0, 0.15), -0.1, 1) * 0.7, np.clip(t + rng.normal(0, 0.25), -0.25, 1) * 0.9
     twist = np.clip(0.75 * t + rng.normal(0, 0.25), -0.4, 1.1)
     fan = rng.uniform(-0.06, 0.05) if rng.random() < 0.75 else rng.uniform(0.05, 0.22)  # fingers touch more often than not
     spread = np.array([rng.normal(0.1 * t, 0.2), -fan, -fan * 0.25, fan * 0.35, fan]) * np.append(1, 1 - 0.8 * close[1:]) + rng.normal(0, 0.015, 5)
+    if rng.random() < 0.5:  # the thumb rests along the hand, as in half of real photos, not away from it
+        spread[0], twist = rng.uniform(0.25, 0.65), rng.normal(0.05, 0.25)
+        bend[0] = rng.uniform(-0.1, 0.3), rng.uniform(0, 0.5), rng.uniform(-0.1, 0.6)
     if rng.random() < 0.15:  # thumb and a finger meet
         f = 1 if rng.random() < 0.75 else rng.integers(2, 5)
         k = rng.uniform(0.75, 1.1)

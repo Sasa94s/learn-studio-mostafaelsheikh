@@ -43,25 +43,35 @@ def kept_apart(name: str) -> bool:
     return zlib.crc32(name.encode()) % 2 == 1
 
 
+def read(net, img: np.ndarray, center: np.ndarray, side: float, angle: float = 0.0) -> tuple[np.ndarray, float]:
+    """One look at the turned square: the 21 points in the picture, and above 0 for a left hand."""
+    turn, k = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]]), 128 / side
+    if k < 0.5:  # average first, or a large hand turns into noise
+        src, f = cv2.resize(img, None, fx=2 * k, fy=2 * k, interpolation=cv2.INTER_AREA), 2 * k
+    else:
+        src, f = img, 1.0
+    x = cv2.warpAffine(src, np.column_stack([turn * k / f, 64 - turn @ center * k]), (128, 128), flags=cv2.INTER_LINEAR)
+    p, left = net.run(None, {"image": x.transpose(2, 0, 1)[None].astype(np.float32) / 255})
+    return (p[0, :, :2] - 0.5) * side @ turn + center, float(left[0])
+
+
+def frame(points: np.ndarray) -> tuple[np.ndarray, float, float]:
+    """Middle, side and turn of the next look, so that the fingers point up and the hand fills it."""
+    d = points[9] - points[0]
+    a = -np.pi / 2 - np.arctan2(d[1], d[0])
+    turn = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+    middle, side = bounds(points @ turn.T)
+    return middle @ turn, side, a
+
+
 def look(net, img: np.ndarray, center: np.ndarray, side: float, looks: int = 3) -> tuple[np.ndarray, float]:
     """The 21 points in the picture. Each look is placed by the last one, and turned so the fingers point up."""
-    turn = np.eye(2)
+    angle = 0.0
     for _ in range(looks):
-        k = 128 / side
-        if k < 0.5:  # average first, or a large hand turns into noise
-            src, f = cv2.resize(img, None, fx=2 * k, fy=2 * k, interpolation=cv2.INTER_AREA), 2 * k
-        else:
-            src, f = img, 1.0
-        x = cv2.warpAffine(src, np.column_stack([turn * k / f, 64 - turn @ center * k]), (128, 128), flags=cv2.INTER_LINEAR)
-        p, left = net.run(None, {"image": x.transpose(2, 0, 1)[None].astype(np.float32) / 255})
-        p = (p[0, :, :2] - 0.5) * side @ turn + center
-        d = p[9] - p[0]
-        a = -np.pi / 2 - np.arctan2(d[1], d[0])
-        turn = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
-        middle, near = bounds(p @ turn.T)
-        # Unsure points gather in the middle. Following them would zoom in until the hand is lost.
-        center, side = middle @ turn, max(near, side * CLOSER)
-    return p, float(left[0])
+        p, left = read(net, img, center, side, angle)
+        center, near, angle = frame(p)
+        side = max(near, side * CLOSER)  # unsure points gather in the middle: following them would lose the hand
+    return p, left
 
 
 def _start(onnx: str, task: str):

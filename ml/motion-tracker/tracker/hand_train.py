@@ -28,17 +28,55 @@ from .train import device
 PARENT = [0, 0, 1, 2, 3, 0, 5, 6, 7, 0, 9, 10, 11, 0, 13, 14, 15, 0, 17, 18, 19]
 
 
+def smear(x: torch.Tensor, share: float = 0.4, far: float = 0.2) -> torch.Tensor:
+    """Some of the pictures as a camera sees a hand that moves while the shutter is open, up to `far` of the
+    picture. The hand stays where it was in the middle of that time, so the points do not change."""
+    hit = torch.rand(len(x)) < share
+    n = int(hit.sum())
+    if not n:
+        return x
+    a = torch.rand(n) * 2 * np.pi
+    go = torch.stack([a.cos(), a.sin()], 1) * torch.rand(n, 1) * far * 2  # the grid is 2 wide
+    eye = torch.eye(2).expand(n, 2, 2)
+    some = x[hit.to(x.device)]
+    blurred = sum(F.grid_sample(some, F.affine_grid(torch.cat([eye, (go * s)[..., None]], 2), list(some.shape), align_corners=False).to(x.device), padding_mode="border", align_corners=False) for s in np.linspace(-0.5, 0.5, 9)) / 9
+    x = x.clone()
+    x[hit.to(x.device)] = blurred
+    return x
+
+
+def cut_off(x: torch.Tensor, flat: torch.Tensor, share: float = 0.35) -> tuple[torch.Tensor, torch.Tensor]:
+    """Some of the hands reach out of the camera's picture, mostly at the bottom: what is past the edge is black.
+    The points stay where they are. Also gives the points as far as they can be seen, for half of the cut hands:
+    the finder frames only what it sees."""
+    n, size = len(x), x.shape[-1]
+    hit, side = torch.rand(n) < share, torch.randint(0, 6, (n,)).clamp(max=3)  # left, right, top, or bottom (3, 4, 5)
+    lo, hi = flat.amin(1), flat.amax(1)
+    deep = torch.empty(n).uniform_(0.05, 0.45)
+    at, axis = (torch.arange(size) + 0.5) / size, (side > 1).long()
+    first = side % 2 == 0
+    rows = torch.arange(n)
+    edge = torch.where(first, lo[rows, axis] + deep * (hi - lo)[rows, axis], hi[rows, axis] - deep * (hi - lo)[rows, axis])
+    keep = torch.where(first[:, None], at > edge[:, None], at < edge[:, None]) | ~hit[:, None]
+    mask = torch.where(axis[:, None, None] == 1, keep[:, :, None], keep[:, None, :])
+    seen, framed = flat.clone(), hit & (torch.rand(n) < 0.5)
+    along = seen[rows, :, axis]
+    seen[rows, :, axis] = torch.where(framed[:, None], torch.where(first[:, None], along.maximum(edge[:, None]), along.minimum(edge[:, None])), along)
+    return x * mask[:, None].to(x.device), seen
+
+
 def look_again(x: torch.Tensor, points: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """What the network reads of each picture: the hand filling it about as `bounds` gives, mostly turned
     so the fingers point up, as the app turns it once it has seen the hand. The rest are turned any way,
     as at the first look. Depth grows with the picture."""
     n, flat = len(x), points[..., :2]
+    x, seen = cut_off(x, flat)
     along = flat[:, 9] - flat[:, 0]
     a = torch.where(torch.rand(n) < 0.6, -np.pi / 2 - torch.atan2(along[:, 1], along[:, 0]) + torch.randn(n) * 0.35, torch.rand(n) * 2 * np.pi)
     c, s = a.cos(), a.sin()
     turn = torch.stack([c, -s, s, c], 1).view(n, 2, 2)
-    flat = flat @ turn.transpose(1, 2)
-    lo, hi = flat.amin(1), flat.amax(1)
+    flat, seen = flat @ turn.transpose(1, 2), seen @ turn.transpose(1, 2)
+    lo, hi = seen.amin(1), seen.amax(1)
     zoom = FILL / (hi - lo).amax(1).clamp(min=0.05) * torch.empty(n).uniform_(0.8, 1.2)
     middle = (lo + hi) / 2 + torch.empty(n, 2).uniform_(-0.07, 0.07) / zoom[:, None]
     zoom, points = zoom[:, None, None], points[..., 2:]
@@ -46,8 +84,24 @@ def look_again(x: torch.Tensor, points: torch.Tensor) -> tuple[torch.Tensor, tor
     back = turn.transpose(1, 2)
     grid = F.affine_grid(torch.cat([back / zoom, 2 * back @ middle[..., None] - 1], 2), [n, 3, NET, NET], align_corners=False).to(x.device)
     x = F.grid_sample(x, grid, padding_mode="zeros", align_corners=False)
+    x = smear(x)
     x = (x * torch.empty(n, 1, 1, 1).uniform_(0.7, 1.3).to(x.device) + torch.randn_like(x) * 0.01).clamp(0, 1)
     return x, torch.cat([(flat - middle[:, None]) * zoom + 0.5, points * zoom], 2)
+
+
+def nudge(x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """The same picture as the next one of a video might show it: a little moved, turned, enlarged, lit and
+    grained. A point p of the old picture is at (p - 0.5) @ turn + go in the new one."""
+    n = len(x)
+    a, zoom = torch.randn(n) * 0.05, 1 + torch.randn(n) * 0.03
+    go = 0.5 + torch.randn(n, 2) * 0.02
+    c, s = a.cos() * zoom, a.sin() * zoom
+    turn = torch.stack([c, s, -s, c], 1).view(n, 2, 2)
+    back = torch.linalg.inv(turn).transpose(1, 2)  # from a place in the new picture to the old one
+    grid = F.affine_grid(torch.cat([back, -2 * back @ (go - 0.5)[..., None]], 2), list(x.shape), align_corners=False).to(x.device)
+    x = F.grid_sample(x, grid, padding_mode="zeros", align_corners=False)
+    x = (x * torch.empty(n, 1, 1, 1).uniform_(0.93, 1.07).to(x.device) + torch.randn_like(x) * 0.02).clamp(0, 1)
+    return x, turn, go
 
 
 def map_loss(seen: torch.Tensor, flat: torch.Tensor) -> torch.Tensor:
@@ -154,6 +208,7 @@ def main() -> None:
     a.add_argument("--width", type=float, default=1.0)
     a.add_argument("--resume", action="store_true", help="go on where a stopped run of this command was")
     a.add_argument("--photos", type=Path, help="real photos with the points our own network gave them (tracker.hand_look); half of every batch")
+    a.add_argument("--steady", type=float, default=0.5, help="share of the pictures that are seen twice, a little moved")
     a.add_argument("--start", type=Path, help="go on from an earlier hand or face network of ours; the parts that fit are kept")
     o = a.parse_args()
     dev = device()
@@ -172,6 +227,9 @@ def main() -> None:
         opt.load_state_dict(old["opt"])
         start, step = time.time() - old["seconds"], old["step"]
         torch.manual_seed(step)
+    # What is saved is the average of the last thousand or so steps: single steps jump about.
+    calm = old["calm"] if o.resume and state.exists() else net.state_dict()
+    calm = {k: v.detach().clone().to(dev) for k, v in calm.items()}
     fresh = Fresh(o.data, o.fresh, 1000 + step) if o.fresh else None
     drawing = time.time()
     images, truth, left = fresh.new(wait=True) if fresh else _load(o.data)
@@ -201,28 +259,41 @@ def main() -> None:
             t[..., 0] = 1 - t[..., 0]
         x, t = look_again(x, t)
         t, side = t.to(dev), side.to(dev)
+        # Half of the pictures are seen twice, a little moved: the two answers must be the same hand.
+        again = torch.randperm(len(x))[: int(len(x) * o.steady)]
+        other, turn, go = nudge(x[again.to(dev)])
         with torch.autocast(dev, torch.bfloat16, enabled=dev != "mps"):
-            p, s = net(x)
+            p, s = net(torch.cat([x, other]))
         p, s = p.float(), s.float()
+        seen, net.seen = net.seen, None
+        p, p2, s = p[: len(x)], p[len(x) :], s[: len(x)]
+        still = F.smooth_l1_loss(p2[..., :2], (p[again.to(dev)][..., :2] - 0.5) @ turn.to(dev) + go.to(dev)[:, None], beta=0.002) if len(again) else p.sum() * 0
         flat = F.smooth_l1_loss(p[..., :2], t[..., :2], beta=0.01)
         depth = F.smooth_l1_loss(p[..., 2], t[..., 2], beta=0.02)
         bones = F.smooth_l1_loss(p - p[:, PARENT], t - t[:, PARENT], beta=0.01)
-        maps = map_loss(net.seen, t[..., :2])
-        loss = flat * 12 + depth * 4 + bones * 6 + F.binary_cross_entropy_with_logits(s, side) * 0.1 + maps * 0.3
+        maps = map_loss(seen[: len(x)], t[..., :2])
+        loss = flat * 12 + depth * 4 + bones * 6 + F.binary_cross_entropy_with_logits(s, side) * 0.1 + maps * 0.3 + still * 20
         opt.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
         opt.step()
         step += 1
+        with torch.no_grad():
+            for k, v in net.state_dict().items():
+                if v.is_floating_point():
+                    calm[k].lerp_(v.to(calm[k].device), 0.001)
+                else:
+                    calm[k].copy_(v)
         if step % 200 == 0:
-            print(f"step {step} {done:.0%} points {flat.item():.4f} depth {depth.item():.4f} bones {bones.item():.4f} maps {maps.item():.2f} side right {((s > 0) == (side > 0.5)).float().mean():.0%}", flush=True)
-            torch.save(net.state_dict(), o.out)
+            print(f"step {step} {done:.0%} points {flat.item():.4f} depth {depth.item():.4f} bones {bones.item():.4f} still {still.item():.4f} maps {maps.item():.2f} side right {((s > 0) == (side > 0.5)).float().mean():.0%}", flush=True)
+            torch.save(calm, o.out)
             part = state.with_suffix(".part")
-            torch.save({"net": net.state_dict(), "opt": opt.state_dict(), "seconds": float(time.time() - start), "step": step}, part)
+            torch.save({"net": net.state_dict(), "calm": calm, "opt": opt.state_dict(), "seconds": float(time.time() - start), "step": step}, part)
             part.replace(state)
     state.unlink(missing_ok=True)
     if fresh:
         fresh.close()
+    net.load_state_dict(calm)
     net.cpu().eval()
     torch.save(net.state_dict(), o.out)
     torch.onnx.export(net, (torch.rand(1, 3, 128, 128),), str(o.out.with_suffix(".onnx")), input_names=["image"], output_names=["points", "left"], external_data=False,
